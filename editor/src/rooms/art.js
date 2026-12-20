@@ -3,9 +3,10 @@
 // simple symbols in bold shapes with a dark outline and fixed colours (light enough to read on the dark panels too),
 // nothing of the game's or of any other game's. Names:
 //   ground:floor, ground:raise, ground:lower, ground:pit, ground:water, ground:stairs, ground:slope, ground:wall,
-//   tool:eraser, tool:choose; piece:<kind> (column, broken_column, block, wall, arch, stairs, spire, hut); the things by
-//   their kind (chest, pot, crate, sign, torch, block, switch, pickup, thing); enemy:<kind> (keese, chuchu, deku_baba,
-//   mini_baba, skulltula, guay); cat:<id> for every category of the palette (the other lanes draw only their parts).
+//   ground:exit, tool:eraser, tool:choose; piece:<kind> (column, broken_column, block, wall, arch, stairs, spire,
+//   hut); the things by their kind (chest, pot, crate, sign, torch, block, switch, pickup, thing); enemy:<kind> (keese,
+//   chuchu, deku_baba, mini_baba, skulltula, guay); cat:<id> for every category of the palette (the other lanes draw
+//   only their parts).
 import { registerArt } from "../ui/art.js";
 
 const INK = "#1d2433";
@@ -40,6 +41,8 @@ const ART = {
     `<path d="M17 36L33 23.5M27.5 23L33 23.5L32 29" stroke="#2f7a46" stroke-width="2.6"/>`),
   "ground:wall": svg(`<path d="M5 10H43V40H5Z" fill="#9aa1ad"/>` +
     `<path d="M5 20H43M5 30H43M18 10V20M32 10V20M11 20V30M25 20V30M38 20V30M18 30V40M32 30V40" stroke-width="2"/>`),
+  "ground:exit": svg(slab(8, SAND[0], `<path d="M13 32L24 26.5L35 32L24 37.5Z" fill="#f2c14e" stroke-width="2"/>`) +
+    `<path d="M17 27L29 15L25 11H39V25L35 21L23 33Z" fill="#f2c14e"/>`),
   "tool:eraser": svg(`<path d="M14 22L24 12L34 22L24 32Z" fill="#4f8fe6"/><path d="M4 32L14 22L24 32L14 42Z" ` +
     `fill="#f48fb1"/><path d="M28 42H44" stroke-width="2.4"/>`),
   "tool:choose": svg(`<path d="M13 6V36L20.5 29L25.5 41L31 38.5L26 27H36Z" fill="#ffffff"/>`),

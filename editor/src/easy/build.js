@@ -110,17 +110,18 @@ export function BuildDialog() {
             name}.z64, to open in an emulator. It's yours alone: never share it, it's the whole game.`}</span></span>
         </button>
       </div>
-      <div class="ez-actions pv-after-build">
-        <button type="button" class="ez-btn ez-primary" id="ez-build-play" onClick=${() => {
-          closeDialog();
-          openPlay("start");
-        }}><${Art} name="play:play" size=${22} />Play it here</button>
+      <div class="ez-dialog-foot pv-after-build">
+        <span class="pv-after-note"><b>Or play it right here</b>In the editor, from the start or from the room you're
+          in.</span>
         <button type="button" class="ez-btn" id="ez-build-play-room" disabled=${!roomAt(currentRoute().ptr)}
           onClick=${() => {
             closeDialog();
             openPlay("room");
           }}><${Art} name="play:room" size=${22} />Play this room</button>
-        <span class="pv-after-note">Right here in the editor, from the start or from the room you're in.</span>
+        <button type="button" class="ez-btn ez-primary" id="ez-build-play" onClick=${() => {
+          closeDialog();
+          openPlay("start");
+        }}><${Art} name="play:play" size=${20} />Play it here</button>
       </div>
     </div>` : null}
   <//>`;

@@ -60,10 +60,10 @@ about 20 seconds of it). Chromium is launched with WebGL 2 by SwiftShader (`--us
 | `src/forms/pickers.js` | a picker for each of `common.schema.json`'s kinds |
 | `src/forms/inputs.js` | the plain inputs and a field's row; `FormContext` |
 | `src/forms/index.js` | `SchemaForm`, and what a part takes from the forms |
-| `src/ui/index.js`, `theme.css` | the shared pieces (buttons, icons, panels, tabs, menus, a canvas, toasts, badges) and the look |
+| `src/ui/index.js`, `theme.css` | the shared pieces (buttons, icons, panels, tabs, menus, a canvas, toasts, badges) and the look; toasts show on a view's `data-toast-home` where it has one (the room views'), else in the middle of the bottom panel's head (advanced) or above the room strip (simple: the newest alone) |
 | `src/ui/art.js`, `sfx.js` | the parts' pictures (`registerArt`, `Art`) and the little sounds (`sfx`), for simple mode (EASY.md) |
 | `src/ui/tip.js` | `Tip` and `tipProps(text, where)`: the short tip a picture or a button shows on hover and on the keyboard's focus, for every part (below, "Simple mode: the frame") |
-| `src/easy/` | simple mode's frame: its top bar, the room strip, the welcome, Build's dialog, Help, the tour and the project's dialog (below, "Simple mode: the frame") |
+| `src/easy/` | simple mode's frame: its top bar, the room strip, the welcome (its examples drawn as dungeons by `dungeonpic.js`), Build's dialog, Help, the tour and the project's dialog (below, "Simple mode: the frame") |
 | `src/refs.js` | where each message, talk, card, flag and item is named (a walk of the project with its format), and a rename that takes every use along, one step of the undo |
 | `src/boss/` | the boss, items and text part (below): the boss, its cards, the items, the text and the flags |
 | `src/app/` | the shell's own screen: the tree and its new entries (`outline.js`, `tree.js`), the top bar, the middle and the inspector (`formview.js`), Problems and the meter (`bottom.js`), files and the autosave, the ROM and Build |
@@ -231,13 +231,20 @@ room's own settings behind its Room button. Advanced mode's room view (above) is
   one's parts as tiles (a picture, its name, a tip on hover), the recently used first (kept in the browser). A tile
   chosen is held, shown in a bar over the plan with its options and its ×; a click on the plan puts it and lets it go
   (Shift keeps it; Escape lets it go). Its picture follows the pointer, red with the reason where it can't go (the
-  part's `fits`); a part put is chosen, with its sound.
+  part's `fits`: whatever stands in the room, a person, an item or the boss too, on a floor with nothing else there,
+  `fitsThing`; a scenery piece on flat, dry floor; the start point off a way out, `fitsStart`); a part put is chosen,
+  with its sound.
 - **The ground** (a room on a grid; `ground.js`). Floor at 0 to 6 steps of 40, picked from a little staircase in the
   plan's colours; Raise and Lower by a step (a click or a drag); Pit; Water, shallow or deep; Stairs and Slope uphill
-  the way the drag goes (the bar's Turn for a click), from the floor behind to the floor ahead; Wall; the Eraser takes
-  away a part it passes over, and makes a cell with none the room's floor again. The letters are made and reused out of
-  sight (a floor's look kept), unused ones dropped, and the room grows taller when a floor comes too near its top; a
-  stroke is one step of the undo. A box room is one flat floor: only the Eraser, and its edges.
+  the way the drag goes (the bar's Turn for a click), from the floor behind to the floor ahead; Wall; Exit, a way out
+  on the floor as it is (its height and look kept), leading where the bar's Leads says: back where Link came in (the
+  default, `"back"`), another dungeon of the project's (its first start point) or a place of the game's (its entrance's
+  first spawn), the hover line saying which ("A way out, to South Clock Town"); only on flat, dry floor, and never
+  under a start point or a scenery piece nor on the floor in front of a door (rooms.py's rules: each refused square
+  said in a toast); the Eraser takes away a part it passes over, and makes a cell with none the room's floor again.
+  The letters are made and reused out of sight (a floor's look kept), unused ones dropped (a way out's too), and the
+  room grows taller when a floor comes too near its top; a stroke is one step of the undo. A box room is one flat
+  floor: only the Eraser, and its edges.
 - **The parts** (`easy-parts.js`, on `palette.js` like every part's). Things: chest, pot, crate, sign, pickup, crystal
   (the general thing: a glowing crystal that spins or bobs, whose touch can heal Link, hurt him or give him Rupees);
   Enemies: one for each enemy the format has; Scenery (rooms on a grid): column, broken column, stone block, ruined
@@ -246,14 +253,22 @@ room's own settings behind its Room button. Advanced mode's room view (above) is
 - **On the plan.** A part is its picture on a light disc (scaled with the zoom, 22 to 60 pixels; the chosen one ringed,
   its facing a notch), a scenery piece its footprint with its picture; heights are the plan's colours, a cell's steps
   shown only under the pointer, and the hover line says what's there in words. Drag a part to move it (one step of the
-  undo); Q and E turn it, the arrows nudge it, Delete takes it away (its toast has Undo). Drag the pill on a side of
+  undo), only where it could be put (`fitsMove`: red with the reason as it's dragged, said in a toast if it's let go
+  there); Q and E turn it, the arrows nudge it, Delete takes it away (its toast has Undo). Drag the pill on a side of
   the room to make it bigger or smaller; a side that meets another room stays where it is, and none moves into or too
-  near one (`rooms.py`'s rules), the reason said in red. The wheel zooms, a right drag pans, F and the corner's
+  near one (`rooms.py`'s rules), the reason said in red. The wheel zooms, a right drag pans, F and the foot's
   buttons fit.
+- **The foot.** A band along the plan's bottom: the zoom's buttons (and 3D, while the peek is hidden), the hover line,
+  and the hint at its right. The toasts show on the hover line (its `data-toast-home`), the newest alone, so they cover
+  neither the hint nor the room. A fit (a room opened, the window sized, F) draws the room clear of the foot, the Room
+  button and the 3D peek (`plan.keepOff` and `keepClear`: the biggest it fits in the free space between them), so none
+  of them covers a part until the maker zooms or pans. Words drawn on the plan (why a part can't go somewhere, a
+  room's size as it's dragged) stay on it, above the foot.
 - **The 3D peek.** `Room3D`, as in advanced mode, in the plan's corner (the room fitted clear of it); ⇄ swaps the two,
   × hides it and 3D shows it again. A click in it chooses the part.
-- **The Room button.** Its name (the doors and starts that name the room follow), its size side by side (− and +), a
-  ceiling or the open sky, and the floor's and walls' looks as swatches (a box room's colours).
+- **The Room button.** Its name (as the maker reads it everywhere: "Room 1" for `room1`, kept as it is unless it's
+  changed; the doors and starts that name the room follow), its size side by side (− and +), a ceiling or the open
+  sky, and the floor's and walls' looks as swatches (a box room's colours); its popover scrolls above the foot.
 - **Problems** in simple mode are marked on the plan by another part's overlay (`overlays.js`, which the plan keeps
   drawing over it as it pans and zooms); the room's problem strip is advanced mode's.
 
@@ -268,11 +283,17 @@ The pictures are `src/rooms/art.js`'s (SVG, 48 by 48, in `ui/art.js`'s registry:
 | `src/rooms/ground.js` | the ground tools without the page: a stroke's cells, letters and heights, and their words |
 | `src/rooms/art.js`, `pictures.js` | the pictures, and each as an image the plan draws |
 
+`tests/easy-exit.js`, by the mouse in the rooms sample's entry: the Exit tile among the ground tools; a way out painted
+on two squares, back where Link came in (one undo step, its words on hover, no letter), on a floor two steps up (its
+height kept), and to a place of the game's from Leads; refused over a pit, under the start point and a column and in
+front of a door, each with its reason; erased, its letter dropped; checked with no error and built. About 10 seconds.
+
 `tests/easy-make.js`, in simple mode by the mouse: the rooms sample's palette (its categories, every tile a picture with
 its name, the ground tools first, a tip); floor painted two steps up (its cells and legend, one step of the undo, its
 words under the pointer, no letter shown); a cell raised twice and lowered; a pit and deep water; stairs dragged uphill,
 a wall, the eraser; a chest and a keese put, the chest dragged (one step of the undo) and turned, the keese deleted and
-brought back by its toast's Undo; Shift keeping a pot, a pot refused over the pit with its reason, Escape; a spire put;
+brought back by its toast's Undo; Shift keeping a pot, a pot refused over the pit with its reason, Escape; a pot
+dragged over the pit refused (red as it goes, a toast when let go), and a person refused there too; a spire put;
 the room made a row bigger by its south side, its east side (meeting the gallery) refused; the 3D peek drawn, the chest
 chosen in it, swapped and hidden; the Room button's name, open sky and a floor texture; a crystal put and made to heal
 and bob from its bubble; the edited sample checked with no error and built. About 15 seconds.
@@ -466,11 +487,14 @@ experts"). Simple mode has no tree, no inspector column and no Problems panel: t
 view at 20 where a part has one, today's view where none has), and the address `#/` lands on the first room of the
 first dungeon, never on the project's form.
 
-- **The top bar**: the menu (New, Open, Save, Save as, Examples, Take the tour, Your project, Your copy of the game,
-  Advanced mode, Light or dark, Sound); the project's name, typed in place; Undo and Redo, big, with a sound; **Map**,
-  the dungeon's map (`#/scenes/N`), which on the map turns into the way back to the room you were in (a person's, the
+- **The top bar**: the menu, in four groups (New, Open, Save, Save as; Examples, Take the tour; Your project, Your
+  copy of the game, with a dot for whether it's in; Advanced mode, Light or dark, Sound), each line its picture on a
+  tile, its name and a few words, Save's and Save as's keys on the right; the arrow keys move through it, Escape shuts
+  it and gives the focus back. The project's name, typed in place; Undo and Redo, big, with a sound; **Map**, the
+  dungeon's map (`#/scenes/N`), which on the map turns into the way back to the room you were in (a person's, the
   boss's, an item's and the words' views have their own way back, so there it stays Map: one way back, never two); the
-  hints light; the speaker; Help; Build.
+  hints light; the speaker; Help; Play; Build. The right-hand group never squeezes its buttons: where the bar is short,
+  the name gives way first, and under 1120 pixels the buttons keep their pictures and tips and lose their words.
 - **The hints light** (`hints.js`): "All good", or "2 hints" in amber (worth a look) or red (to fix before Build). Its
   list says each in plain words, from a table of makerkit's codes (`TABLE`, `METER`) that names the rooms, doors and
   things by their names; a code the table lacks says makerkit's own message with its ids and pointers taken out. A click
@@ -487,13 +511,17 @@ first dungeon, never on the project's form.
   kind (a dungeon, a town, a field, a house), and **New dungeon** makes one with a room to start from.
 - **The welcome** (`welcome.js`), on a first visit (no autosave) and from New: step 1, your copy of the game (what it's
   for, that it never leaves this computer, its button, and Later); step 2, what to make: first **Take the tour** (about
-  5 minutes), then a blank dungeon, the samples as cards (each drawn from its first room, a plain title and a line:
-  `EXAMPLES`), or a file. Opening one never asks
+  5 minutes), then a blank dungeon or a file, as two small choices, then the samples as cards (`EXAMPLES`): each drawn
+  as its dungeon from above (`dungeonpic.js`: its rooms where its map puts them, floors coloured by height, pits and
+  water, the doors in their colours, its things and its start), with how many rooms it has, a plain title and a line;
+  the finished one (the Lantern Keep, `done`) twice as wide and marked "Finished: play it through". The menu's
+  Examples opens it with the examples first and the tour, a blank dungeon and a file under them; in a 1280 by 720
+  window it all fits, and where it can't, the dialog scrolls inside. Opening one never asks
   "are you sure?": the project put away comes back from its toast's Undo (`files.js`'s `snapshot` and `restore`).
 - **Build** (`build.js`): "Making your game file...", then "Your game file is ready" with **Save it** (the `.bps`,
   what players share) and **Save a copy ready to play** (the `.z64`, the maker's alone, never shared), or, when it
   can't be made, its hints in plain words, each a click to its place; without the copy of the game, a button to choose
-  it, and Build goes on.
+  it, and Build goes on. Its foot offers the game here and now: **Play this room** and **Play it here** ("Test-play").
 - **Help** (`help.js`): a panel beside the room: the tour on offer on top (Take the tour; Go on with the tour where it
   stopped, or Start it again; Take the tour again once it's done), then short how-tos with a picture each, in the
   tools' own names (the palette's categories and tools, Connect, + Room, Map, Small key, Build): put a part, raise the
@@ -501,8 +529,10 @@ first dungeon, never on the project's form.
   tour's spotlight on the thing it names (the palette, Ground then Raise, Connect in a bubble or the Switch, + Room, Map
   then the doors, Build), put away by Got it, Escape, or a click on the thing. Its foot (`about.js`) links the site's
   manual (`../manual/`, `MANUAL`) and names the app and its version, read from the page's `version.json`
-  (maker/README.md, "The site"). **Your project** (`settings.js`, from the menu): its name, what it's about, and where
-  Link starts ("the start point in the Entry room") with **Show me**.
+  (maker/README.md, "The site"). **Your project** (`settings.js`, from the menu): its name, what it's about (a box
+  that grows with its words), and where Link starts ("the start point in the Entry room") with **Show me**: where Play
+  from the start begins (the game you share keeps the game's own start, its players coming in by the doors in
+  Termina), with its hints under it and Done in the dialog's foot.
 - **The tour** (`tour.js`), "Make your first dungeon": from the welcome's first choice, Help or the menu, a blank
   dungeon ("My first dungeon") made in seven steps: your room (the palette, the room, the 3D view), raise the floor
   (Ground, Raise, a drag), a chest holding a small key (Things, Chest, a click, the key in its bubble), a second room
@@ -557,11 +587,12 @@ What a maker sees in simple mode (EASY.md) of what a part does and what it's con
 Advanced mode's map and inspectors are as they were; all of this answers only while `isSimple()`.
 
 **A part's bubble.** A part chosen on a room's plan gets a card beside it, kept on screen as the plan pans and zooms
-(`plan.watch`), 260 pixels wide, kept above the plan's line of words and off its zoom buttons: its picture and name, and
+(`plan.watch`), 260 pixels wide, kept above the plan's foot (its zoom, its line of words, the toasts): its picture and name, and
 the few settings that matter as pictures and plain choices. A chest: what it holds (first the treasures a maker wants
 most, `FEW_CHEST`: the four Rupees, the small key, the boss key, the map, the compass, a heart, a piece of heart, a
 heart container, bombs; More items shows the rest of the game's common ones as pictures, `item:<name>`, and the others
-in a list of words), small, big or ornate, and "From the start" or "Appears when..." by a connection. A pot or crate:
+in a list of words; the project's own items can't go in one, the format's chest holding a get-item of the game's, and
+the bubble says they lie on the floor instead, from Items), small, big or ornate, and "From the start" or "Appears when..." by a connection. A pot or crate:
 what's inside. A torch: lit or not. A block: its weight. A switch: stays down, pops back, on and off, and big for a
 Goron's pound. A crystal: what touching it does (nothing, heals, hurts, gives Rupees) and how much, how it moves (still,
 spins, bobs, circles), and "From the start" or "Shows up when..." by a connection. An enemy: which, and how many (a copy
@@ -575,7 +606,13 @@ what waits on it (bars' lock, a chest appearing, a block gone or appearing, a to
 setting a flag, a room beaten (a chest appearing as it's cleared, bars that open then), a chest opened, the small keys
 and the doors they open (paired by how near they are; the boss key and the boss door), and the rules (events: their when
 and then). They're lines on the plan (`plan.addLayer`) from cause to effect, a picture at each end, the other room's
-name at the room's edge where one end is in another room; a room with enemies has an "All beaten" badge. Connect lights
+name in a chip by the wall where one end is in another room ("from Crypt", "to Hall" with an arrow toward the wall);
+a room with enemies has an "All beaten" badge, on the free floor nearest the room's north-west corner (`clearSpot`: no
+part, start point or way out under it, nor under its words). The chips never overlap or leave the plan: the ends alike
+(the same words on the same side, near each other) share one, with a dot of each line's colour; each sits inside the
+room past a door's marker, moved along its wall off the others, off the Room button and the badge and above the foot;
+a line too short to see (a
+door's, its other room just through it) is its chip alone, with its knob in the chip. Connect lights
 what the part can change in this room and the doors on its walls; a click connects it, one step of the undo
 (`src/wires/connect.js`): a free switch flag of the scene picked and set on both, bars made to face the cause's room, or
 a rule made where a plain flag can't say it (a room beaten elsewhere, a chest opened, two switches into one door: all of
@@ -590,8 +627,8 @@ up" where both ends are alike.
 **Rules.** An event is a connection with a sentence ("When every enemy in Arena is beaten, the bars to Hall open and a
 chime plays."), its bubble a small sentence builder (Link standing on a spot, every enemy beaten; then what it opens,
 the chime, once or every time). Parts (`src/wires/parts.js`): Rule (puzzles; Link standing on a spot sets a flag to
-connect), and in doors Door, Bars, Boss door, Opening and Passage, put on a room's wall where another room touches it
-(`fits()` says where), and Start point.
+connect; on a floor), and in doors Door, Bars, Boss door, Opening and Passage, put on a room's wall where another room
+touches it (`fits()` says where), and Start point (on a floor with nothing else there, off a way out).
 
 **Hints on the plan.** `src/wires/hints.js` marks each of the check's problems in this room on the part it's about, with
 one plain sentence, and the keys that don't add up on their doors; a Fix it where the fix is plain (a lock with no key:
@@ -603,7 +640,8 @@ a hint's card opens on the side away from the 3D peek.
 as the advanced map draws them; fitted between its tools and its line of words, each named in the biggest size that fits
 clear of its door marks and the flag), dragged into place (snapping, their doors following), a door drawn by dragging
 from one room's wall to the room it touches, the doors as pictures with their locks, the green start flag dragged to a
-room, a double click opening a room. Beside it: the dungeon's name (its title card's words), its kind and music, the
+room, a double click opening a room. Its tools (`src/map/easy.css`): **Room** (a room added), and the zoom (+, −, fit)
+in the same dark group as the room view's corner; its kind (Dungeon, Outdoors, Indoors) a segmented choice. Beside it: the dungeon's name (its title card's words), its kind and music, the
 chosen room or door (the door's kind and what opens it: freely, a small key, the room beaten, a switch, the boss key),
 the keys adding up in words ("2 locked doors, 2 keys: all good.", with Fix it when they don't), what's wrong on the map
 with Add a door, and the doors in Termina (where Link comes in from the game's own world, moved with the game-room
@@ -684,8 +722,9 @@ Play the dungeon in the editor, in the browser's own N64 emulator, from the room
 back to editing as it was (`src/play/`, classes `pv-`; maker/FINISH.md, part 2).
 
 **Play.** Beside Build: in simple mode's top bar a Play button with two choices, "Play this room" (the room on screen;
-with none open, "Open a room first, then play it") and "Play from the start" (where the dungeon begins); in advanced
-mode's top bar a Play menu with the same two (`buttons.js`). Build's dialog offers them too ("Play it here", "Play this
+with none open, "Open a room first, then play it") and "Play from the start" (where the dungeon begins), in the same
+popover as the menu's; in advanced mode's top bar a Play button (its play picture, in the accent's outline) opening a
+menu with the same two (`buttons.js`). Build's dialog offers them too ("Play it here", "Play this
 room"). Play (`openPlay(from, ptr)`, `state.js`) opens the play view over the editor and goes:
 
 1. the maker's copy of the game: without one, the view asks for it (the editor's own `chooseRom`) and goes on;

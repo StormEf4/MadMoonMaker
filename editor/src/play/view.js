@@ -132,18 +132,21 @@ function Making({ step }) {
 
 function NoCopy() {
   const rom = useRom();
+  const input = useRef(null);
   return html`<div class="pv-card pv-copy">
     <h2>First, your copy of the game</h2>
     <p>Your dungeon is played on your own copy of Majora's Mask (the US version for the N64), so the maker needs it
       once. It never leaves this computer.</p>
     ${rom.state === "bad" ? html`<p class="pv-bad">${rom.error}</p>` : null}
-    <label class="pv-btn pv-primary" id="pv-choose-copy">
-      <input type="file" hidden accept=".z64,.n64,.v64,.rom,.bin" onChange=${async (e) => {
-        const f = e.currentTarget.files[0];
-        e.currentTarget.value = "";
-        const res = await chooseRom(f, { say: false });
-        if (res && res.ok) playAgain();
-      }} />${rom.state === "checking" ? "Checking it..." : "Choose your copy of the game"}</label>
+    <button type="button" class="pv-btn pv-primary" id="pv-choose-copy" disabled=${rom.state === "checking"}
+      onClick=${() => input.current && input.current.click()}>${rom.state === "checking" ? "Checking it..." :
+      "Choose your copy of the game"}</button>
+    <input ref=${input} type="file" hidden accept=".z64,.n64,.v64,.rom,.bin" onChange=${async (e) => {
+      const f = e.currentTarget.files[0];
+      e.currentTarget.value = "";
+      const res = await chooseRom(f, { say: false });
+      if (res && res.ok) playAgain();
+    }} />
   </div>`;
 }
 

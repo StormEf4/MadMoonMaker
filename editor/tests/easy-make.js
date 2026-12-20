@@ -4,10 +4,10 @@
 // picture: the project's cells and legend right, and no letter seen); cells raised and lowered; a pit, deep water,
 // stairs dragged uphill, a wall and the eraser; a chest and an enemy put (their kinds and cells), the chest moved (one
 // undo step) and turned, the enemy erased and brought back by the toast's Undo; Shift keeps putting and Escape stops; a
-// part that can't go somewhere says why and isn't put; a scenery piece put; a crystal put and made to heal and bob from
-// its bubble; the room made bigger by dragging its edge, and a side that meets another room refused; the 3D peek drawn,
-// a part chosen in it, swapped and hidden; the Room button's name, ceiling and floor's look. The edited project checks
-// with no error and builds (kit.build answers ok).
+// part that can't go somewhere says why and isn't put, nor moved there by a drag, a person's part too; a scenery piece
+// put; a crystal put and made to heal and bob from its bubble; the room made bigger by dragging its edge, and a side
+// that meets another room refused; the 3D peek drawn, a part chosen in it, swapped and hidden; the Room button's name,
+// ceiling and floor's look. The edited project checks with no error and builds (kit.build answers ok).
 "use strict";
 
 module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
@@ -87,7 +87,7 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
     if (!cats.includes(c)) throw new Error(`the palette has no ${c}: ${cats.join(", ")}`);
   }
   const want = {
-    ground: ["floor", "raise", "lower", "pit", "water", "stairs", "slope", "wall", "eraser"],
+    ground: ["floor", "raise", "lower", "pit", "water", "stairs", "slope", "wall", "exit", "eraser"],
     things: ["chest", "pot", "crate", "sign", "pickup", "thing"],
     scenery: ["piece:column", "piece:broken_column", "piece:block", "piece:wall", "piece:arch", "piece:stairs",
               "piece:spire", "piece:hut"],
@@ -116,7 +116,7 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
     }
     const ids = shown.map((t) => t.id);
     for (const id of want[c] || []) if (!ids.includes(id)) throw new Error(`${c} lacks ${id}: ${ids.join(", ")}`);
-    if (c === "ground" && ids.slice(0, 9).join() !== want.ground.join()) {
+    if (c === "ground" && ids.slice(0, want.ground.length).join() !== want.ground.join()) {
       throw new Error("the ground tools aren't first, in order: " + ids.join(", "));
     }
     tiles += shown.length;
@@ -265,6 +265,29 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
   await page.keyboard.press("Escape");
   if (await editor(() => window.editor.roomView.plan.d.placing)) throw new Error("Escape didn't put the pot down");
   lines.push(`Shift put two pots and kept the pot; over the pit it says "${why}" and puts nothing; Escape stops`);
+
+  // A part dragged over the pit is red with why as it goes; let go there, it stays where it was and a toast says why.
+  // A person (another lane's part) can't go in the pit either.
+  const potAt = (await puts()).findIndex((t) => t.kind === "pot" && String(t.cell) === "4,2");
+  const [ax, ay] = await at(4, 2);
+  await page.mouse.move(ax, ay);
+  await page.mouse.down();
+  await page.mouse.move(px, py, { steps: 8 });
+  await waitFor(() => /pit/i.test((window.editor.roomView.plan.drag || {}).why || ""), "the pot dragged over the pit " +
+                "saying why", 5000);
+  await page.mouse.up();
+  await toasted(/pit/);
+  if (String((await puts())[potAt].cell) !== "4,2") throw new Error("the pot was dragged into the pit");
+  await category("people");
+  await arm("person:man");
+  await page.mouse.move(ax + 30, ay + 30);
+  await page.mouse.move(px, py);
+  await waitFor(() => window.editor.roomView.plan.fitNow && /pit/i.test(window.editor.roomView.plan.fitNow.why || ""),
+                "the person over the pit saying why", 5000);
+  await page.mouse.click(px, py);
+  if ((await puts()).some((t) => t.kind === "person")) throw new Error("a person was put in the pit");
+  await page.keyboard.press("Escape");
+  lines.push("a pot dragged over the pit refused (red as it went, a toast when let go), a person over it too");
 
   // A scenery piece
   await category("scenery");

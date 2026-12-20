@@ -1,5 +1,5 @@
 // The ground tools of simple mode (EASY.md, "Ground tools"): Floor at a height, Raise, Lower, Pit, Water, Stairs,
-// Slope, Wall and the Eraser's floor. Pure functions on a room's JSON, no store and no page: a stroke is made on the
+// Slope, Wall, Exit (a way out, on the floor as it is) and the Eraser's floor. Pure functions on a room's JSON, no store and no page: a stroke is made on the
 // room's cells and legend as they were when it began, and gives back the cells, the legend and the room's height to
 // write, one step of the undo (rooms/easy.js). The room's letters are made and reused here, behind the scenes: the
 // maker sees heights as steps and never a letter. makerkit/rooms.py's notes are the rules kept (a ramp at most 3 up for
@@ -27,6 +27,8 @@ export const GROUND_TOOLS = [
   { id: "stairs", art: "ground:stairs", label: "Stairs", tip: "Drag the way they go up, from a low floor to a high one" },
   { id: "slope", art: "ground:slope", label: "Slope", tip: "Drag the way it goes up, from a low floor to a high one" },
   { id: "wall", art: "ground:wall", label: "Wall", tip: "Solid wall: no floor there at all" },
+  { id: "exit", art: "ground:exit", label: "Exit", tip: "A way out: Link steps on it to leave (back where he came " +
+    "in, or where you pick)" },
   { id: "eraser", art: "tool:eraser", label: "Eraser", tip: "Takes away a part, or turns the ground back to plain floor" },
 ];
 export const groundTool = (id) => GROUND_TOOLS.find((t) => t.id === id) || null;
@@ -45,8 +47,22 @@ export function stepsWords(h) {
   return `${count} step${Math.abs(n) > 1 ? "s" : ""} ${n > 0 ? "up" : "down"}`;
 }
 
-// What a cell is, in a few plain words: "Floor, 2 steps up", "Water, deep", "Stairs going up ↑", "Wall"
-export function groundWords(letter, value) {
+// Where a way out leads, in plain words: "back where Link came in", "to The Old Keep" (a dungeon of the project's, by
+// its title card's words where `title` gives them), "to South Clock Town" (a place of the game's)
+const titled = (s) => String(s).toLowerCase().replace(/_+/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase())
+  .trim();
+export function exitWords(to, title = null) {
+  if (to === undefined || to === "back") return "back where Link came in";
+  if (typeof to === "string") return "to " + titled(to);
+  if (to && typeof to === "object" && typeof to.scene === "string") return "to " + ((title && title(to.scene)) ||
+    titled(to.scene));
+  if (to && typeof to === "object" && typeof to.game === "string") return "to " + titled(to.game);
+  return "somewhere else";
+}
+
+// What a cell is, in a few plain words: "Floor, 2 steps up", "Water, deep", "Stairs going up ↑", "Wall", "A way out,
+// back where Link came in" (`title`: a dungeon's words by its name, for a way out to it)
+export function groundWords(letter, value, title = null) {
   if (!isCell(letter)) return "Wall";
   if (value === undefined) return "Ground of an unknown kind";
   const p = brushParts(value);
@@ -59,7 +75,7 @@ export function groundWords(letter, value) {
     const deep = p.water - p.floor;
     return `Water, ${deep >= 60 ? "deep" : "shallow"}`;
   }
-  if (p.kind === "exit") return "A way out";
+  if (p.kind === "exit") return "A way out, " + exitWords(p.exit, title);
   if (p.kind === "unknown") return "Ground of an unknown kind";
   return "Floor, " + stepsWords(p.floor);
 }
@@ -82,10 +98,11 @@ const shapeOf = (v) => {
   if (p.kind === "slope" || p.kind === "stairs") return `${p.kind}|${p.dir}|${p.from}|${p.to}|${p.water}|${exit}`;
   return `floor|${p.floor}|${p.water}|${exit}`;
 };
+// (ground with nothing of its own to lose: a letter no cell uses any more is dropped; a way out's too, its place gone)
 const plain = (v) => {
   const p = brushParts(v);
   return p.kind !== "unknown" && p.look === undefined && p.wall === undefined && p.surface === undefined &&
-    p.exit === undefined && !Object.keys(p.extra || {}).length;
+    !Object.keys(p.extra || {}).length;
 };
 
 // The letter of a brush: one the legend has that is the very value (or, when loose, the same ground with a look of its
@@ -177,7 +194,8 @@ export function rampRise(len, cellSize) {
 
 export class Stroke {
   // tool: a ground tool's id; opts: {height (Floor's, in units), depth ("shallow" | "deep"), dir (a ramp's, when the
-  // drag gives none)}; room: the room as the stroke begins; start: [column, row]
+  // drag gives none), to (Exit's: where it leads, "back" by default), avoid (Exit's: cells it keeps off, [column, row]
+  // to the reason)}; room: the room as the stroke begins; start: [column, row]
   constructor(tool, opts, room, start) {
     const g = gridOf(room);
     this.tool = tool;
@@ -198,6 +216,7 @@ export class Stroke {
     if (tool === "floor") this.fixed(typeof this.opts.height === "number" ? this.opts.height : 0, true);
     else if (tool === "pit") this.fixed("pit", true);
     else if (tool === "wall") this.letter = SOLID;
+    else if (tool === "exit") this.to = this.opts.to === undefined ? "back" : this.opts.to;
     else if (tool === "eraser") this.letter = this.take(floorLetter(this.legend, this.base));
     else if (tool === "water") {
       const level = waterLevel(this.base, this.baseLegend, start[0], start[1]);
@@ -230,6 +249,7 @@ export class Stroke {
     const before = this.cells, legendBefore = this.legend;
     if (this.tool === "raise" || this.tool === "lower") this.step(c, r, this.tool === "raise" ? 1 : -1);
     else if (this.tool === "stairs" || this.tool === "slope") this.ramp();
+    else if (this.tool === "exit") this.exitAt(c, r);
     else if (this.letter) this.cells = withLetters(this.cells, [[c, r]], this.letter);
     return this.cells !== before || this.legend !== legendBefore;
   }
@@ -249,6 +269,28 @@ export class Stroke {
     }
     const letter = next.floorAt !== undefined ? this.take(floorLetter(this.legend, this.base)) :
       this.take(letterFor(this.legend, this.base, next.value, { loose: false }));
+    if (letter) this.cells = withLetters(this.cells, [[c, r]], letter);
+  }
+
+  // A way out on a cell's floor as it is (its height and its look kept): only on flat, dry floor (a pit, a ramp, water
+  // and a wall have none), and never where the stroke's avoid says (a start point, the floor in front of a door)
+  exitAt(c, r) {
+    const ch = letterAt(this.base, c, r);
+    const v = isCell(ch) ? this.baseLegend[ch] : undefined;
+    const p = v === undefined ? null : brushParts(v);
+    const why = this.opts.avoid && this.opts.avoid.get(c + "," + r);
+    if (why) {
+      this.problem = why;
+      return;
+    }
+    if (!p || p.kind === "pit" || p.kind === "unknown" || p.kind === "slope" || p.kind === "stairs" ||
+        p.water !== undefined) {
+      this.problem = "A way out goes on flat, dry floor";
+      return;
+    }
+    if (JSON.stringify(p.exit) === JSON.stringify(this.to)) return;
+    const value = brushValue({ ...p, kind: "exit", exit: this.to });
+    const letter = this.take(letterFor(this.legend, this.base, value, { loose: false, prefer: KIND_LETTER.exit }));
     if (letter) this.cells = withLetters(this.cells, [[c, r]], letter);
   }
 

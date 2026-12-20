@@ -14,7 +14,8 @@ import { GameRoomPicker } from "../places/picker.js";
 import { textOf } from "../people/words.js";
 import { store, useProject } from "../store.js";
 import { Art } from "../ui/art.js";
-import { toast } from "../ui/index.js";
+import { Icon, toast } from "../ui/index.js";
+import { RIcon } from "../rooms/icons.js";
 import { sfx } from "../ui/sfx.js";
 import { registerView } from "../views.js";
 import { artUrl as artHref } from "../wires/art.js";
@@ -32,6 +33,15 @@ import { pretty } from "../easy/words.js";
 
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const arr = g.arr;
+
+// The toolbar's look, the room view's zoom's (rooms.css .rc-zoom): its own file, on ui/theme.css's variables
+if (typeof document !== "undefined" && !document.querySelector("link[data-map-easy]")) {
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = new URL("./easy.css", import.meta.url).href;
+  link.dataset.mapEasy = "";
+  document.head.appendChild(link);
+}
 // The room kept clear around the dungeon as it's fitted: the tools at the stage's top, the tip at its foot
 const PAD = { top: 58, bottom: 44, side: 28 };
 const KINDS = [["dungeon", "kind:dungeon", "Dungeon", "Floor switches, push blocks and a dungeon's camera"],
@@ -374,11 +384,16 @@ function EasyMap({ ptr }) {
           </g>` : null}
         </svg>
         <div class="em-tools" onPointerDown=${(e) => e.stopPropagation()}>
-          <button type="button" class="wb-btn primary" data-add-room title="A new room beside the chosen room (or the last one), with a door"
-            onClick=${addRoom}><${Art} name="room" size=${20} /> Room</button>
-          <button type="button" class="wb-btn" title="Closer" onClick=${() => zoom(1.25)}>+</button>
-          <button type="button" class="wb-btn" title="Farther" onClick=${() => zoom(0.8)}>-</button>
-          <button type="button" class="wb-btn" title="See every room" onClick=${fit}>Fit</button>
+          <button type="button" class="em-add" data-add-room title="A new room beside the chosen room (or the last one), with a door"
+            onClick=${addRoom}><${Art} name="ui:room-add" size=${20} /><span>Room</span></button>
+          <div class="em-zoom" role="group" aria-label="the map's zoom">
+            <button type="button" title="Closer (the wheel)" aria-label="zoom in" onClick=${() => zoom(1.25)}>
+              <${Icon} name="plus" size=${16} /></button>
+            <button type="button" title="Farther (the wheel)" aria-label="zoom out" onClick=${() => zoom(0.8)}>
+              <${RIcon} name="minus" size=${16} /></button>
+            <button type="button" title="See every room" aria-label="see every room" data-fit onClick=${fit}>
+              <${RIcon} name="fit" size=${16} /></button>
+          </div>
         </div>
         <p class="em-tip">Drag a room to move it. Drag from a wall to the room next door for a door. Double-click a room
           to open it.</p>
@@ -435,9 +450,9 @@ function Head({ ptr, scene }) {
         data-name onInput=${(e) => setDraft(e.currentTarget.value)} onBlur=${(e) => save(e.currentTarget.value)}
         onKeyDown=${(e) => e.key === "Enter" && e.currentTarget.blur()} />
     </label>
-    <div class="em-field" role="radiogroup" aria-label="what kind of place">
+    <div class="em-field em-kinds" role="radiogroup" aria-label="what kind of place">
       ${KINDS.map(([id, art, label, tip]) => html`<button type="button" key=${id} role="radio" aria-checked=${kind === id}
-        class=${"wb-pick labelled" + (kind === id ? " on" : "")} data-kind=${id} title=${tip}
+        class=${"em-kind" + (kind === id ? " on" : "")} data-kind=${id} title=${tip}
         onClick=${() => { if (kind !== id) { store.set(join(ptr, "kind"), id, "make it " + label.toLowerCase()); sfx("pick"); } }}>
         <${Art} name=${art} size=${24} /><span>${label}</span></button>`)}
     </div>

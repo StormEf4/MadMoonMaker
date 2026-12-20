@@ -65,6 +65,8 @@ function Meter({ meter }) {
   </div>`;
 }
 
+// With nothing to say (no problems, the Problems tab shown), the panel is its head alone and says so there: the
+// middle gets the height. A problem, or the Meter, opens it to its full height again
 export function Bottom() {
   const [tab, setTab] = useState("problems");
   const [open, setOpen] = useState(true);
@@ -73,19 +75,25 @@ export function Bottom() {
   const all = (check.result && check.result.diagnostics) || [];
   const shown = all.filter((d) => !(d.code || "").startsWith("meter."));
   const rooms = ((meter.measures && meter.measures.scenes) || []).reduce((n, s) => n + (s.rooms || []).length, 0);
-  return html`<section class=${"bottom" + (open ? "" : " shut")} aria-label="problems and the meter">
+  const calm = tab === "problems" && !!check.result && check.result.ok && !check.result.internal && !shown.length;
+  const full = open && !calm;
+  return html`<section class=${"bottom" + (full ? "" : " shut") + (calm ? " calm" : "")}
+    aria-label="problems and the meter">
     <header class="bottom-head">
       <${Tabs} value=${tab} onChange=${(t) => {
         setTab(t);
         setOpen(true);
       }} tabs=${[{ id: "problems", label: "Problems", badge: shown.length || null },
                  { id: "meter", label: "Meter", badge: meter.diagnostics.length || (rooms ? rooms + (rooms === 1 ? " room" : " rooms") : null) }]} />
+      ${calm ? html`<span class="bottom-calm" data-calm="good"><${Icon} name="ok" />No problems: it can be built.</span>` :
+        null}
       <span class="bottom-state">${check.running ? "checking..." : check.waiting ? "" : check.result ?
         `checked in ${(check.ms / 1000).toFixed(2)} s` : ""}</span>
-      <button type="button" class="btn btn-plain btn-icon" title=${open ? "Hide" : "Show"}
-        onClick=${() => setOpen(!open)}><${Icon} name=${open ? "down" : "up"} /></button>
+      ${calm ? null : html`<button type="button" class="btn btn-plain btn-icon" title=${open ? "Hide" : "Show"}
+        aria-label=${open ? "Hide the panel" : "Show the panel"} onClick=${() => setOpen(!open)}><${Icon}
+        name=${open ? "down" : "up"} /></button>`}
     </header>
-    ${open ? html`<div class="bottom-body">${tab === "problems" ? html`<${Problems} check=${check} />` :
+    ${full ? html`<div class="bottom-body">${tab === "problems" ? html`<${Problems} check=${check} />` :
       html`<${Meter} meter=${meter} />`}</div>` : null}
   </section>`;
 }

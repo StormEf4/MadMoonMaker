@@ -1,28 +1,26 @@
 /* Test-play (src/play/): the play view over the editor, and Play in the top bars. Its classes are pv-; its colours
    ui/theme.css's variables, light and dark. The game sits on black in both themes, as large as the window allows. */
 
-/* Play in simple mode's top bar, and its two choices */
+/* Play in simple mode's top bar, and its two choices: the frame's popover (easy.css .ez-pop, .ez-mi), its pictures in
+   the accent */
 .pv-menu { position: relative; flex: none; }
 .ez-tb.pv-play-tb { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft);
-  padding: 0 18px 0 12px; border-radius: 22px; }
-.ez-tb.pv-play-tb:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
-.pv-pop { position: absolute; right: 0; top: 52px; z-index: 46; min-width: 300px; padding: 6px; display: flex;
-  flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
-  box-shadow: var(--shadow); animation: pv-pop 0.12s ease-out; }
-.pv-mi { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 12px;
-  background: none; color: var(--ink); text-align: left; cursor: pointer; }
-.pv-mi:hover:not(:disabled) { background: var(--accent-soft); }
-.pv-mi:disabled { opacity: 0.45; cursor: default; }
-.pv-mi .art { color: var(--accent); }
-.pv-mi-words { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.pv-mi-words > span { font-weight: 700; font-size: 15px; }
-.pv-mi-words small { color: var(--ink-3); font-size: 12.5px; }
+  padding: 0 12px 0 13px; border-radius: 22px; gap: 6px; }
+.ez-tb.pv-play-tb:hover:not(:disabled), .ez-tb.pv-play-tb[aria-expanded="true"] { background: var(--accent-soft);
+  border-color: var(--accent); }
+.pv-chev { opacity: 0.7; transition: transform 0.15s; }
+.pv-play-tb[aria-expanded="true"] .pv-chev { transform: rotate(180deg); }
+.pv-pop { right: 0; top: 52px; width: 320px; display: flex; flex-direction: column; gap: 2px; }
+.ez-mi.pv-mi:disabled { opacity: 0.5; cursor: default; }
+.ez-mi.pv-mi:disabled:hover { background: none; }
+.ez-mi-ic.pv-mi-ic { background: var(--accent-soft); color: var(--accent); }
+.ez-mi.pv-mi:hover:not(:disabled) .pv-mi-ic { background: var(--surface); }
 
 /* The play view */
 .pv { position: fixed; inset: 0; z-index: 200; display: grid; grid-template-rows: auto minmax(0, 1fr);
   background: var(--bg); color: var(--ink); font-size: var(--easy-fs, 14px); animation: pv-fade 0.15s ease-out; }
-.pv-top { display: flex; align-items: center; gap: 14px; padding: 9px 14px; background: var(--panel);
-  border-bottom: 1px solid var(--line); }
+.pv-top { display: flex; align-items: center; gap: 14px; height: var(--easy-top-h, 60px); padding: 0 12px;
+  background: var(--panel); border-bottom: 1px solid var(--line); }
 .pv-title { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .pv-title b { font: 800 19px/1.2 var(--easy-display, var(--font)); overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; max-width: 100%; }
@@ -65,7 +63,8 @@
   font-size: 14px; }
 .pv-hint:hover { background: var(--sunk); }
 .pv-hint small { display: block; color: var(--ink-3); font: 12px var(--mono); }
-.pv-hint.error { border-color: var(--error-soft); }
+.pv-hint.error { border-color: color-mix(in srgb, var(--error) 30%, transparent); }
+.pv-hint:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pv-stopped { text-align: center; }
 .pv-stopped > .art { color: var(--error); }
 .pv-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
@@ -95,11 +94,10 @@
 .pv-note { margin: 0; padding: 0 4px; color: var(--ink-3); font-size: 12.5px; line-height: 1.45; }
 
 @keyframes pv-fade { from { opacity: 0; } }
-@keyframes pv-pop { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes pv-slide { from { left: -35%; } to { left: 100%; } }
 @keyframes pv-bob { 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) {
-  .pv, .pv-pop, .pv-bar span, .pv-bob { animation: none !important; }
+  .pv, .pv-bar span, .pv-bob { animation: none !important; }
 }
 
 /* A narrow window: the side cards go under the game */
@@ -111,11 +109,13 @@
   .pv-note { display: none; }
 }
 @media (max-width: 1120px) {
-  .ez-tb.pv-play-tb span { display: none; }
-  .ez-tb.pv-play-tb { padding: 0; width: 44px; }
+  .ez-tb.pv-play-tb span, .ez-tb.pv-play-tb .pv-chev { display: none; }
+  .ez-tb.pv-play-tb { padding: 0; width: 44px; justify-content: center; }
 }
 
-/* Build's dialog: Play it here, under the game file's two choices */
-.pv-after-build { margin-top: 16px; }
+/* Build's dialog: Play it here, in its foot under the game file's two choices */
+.pv-after-build { align-items: center; flex-wrap: wrap; }
 .pv-after-build .art { flex: none; }
-.pv-after-note { color: var(--ink-3); font-size: 13px; flex: 1 1 180px; }
+.pv-after-note { display: flex; flex-direction: column; gap: 1px; flex: 1 1 200px; color: var(--ink-2); font-size: 13px;
+  line-height: 1.4; }
+.pv-after-note b { color: var(--ink); font-size: 14.5px; }

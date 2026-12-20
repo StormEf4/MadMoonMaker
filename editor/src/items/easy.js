@@ -10,6 +10,7 @@ import { store, useProject } from "../store.js";
 import { freshName, usesOf } from "../refs.js";
 import { registerView } from "../views.js";
 import { registerPart } from "../rooms/palette.js";
+import { fitsThing } from "../rooms/easy-parts.js";
 import { gridOf, isCell } from "../rooms/model.js";
 import { Art, registerArt } from "../ui/art.js";
 import { sfx } from "../ui/sfx.js";
@@ -242,6 +243,7 @@ function syncParts() {
       id: `item:${i}`, category: "items", label: name, art: pictureArt(project, obj(it), i), order: i,
       tip: `${name}: Link picks it up here, once.`,
       shown: (p) => !!arr(p && p.items)[i],
+      fits: fitsThing,
       place: (ctx) => layItem(ctx.ptr, itemRef(arr(store.project.items)[i]), spotOf(ctx)),
     });
   });
@@ -252,8 +254,8 @@ syncParts();
 registerPart({
   id: "item:new", category: "items", label: "New item", art: "item:new", order: 1000,
   tip: "Make an item of your own, put it here, and open it to paint it",
-  fits: () => (slots !== null && arr(store.project.items).length >= slots ? "The project has all the items it can hold." :
-    null),
+  fits: (ctx) => (slots !== null && arr(store.project.items).length >= slots ?
+    "The project has all the items it can hold." : fitsThing(ctx)),
   place: (ctx) => {
     const items = arr(store.project.items);
     const names = new Set(items.map((x) => obj(x).name));

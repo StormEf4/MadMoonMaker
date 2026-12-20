@@ -27,14 +27,15 @@ lead (the thread's Claude), and say so in your report.
 ## The screen
 
 - Top bar: the project's name; New (blank, or one of the samples), Open, Save; Undo and Redo; the check's state
-  (checking, its errors and warnings, or all good); the ROM (chosen or not); Build, which saves the patch and the ROM
-  for an emulator to the maker's machine.
+  (checking, its errors and warnings, or all good); the ROM (chosen or not); Play (this room, or from the start: the
+  game in the editor); Build, which saves the patch and the ROM for an emulator to the maker's machine.
 - Left: the project's tree. Project (its name, about and start), Scenes (each with its rooms), Places (things added to
   the game's own rooms), Items, People and talks, Boss cards, Text, Flags. Each section has its add button.
 - Middle: the view of what's chosen. Right: the inspector, for the one thing chosen in a view (a room's thing, a piece,
   a way).
 - Bottom: Problems (each error and warning where it is: a click goes there and marks the field) and the Meter (each
-  room's heap and object space as bars, with its warnings).
+  room's heap and object space as bars, with its warnings). With no problems and Problems shown, the panel is only its
+  head ("No problems: it can be built"), so the middle gets the height.
 
 ## Where things are: JSON Pointers
 
@@ -81,8 +82,10 @@ the tree, the problems and the inspector all speak in pointers.
   for each of `common.schema.json`'s kinds (pos, yaw, color, message, flag, switch flag, entrance, actor, object, song,
   gi, item, time). Each field reads and writes its own pointer through the store and shows the problems at it. A part
   uses the same fields in its own views.
-- `ui/`: the shared pieces (buttons, panels, lists, tabs, a canvas that follows its box's size) and the look (CSS
-  variables, light and dark).
+- `ui/`: the shared pieces (buttons, panels, lists, tabs, a canvas that follows its box's size, menus) and the look
+  (CSS variables, light and dark). A menu is `Menu`, or a part's own popover on `useMenu()` (open, shut on a click
+  away or Escape, the focus given back to its button) and `menuKeys` (the arrow keys, Home and End among its items),
+  so every menu answers the keyboard the same way.
 
 A part's component takes what it shows and the pointer it edits as props, and reads and writes the project only through
 the store: one that the shell doesn't host yet (round 1's) takes plain data as props and answers through callbacks

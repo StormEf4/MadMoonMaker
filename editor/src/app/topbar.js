@@ -15,6 +15,14 @@ const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const KEY = MAC ? "⌘" : "Ctrl+";
 const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 
+// A sample in New's menu: its name to the colon ("The boss sample"), the rest and its file under it
+function sampleItem(s) {
+  const at = s.name.indexOf(": ");
+  const label = at > 0 ? s.name.slice(0, at) : s.name;
+  const rest = at > 0 ? s.name.slice(at + 2) : "";
+  return { label, hint: rest ? `${rest} (${s.file})` : s.file, id: s.file, onClick: () => newProject(s.file) };
+}
+
 function CheckState() {
   const kit = useKit();
   const c = useCheck();
@@ -94,9 +102,8 @@ export function TopBar() {
       ${files.dirty ? html`<span class="dirty" title="Changed since it was saved to a file">edited</span>` : null}
     </button>
     <div class="group">
-      <${Menu} label="New" id="new-menu" items=${[{ label: "Blank project", id: "blank", onClick: () => newProject(null) },
-        null, ...list.map((s) => ({ label: s.name.length > 60 ? s.name.slice(0, 58) + "..." : s.name, hint: s.file,
-                                    id: s.file, onClick: () => newProject(s.file) }))]} />
+      <${Menu} label="New" id="new-menu" caret items=${[{ label: "Blank project", hint: "One dungeon of one room",
+        id: "blank", onClick: () => newProject(null) }, null, ...list.map((s) => sampleItem(s))]} />
       <${Button} icon="open" onClick=${openFile} title=${"Open a project file"}>Open<//>
       <input type="file" id="open-file" hidden accept=".json,application/json" onChange=${(e) => {
         openPicked(e.currentTarget.files[0]);

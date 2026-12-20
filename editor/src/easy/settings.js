@@ -54,30 +54,35 @@ export function SettingsDialog() {
   };
   return html`<${Dialog} id="ez-settings" title="Your project" onClose=${closeDialog} class="ez-settings">
     <label class="ez-field"><span>Its name</span>
-      <input class="ez-input" id="ez-set-name" value=${name} maxlength="80"
+      <input class="ez-input" id="ez-set-name" value=${name} maxlength="80" placeholder="Name your dungeon"
         onInput=${(e) => store.set("/name", e.currentTarget.value, "rename the project")} /></label>
     <label class="ez-field"><span>What it's about</span>
-      <textarea class="ez-input" id="ez-set-about" rows="3" placeholder="A line or two for the people who play it"
+      <textarea class="ez-input" id="ez-set-about" rows="4" placeholder="A line or two for the people who play it"
         value=${about} onInput=${(e) => store.set("/about", e.currentTarget.value, "edit what it's about")} />
     </label>
-    <div class="ez-field"><span>Where Link starts</span>
-      <div class="ez-start">
-        <${Art} name="ui:start" size=${30} />
-        <select class="ez-input" id="ez-set-start" value=${at >= 0 ? String(at) : ""} onChange=${(e) => {
-          const pt = points[+e.currentTarget.value];
-          if (pt) store.set("/start", { scene: pt.scene, spawn: pt.spawn }, "change where Link starts");
-        }}>
-          ${at < 0 ? html`<option value="">${start === "back" ? "Where he came in" : start && start.game ?
-            "At a door of the game's" : "Choose a start point"}</option>` : null}
-          ${points.map((pt, i) => html`<option key=${i} value=${String(i)}>${pt.words}</option>`)}
-        </select>
-        <button type="button" class="ez-btn" id="ez-show-start" disabled=${at < 0} onClick=${show}>Show me</button>
+    <div class="ez-field"><span id="ez-set-start-label">Where Link starts</span>
+      <div class="ez-start-box">
+        <div class="ez-start">
+          <${Art} name="ui:start" size=${30} />
+          <select class="ez-input" id="ez-set-start" aria-labelledby="ez-set-start-label" value=${at >= 0 ? String(at) :
+            ""} onChange=${(e) => {
+              const pt = points[+e.currentTarget.value];
+              if (pt) store.set("/start", { scene: pt.scene, spawn: pt.spawn }, "change where Link starts");
+            }}>
+            ${at < 0 ? html`<option value="">${start === "back" ? "Where he came in" : start && start.game ?
+              "At a door of the game's" : "Choose a start point"}</option>` : null}
+            ${points.map((pt, i) => html`<option key=${i} value=${String(i)}>${pt.words}</option>`)}
+          </select>
+          <button type="button" class="ez-btn" id="ez-show-start" disabled=${at < 0} onClick=${show}>
+            <${Art} name="ui:show-me" size=${18} />Show me</button>
+        </div>
+        <small>Play from the start begins here. Players of the game you share come in by a door in Termina (the
+          map's Doors in Termina).</small>
+        ${problems.length ? html`<ul class="ez-field-hints">${problems.map((d, i) => html`<li key=${i}>
+          <${Art} name=${d.level === "error" ? "ui:hint-error" : "ui:hint-warn"} size=${18} />
+          ${plainHint(d, p).text}</li>`)}</ul>` : null}
       </div>
-      <small>Play from the start (Play, at the top) starts Link here, and so does the game you share.</small>
-      ${problems.length ? html`<ul class="ez-field-hints">${problems.map((d, i) => html`<li key=${i}>
-        <${Art} name=${d.level === "error" ? "ui:hint-error" : "ui:hint-warn"} size=${18} />
-        ${plainHint(d, p).text}</li>`)}</ul>` : null}
     </div>
-    <div class="ez-actions end"><button type="button" class="ez-btn ez-primary" onClick=${closeDialog}>Done</button></div>
+    <div class="ez-dialog-foot"><button type="button" class="ez-btn ez-primary" onClick=${closeDialog}>Done</button></div>
   <//>`;
 }

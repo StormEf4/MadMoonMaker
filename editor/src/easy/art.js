@@ -40,6 +40,8 @@ const ART = {
                    line("M6 34l11-9 8 7 6-5 11 9", 3)),
   "ui:theme": svg(`<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/>` +
                   `<path d="M24 9a15 15 0 0 1 0 30z" fill="currentColor"/>`),
+  "ui:disc": svg(soft("M24 6a18 18 0 1 0 0 36a18 18 0 1 0 0-36z", 3.4) + line("M24 19a5 5 0 1 0 0 10a5 5 0 1 0 0-10z", 3.2) +
+                 line("M13.5 19.5a11.5 11.5 0 0 1 6-6.5", 3)),
   "ui:room-add": svg(soft("M5 11h26v26H5z", 3.2) + line("M39 15v16M31 23h16", 4)),
   "ui:pencil": svg(line("M10 38l3-10 20-20 7 7-20 20z", 3.2) + line("M28 13l7 7", 3)),
   "ui:close": svg(line("M13 13l22 22M35 13 13 35", 4)),

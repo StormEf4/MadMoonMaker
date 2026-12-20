@@ -29,6 +29,7 @@ const PIECE_DEFAULTS = { radius: 24, height: 200, sides: 6, wide: 80, deep: 80, 
 const SHORT = { pot: "Po", crate: "Cr", chest: "Ch", pickup: "Pk", switch: "Sw", torch: "To", block: "Bl",
                 enemy: "En", person: "Pe", sign: "Si", thing: "Th", event: "Ev", item: "It", boss: "Bo", actor: "Ac" };
 const CLICK = 4;  // px: a press that moves less is a click
+const EDGE = 36, GAP = 14;  // px: a fitted room's margin to the canvas's edge, and to a thing of the stage's (keepOff)
 const SNAP = 10;  // a box room's edges and things move in steps of this
 
 // (the 3D view's colour for a thing's kind, so a thing is the same colour in both)
@@ -83,6 +84,7 @@ export class Plan {
     this.erased = null;  // (the eraser's: the parts it has passed over)
     this.fitNow = null;  // (the part being put: whether it fits where the pointer is)
     this.clear = null;  // (the 3D peek's corner, kept clear by a fit)
+    this.chrome = null;  // (the stage's foot and boxes, kept clear by a fit: keepOff)
     this.onPicture = () => this.redraw();
     this.layers = [];  // (other parts' drawings over the plan: addLayer)
     this.watchers = new Set();  // (told of each draw: watch)
@@ -166,21 +168,43 @@ export class Plan {
   fit() {
     if (!this.d || this.w < 8 || this.h < 8) return;
     const [x0, z0, x1, z1] = this.bounds();
-    const m = 36;
-    const scaleIn = (a) => Math.min((a[2] - 2 * m) / Math.max(1, x1 - x0), (a[3] - 2 * m) / Math.max(1, z1 - z0));
-    let area = [0, 0, this.w, this.h];
-    if (this.clear) {  // (simple mode: the room fitted beside or above the 3D peek, unless that shrinks it too much)
+    const W = Math.max(1, x1 - x0), H = Math.max(1, z1 - z0);
+    // (simple mode: clear of the stage's own things, and beside or above the 3D peek unless that shrinks it too much)
+    const hard = this.chromeBoxes();
+    let a = this.freeArea(W, H, hard);
+    if (this.clear && a) {
       const [cw, ch] = this.clear;
-      const left = [0, 0, this.w - cw, this.h], top = [0, 0, this.w, this.h - ch];
-      const best = scaleIn(left) >= scaleIn(top) ? left : top;
-      if (scaleIn(best) >= 0.6 * scaleIn(area)) area = best;
+      const b = this.freeArea(W, H, hard.concat([[this.w - cw, this.h - ch, this.w, this.h]]));
+      if (b && b.s >= 0.6 * a.s) a = b;
     }
-    this.scale = Math.max(0.01, scaleIn(area));
-    this.cx = (x0 + x1) / 2 - (area[0] + area[2] / 2 - this.w / 2) / this.scale;
-    this.cz = (z0 + z1) / 2 - (area[1] + area[3] / 2 - this.h / 2) / this.scale;
+    if (!a) a = { s: Math.min((this.w - 2 * EDGE) / W, (this.h - 2 * EDGE) / H), cx: this.w / 2, cy: this.h / 2 };
+    this.scale = Math.max(0.01, a.s);
+    this.cx = (x0 + x1) / 2 - (a.cx - this.w / 2) / this.scale;
+    this.cz = (z0 + z1) / 2 - (a.cy - this.h / 2) / this.scale;
     this.fittedTo = this.d.ptr;
     this.moved = false;  // (until the maker pans or zooms, a new size fits it again)
     this.redraw();
+  }
+
+  // The biggest a room W by H (the game's units) is drawn clear of the boxes ([left, top, right, bottom] in the plan's
+  // pixels), and where: of the rectangles between the canvas's edges and the boxes' sides, the one it fits biggest in
+  // (EDGE pixels from the canvas's edge, GAP from a box's; of two as good, the bigger), its scale and its middle
+  freeArea(W, H, boxes) {
+    const bx = boxes.map((b) => [Math.max(0, b[0]), Math.max(0, b[1]), Math.min(this.w, b[2]), Math.min(this.h, b[3])])
+      .filter((b) => b[2] > b[0] && b[3] > b[1]);
+    const ls = [0, ...bx.map((b) => b[2])], rs = [this.w, ...bx.map((b) => b[0])];
+    const ts = [0, ...bx.map((b) => b[3])], bs = [this.h, ...bx.map((b) => b[1])];
+    let best = null;
+    for (const l of ls) for (const r of rs) for (const t of ts) for (const b of bs) {
+      if (r - l < 16 || b - t < 16 || bx.some((o) => o[0] < r && o[2] > l && o[1] < b && o[3] > t)) continue;
+      const ml = l > 0 ? GAP : EDGE, mr = r < this.w ? GAP : EDGE, mt = t > 0 ? GAP : EDGE, mb = b < this.h ? GAP : EDGE;
+      const s = Math.min((r - l - ml - mr) / W, (b - t - mt - mb) / H);
+      const size = (r - l) * (b - t);
+      if (s > 0 && (!best || s > best.s * 1.0001 || (s > best.s * 0.9999 && size > best.size))) {
+        best = { s, size, cx: (l + ml + r - mr) / 2, cy: (t + mt + b - mb) / 2 };
+      }
+    }
+    return best;
   }
 
   // Simple mode: the corner the room keeps out of when it's fitted (the 3D peek's, w by h at the bottom right)
@@ -191,14 +215,41 @@ export class Plan {
     if (this.d && !this.moved) this.fit();
   }
 
-  // Simple mode: a card of an overlay (its left and top in the plan's pixels, w by h) moved out of that corner, so the
-  // 3D peek never hides it: above the corner where it fits, else to its left
+  // Simple mode: the stage's own things the room keeps out of when it's fitted, and a card off them (clearOf): the
+  // band of `foot` pixels at its bottom (the zoom, the line of words, the toasts), and boxes such as the Room button
+  // ([left, top, right, bottom] in the plan's pixels)
+  keepOff({ foot = 0, boxes = [] } = {}) {
+    const next = { foot: Math.round(foot), boxes: boxes.map((b) => b.map(Math.round)) };
+    if (JSON.stringify(next) === JSON.stringify(this.chrome)) return;
+    this.chrome = next;
+    if (this.d && !this.moved) this.fit();
+  }
+
+  chromeBoxes() {
+    if (!this.chrome) return [];
+    const out = this.chrome.boxes.slice();
+    if (this.chrome.foot > 0) out.push([0, this.h - this.chrome.foot, this.w, this.h]);
+    return out;
+  }
+
+  // The plan's height above its foot's band (a card kept above it)
+  get footTop() {
+    return this.h - (this.chrome ? this.chrome.foot : 0);
+  }
+
+  // Simple mode: a card of an overlay (its left and top in the plan's pixels, w by h) moved out of the 3D peek's corner
+  // (above the corner where it fits, else to its left), off the stage's boxes (below one) and above its foot
   clearOf(left, top, w, h) {
-    if (!this.clear) return [left, top];
+    let [l, t] = [left, top];
+    for (const b of this.chrome ? this.chrome.boxes : []) {
+      if (l < b[2] && l + w > b[0] && t < b[3] && t + h > b[1]) t = b[3] + 8;
+    }
+    t = Math.max(8, Math.min(t, this.footTop - h - 8));
+    if (!this.clear) return [l, t];
     const [cw, chh] = this.clear;
-    if (left + w <= this.w - cw || top + h <= this.h - chh) return [left, top];
-    if (this.h - chh - h - 8 >= 8) return [left, this.h - chh - h - 8];
-    return [Math.max(8, this.w - cw - w - 8), top];
+    if (l + w <= this.w - cw || t + h <= this.h - chh) return [l, t];
+    if (this.h - chh - h - 8 >= 8) return [l, this.h - chh - h - 8];
+    return [Math.max(8, this.w - cw - w - 8), t];
   }
 
   zoomBy(f, sx = this.w / 2, sy = this.h / 2) {
@@ -356,6 +407,12 @@ export class Plan {
         const gr = gridOf(this.d.room);
         const c = Math.max(0, Math.min(gr.cols - 1, Math.floor((x - gr.at[0]) / gr.cell)));
         const r = Math.max(0, Math.min(gr.rows - 1, Math.floor((z - gr.at[1]) / gr.cell)));
+        if (!g.to || g.to[0] !== c || g.to[1] !== r) {  // (simple mode: why it can't go there, shown as it's dragged)
+          const from = g.cell || [0, 0];
+          g.why = this.d.simple && this.d.moveWhy && (c !== from[0] || r !== from[1]) ? this.d.moveWhy(g.hit, [c, r]) :
+            null;
+          this.cursor();
+        }
         g.to = [c, r];
       } else g.to = [snap(x - g.x), snap(z - g.z)];
     } else if (g.type === "edge") {
@@ -404,7 +461,8 @@ export class Plan {
     } else if (g.type === "move" && g.moved && g.to) {
       if (this.d.kind === "grid") {
         const from = g.cell || [0, 0];
-        if (g.to[0] !== from[0] || g.to[1] !== from[1]) {
+        if (g.why) this.calls.onRefused(g.why, "move");
+        else if (g.to[0] !== from[0] || g.to[1] !== from[1]) {
           const gr = gridOf(this.d.room);
           this.calls.onMove(g.hit, { cell: g.to, from, dx: (g.to[0] - from[0]) * gr.cell, dz: (g.to[1] - from[1]) * gr.cell });
         }
@@ -870,10 +928,10 @@ export class Plan {
       ctx.strokeStyle = MAP.error;
       ctx.lineWidth = 2;
       ctx.strokeRect(ax - 8, ay - 8, bx - ax + 16, by - ay + 16);
-      this.label(ctx, this.drag.why, (ax + bx) / 2, by + 22, MAP.error);
+      this.label(ctx, this.drag.why, (ax + bx) / 2, by + 22, MAP.error, by - 22);
     } else if (this.drag && this.drag.type === "edge" && this.drag.to) {
       this.label(ctx, d.simple ? `about ${Math.round((x1 - x0) / 100)} by ${Math.round((z1 - z0) / 100)} squares` :
-        `${Math.round(x1 - x0)} wide by ${Math.round(z1 - z0)} deep`, (ax + bx) / 2, by + 22);
+        `${Math.round(x1 - x0)} wide by ${Math.round(z1 - z0)} deep`, (ax + bx) / 2, by + 22, null, by - 22);
     }
   }
 
@@ -936,7 +994,8 @@ export class Plan {
       return worst;
     };
     const order = { piece: 0, thing: 1, spawn: 2 };
-    const list = (d.things || []).slice().sort((a, b) => order[a.type] - order[b.type]);
+    const top = (it) => order[it.type] + (drag && drag.hit.ptr === it.ptr ? 10 : 0);  // (the one dragged over the rest)
+    const list = (d.things || []).slice().sort((a, b) => top(a) - top(b));
     for (const it of list) {
       const v = it.value || {};
       let x, z;
@@ -959,12 +1018,18 @@ export class Plan {
       const yaw = ((typeof v.yaw === "number" ? v.yaw : 0) * Math.PI) / 180;
       let r = 10;
       const gone = this.erased && this.erased.has(it.ptr);
+      const refused = drag && drag.why && drag.hit.ptr === it.ptr ? drag.why : null;
       if (gone) ctx.globalAlpha = 0.3;
+      if (refused) ctx.globalAlpha = 0.55;
       if (d.simple) r = this.drawPart(ctx, it, v, sx, sy, yaw);
       else if (it.type === "piece") r = this.drawPiece(ctx, v, sx, sy, yaw);
       else if (it.type === "spawn") r = this.drawSpawn(ctx, sx, sy, yaw);
       else r = this.drawToken(ctx, v, sx, sy, yaw);
-      if (gone) ctx.globalAlpha = 1;
+      if (gone || refused) ctx.globalAlpha = 1;
+      if (refused) {  // (where it can't go: red, with why, as a part being put is)
+        this.selRing(ctx, sx, sy, r + 4, MAP.error);
+        this.label(ctx, refused, sx, sy + r + 22, MAP.error, sy - r - 22);
+      }
       const level = levelOf(it.ptr);
       if (level) {
         ctx.strokeStyle = level === "error" ? MAP.error : MAP.warn;
@@ -975,7 +1040,7 @@ export class Plan {
         ctx.stroke();
         ctx.setLineDash([]);
       }
-      if (d.selected === it.ptr || (d.marked && d.marked.ptr === it.ptr)) {
+      if (!refused && (d.selected === it.ptr || (d.marked && d.marked.ptr === it.ptr))) {
         this.selRing(ctx, sx, sy, r + 4, d.selected === it.ptr ? MAP.select : MAP.mark);
       }
       const words = d.simple && d.wordsOf ? d.wordsOf(v, it.type) : it.type === "piece" ?
@@ -1270,7 +1335,7 @@ export class Plan {
   simpleCursor() {
     const d = this.d, h = this.hover, g = this.drag;
     const tool = d.ground ? d.ground.tool : null;
-    if (g && g.type === "move") return "grabbing";
+    if (g && g.type === "move") return g.why ? "not-allowed" : "grabbing";
     if (g && (g.type === "edge" || g.type === "gridEdge")) return g.edge === "w" || g.edge === "e" ? "ew-resize" : "ns-resize";
     if (g && g.type === "stroke") return "crosshair";
     if (tool === "eraser") return h && h.hit && h.hit.movable ? "pointer" : "crosshair";
@@ -1331,8 +1396,8 @@ export class Plan {
       ctx.setLineDash([]);
       const cols = t.cols + (g.edge === "e" || g.edge === "w" ? g.delta : 0);
       const rows = t.rows + (g.edge === "n" || g.edge === "s" ? g.delta : 0);
-      if (g.why) this.label(ctx, g.why, (ax + bx) / 2, by + 30, MAP.error);
-      else this.label(ctx, `${cols} by ${rows} squares`, (ax + bx) / 2, by + 30);
+      if (g.why) this.label(ctx, g.why, (ax + bx) / 2, by + 30, MAP.error, by - 30);
+      else this.label(ctx, `${cols} by ${rows} squares`, (ax + bx) / 2, by + 30, null, by - 30);
     }
     for (const [e, x, y, horiz] of [["w", ax - 10, (ay + by) / 2, false], ["e", bx + 10, (ay + by) / 2, false],
                                     ["n", (ax + bx) / 2, ay - 10, true], ["s", (ax + bx) / 2, by + 10, true]]) {
@@ -1370,7 +1435,7 @@ export class Plan {
     const why = this.fitNow && this.fitNow.why;
     const size = this.pictureSize();
     this.drawPicture(ctx, this.d.placing.art, sx, sy, size, null, why ? 0.55 : 0.8, why ? MAP.error : MAP.select);
-    if (why) this.label(ctx, why, sx, sy + size / 2 + 20, MAP.error);
+    if (why) this.label(ctx, why, sx, sy + size / 2 + 20, MAP.error, sy - size / 2 - 20);
   }
 
   pictureSize() {
@@ -1437,9 +1502,14 @@ export class Plan {
     ctx.fillText(text, x, y);
   }
 
-  label(ctx, text, x, y, colour = null) {
+  // Words on a dark plate, kept on the plan above its foot (`above`: where they go instead when there's no room below)
+  label(ctx, text, x, y, colour = null, above = null) {
     ctx.font = "12px system-ui, sans-serif";
     const w = ctx.measureText(text).width + 12;
+    const foot = this.footTop;
+    if (above !== null && y + 14 > foot) y = above;
+    x = Math.max(w / 2 + 6, Math.min(this.w - w / 2 - 6, x));
+    y = Math.max(14, Math.min(foot - 14, y));
     ctx.fillStyle = "rgba(10, 12, 15, 0.85)";
     ctx.beginPath();
     ctx.roundRect(x - w / 2, y - 10, w, 20, 4);

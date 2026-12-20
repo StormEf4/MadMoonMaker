@@ -41,9 +41,9 @@ function StartPicker() {
   </section>`;
 }
 
-const START_WORDS = "The start is kept in the patch, for the app's test play (to come) and for later runtimes. In the " +
-  "game itself a new file still begins as the game's own does, and a player comes into your project by its doors in " +
-  "the game's rooms (Places).";
+const START_WORDS = "The start is kept in the patch, for Play from the start (Play, at the top) and for later " +
+  "runtimes. In the game itself a new file still begins as the game's own does, and a player comes into your " +
+  "project by its doors in the game's rooms (Places).";
 
 export function ProjectView({ ptr }) {
   const name = useProject((p) => p && p.name);

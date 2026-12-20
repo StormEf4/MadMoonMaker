@@ -116,18 +116,36 @@ button.state { cursor: pointer; }
 .rom.ok .btn { color: var(--good); }
 .rom.bad .btn { color: var(--error); }
 
-/* Menus */
+/* Menus: a drop-down's list (ui/index.js Menu), its items a line each with a note under it where there is one */
 .menu { position: relative; }
 .menu-list {
-  position: absolute; top: 32px; z-index: 30; min-width: 220px; max-width: 460px; padding: 4px; background: var(--surface);
-  border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow);
+  position: absolute; top: calc(100% + 5px); z-index: 30; min-width: 230px; max-width: 380px;
+  max-height: calc(100vh - 64px); overflow: auto; padding: 5px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); animation: menu-pop 0.1s ease-out;
 }
 .menu-list.right { right: 0; }
-.menu-list button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 5px 8px;
-  border: 0; border-radius: 3px; background: none; text-align: left; cursor: pointer; }
-.menu-list button:hover { background: var(--accent-soft); }
-.menu-list small { color: var(--ink-3); font-size: var(--fs-xs); }
-.menu-list hr { border: 0; border-top: 1px solid var(--line-2); margin: 4px 2px; }
+.menu-list button { display: flex; align-items: flex-start; gap: 9px; width: 100%; min-height: 32px; padding: 6px 10px;
+  border: 0; border-radius: 6px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.menu-list button > .icon { margin-top: 2px; color: var(--ink-3); }
+.menu-words { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.menu-list button:hover:not(:disabled) { background: var(--accent-soft); }
+.menu-list button:hover:not(:disabled) > .icon { color: var(--accent); }
+.menu-list button:focus-visible { outline: none; background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.menu-list button:disabled { opacity: 0.45; cursor: default; }
+.menu-list small { color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.35; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.menu-list hr { border: 0; border-top: 1px solid var(--line-2); margin: 4px 6px; }
+@keyframes menu-pop { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .menu-list { animation: none; } }
+.btn-caret > span { display: inline-flex; align-items: center; gap: 3px; }
+.btn-caret .icon { color: var(--ink-3); margin-right: -3px; }
+.btn[aria-expanded="true"] { background: var(--sunk); color: var(--ink); border-color: var(--line); }
+/* Play in advanced mode's top bar: a button of its own, the accent's outline, beside Build */
+.btn-play { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); font-weight: 600; }
+.btn-play > .icon { fill: currentColor; }
+.btn-play.btn-caret span .icon { color: var(--accent); }
+.btn-play:hover:not(:disabled), .btn-play[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft);
+  border-color: var(--accent); }
 
 /* The tree */
 .tree { overflow: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 6px 0 24px; }
@@ -194,6 +212,9 @@ button.state { cursor: pointer; }
 .bottom-head { display: flex; align-items: center; gap: 8px; height: 33px; padding: 0 8px; flex: none;
   border-bottom: 1px solid var(--line-2); }
 .bottom-state { flex: 1; text-align: right; color: var(--ink-3); font-size: var(--fs-xs); }
+.bottom-calm { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; color: var(--good);
+  font-size: var(--fs-s); white-space: nowrap; }
+.bottom.calm .bottom-head { border-bottom: 0; padding-right: 12px; }
 .bottom-body { flex: 1; overflow: auto; min-height: 0; }
 .tabs { display: flex; gap: 2px; }
 .tab { height: 26px; padding: 0 10px; border: 0; border-radius: var(--radius); background: none; color: var(--ink-2);
@@ -202,9 +223,10 @@ button.state { cursor: pointer; }
 .tab.on { color: var(--ink); background: var(--surface); box-shadow: inset 0 -2px 0 var(--accent); font-weight: 600; }
 .tab-badge { color: var(--ink-3); font-weight: 400; font-size: var(--fs-xs); }
 .p-list { list-style: none; margin: 0; padding: 2px 0; }
-.p-row button { display: grid; grid-template-columns: 16px minmax(120px, 30%) 1fr; gap: 8px; align-items: baseline;
-  width: 100%; padding: 4px 12px; border: 0; background: none; text-align: left; cursor: pointer; }
+.p-row button { display: grid; grid-template-columns: 16px minmax(120px, 260px) 1fr; gap: 10px; align-items: baseline;
+  width: 100%; padding: 5px 12px; border: 0; background: none; text-align: left; cursor: pointer; }
 .p-row button:hover { background: var(--sunk); }
+.p-row button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
 .p-row .icon { align-self: center; }
 .p-row.error .icon { color: var(--error); }
 .p-row.warning .icon { color: var(--warn); }
@@ -230,14 +252,21 @@ button.state { cursor: pointer; }
 .m-bar.over .m-fill { background: var(--error); }
 .m-bar.over .m-pct { color: var(--error); font-weight: 600; }
 
-/* Toasts */
-.toasts { position: fixed; left: 50%; bottom: calc(var(--bottom-h) + 12px); transform: translateX(-50%); z-index: 40;
+/* Toasts: in the middle of the bottom panel's head (between its tabs and its state), where they cover none of the view
+   (Toasts puts them on a view's own home for them where it has one: data-toast-home) */
+.toasts { position: fixed; left: 50%; bottom: calc(var(--bottom-h) - 35px); transform: translateX(-50%); z-index: 40;
   display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+.app:has(.bottom.shut) .toasts { bottom: 0; }
 .toast { display: flex; align-items: center; gap: 12px; padding: 7px 8px 7px 14px; max-width: 70vw; border-radius: 6px;
   background: var(--ink); color: var(--surface); box-shadow: var(--shadow); pointer-events: auto; }
 .toast.t-bad { background: var(--error); color: #fff; }
 .toast button { border: 0; background: none; color: inherit; font-weight: 600; cursor: pointer; text-decoration: underline;
   padding: 2px 6px; }
+/* (on a view's home for them, data-toast-home: from its left, as wide as it at most; Toasts places them. There, and
+   anywhere in simple mode, the newest alone, so none stacks up over the view) */
+.toasts.homed { transform: none; align-items: flex-start; }
+.toasts.homed .toast { max-width: 100%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), var(--shadow); }
+.toasts.homed .toast:not(:last-child), .easy .toasts .toast:not(:last-child) { display: none; }
 
 /* The forms */
 .form { max-width: 820px; }
@@ -272,6 +301,8 @@ button.state { cursor: pointer; }
 input.in { width: 300px; max-width: 100%; }
 select.in { max-width: 100%; padding-right: 4px; }
 textarea.in { width: 100%; max-width: 640px; height: auto; padding: 4px 7px; resize: vertical; line-height: 1.4; }
+/* a text box grows with its words (to a point), so nothing hides under its edge */
+textarea.in:not(.cells) { field-sizing: content; min-height: calc(2 * 1.4em + 10px); max-height: 18em; }
 .in:hover { border-color: var(--ink-3); }
 .in:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--accent-soft); }
 .in.bad { border-color: var(--error); background: var(--error-soft); }
@@ -374,14 +405,21 @@ textarea.cells { width: auto; min-width: 200px; max-width: 100%; font-size: 13px
   --easy-backdrop: rgba(22, 28, 38, 0.46);
   --easy-glow: 0 0 0 3px var(--accent-soft), 0 0 0 4px var(--accent-line);
   --easy-tour-dim: rgba(14, 20, 30, 0.46);
+  --easy-pop-shadow: 0 2px 6px rgba(20, 28, 40, 0.08), 0 14px 36px rgba(20, 28, 40, 0.18);
+  --easy-dialog-shadow: 0 24px 64px rgba(10, 14, 22, 0.32);
+  --easy-plate: #efe9dc;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"] {
     --easy-full-ok: #5cc27f; --easy-full-warn: #f0b44c; --easy-full-over: #ff7a6e; --easy-hint-warn: #f0b44c;
     --easy-hint-warn-soft: #3a2f19; --easy-backdrop: rgba(0, 0, 0, 0.62); --easy-tour-dim: rgba(0, 0, 0, 0.58);
+    --easy-pop-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.55);
+    --easy-dialog-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
   }
 }
 :root[data-theme="dark"] {
   --easy-full-ok: #5cc27f; --easy-full-warn: #f0b44c; --easy-full-over: #ff7a6e; --easy-hint-warn: #f0b44c;
   --easy-hint-warn-soft: #3a2f19; --easy-backdrop: rgba(0, 0, 0, 0.62); --easy-tour-dim: rgba(0, 0, 0, 0.58);
+  --easy-pop-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.55);
+  --easy-dialog-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
 }

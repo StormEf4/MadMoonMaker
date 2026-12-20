@@ -1,0 +1,31 @@
+/* The simple map's toolbar and its kind buttons (map/easy.js, classes em-), on ui/theme.css's variables, light and
+   dark. The zoom is the room view's (rooms.css .rc-zoom): a dark group of three on the plan's dark stage, the same in
+   both themes; + Room beside it in the accent. */
+.em-tools { align-items: center; gap: 8px; }
+.em-add { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border: 0;
+  border-radius: 10px; background: var(--accent); color: var(--accent-ink); font: 700 13.5px var(--font); cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.2); }
+.em-add:hover { filter: brightness(1.08); }
+.em-zoom { display: flex; gap: 1px; overflow: hidden; border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
+.em-zoom button { display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0; border: 0;
+  background: rgba(30, 36, 46, 0.94); color: #d5dbe5; cursor: pointer; }
+.em-zoom button:hover { background: rgba(52, 62, 78, 0.98); color: #ffffff; }
+.em-add:focus-visible, .em-zoom button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.em-add:focus-visible { outline-color: var(--accent-ink); }
+
+/* What kind of place: three buttons, each its picture and its word with room round them */
+.em-kinds { gap: 4px; padding: 3px; border-radius: 12px; background: var(--sunk); border: 1px solid var(--line-2); }
+.em-kind { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px 0 9px; border: 1.5px solid
+  transparent; border-radius: 9px; background: none; color: var(--ink-2); font: 650 13.5px var(--font); cursor: pointer;
+  white-space: nowrap; }
+.em-kind:hover { background: var(--surface); color: var(--ink); }
+.em-kind.on { background: var(--surface); color: var(--ink); border-color: var(--accent); box-shadow: 0 1px 3px
+  rgba(10, 14, 22, 0.14); }
+.em-kind:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* (in the dark, the pictures on a light plate, as the palette's are) */
+:root[data-theme="dark"] .em-kind > .art { box-sizing: content-box; padding: 2px; border-radius: 7px;
+  background: var(--easy-plate, #efe9dc); }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] .em-kind > .art { box-sizing: content-box; padding: 2px; border-radius: 7px;
+    background: var(--easy-plate, #efe9dc); }
+}

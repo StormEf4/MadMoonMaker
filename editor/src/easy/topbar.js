@@ -1,13 +1,14 @@
 // Simple mode's top bar (EASY.md, "The screen"): the menu (New, Open, Save, Save as, Examples, the project's settings,
 // the copy of the game, advanced mode, light or dark, sound), the project's name (typed in place), big Undo and Redo,
 // Map (and back to the room from it), the hints' light, the speaker, Help, Play (src/play/) and Build.
-import { html, useEffect, useRef, useState } from "../lib/html.js";
+import { html, useEffect, useState } from "../lib/html.js";
 import { navigate, useRouteState } from "../nav.js";
 import { setMode } from "../mode.js";
 import { useProject, useStore } from "../store.js";
 import { Art } from "../ui/art.js";
 import { onSound, setSound, sfx, soundOn } from "../ui/sfx.js";
 import { tipProps } from "../ui/tip.js";
+import { menuKeys, useMenu } from "../ui/index.js";
 import { files, save } from "../app/files.js";
 import { useRom } from "../app/rom.js";
 import { HintsLight } from "./hints.js";
@@ -44,68 +45,64 @@ export function redo() {
   if (window.editor.store.redo()) sfx("undo");
 }
 
+// The menu: what to make or open, the project and the copy of the game, then the editor's own settings. Each item a
+// line picture on a small tile, its name and a line under it, and its keys on the right where it has them
 function MainMenu() {
-  const [open, setOpen] = useState(false);
-  const box = useRef(null);
+  const [open, toggle, shut, box, list] = useMenu();
   const rom = useRom();
   const sound = useSound();
   const [theme, setTheme] = useTheme();
   useTour();
   const kept = tourKept();
-  useEffect(() => {
-    if (!open) return undefined;
-    const away = (e) => box.current && !box.current.contains(e.target) && setOpen(false);
-    const esc = (e) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-  const item = (id, art, label, note, fn) => html`<button type="button" role="menuitem" class="ez-mi"
-    data-item=${id} onClick=${() => {
-      setOpen(false);
+  const item = (id, art, label, note, fn, keys = null, end = null) => html`<button type="button" role="menuitem"
+    class="ez-mi" data-item=${id} onClick=${() => {
+      shut();
       fn();
-    }}><${Art} name=${art} size=${24} /><span class="ez-mi-words"><span>${label}</span>${note ? html`<small>${note}
-    </small>` : null}</span></button>`;
+    }}><span class="ez-mi-ic"><${Art} name=${art} size=${22} /></span><span class="ez-mi-words"><span>${label}</span>${
+      note ? html`<small>${note}</small>` : null}</span>${keys ? html`<kbd class="ez-mi-keys">${keys}</kbd>` : null}${
+      end}</button>`;
+  const copy = rom.state === "ok" ? "ok" : rom.state === "checking" ? "wait" : "none";
   return html`<div class="ez-menu" ref=${box}>
     <button type="button" id="ez-menu" class="ez-tb ez-icon" aria-expanded=${open} aria-haspopup="menu"
-      aria-label="Menu" onClick=${() => setOpen(!open)} ...${tipProps("Menu: new, open, save, examples, settings")}>
+      aria-label="Menu" onClick=${toggle} ...${tipProps("Menu: new, open, save, examples, settings")}>
       <${Art} name="ui:menu" size=${26} /></button>
-    ${open ? html`<div class="ez-pop ez-menu-list" role="menu">
-      ${item("new", "ui:new", "New", "A blank dungeon or an example", () => openDialog("welcome",
+    ${open ? html`<div class="ez-pop ez-menu-list" role="menu" aria-label="the menu" ref=${list} onKeyDown=${menuKeys}>
+      ${item("new", "ui:new", "New", "A blank dungeon, the tour or an example", () => openDialog("welcome",
         { step: rom.state === "ok" ? 2 : 1, title: "Make something new" }))}
       ${item("open", "ui:open", "Open...", "A project you saved", () => replaceWith(() => openAFile()))}
-      ${item("save", "ui:save", "Save", `Save your project to a file (${KEY}S)`, () => save())}
-      ${item("save-as", "ui:save-as", "Save as...", "Save it under another name", () => save({ as: true }))}
+      ${item("save", "ui:save", "Save", "Your project, to a file", () => save(), `${KEY}S`)}
+      ${item("save-as", "ui:save-as", "Save as...", "Under another name", () => save({ as: true }),
+        MAC ? "⇧⌘S" : "Ctrl+Shift+S")}
+      <hr />
       ${item("examples", "ui:examples", "Examples", "Start from a ready-made dungeon", () => openDialog("welcome",
-        { step: 2, title: "Start from an example" }))}
+        { step: 2, title: "Start from an example", lead: "examples" }))}
       ${kept.status === "stopped" ? item("tour", "ui:tour", "Go on with the tour", `It stopped at step ${kept.step + 1} ` +
         `of ${STEPS.length}`, () => resumeTour()) : item("tour", "ui:tour", kept.status === "finished" ?
         "Take the tour again" : "Take the tour", "Make a little dungeon in seven steps", () => startTour())}
       <hr />
       ${item("settings", "ui:settings", "Your project", "Its name, what it's about, where Link starts",
         () => openDialog("settings"))}
-      ${item("copy", "ui:copy", "Your copy of the game", rom.state === "ok" ? "Ready, kept in this browser" :
-        rom.state === "checking" ? "Checking it..." : "Not chosen yet", () => openDialog("rom"))}
+      ${item("copy", "ui:disc", "Your copy of the game", rom.state === "ok" ? "Ready, kept in this browser" :
+        rom.state === "checking" ? "Checking it..." : "Not chosen yet", () => openDialog("rom"), null,
+        html`<span class=${"ez-mi-dot " + copy} aria-hidden="true" />`)}
       <hr />
       ${item("advanced", "ui:advanced", "Advanced mode", "Every field, for experts", () => {
         sfx("open");
         setMode("advanced");
       })}
       <div class="ez-mi ez-mi-row" role="group" aria-label="light or dark">
-        <${Art} name="ui:theme" size=${24} /><span class="ez-mi-words"><span>Light or dark</span></span>
+        <span class="ez-mi-ic"><${Art} name="ui:theme" size=${22} /></span><span class="ez-mi-words"><span>Light or
+          dark</span></span>
         <span class="ez-seg">${[["light", "Light"], ["dark", "Dark"], ["auto", "Auto"]].map(([t, label]) => html`<button
-          type="button" key=${t} data-item=${"theme-" + t} class=${theme === t ? "on" : ""} aria-pressed=${theme === t}
-          onClick=${() => setTheme(t)} ...${tipProps(t === "auto" ? "As this computer is set" : label)}>${label}
-          </button>`)}</span>
+          type="button" key=${t} data-item=${"theme-" + t} data-menu-stop class=${theme === t ? "on" : ""}
+          aria-pressed=${theme === t} onClick=${() => setTheme(t)} ...${tipProps(t === "auto" ?
+          "As this computer is set" : label)}>${label}</button>`)}</span>
       </div>
       <div class="ez-mi ez-mi-row" role="group" aria-label="sound">
-        <${Art} name=${sound ? "ui:sound-on" : "ui:sound-off"} size=${24} /><span class="ez-mi-words"><span>Sound
-          </span></span>
-        <button type="button" class=${"ez-switch" + (sound ? " on" : "")} data-item="sound" role="switch"
-          aria-checked=${sound} onClick=${() => {
+        <span class="ez-mi-ic"><${Art} name=${sound ? "ui:sound-on" : "ui:sound-off"} size=${22} /></span><span
+          class="ez-mi-words"><span>Sound</span><small>${sound ? "Little sounds as you make" : "Quiet"}</small></span>
+        <button type="button" class=${"ez-switch" + (sound ? " on" : "")} data-item="sound" data-menu-stop role="switch"
+          aria-checked=${sound} aria-label="sound" onClick=${() => {
             setSound(!sound);
             if (!sound) sfx("pick");
           }}><span></span></button>

@@ -80,12 +80,13 @@ const sameCell = (a, b) => Array.isArray(a) && Array.isArray(b) && a[0] === b[0]
 const SNAP = 10;
 const snap = (v) => Math.round(v / SNAP) * SNAP;
 
-// Whether something already stands on a cell (a thing, a piece, a start point)
+// Whether something already stands on a cell (a thing, a piece, a start point), besides ctx.self (the part moved there,
+// the start point put again)
 function taken(ctx) {
-  const { room, cell, project, si, ri } = ctx;
+  const { room, cell, project, si, ri, self } = ctx;
   const g = gridOf(room);
   const on = (v) => {
-    if (!v || typeof v !== "object") return false;
+    if (!v || typeof v !== "object" || v === self) return false;
     if (Array.isArray(v.cell)) return sameCell(v.cell, cell);
     const p = Array.isArray(v.pos) ? [v.pos[0], v.pos[2]] : Array.isArray(v.at) ? v.at : null;
     return !!p && Math.floor((p[0] - g.at[0]) / g.cell) === cell[0] && Math.floor((p[1] - g.at[1]) / g.cell) === cell[1];
@@ -95,8 +96,8 @@ function taken(ctx) {
     spawns.some((s) => spawnHere(s, room, ri) && on(s));
 }
 
-// A thing's spot: on a floor, inside the room, with nothing else there (null: it fits; else why not)
-export function fitsThing(ctx) {
+// A spot on a floor, inside the room (null: it is; else why not)
+export function onFloor(ctx) {
   const { room, cell, at } = ctx;
   if (!isGrid(room)) {
     const b = room.box;
@@ -108,8 +109,12 @@ export function fitsThing(ctx) {
   if (!isCell(ch)) return "That's solid wall: put it on a floor";
   const v = (room.legend || {})[ch];
   if (v !== undefined && brushParts(v).kind === "pit") return "That's a pit: put it on a floor";
-  if (taken(ctx)) return "Something's already there";
   return null;
+}
+
+// A thing's spot: on a floor, inside the room, with nothing else there (null: it fits; else why not)
+export function fitsThing(ctx) {
+  return onFloor(ctx) || (isGrid(ctx.room) && taken(ctx) ? "Something's already there" : null);
 }
 
 // Scenery stands on flat, dry floor
@@ -123,6 +128,20 @@ export function fitsPiece(ctx) {
     return "Scenery stands on flat, dry floor";
   }
   return null;
+}
+
+// Where Link starts: on a floor with nothing else there, and off a way out (rooms.py's spawn-on-exit)
+export function fitsStart(ctx) {
+  const why = fitsThing(ctx);
+  if (why || !isGrid(ctx.room)) return why;
+  const v = (ctx.room.legend || {})[letterAt(gridOf(ctx.room).cells, ctx.cell[0], ctx.cell[1])];
+  return v !== undefined && brushParts(v).exit !== undefined ? "Link can't start on a way out: put it on a floor" :
+    null;
+}
+
+// Where a part already put can be moved: the same as putting it there ("piece", "spawn" or "thing"; ctx.self, the part)
+export function fitsMove(ctx, type) {
+  return (type === "piece" ? fitsPiece : type === "spawn" ? fitsStart : fitsThing)(ctx);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

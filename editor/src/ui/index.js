@@ -27,6 +27,9 @@ const PATHS = {
   copy: "M5.5 5.5h7v7h-7zM3.5 10.5v-7h7",
   dot: "M8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
   panel: "M2 3h12v10H2zM2 10h12",
+  play: "M5 3.2v9.6l7.6-4.8z",
+  caret: "M5 6.5l3 3 3-3",
+  flag: "M4.5 14V2.5M4.5 3h7.5l-2 2.75 2 2.75H4.5",
 };
 
 export function Icon({ name, size = 16, title }) {
@@ -80,31 +83,71 @@ export function Badge({ problems }) {
     (warnings > 1 ? "s" : "")].filter(Boolean).join(", ")}>${errors || warnings}</span>`;
 }
 
-// A drop-down of actions: items are {label, onClick, hint, disabled} (null: a divider)
-export function Menu({ label, icon, items, align = "left", title, id }) {
+// The arrow keys in an open menu (on its list's onKeyDown): Up and Down, Home and End move between its items (its
+// [role=menuitem] buttons, and any other control marked data-menu-stop); Tab leaves it as anywhere else
+export function menuKeys(e) {
+  const step = { ArrowDown: 1, ArrowUp: -1, Home: "first", End: "last" }[e.key];
+  if (!step) return;
+  const items = [...e.currentTarget.querySelectorAll("[role=menuitem], [data-menu-stop]")].filter((b) => !b.disabled);
+  if (!items.length) return;
+  e.preventDefault();
+  const i = items.indexOf(document.activeElement);
+  const n = items.length;
+  const to = step === "first" ? 0 : step === "last" ? n - 1 : i < 0 ? (step > 0 ? 0 : n - 1) : (i + step + n) % n;
+  items[to].focus();
+}
+
+// A menu's open and shut, shared by every drop-down: a click away or Escape shuts it (Escape gives the focus back to
+// its button), and opened from the keyboard its first item takes the focus. Returns [open, toggle, shut, box, list]:
+// the box holds the button and the list, the list gets onKeyDown={menuKeys}
+export function useMenu() {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
+  const list = useRef(null);
+  const byKey = useRef(false);
   useEffect(() => {
     if (!open) return undefined;
     const away = (e) => {
       if (box.current && !box.current.contains(e.target)) setOpen(false);
     };
-    const esc = (e) => e.key === "Escape" && setOpen(false);
+    const esc = (e) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      const b = box.current && box.current.querySelector("[aria-haspopup], [aria-expanded]");
+      if (b && box.current.contains(document.activeElement)) b.focus();
+    };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
+    if (byKey.current && list.current) {
+      const first = list.current.querySelector("[role=menuitem]:not(:disabled), [data-menu-stop]:not(:disabled)");
+      if (first) first.focus();
+    }
     return () => {
       document.removeEventListener("pointerdown", away);
       document.removeEventListener("keydown", esc);
     };
   }, [open]);
+  const toggle = (e) => {
+    byKey.current = !!e && e.detail === 0;  // (a click's detail is 0 when Enter or Space pressed the button)
+    setOpen(!open);
+  };
+  return [open, toggle, () => setOpen(false), box, list];
+}
+
+// A drop-down of actions: items are {label, onClick, hint, disabled} (null: a divider). `kind` is its button's (plain,
+// primary, or play: the accent's outline), `caret` a small chevron after its label
+export function Menu({ label, icon, items, align = "left", title, id, kind = "plain", caret = false }) {
+  const [open, toggle, shut, box, list] = useMenu();
   return html`<div class="menu" ref=${box}>
-    <${Button} icon=${icon} onClick=${() => setOpen(!open)} aria-expanded=${open} title=${title} id=${id}>${label}<//>
-    ${open ? html`<div class=${"menu-list " + align} role="menu">${items.map((it, i) => (it === null ?
-      html`<hr key=${i} />` : html`<button key=${i} type="button" role="menuitem" disabled=${it.disabled}
+    <${Button} kind=${kind} icon=${icon} onClick=${toggle} aria-expanded=${open} aria-haspopup="menu" title=${title}
+      id=${id} class=${caret ? "btn-caret" : ""}>${label}${caret ? html`<${Icon} name="caret" size=${14} />` : null}<//>
+    ${open ? html`<div class=${"menu-list " + align} role="menu" ref=${list} onKeyDown=${menuKeys}>${items.map((it, i) =>
+      (it === null ? html`<hr key=${i} />` : html`<button key=${i} type="button" role="menuitem" disabled=${it.disabled}
         data-item=${it.id || it.label} onClick=${() => {
-          setOpen(false);
+          shut();
           it.onClick();
-        }}><span>${it.label}</span>${it.hint ? html`<small>${it.hint}</small>` : null}</button>`))}</div>` : null}
+        }}>${it.icon ? html`<${Icon} name=${it.icon} />` : null}<span class="menu-words"><span>${it.label}</span>${
+          it.hint ? html`<small>${it.hint}</small>` : null}</span></button>`))}</div>` : null}
   </div>`;
 }
 
@@ -154,13 +197,43 @@ export function dismissToast(id) {
   if (id) dismiss(id);
 }
 
+// Where toasts show: at the foot of the window (above the room strip, or advanced mode's bottom panel), unless the
+// view shown has a home for them, an element marked data-toast-home (the room views' line of words): then they sit
+// on it, from its left, as wide as it is at most, and cover nothing the view keeps outside it. Followed every frame a
+// toast shows (a view changed, the window sized).
+function placeToasts(el) {
+  const home = [...document.querySelectorAll("[data-toast-home]")].find((h) => h.offsetWidth > 160 && h.offsetHeight);
+  let style = "";
+  if (home && el.lastElementChild) {
+    const r = home.getBoundingClientRect(), th = el.lastElementChild.offsetHeight;
+    const bottom = Math.max(0, window.innerHeight - r.bottom + Math.max(0, (r.height - th) / 2));
+    style = `left:${Math.round(r.left)}px;bottom:${Math.round(bottom)}px;max-width:${Math.round(r.width)}px`;
+  }
+  if (el.getAttribute("style") !== (style || null)) {
+    if (style) el.setAttribute("style", style);
+    else el.removeAttribute("style");
+  }
+  el.classList.toggle("homed", !!style);
+}
+
 export function Toasts() {
   const [, force] = useReducer((n) => n + 1, 0);
+  const box = useRef(null);
   useLayoutEffect(() => {
     toastListeners.add(force);
     return () => toastListeners.delete(force);
   }, []);
-  return html`<div class="toasts" aria-live="polite">${toasts.map((t) => html`<div key=${t.id}
+  useLayoutEffect(() => {
+    if (!toasts.length || !box.current) return undefined;
+    let raf = 0;
+    const follow = () => {
+      if (box.current) placeToasts(box.current);
+      raf = requestAnimationFrame(follow);
+    };
+    follow();
+    return () => cancelAnimationFrame(raf);
+  });
+  return html`<div class="toasts" ref=${box} aria-live="polite">${toasts.map((t) => html`<div key=${t.id}
     class=${"toast t-" + t.kind}><span>${t.text}</span>${t.action ? html`<button type="button" onClick=${() => {
       dismiss(t.id);
       t.action.fn();

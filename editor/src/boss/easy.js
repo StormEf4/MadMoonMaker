@@ -12,6 +12,7 @@ import { store, useProject } from "../store.js";
 import { freshName } from "../refs.js";
 import { registerView } from "../views.js";
 import { registerPart } from "../rooms/palette.js";
+import { fitsThing } from "../rooms/easy-parts.js";
 import { Art } from "../ui/art.js";
 import { sfx } from "../ui/sfx.js";
 import { MessagePreview } from "../text/preview.js";
@@ -417,7 +418,8 @@ registerPart({
   art: "boss:flame",
   tip: "A boss to beat. Choose its look and its attacks.",
   order: 0,
-  fits: (ctx) => (arr(obj(ctx.room).put).some((x) => x && x.kind === "boss") ? "This room has its boss already." : null),
+  fits: (ctx) => (arr(obj(ctx.room).put).some((x) => x && x.kind === "boss") ? "This room has its boss already." :
+    fitsThing(ctx)),
   place: (ctx) => {
     const flag = freshName("flag", "boss_beaten");
     const card = freshName("card", "charge");

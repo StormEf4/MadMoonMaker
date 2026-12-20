@@ -5,11 +5,13 @@ body { font-size: 15px; }
 .pp-booting { padding: 24px; color: var(--ink-2); }
 .pp { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
 .pp.playing { height: 100vh; }
-.pp-top { display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--panel);
+.pp-top { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 20px; background: var(--panel);
   border-bottom: 1px solid var(--line); }
-.pp-brand { display: inline-flex; align-items: center; gap: 8px; font: 800 18px var(--pp-display); color: var(--ink); }
-.pp-brand .art { color: var(--accent); }
-.pp-where { color: var(--ink-2); font-weight: 600; }
+.pp-brand { display: inline-flex; align-items: center; gap: 10px; font: 800 19px var(--pp-display); color: var(--ink);
+  letter-spacing: -0.005em; }
+.pp-brand .art { box-sizing: content-box; padding: 6px; border-radius: 10px; background: var(--accent);
+  color: var(--accent-ink); }
+.pp-where { padding-left: 14px; border-left: 1px solid var(--line); color: var(--ink-2); font-weight: 650; }
 .pp-main { min-height: 0; }
 .pp-foot { padding: 14px 20px; color: var(--ink-3); font-size: 12.5px; text-align: center; border-top: 1px solid var(--line-2); }
 
@@ -17,8 +19,15 @@ body { font-size: 15px; }
 .pp-pick h1 { margin: 0 0 6px; font: 800 30px/1.2 var(--pp-display); letter-spacing: -0.01em; }
 .pp-lede { margin: 0 0 22px; color: var(--ink-2); line-height: 1.55; max-width: 620px; }
 .pp-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.pp-step { display: grid; grid-template-columns: 34px 52px minmax(0, 1fr) auto; align-items: center; gap: 14px;
+.pp-step { display: grid; grid-template-columns: 34px 62px minmax(0, 1fr) auto; align-items: center; gap: 14px;
   padding: 16px 18px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; }
+.pp-pic { box-sizing: content-box; padding: 6px; border-radius: 14px; background: var(--panel);
+  border: 1px solid var(--line-2); }
+.pp-step[data-step="play"] .pp-pic { color: var(--accent); }
+:root[data-theme="dark"] .pp-pic { background: var(--easy-plate); border-color: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] .pp-pic { background: var(--easy-plate); border-color: transparent; }
+}
 .pp-step.ok { border-color: var(--accent-line); }
 .pp-step.bad { border-color: var(--error); }
 .pp-n { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
@@ -40,13 +49,15 @@ body { font-size: 15px; }
   border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 650;
   font-size: 14.5px; cursor: pointer; white-space: nowrap; box-shadow: inset 0 -2px 0 var(--line-2); }
 .pp-btn:hover:not(:disabled):not(.off) { border-color: var(--accent-line); background: var(--accent-soft); }
+
 .pp-btn:disabled, .pp-btn.off { opacity: 0.45; cursor: default; }
 .pp-btn.pp-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
   box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22); }
 .pp-btn.pp-primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
 
 .pp-playing { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.pp-bar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--line-2); }
+.pp-bar { display: flex; align-items: center; gap: 14px; padding: 9px 16px; background: var(--panel);
+  border-bottom: 1px solid var(--line-2); }
 .pp-bar b { flex: 1; text-align: center; font: 800 18px var(--pp-display); overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
 .pp-play-main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; padding: 16px; min-height: 0; }
@@ -76,7 +87,7 @@ body { font-size: 15px; }
 @media (max-width: 720px) {
   .pp-step { grid-template-columns: 30px minmax(0, 1fr); }
   .pp-step .pp-pic { display: none; }
-  .pp-step > label.pp-btn { grid-column: 2; justify-self: start; }
+  .pp-step > .pp-picker { grid-column: 2; justify-self: start; }
 }
 @media (max-width: 980px) {
   /* (the game the window's width, the keys under it, and the page scrolls) */

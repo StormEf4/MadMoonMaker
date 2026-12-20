@@ -206,7 +206,7 @@ function Hints({ si, ri, planRef }) {
     const on = open === h.text;
     // (its card opens toward the plan's middle, so it stays on the plan and off the 3D peek in its corner)
     const peek = plan.clear && x + 12 + 270 > plan.w - plan.clear[0] && y - 16 + 110 > plan.h - plan.clear[1];
-    const flip = (x + 12 + 270 > plan.w || peek ? " flip" : "") + (y - 16 + 150 > plan.h ? " up" : "");
+    const flip = (x + 12 + 270 > plan.w || peek ? " flip" : "") + (y - 16 + 150 > (plan.footTop || plan.h) ? " up" : "");
     return html`<div key=${h.id} class=${"wh-mark " + (h.level === "error" ? "bad" : "warn") + (on ? " open" : "") + flip}
       style=${`left:${x + 12}px;top:${y - 16}px`} data-hint=${h.ptr || "room"}>
       <button type="button" class="wh-dot" aria-label=${h.text} title=${h.text} onClick=${(e) => {

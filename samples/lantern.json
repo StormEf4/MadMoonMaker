@@ -1,7 +1,7 @@
 {
   "format": "maker-2",
   "name": "The Lantern Keep",
-  "about": "A finished little dungeon to play, ten minutes or so: the keep's lanterns have gone dark. Talk to Wick at the gate, beat the crypt's creatures for the first key, climb a pushed block to the works' second switch, find the Ember Rod, light the far lanterns across the pit for the lair's key, and face Cinderjaw in the deepest hall",
+  "about": "A finished little dungeon to play, ten minutes or so: the keep's lanterns have gone dark. Talk to Wick at the gate, beat the crypt's creatures for the first key, climb a pushed block to the works' second switch, find the Ember Rod, light the far lanterns across the pit for the boss key, and face Cinderjaw in the deepest hall",
   "playtest": "maker_lantern",
   "text": {
     "keep_title": {"text": "The Lantern Keep"},
@@ -298,7 +298,7 @@
               "kind": "chest",
               "cell": [6, 0],
               "yaw": 0,
-              "item": "GI_KEY_SMALL",
+              "item": "GI_KEY_BOSS",
               "flag": 2,
               "size": "big",
               "appear": {"switch": 22}
@@ -363,7 +363,7 @@
         {"kind": "door", "rooms": ["hall", "works"], "at": [700, -300], "lock": {"key": 10}},
         {"kind": "shutter", "rooms": ["treasury", "works"], "at": [1000, -600], "lock": {"switch": 13}},
         {"kind": "shutter", "rooms": ["hall", "lantern"], "at": [-100, -700]},
-        {"kind": "shutter", "rooms": ["hall", "lair"], "at": [300, -800], "lock": {"key": 30}}
+        {"kind": "boss", "rooms": ["lair", "hall"], "at": [300, -800], "lock": {"key": 30}}
       ],
       "spawns": [{"room": "gate", "cell": [3, 4], "yaw": 180, "mode": "walk"}]
     }

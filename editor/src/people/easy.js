@@ -9,6 +9,7 @@ import { store } from "../store.js";
 import { freshName } from "../refs.js";
 import { registerView } from "../views.js";
 import { registerCategory, registerPart } from "../rooms/palette.js";
+import { fitsThing } from "../rooms/easy-parts.js";
 import { LOOK_WORDS } from "./art.js";
 import { PersonSimple } from "./easy-person.js";
 import { TalkSimple } from "./easy-talk.js";
@@ -98,6 +99,7 @@ LOOK_WORDS.forEach(([look, word, tip], i) => {
     art: `look:${look}`,
     tip: `${tip}. Says hello when Link talks to them.`,
     order: i,
+    fits: fitsThing,  // (on a floor, with nothing else there)
     place: (ctx) => placePerson(ctx, look, word),
   });
 });

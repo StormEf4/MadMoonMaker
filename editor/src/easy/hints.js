@@ -164,6 +164,11 @@ const TABLE = {
   "room.cells": (d, s) => /no cells/.test(d.message) ? `${s.room} has no floor at all. Paint some floor.` :
     /at most/.test(d.message) ? `${s.room} is bigger than the game takes. Make it smaller.` :
     `${s.room}'s floor plan can't be read. Paint it again.`,
+  "room.height": (d, s) => {
+    const m = /from (-?\d+) to (-?\d+)/.exec(d.message);
+    return `${s.room}'s height (up to its ceiling) is ${m ? `${m[1]} to ${m[2]}` : "out of the game's reach"}. ` +
+      "Set it again in the Room button's box.";
+  },
   "room-form": (d, s) => `${cap(s.what)} can't be read. Draw it again, or take it away.`,
 
   // Parts put in a room, and scenery

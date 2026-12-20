@@ -21,8 +21,9 @@ import { wires } from "./state.js";
 import { clearSpot } from "./overlay.js";
 
 const W = 260;  // (the bubble's width: .wb's in wires.css)
-// The plan's own things the bubble keeps clear of (rooms.css: .rc-status at its foot, .rc-zoom above it at its left)
-const STATUS_H = 38, ZOOM_W = 132, ZOOM_H = 84;
+// The plan's line of words at its foot, which the bubble keeps above (in simple mode the room view's foot, with the
+// zoom and the toasts: plan.footTop)
+const STATUS_H = 38;
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const undoToast = (text) => toast(text, { action: { label: "Undo", fn: () => { store.undo(); sfx("undo"); } } });
 
@@ -105,6 +106,8 @@ function ChestBody({ m, si, ri, ptr, t, end }) {
   const [more, setMore] = useState(!few);
   const linked = m.links.some((l) => l.to.id === end.id);
   const appears = t.appear !== undefined || linked;
+  // (the project's own items: the format's chest holds a get-item of the game's, En_Box's 7 bits, so they can't)
+  const own = arr(store.project.items).map((it) => obj(it).name || obj(it).id).filter((n) => typeof n === "string" && n);
   const tile = (gi) => html`<button type="button" key=${gi} role="radio" aria-checked=${t.item === gi}
     class=${"wb-item" + (t.item === gi ? " on" : "")} data-item=${gi} title=${giWords(gi)}
     onClick=${() => set({ item: gi }, "put " + giWords(gi) + " in the chest")}><${Art} name=${itemArt(gi)} size=${24} />
@@ -122,6 +125,9 @@ function ChestBody({ m, si, ri, ptr, t, end }) {
           value=${t.item} onChange=${(e) => set({ item: e.currentTarget.value }, "change what the chest holds")}>
           ${gameItems({ chest: true }).map((grp) => html`<optgroup label=${grp.group}>${grp.items.map((it) =>
             html`<option value=${it.id}>${it.label}</option>`)}</optgroup>`)}</select>` : null}
+      ${own.length ? html`<p class="wb-quiet" data-own-items>${"A chest holds the game's treasures only: your own " +
+        (own.length === 1 ? `item, the ${own[0]}, lies` : "items lie") + " on the floor instead (Items, on the left)."}
+        </p>` : null}
     <//>
     <${Row} label="Size">
       <${Choice} label="size" value=${t.size || "small"} options=${[
@@ -543,7 +549,7 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
   if (st.focus && st.focus.type === "room" && st.focus.ri === ri) {
     kind = "room";
     end = m.roomEnd(ri);
-    anchor = clearSpot(m, ri);
+    anchor = clearSpot(m, ri, plan);
   } else if (selected && thingRe.test(selected)) {
     end = m.ends.get(selected);
     value = obj(get(store.project, selected));
@@ -572,8 +578,8 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
     if (!el || !plan) return;
     const [sx, sy] = plan.toScreen(anchor[0], anchor[1]);
     const w = plan.w, h = plan.h;
-    // (never under the plan's line of words at its foot, nor the zoom's buttons in its bottom left corner)
-    const foot = (l) => (l < ZOOM_W ? h - ZOOM_H : h - STATUS_H);
+    // (never under the plan's foot: its zoom, its line of words, the toasts)
+    const foot = () => (plan.chrome ? plan.footTop - 8 : h - STATUS_H);
     el.style.maxHeight = foot(w) - 8 + "px";
     let ch = el.offsetHeight;
     const clear = (l, t) => {  // (out of simple mode's 3D peek)

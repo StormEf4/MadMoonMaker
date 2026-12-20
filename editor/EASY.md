@@ -63,11 +63,13 @@ same project format, makerkit and checks: simple mode is a new face, and advance
     | [Entry  ###-] [Gallery #--] [Court ###] [Pool ##-] ...  [+ Room]                                   |
     +--------------------------------------------------------------------------------------------------+
 
-- **Top bar.** The menu ([=]: New, Open, Save, Save as, Examples, Your game file (the ROM), Advanced mode, Light or
-  dark, Sound), the project's name, Undo and Redo, Map, the hints light, the speaker, Help, Build.
+- **Top bar.** The menu ([=], in four groups, each line a picture, its name and a few words, the keys on the right:
+  New, Open, Save, Save as; Examples, Take the tour; Your project, Your copy of the game; Advanced mode, Light or dark,
+  Sound), the project's name, Undo and Redo, Map, the hints light, the speaker, Help, Play, Build.
 - **The palette.** Categories as pictures; the chosen one's parts as tiles (picture and name), recent parts first.
   Choose a part, then click (or drag) on the room to put it; Shift keeps putting; Escape stops.
-- **Ground tools.** Floor (at a height: steps up and down), Raise, Lower, Pit, Water, Stairs, Slope, Wall, Eraser.
+- **Ground tools.** Floor (at a height: steps up and down), Raise, Lower, Pit, Water, Stairs, Slope, Wall, Exit (a way
+  out, leading back where Link came in or where the maker picks), Eraser.
   The editor makes and reuses the room's letters; the maker never sees one.
 - **The room.** The plan from above with pictures for things, drawn bold; the 3D peek beside it (swap them, or hide
   it). A click on a part chooses it and opens its bubble.

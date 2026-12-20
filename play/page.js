@@ -117,13 +117,16 @@ function Step({ n, id, art, title, state, children, input }) {
   </li>`;
 }
 
+// A file's button (the input itself hidden: a button the keyboard reaches, which opens it)
 function Picker({ id, label, accept, disabled }) {
-  return html`<label class=${"pp-btn" + (disabled ? " off" : "")}>${label}<input type="file" id=${id} hidden
+  const ref = useRef(null);
+  return html`<span class="pp-picker"><button type="button" class="pp-btn" disabled=${disabled}
+    onClick=${() => ref.current && ref.current.click()}>${label}</button><input ref=${ref} type="file" id=${id} hidden
     accept=${accept} disabled=${disabled} onChange=${(e) => {
       const f = e.currentTarget.files[0];
       e.currentTarget.value = "";
       take(f);
-    }} /></label>`;
+    }} /></span>`;
 }
 
 function Steps() {
@@ -219,7 +222,8 @@ function Game() {
   };
   return html`<section class="pp-playing" data-run=${s.run.state}>
     <div class="pp-bar">
-      <button type="button" class="pp-btn" id="pp-stop" onClick=${stop}>Stop playing</button>
+      <button type="button" class="pp-btn" id="pp-stop" onClick=${stop}><${Art} name="play:back" size=${20} />Stop
+        playing</button>
       <b>${stem(s.dungeon.name)}</b>
       <button type="button" class="pp-btn" id="pp-restart" disabled=${s.run.state === "loading"} onClick=${() => {
         to({ type: "reset" });

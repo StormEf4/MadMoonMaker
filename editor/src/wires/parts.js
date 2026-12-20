@@ -6,6 +6,7 @@ import { store } from "../store.js";
 import { sfx } from "../ui/sfx.js";
 import { toast } from "../ui/index.js";
 import { paletteCategories, registerCategory, registerPart } from "../rooms/palette.js";
+import { fitsStart, onFloor } from "../rooms/easy-parts.js";
 import * as g from "../map/geometry.js";
 import { arr, obj, roomIndex } from "./model.js";
 import { freeSwitch } from "./connect.js";
@@ -92,7 +93,8 @@ export function startIndex(project, si) {
 registerPart({
   id: "start", category: "doors", label: "Start point", art: "start", order: 60,
   tip: "Where Link comes in. There's one: putting it moves it here.",
-  fits: (ctx) => (ctx.cell || !Array.isArray(obj(ctx.room).cells) ? null : "Put it on the room's floor."),
+  fits: (ctx) => (!Array.isArray(obj(ctx.room).cells) ? null : !ctx.cell ? "Put it on the room's floor." :
+    fitsStart({ ...ctx, self: arr(obj(arr(ctx.project.scenes)[ctx.si]).spawns)[startIndex(ctx.project, ctx.si)] })),
   place(ctx) {
     const scene = obj(arr(store.project.scenes)[ctx.si]);
     const spawns = arr(scene.spawns);
@@ -119,6 +121,7 @@ registerPart({
 registerPart({
   id: "rule", category: "puzzles", label: "Rule", art: "rule", order: 90,
   tip: "When... then...: when Link stands on its spot, what it's connected to happens.",
+  fits: onFloor,
   place(ctx) {
     const p = g.roomPlan(ctx.room, ctx.ri);
     const half = p && !p.boxed ? p.cell / 2 : 50;
