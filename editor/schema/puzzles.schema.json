@@ -196,7 +196,7 @@
   },
   "chest": {
    "type": "object",
-   "description": "A chest (En_Box)",
+   "description": "A chest (En_Box; one of the project's items: the runtime's chest of it, En_Maker_Item's)",
    "properties": {
     "kind": {
      "type": "string",
@@ -226,8 +226,8 @@
      "default": 0
     },
     "item": {
-     "$ref": "common.schema.json#/$defs/gi",
-     "description": "What it holds"
+     "$ref": "common.schema.json#/$defs/item",
+     "description": "What it holds: one of the game's by its get-item name (GI_RUPEE_RED, GI_KEY_SMALL...), or one of the project's \"items\" by its id or name"
     },
     "flag": {
      "description": "Its chest flag (0 to 31)",

@@ -237,11 +237,12 @@
     },
     "spawns": {
      "type": "array",
-     "description": "Where Link comes in (its entrances 0 to 15: one past its spawns is spawn 0)",
+     "description": "Where Link comes in (its entrances 0 to 31: one past its spawns is spawn 0)",
      "items": {
       "$ref": "room.schema.json#/$defs/spawn"
      },
-     "minItems": 1
+     "minItems": 1,
+     "maxItems": 32
     }
    },
    "required": [

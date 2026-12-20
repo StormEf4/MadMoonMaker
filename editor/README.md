@@ -361,8 +361,8 @@ checked clean and built. It takes about 12 seconds, and waits 15 more for its la
 The things put in a room (`/scenes/S/rooms/R/put/K`) each have an inspector that says, in a sentence first, what the
 thing does in the game ("A small chest holding Blue Rupee (5). It appears as the room is cleared; opened, chest flag 2
 remembers it for the cycle."), then its fields in plain words; the format's whole form stays a click away under
-"Every field, as the format has it". The kinds: chest (its size, what's in it from the game's items a chest holds, the
-flag that remembers it's opened, whether it's there from the start or appears on a flag or when the room's cleared,
+"Every field, as the format has it". The kinds: chest (its size, what's in it from the game's items a chest holds or
+the project's own, those also by their pictures beside the list, `OwnItems`, the flag that remembers it's opened, whether it's there from the start or appears on a flag or when the room's cleared,
 falling in), pot and crate (the drop, the flag that keeps it taken), torch (lit, unlit, lit by a flag, or lighting
 one), block (its size and strength, gone or appearing on a flag), switch (which flag it sets, whether it stays down,
 toggles or is held down, big for a Goron's pound), enemy (each as a card saying what it's like, its kind, how many of
@@ -473,7 +473,9 @@ shuffled phase and the shares following ("1 in 5" to "2 in 6"), a phase added (f
 damage and speed changed and its timeline following (2.7 to 1.8 seconds of attack); a card, a message, a flag and (in
 the people sample) a talk renamed, every use following, each one step of the undo; an unused flag deleted and one in
 use refused; in the items sample, a stroke of the pencil on the berry's icon (one step), its use made magic then a
-shot (the amount and the damage following), and a flag item made where the project has no flag; in the people sample,
+shot (the amount and the damage following), the vault's chest of the berry in its inspector (the project's items by
+their pictures, the berry's marked) holding the wand once its picture's clicked, and a flag item made where the project
+has no flag; in the people sample,
 the text's list, a message typed in its view (one step) with its preview, a line too wide marked at its own line (and
 by makerkit's check), mended, and renamed with the talks that say it. Each edited project checks clean and builds
 (`kit.build` answers ok).
@@ -590,9 +592,10 @@ Advanced mode's map and inspectors are as they were; all of this answers only wh
 (`plan.watch`), 260 pixels wide, kept above the plan's foot (its zoom, its line of words, the toasts): its picture and name, and
 the few settings that matter as pictures and plain choices. A chest: what it holds (first the treasures a maker wants
 most, `FEW_CHEST`: the four Rupees, the small key, the boss key, the map, the compass, a heart, a piece of heart, a
-heart container, bombs; More items shows the rest of the game's common ones as pictures, `item:<name>`, and the others
-in a list of words; the project's own items can't go in one, the format's chest holding a get-item of the game's, and
-the bubble says they lie on the floor instead, from Items), small, big or ornate, and "From the start" or "Appears when..." by a connection. A pot or crate:
+heart container, bombs; above them the project's own items, each its picture as the items part shows it, `ItemPic`,
+the runtime's chest of one; More items shows the rest of the game's common ones as pictures, `item:<name>`, and the
+others in a list of words, the project's first), small, big or ornate, and "From the start" or "Appears when..." by a
+connection. A pot or crate:
 what's inside. A torch: lit or not. A block: its weight. A switch: stays down, pops back, on and off, and big for a
 Goron's pound. A crystal: what touching it does (nothing, heals, hurts, gives Rupees) and how much, how it moves (still,
 spins, bobs, circles), and "From the start" or "Shows up when..." by a connection. An enemy: which, and how many (a copy
@@ -655,7 +658,9 @@ badge; a switch's line to bars cut and connected again with Connect (the same sw
 switch's room, no number seen); a small key deleted and the hint on its door fixed with Fix it. On the rooms sample's
 map, a room added, its door deleted (the map's hint then), a door drawn between the two rooms and locked with a key, the
 keys put right with Fix it, the start flag dragged to the gallery; the room names written as names, off the door marks.
-Each edited project checks clean and builds.
+In the items sample, the vault's chest of the berry: its bubble shows the project's items first by their pictures (the
+berry's marked by its painted icon, and named, More left shut), and the gem put in it by its picture. Each edited
+project checks clean and builds.
 
 ## Simple mode: characters
 
@@ -691,7 +696,7 @@ only while `isSimple()` (registered at priority 20); advanced mode's views above
 - **An item** (`#/items/N`, `src/items/easy.js`): its name, its picture painted big (`IconPainter`), what it does as
   nine pictures, its numbers as sliders in words, a mask's power as tiles, "Used up when used", and where Link gets it:
   each place in words with Show me, and buttons that lay it in the room the maker was last in (once) or have a person
-  sell it (a chest holds the game's own treasures only, and the view says so).
+  sell it; a chest that holds it is listed there too ("A chest in ... holds it"), put in one from the chest's bubble.
 - **Words** (`#/text/NAME`, `src/text/easy.js`, the writer `src/text/writer.js`): the game's box with the words written
   in place; a toolbar of pictures paints the words picked in a colour, puts a button's picture, Link's name or a new box
   (the marks are written, never shown); the box's kind as pictures (plain, Tatl's, a sign's, at the top, at the bottom);

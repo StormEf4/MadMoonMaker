@@ -1,7 +1,7 @@
 // Simple mode's items (EASY.md; README.md, "Simple mode: characters"): an item of the project's (/items/N) opens as
 // its name, its picture (painted, big), what it does as pictures, its few numbers as sliders in plain words, and where
-// Link gets it, with buttons that lay it in a room or have a person sell it (a chest holds the game's own treasures
-// only). The palette's Items: each of the project's items, put in the room where it's clicked, and "New item".
+// Link gets it, with buttons that lay it in a room or have a person sell it (a chest's own bubble puts it in one). The
+// palette's Items: each of the project's items, put in the room where it's clicked, and "New item".
 import { html, useState } from "../lib/html.js";
 import { get, join } from "../lib/pointer.js";
 import { isSimple } from "../mode.js";
@@ -102,6 +102,9 @@ function whereWords(project, ref) {
       sfx("open");
     };
     if (u.role === "lies" && thing) out.push({ words: `It lies in ${roomWords(project, roomOf(thing))}`, go: open(roomOf(thing)) });
+    else if (u.role === "holds" && thing) {
+      out.push({ words: `A chest in ${roomWords(project, roomOf(thing))} holds it`, go: open(roomOf(thing)) });
+    }
     else if (u.role === "sells" && thing) out.push({ words: `${pretty(t.name) || "Someone"} sells it`, go: open(thing) });
     else if (u.role === "gives") {
       const talk = (/^(\/talks\/[^/]+|\/scenes\/\d+\/rooms\/\d+\/put\/\d+\/talk)/.exec(u.ptr) || [])[0];
@@ -195,7 +198,7 @@ export function ItemSimple({ ptr }) {
         on=${!!it.consumed} tip="It's gone once Link uses it" onChange=${(on) => set("consumed", on,
           on ? "use it up" : "keep it")} />` : null}
     <//>
-    <${EzSection} title="Where Link gets it" name="gets" help="Chests hold the game's own treasures, so lay it in a room or have someone sell it.">
+    <${EzSection} title="Where Link gets it" name="gets" help="Lay it in a room, have someone sell it, or click a chest and choose it there.">
       <div class="ch-gets">
         ${gets.length ? gets.map((g) => html`<div class="ch-get">${g.words}
           ${g.go ? html`<${EzButton} name="show-me" onClick=${g.go}>Show me<//>` : null}</div>`) :

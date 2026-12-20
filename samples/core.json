@@ -1,12 +1,19 @@
 {
   "format": "maker-2",
   "name": "The core sample: two scenes, rooms joined by a door, things, a flag, exits",
+  "about": "Two scenes: a hall of two rooms joined by a door, with things (one gives rupees, a pad sets a flag and a heart appears once it's set) and an exit pad into the annex, whose exit leads back out. The pad's flag is the project's 33rd kept flag and the exit pad leads to the annex's 17th spawn, each past what the runtime once had (32 kept flags, 16 spawns a scene)",
   "playtest": "maker_core",
   "text": {
     "hall_title": {"text": "The Maker's Hall"},
     "annex_title": {"text": "The Annex"}
   },
-  "flags": [{"name": "pad_pressed", "cycle": true}],
+  "flags": [
+    "spare_00", "spare_01", "spare_02", "spare_03", "spare_04", "spare_05", "spare_06", "spare_07", "spare_08",
+    "spare_09", "spare_10", "spare_11", "spare_12", "spare_13", "spare_14", "spare_15", "spare_16", "spare_17",
+    "spare_18", "spare_19", "spare_20", "spare_21", "spare_22", "spare_23", "spare_24", "spare_25", "spare_26",
+    "spare_27", "spare_28", "spare_29", "spare_30", "spare_31",
+    "pad_pressed"
+  ],
   "start": {"scene": "hall", "spawn": 0},
   "scenes": [
     {
@@ -38,7 +45,7 @@
             {"kind": "thing", "pos": [200, 40, -480], "color": [255, 70, 70], "motion": "spin", "speed": 800,
              "touch": "heal", "amount": 16, "need": "pad_pressed"}
           ],
-          "exits": [{"box": [-60, -640, 60, -560], "to": {"scene": "annex", "spawn": 0}}]
+          "exits": [{"box": [-60, -640, 60, -560], "to": {"scene": "annex", "spawn": 16}}]
         }
       ],
       "doors": [{"kind": "door", "rooms": ["entry", "inner"], "at": 0}],
@@ -58,7 +65,25 @@
           "exits": [{"box": [-60, -250, 60, -170], "to": "back"}]
         }
       ],
-      "spawns": [{"room": "porch", "pos": [0, 0, 170], "yaw": 180, "mode": "walk"}]
+      "spawns": [
+        {"room": "porch", "pos": [0, 0, 170], "yaw": 180, "mode": "walk"},
+        {"room": "porch", "pos": [-175, 0, 60], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [-125, 0, 60], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [-75, 0, 60], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [-25, 0, 60], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [25, 0, 60], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [75, 0, 60], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [125, 0, 60], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [175, 0, 60], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [-175, 0, -40], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [-125, 0, -40], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [-75, 0, -40], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [-25, 0, -40], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [25, 0, -40], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [75, 0, -40], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [125, 0, -40], "yaw": 180, "mode": "stand"},
+        {"room": "porch", "pos": [150, 0, 170], "yaw": 180, "mode": "walk"}
+      ]
     }
   ],
   "places": [

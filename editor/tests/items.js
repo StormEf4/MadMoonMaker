@@ -1,6 +1,8 @@
 // The boss, items and text part's test of the items (README.md, "The boss, items and text"): in the items sample, an
-// item's icon painted in its view (a stroke of the pencil) and its use changed (its numbers following), a flag item
-// made in a project with no flag (a flag made for it, the same step), the project still checking clean and building.
+// item's icon painted in its view (a stroke of the pencil) and its use changed (its numbers following), the vault's
+// chest of the project's berry in its inspector (the project's items by their pictures, the berry's marked) holding the
+// wand once its picture's clicked, a flag item made in a project with no flag (a flag made for it, the same step), the
+// project still checking clean and building.
 "use strict";
 
 module.exports = async ({ page, editor, waitFor }) => {
@@ -51,6 +53,34 @@ module.exports = async ({ page, editor, waitFor }) => {
     (a) => ({ ok: a.ok, size: a.patch ? a.patch.length : 0, error: a.error || null }),
     (e) => ({ ok: false, error: String(e.message || e) })));
   if (!built.ok || !built.size) throw new Error("items.json edited doesn't build: " + JSON.stringify(built));
+
+  // The vault's chest of the berry: the project's items by their pictures beside its list, the berry's marked; the wand
+  // picked by its picture, the list and the inspector's words naming it
+  const chest = await editor(() => "/scenes/1/rooms/0/put/" +
+    window.editor.store.project.scenes[1].rooms[0].put.findIndex((t) => t.kind === "chest"));
+  await editor(() => window.editor.navigate("/scenes/1/rooms/0"));
+  await editor((c) => window.editor.select(c), chest);
+  await page.waitForSelector(`.inspector .pp-insp[data-kind="chest"][data-ptr="${chest}"] .pp-own [data-item]`,
+                             { timeout: 8000 });
+  const tiles = await editor(() => [...document.querySelectorAll(".inspector .pp-own [data-item]")].map((b) => ({
+    item: b.dataset.item, on: b.getAttribute("aria-checked") === "true", pic: !!b.querySelector("img, .art") })));
+  const refs = (await p()).items.map((x) => x.id || x.name);
+  if (tiles.map((x) => x.item).join() !== refs.join() || !tiles.every((x) => x.pic)) {
+    throw new Error("the chest's inspector doesn't show every item of the project by its picture: " +
+                    JSON.stringify(tiles));
+  }
+  if (tiles.filter((x) => x.on).map((x) => x.item).join() !== "berry") {
+    throw new Error("the chest's inspector doesn't mark the berry it holds: " + JSON.stringify(tiles));
+  }
+  if (!await editor(() => !!document.querySelector('.inspector .pp-own [data-item="berry"] img'))) {
+    throw new Error("the berry's picture in the chest's inspector isn't its painted icon");
+  }
+  await page.click('.inspector .pp-own [data-item="wand"]');
+  await waitFor((c) => window.editor.store.get(c + "/item") === "wand", "the chest holding the wand", 5000, chest);
+  await waitFor(() => /Star Wand/.test(document.querySelector(".inspector .pp-insp .pp-say").textContent) &&
+    document.querySelector(".inspector select.pp-item").selectedOptions[0].textContent.trim() === "Star Wand",
+                "the chest's words and list naming the wand", 5000);
+  await clean("items.json with the wand in the vault's chest");
 
   // A flag item where the project has no flags: a flag made for it in the same step
   await editor(() => {

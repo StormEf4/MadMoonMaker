@@ -5,8 +5,9 @@ import { html } from "../lib/html.js";
 import { join } from "../lib/pointer.js";
 import { store, useProject } from "../store.js";
 import { FlagPick, NumberFlag, flagWords, freeSwitch } from "./flags.js";
-import { HalfDays, Insp, ItemPick, Line, MessageField, PICKERS, Seg, Where, setter, useThing } from "./common.js";
-import { DROPS, ENEMIES, PICKUPS, enemyWords, giWords, textOf, wordsOf } from "./words.js";
+import { HalfDays, Insp, ItemPick, Line, MessageField, OwnItems, PICKERS, Seg, Where, itemWords, setter,
+         useThing } from "./common.js";
+import { DROPS, ENEMIES, PICKUPS, enemyWords, textOf, wordsOf } from "./words.js";
 import { NumberInput } from "../forms/index.js";
 import { navigate, select } from "../nav.js";
 import { Button } from "../ui/index.js";
@@ -29,6 +30,7 @@ const flagValue = (v) => (v && typeof v === "object" ? Object.values(v)[0] : v);
 
 export function ChestInsp({ ptr }) {
   const { value: t, room, si } = useThing(ptr);
+  const project = useProject((p) => p);
   const set = setter(ptr);
   const size = t.size || "small";
   const appear = t.appear === undefined ? "start" : t.appear === "cleared" ? "cleared" : "switch";
@@ -36,11 +38,14 @@ export function ChestInsp({ ptr }) {
   const appears = appear === "start" ? "It's there from the start" : appear === "cleared" ?
     "It appears as the room is cleared" : `It appears when ${flagWords(t.appear, "s")} is set${t.falls ?
       ", falling in from where it's put" : ""}`;
-  const say = `${sizeWords} holding ${t.item ? giWords(t.item) : "nothing yet"}. ${appears}; opened, chest flag ` +
-    `${flagValue(t.flag) ?? "(none)"} remembers it for the cycle.`;
+  const say = `${sizeWords} holding ${t.item ? itemWords(project, t.item) : "nothing yet"}. ${appears}; opened, chest ` +
+    `flag ${flagValue(t.flag) ?? "(none)"} remembers it for the cycle.`;
   return html`<${Insp} ptr=${ptr} kind="chest" say=${say}>
-    <${Line} label="Holds" ptr=${join(ptr, "item")} help="One of the game's items, given as Link opens it">
-      <${ItemPick} value=${t.item} chest onChange=${(v) => set("item", v, "change what the chest holds")} /><//>
+    <${Line} label="Holds" ptr=${join(ptr, "item")}
+      help="One of the game's items or one of yours, given as Link opens it">
+      <${ItemPick} value=${t.item} chest own onChange=${(v) => set("item", v, "change what the chest holds")} />
+      <${OwnItems} value=${t.item} label="your items in the chest" onChange=${(v) => set("item", v,
+        "put " + itemWords(project, v) + " in the chest")} /><//>
     <${Line} label="Size" ptr=${join(ptr, "size")}>
       <${Seg} label="size" value=${size} onChange=${(v) => store.batch("change the chest's size", () => {
         set("size", v === "small" ? undefined : v);

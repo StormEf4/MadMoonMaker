@@ -13,6 +13,7 @@ import { PICKERS, SchemaForm } from "../forms/index.js";
 import { MessageEditor } from "../text/editor.js";
 import { messageBox, titleNames } from "../text/layout.js";
 import { HALF_DAYS, HALF_DAYS_ALL, gameItems, giWords, textOf } from "./words.js";
+import { ItemPic, itemRef, projectItem } from "../items/pics.js";
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 
@@ -112,16 +113,18 @@ export function HalfDays({ ptr, value }) {
   <//>`;
 }
 
-// One of the game's items (by its name in words), or one of the project's own (`own`); `chest`: what a chest holds;
-// `give`: what a person gives or sells
+// One of the game's items (by its name in words), or one of the project's own (`own`: by its id, or its name where it
+// has none; one named either way is shown as its own); `chest`: what a chest holds; `give`: what a person gives or sells
 export function ItemPick({ value, onChange, chest = false, give = false, own = false, label = "item" }) {
   const items = useProject((p) => p && p.items);
   const groups = gameItems({ chest, give });
   const mine = own ? arr(items).map((it) => it && (it.id || it.name)).filter((x) => typeof x === "string") : [];
   const names = new Set([...groups.flatMap((g) => g.items.map((i) => i.id)), ...mine]);
-  const known = typeof value === "string" && names.has(value);
+  const ours = own ? projectItem({ items }, value) : null;
+  const shown = ours ? itemRef(ours) : value;
+  const known = typeof shown === "string" && names.has(shown);
   return html`<select class=${"in pp-item" + (value !== undefined && !known ? " bad" : "")} aria-label=${label}
-    value=${typeof value === "string" ? value : ""} onChange=${(e) => onChange(e.currentTarget.value)}>
+    value=${typeof shown === "string" ? shown : ""} onChange=${(e) => onChange(e.currentTarget.value)}>
     ${!known ? html`<option value=${typeof value === "string" ? value : ""}>${value === undefined ? "(choose one)" :
       `${value} (not one the runtime has)`}</option>` : null}
     ${mine.length ? html`<optgroup label="The project's own items">${arr(items).filter((it) => it && (it.id ||
@@ -129,6 +132,23 @@ export function ItemPick({ value, onChange, chest = false, give = false, own = f
     ${groups.map((g) => html`<optgroup label=${g.group}>${g.items.map((i) => html`<option value=${i.id}>${i.label}
       </option>`)}</optgroup>`)}
   </select>`;
+}
+
+// The project's own items to pick from by their pictures (each its icon, as the items part paints it; or the picture
+// of what it does), the chosen one marked: beside an ItemPick where one of them fits (what a chest holds). None when
+// the project has no items
+export function OwnItems({ value, onChange, label = "your items" }) {
+  const project = useProject((p) => p);
+  const items = arr(project && project.items).filter((it) => it && itemRef(it));
+  if (!items.length) return null;
+  return html`<div class="pp-own" role="radiogroup" aria-label=${label}>${items.map((it) => {
+    const ref = itemRef(it);
+    const name = it.name || it.id;
+    const on = typeof value === "string" && (value === it.id || value === it.name);
+    return html`<button type="button" key=${ref} role="radio" aria-checked=${on} class=${"pp-own-item" + (on ? " on" :
+      "")} data-item=${ref} title=${name} onClick=${() => !on && onChange(ref)}><${ItemPic} project=${project}
+      item=${ref} size=${24} title=${name} /><span>${name}</span></button>`;
+  })}</div>`;
 }
 
 // An item's name in words: one of the game's, or the project's own by its id or name

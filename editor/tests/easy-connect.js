@@ -6,7 +6,9 @@
 // facing the switch's room, no number seen); a small key deleted and the hint on its door fixed with Fix it. On the
 // rooms sample's map: a room added, its door deleted, a door drawn between the two rooms and locked with a key, the
 // keys put right with Fix it, the start flag dragged to another room; the room names written as names, off the door
-// marks. Each edited project checks clean and builds.
+// marks. On the items sample: the vault's chest of the berry, its bubble showing the project's items first by their
+// icons (the berry's marked and named) and holding another once its picture's clicked. Each edited project checks clean
+// and builds.
 "use strict";
 
 module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
@@ -42,6 +44,19 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
     const [cx, cy] = await editor(([a, b]) => window.editor.roomView.clientOf(a, b), [x, z]);
     await page.mouse.click(cx, cy);
   };
+  // A part's bubble opened by a click on it: clicked again (its spot read again) while it isn't up, as a room just shown
+  // may still be fitting itself to the view when the first click lands
+  const openBubble = async (sel, pos) => {
+    for (let i = 0; ; i++) {
+      await clickAt(pos[0], pos[2]);
+      try {
+        await page.waitForSelector(sel, { timeout: 2500 });
+        return;
+      } catch (e) {
+        if (i === 3) throw e;
+      }
+    }
+  };
   const putOf = (ri, test) => editor(([r, t]) => window.editor.store.project.scenes[0].rooms[r].put
     .findIndex(new Function("t", "return " + t)), [ri, test]);
   const noNumber = async (sel) => {
@@ -75,8 +90,7 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
   await room(1);
   const chest = `/scenes/0/rooms/1/put/${await putOf(1, "t.kind === 'chest'")}`;
   const chestPos = await get(chest + "/pos");
-  await clickAt(chestPos[0], chestPos[2]);
-  await page.waitForSelector(`.wb[data-bubble="chest"][data-ptr="${chest}"]`, { timeout: 5000 });
+  await openBubble(`.wb[data-bubble="chest"][data-ptr="${chest}"]`, chestPos);
   await noNumber(".wb");
   // (the treasures a maker wants most first, the rest behind More items)
   const few = await editor(() => [...document.querySelectorAll(".wb .wb-item")].map((b) => b.dataset.item));
@@ -147,8 +161,7 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
   await page.click(".wr-pop [data-cut]");
   await until((p) => window.editor.store.get(p) === undefined, "the bars' lock cut", bars + "/lock");
   const swPos = await get(sw + "/pos");
-  await clickAt(swPos[0], swPos[2]);
-  await page.waitForSelector(`.wb[data-bubble="switch"][data-ptr="${sw}"]`, { timeout: 5000 });
+  await openBubble(`.wb[data-bubble="switch"][data-ptr="${sw}"]`, swPos);
   await page.click('.wb [data-act="connect"]');
   await page.waitForSelector(`[data-target="${bars}"]`, { timeout: 5000 });
   await page.click(`[data-target="${bars}"]`);
@@ -262,6 +275,38 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
   await drag([startFlag.x + startFlag.width / 2, startFlag.y + startFlag.height / 2], [target.x + target.width / 2, target.y + target.height / 2]);
   await until(() => window.editor.store.project.scenes[0].spawns[0].room === "gallery", "the start in the gallery");
   await clean("rooms.json, on the map");
+
+  // ------------------------------------------------------------------------------------------------- items
+  // The vault's chest of the project's berry: its bubble shows the project's items first, each its icon, the berry's
+  // marked and named (no More opened for it); the gem put in it by its picture
+  await load("items.json");
+  const vault = "/scenes/1/rooms/0";
+  await editor((p) => window.editor.navigate(p), vault);
+  await until((p) => window.editor.roomView && window.editor.roomView.ptr === p && window.editor.roomView.plan &&
+    window.editor.roomView.plan.w > 0, "the vault's plan", vault);
+  const own = `${vault}/put/${await editor(() => window.editor.store.project.scenes[1].rooms[0].put
+    .findIndex((t) => t.kind === "chest"))}`;
+  const ownPos = await get(own + "/pos");
+  await openBubble(`.wb[data-bubble="chest"][data-ptr="${own}"] [data-own-items] [data-item]`, ownPos);
+  await noNumber(".wb");
+  const tiles = await editor(() => [...document.querySelectorAll(".wb [data-own-items] [data-item]")].map((b) => ({
+    item: b.dataset.item, on: b.getAttribute("aria-checked") === "true", img: !!b.querySelector("img"),
+    pic: !!b.querySelector("img, .art") })));
+  const refs = await editor(() => window.editor.store.project.items.map((x) => x.id || x.name));
+  if (tiles.map((x) => x.item).join() !== refs.join() || !tiles.every((x) => x.pic)) {
+    fail(`the chest's bubble doesn't offer every item of the project by its picture: ${JSON.stringify(tiles)}`);
+  }
+  if (tiles.filter((x) => x.on).map((x) => x.item).join() !== "berry" || !tiles.find((x) => x.item === "berry").img) {
+    fail(`the chest's bubble doesn't mark the berry it holds by its painted icon: ${JSON.stringify(tiles)}`);
+  }
+  const holds = await editor(() => document.querySelector(".wb .wb-holds b").textContent.trim());
+  if (holds !== "Heart Berry") fail(`the chest's bubble says it holds "${holds}", not the Heart Berry`);
+  if (await page.$(".wb select.wb-select")) fail("the chest's bubble opened More for one of the project's items");
+  await page.click('.wb [data-own-items] [data-item="gem"]');
+  await until((p) => window.editor.store.get(p) === "gem", "the chest holding the gem", own + "/item");
+  await until(() => document.querySelector(".wb .wb-holds b").textContent.trim() === "Lucky Gem",
+              "the bubble naming the gem");
+  await clean("items.json, the gem in the vault's chest");
 
   // (left on a sample no other test waits for by its name, and autosaved: restored after the page's reload, an edited
   // rooms.json would answer the map test's wait for its own rooms.json before its menu had opened it)

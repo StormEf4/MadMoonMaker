@@ -15,6 +15,7 @@ import { formContext } from "../app/formview.js";
 import { DROPS, ENEMIES, PICKUPS, gameItems, giWords, textOf, wordsOf } from "../people/words.js";
 import * as act from "../map/actions.js";
 import { COMMON_CHEST, FEW_CHEST, itemArt } from "./art.js";
+import { ItemPic, itemLabel, itemRef, projectItem } from "../items/pics.js";
 import { arr, causeWords, causesFor, doorName, keyOf, linkWords, obj, partName, ruleWords, whereWords } from "./model.js";
 import { connect, cut, cutWait, deletePart, freeSwitch, spotIn } from "./connect.js";
 import { wires } from "./state.js";
@@ -102,32 +103,44 @@ function Links({ m, si, ri, end, from = false, to = false, offer = false }) {
 
 function ChestBody({ m, si, ri, ptr, t, end }) {
   const set = setter(ptr);
-  const few = !t.item || FEW_CHEST.includes(t.item);
+  // The project's own items first, each its icon (the runtime's chest of one: En_Maker_Item's), then the game's
+  const project = store.project;
+  const own = arr(project.items).filter((it) => it && itemRef(it));
+  const mine = projectItem(project, t.item);
+  const few = !t.item || !!mine || FEW_CHEST.includes(t.item);
   const [more, setMore] = useState(!few);
   const linked = m.links.some((l) => l.to.id === end.id);
   const appears = t.appear !== undefined || linked;
-  // (the project's own items: the format's chest holds a get-item of the game's, En_Box's 7 bits, so they can't)
-  const own = arr(store.project.items).map((it) => obj(it).name || obj(it).id).filter((n) => typeof n === "string" && n);
   const tile = (gi) => html`<button type="button" key=${gi} role="radio" aria-checked=${t.item === gi}
     class=${"wb-item" + (t.item === gi ? " on" : "")} data-item=${gi} title=${giWords(gi)}
     onClick=${() => set({ item: gi }, "put " + giWords(gi) + " in the chest")}><${Art} name=${itemArt(gi)} size=${24} />
     </button>`;
+  const ownTile = (it) => {
+    const ref = itemRef(it);
+    const on = mine === it;
+    const name = it.name || it.id;
+    return html`<button type="button" key=${ref} role="radio" aria-checked=${on} class=${"wb-item" + (on ? " on" : "")}
+      data-item=${ref} data-own-item title=${name} onClick=${() => set({ item: ref }, "put the " + name +
+      " in the chest")}><${ItemPic} project=${project} item=${ref} size=${24} title=${name} /></button>`;
+  };
   return html`
     <${Row} label="Holds">
+      ${own.length ? html`<div class="wb-items" role="radiogroup" aria-label="your items" data-own-items>
+        ${own.map(ownTile)}</div>` : null}
       <div class="wb-items" role="radiogroup" aria-label="what it holds">${FEW_CHEST.map(tile)}</div>
-      <div class="wb-holds"><b>${giWords(t.item) || "Nothing yet"}</b>
+      <div class="wb-holds"><b>${mine ? itemLabel(project, t.item) : giWords(t.item) || "Nothing yet"}</b>
         <button type="button" class="wb-more" data-more-items aria-expanded=${more} title=${more ? "Only the usual " +
           "treasures" : "Every treasure a chest can hold"} onClick=${() => setMore(!more)}>${more ? "Fewer" :
           "More items"}</button></div>
       ${more ? html`<div class="wb-items" role="radiogroup" aria-label="more treasures">${COMMON_CHEST.filter((gi) =>
         !FEW_CHEST.includes(gi)).map(tile)}</div>
         <select class="in wb-select" aria-label="every treasure a chest holds" title="Every treasure a chest can hold"
-          value=${t.item} onChange=${(e) => set({ item: e.currentTarget.value }, "change what the chest holds")}>
+          value=${mine ? itemRef(mine) : t.item} onChange=${(e) => set({ item: e.currentTarget.value },
+            "change what the chest holds")}>
+          ${own.length ? html`<optgroup label="Your items">${own.map((it) => html`<option value=${itemRef(it)}>
+            ${it.name || it.id}</option>`)}</optgroup>` : null}
           ${gameItems({ chest: true }).map((grp) => html`<optgroup label=${grp.group}>${grp.items.map((it) =>
             html`<option value=${it.id}>${it.label}</option>`)}</optgroup>`)}</select>` : null}
-      ${own.length ? html`<p class="wb-quiet" data-own-items>${"A chest holds the game's treasures only: your own " +
-        (own.length === 1 ? `item, the ${own[0]}, lies` : "items lie") + " on the floor instead (Items, on the left)."}
-        </p>` : null}
     <//>
     <${Row} label="Size">
       <${Choice} label="size" value=${t.size || "small"} options=${[

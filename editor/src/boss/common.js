@@ -162,8 +162,8 @@ export function whereOf(ptr, project = store.project) {
   return steps.join(" / ");
 }
 
-const ROLE_WORDS = { sets: "sets it", clears: "clears it", reads: "reads it", lies: "lies there", sells: "sells it",
-                     gives: "gives it", needs: "needs it", names: "" };
+const ROLE_WORDS = { sets: "sets it", clears: "clears it", reads: "reads it", lies: "lies there", holds: "holds it",
+                     sells: "sells it", gives: "gives it", needs: "needs it", names: "" };
 
 // A list of uses, each a link to where it is
 export function UseList({ list, empty = "Nothing names it yet.", roles = false, cls = "" }) {

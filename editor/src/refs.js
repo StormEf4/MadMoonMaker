@@ -6,8 +6,9 @@
 // is used, and a rename takes every use along with it, in one step of the undo.
 //
 //   uses(project): {message, talk, card, flag, item}, each a Map from a name to its uses; a use is {ptr, kind, name,
-//     key (its field's key), role ("names"; a flag's "sets", "clears" or "reads"; an item's "lies", "sells", "gives"
-//     or "needs"), help (its field's words in the format)}. Made once for each project (compared by identity).
+//     key (its field's key), role ("names"; a flag's "sets", "clears" or "reads"; an item's "lies", "holds" (a
+//     chest), "sells", "gives" or "needs"), help (its field's words in the format)}. Made once for each project
+//     (compared by identity).
 //   usesOf(kind, name, project): the uses of one.
 //   renameRef(kind, from, to, label): a message, a talk or a card (its key renamed in place) or a flag (its entry),
 //     and every use of it, one step of the undo. False, and nothing done, when `to` is empty, taken or the same.
@@ -47,11 +48,13 @@ function add(found, kind, name, ptr, key, role, help) {
   list.push({ ptr, kind, name, key, role, help });
 }
 
-// An item's use by where it is: lying in a room, sold, given in a talk, or needed by a place
-function itemRole(ptr, key) {
+// An item's use by where it is: lying in a room, in a chest, sold, given in a talk, or needed by a place
+function itemRole(ptr, key, project) {
   if (key === "give") return "gives";
   if (/\/shop\/items\/\d+\/item$/.test(ptr)) return "sells";
   if (key === "not_item" || /\/when\/item$/.test(ptr)) return "needs";
+  const thing = get(project, parent(ptr));
+  if (key === "item" && thing && thing.kind === "chest") return "holds";
   return "lies";
 }
 
@@ -68,7 +71,7 @@ function walk(sref, v, ptr, found, project, depth) {
   if (st.kind === "message" || st.kind === "flag" || st.kind === "item") {
     if (typeof v !== "string") return;  // (a switch flag of the scene's own, by its number)
     if (st.kind === "message") add(found, "message", v, ptr, key, "names", help);
-    else if (st.kind === "item") add(found, "item", v, ptr, key, itemRole(ptr, key), help);
+    else if (st.kind === "item") add(found, "item", v, ptr, key, itemRole(ptr, key, project), help);
     else {
       const k = /^\d+$/.test(key) ? last(parent(ptr)) : key;
       add(found, "flag", v, ptr, k, FLAG_ROLES[k] || "reads", help);
@@ -82,7 +85,7 @@ function walk(sref, v, ptr, found, project, depth) {
     else if (key === "about" && project.text && Object.hasOwn(project.text, v)) {
       add(found, "message", v, ptr, key, "names", help);
     } else if ((key === "item" || key === "not_item") && !Array.isArray(st.s.enum)) {
-      add(found, "item", v, ptr, key, itemRole(ptr, key), help);  // (a pickup of the game's own is from a menu)
+      add(found, "item", v, ptr, key, itemRole(ptr, key, project), help);  // (a pickup of the game's own is from a menu)
     }
     return;
   }

@@ -125,10 +125,10 @@
 .wb-btn.danger:hover { background: var(--error-soft); border-color: var(--error); }
 /* In the dark, a picture choice keeps a light plate: the pictures' ink outlines need a light ground to read */
 :root[data-theme="dark"] .wb-pick > .art, :root[data-theme="dark"] .wb-item > .art,
-:root[data-theme="dark"] .wb-head > .art { border-radius: 7px; background: #efe9dc; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+:root[data-theme="dark"] .wb-item > .ch-itempic > .art, :root[data-theme="dark"] .wb-head > .art { border-radius: 7px; background: #efe9dc; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"] .wb-pick > .art, :root[data-theme="auto"] .wb-item > .art,
-  :root[data-theme="auto"] .wb-head > .art { border-radius: 7px; background: #efe9dc; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+  :root[data-theme="auto"] .wb-item > .ch-itempic > .art, :root[data-theme="auto"] .wb-head > .art { border-radius: 7px; background: #efe9dc; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
 }
 
 /* More: advanced's inspector, every field */

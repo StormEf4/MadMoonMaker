@@ -605,6 +605,18 @@
               "once": "gem_taken"
             },
             {
+              "kind": "chest",
+              "item": "berry",
+              "flag": 3,
+              "size": "small",
+              "pos": [
+                -200,
+                0,
+                200
+              ],
+              "yaw": 90
+            },
+            {
               "kind": "enemy",
               "pos": [
                 200,
