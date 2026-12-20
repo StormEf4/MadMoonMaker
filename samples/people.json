@@ -1,0 +1,116 @@
+{
+  "format": "maker-2",
+  "name": "The people sample: people who talk and give, a signpost, people with hours and a walk, a shop",
+  "playtest": "maker_people",
+  "text": {
+    "square_title": {"text": "The Talking Square"},
+    "mira_hello": {"text": "Oh, a traveller! You look like\nyou could use a little help.\n{two-choice}{green}Some Rupees, please!\nI'm fine, thanks.{/}"},
+    "mira_gift": {"text": "Here you are: twenty Rupees.\nSpend them well!"},
+    "mira_bye": {"text": "Suit yourself! Safe travels."},
+    "mira_after": {"text": "Spent those Rupees yet?\nHa ha! Off you go, then."},
+    "bram_day": {"text": "I only work while the sun's up.\nCome back by day if you miss me!"},
+    "nox_night": {"text": "The night is when I come out.\nThe stars are something, eh?"},
+    "sign_text": {"text": "The Talking Square\nSouth: back to Clock Town", "box": "sign"},
+    "gor_heart": {"text": "A Piece of Heart: 10 Rupees.\n{three-choice}{green}I'll buy it\nSomething else\nNo thanks{/}"},
+    "pip_hello": {"text": "I found this by the fountain!\nIt's a lucky charm, I think.\nHere, you have it!"},
+    "pip_after": {"text": "Keep that charm close!\nIt'll bring you luck, I bet."},
+    "charm_got": {"text": "You got the Lucky Charm!\nIt feels warm in your hand."},
+    "tea_got": {"text": "You got Goron Tea! Drink it\nand you'll feel much better."},
+    "gor_tea": {"text": "Goron Tea: 5 Rupees.\n{three-choice}{green}I'll buy it\nSomething else\nNo thanks{/}"},
+    "wren_walk": {"text": "Nothing like a morning stroll\nround the square!"}
+  },
+  "flags": ["mira_gift", "heart_sold", "charm_given"],
+  "items": [
+    {"id": "charm", "name": "Lucky Charm", "about": "charm_got", "icon": "ITEM_GOLD_DUST", "use": "none"},
+    {"id": "tea", "name": "Goron Tea", "about": "tea_got", "use": "heal", "amount": 48, "consumed": true,
+     "icon": {"palette": {"b": [110, 60, 30], "t": [190, 120, 40], "w": [235, 235, 235], "s": [200, 200, 215]},
+              "rows": [
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                ".........ww...ww...ww...........",
+                "..........ww...ww...ww..........",
+                ".........ww...ww...ww...........",
+                "..........ww...ww...ww..........",
+                "................................",
+                "......bbbbbbbbbbbbbbbbbbbb......",
+                "......bttttttttttttttttttb......",
+                "......bttttttttttttttttttbbbb...",
+                "......bttttttttttttttttttb..bb..",
+                "......bttttttttttttttttttb...b..",
+                "......bttttttttttttttttttb...b..",
+                "......bttttttttttttttttttb..bb..",
+                ".......btttttttttttttttttbbbb...",
+                ".......bttttttttttttttttb.......",
+                "........bttttttttttttttb........",
+                ".........bbbbbbbbbbbbbb.........",
+                "....ssssssssssssssssssssssss....",
+                ".....ssssssssssssssssssssss.....",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................"]}}
+  ],
+  "start": {"scene": "square", "spawn": 0},
+  "talks": {
+    "mira": [
+      {"if": "mira_gift", "then": "after", "else": "hello"},
+      {"name": "hello", "ask": "mira_hello", "choices": ["gift", "bye"]},
+      {"name": "gift", "say": "mira_gift", "do": [{"rupees": 20}, {"set": "mira_gift"}]},
+      {"name": "bye", "say": "mira_bye"},
+      {"name": "after", "say": "mira_after"}
+    ],
+    "pip": [
+      {"if": "charm_given", "then": "after", "else": "hello"},
+      {"name": "hello", "say": "pip_hello", "next": "set"},
+      {"name": "set", "set": "charm_given", "next": "give"},
+      {"name": "give", "give": "charm"},
+      {"name": "after", "say": "pip_after"}
+    ]
+  },
+  "scenes": [
+    {
+      "name": "square",
+      "title": "square_title",
+      "kind": "normal",
+      "rooms": [
+        {
+          "name": "plaza",
+          "box": [-500, -450, 500, 600],
+          "height": 300,
+          "floor_color": [150, 130, 100],
+          "wall_color": [170, 160, 140],
+          "ceiling": false,
+          "put": [
+            {"kind": "person", "name": "mira", "look": "woman", "pos": [-220, 0, 100], "yaw": 0, "talk": "mira"},
+            {"kind": "person", "name": "day", "look": "man", "pos": [220, 0, 100], "yaw": 0,
+             "hours": [{"from": "6:00", "to": "18:00"}], "talk": [{"say": "bram_day"}]},
+            {"kind": "person", "name": "night", "look": "zora", "pos": [0, 0, -150], "yaw": 0,
+             "hours": [{"from": "18:00", "to": "6:00"}], "talk": [{"say": "nox_night"}]},
+            {"kind": "sign", "name": "sign", "pos": [-60, 0, 330], "yaw": 0, "text": "sign_text"},
+            {"kind": "person", "name": "gor", "look": "goron", "pos": [300, 0, -250], "yaw": 0,
+             "shop": {"items": [{"item": "GI_HEART_PIECE", "price": 10, "text": "gor_heart", "once": "heart_sold"},
+                                {"item": "tea", "price": 5, "text": "gor_tea"}]}},
+            {"kind": "person", "name": "pip", "look": "child", "pos": [-300, 0, -150], "yaw": 0, "talk": "pip"},
+            {"kind": "person", "name": "wren", "look": "scholar", "pos": [-440, 0, -380], "yaw": 0,
+             "hours": [{"from": "6:00", "to": "12:00", "walk": [[-440, 0, -380], [-440, 0, 250], [-330, 0, 480]]}],
+             "talk": [{"say": "wren_walk"}]}
+          ],
+          "exits": [{"box": [-60, -450, 60, -370], "to": "back"}]
+        }
+      ],
+      "spawns": [{"room": "plaza", "pos": [0, 0, 520], "yaw": 180, "mode": "walk"}]
+    }
+  ],
+  "places": [
+    {"what": "door", "scene": "SCENE_CLOCKTOWER", "room": 0, "pos": [-398, 0, -521], "yaw": 157,
+     "to": {"scene": "square", "spawn": 0}, "way_back": true}
+  ]
+}

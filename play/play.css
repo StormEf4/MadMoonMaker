@@ -1,0 +1,88 @@
+/* The player's page (page.js): the editor's look (../editor/src/ui/theme.css's variables, light and dark), its own
+   classes pp-. Three steps, then the game as large as the window allows, on black, its keys beside it. */
+:root { --pp-display: var(--easy-display, var(--font)); }
+body { font-size: 15px; }
+.pp-booting { padding: 24px; color: var(--ink-2); }
+.pp { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+.pp.playing { height: 100vh; }
+.pp-top { display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--panel);
+  border-bottom: 1px solid var(--line); }
+.pp-brand { display: inline-flex; align-items: center; gap: 8px; font: 800 18px var(--pp-display); color: var(--ink); }
+.pp-brand .art { color: var(--accent); }
+.pp-where { color: var(--ink-2); font-weight: 600; }
+.pp-main { min-height: 0; }
+.pp-foot { padding: 14px 20px; color: var(--ink-3); font-size: 12.5px; text-align: center; border-top: 1px solid var(--line-2); }
+
+.pp-pick { max-width: 760px; margin: 0 auto; padding: 34px 20px 28px; }
+.pp-pick h1 { margin: 0 0 6px; font: 800 30px/1.2 var(--pp-display); letter-spacing: -0.01em; }
+.pp-lede { margin: 0 0 22px; color: var(--ink-2); line-height: 1.55; max-width: 620px; }
+.pp-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.pp-step { display: grid; grid-template-columns: 34px 52px minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  padding: 16px 18px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; }
+.pp-step.ok { border-color: var(--accent-line); }
+.pp-step.bad { border-color: var(--error); }
+.pp-n { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--sunk); border: 1.5px solid var(--line); font: 800 15px var(--pp-display); color: var(--ink-2); }
+.pp-step.ok .pp-n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.pp-step-words h2 { margin: 0 0 2px; font: 750 18px/1.3 var(--pp-display); }
+.pp-step-words p { margin: 0; color: var(--ink-2); line-height: 1.45; overflow-wrap: anywhere; }
+.pp-step-words .pp-actions { margin-top: 10px; }
+.pp-step-words .pp-small { margin-top: 10px; }
+.pp-bad { color: var(--error) !important; }
+.pp-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.pp-small { margin: 10px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.45; display: flex; gap: 8px;
+  align-items: flex-start; }
+.pp-small .art { color: var(--accent); flex: none; }
+.pp-drop { margin: 14px 4px 0; color: var(--ink-3); font-size: 13px; }
+.pp-dropping .pp-steps { outline: 3px dashed var(--accent-line); outline-offset: 8px; border-radius: 20px; }
+
+.pp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px;
+  border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 650;
+  font-size: 14.5px; cursor: pointer; white-space: nowrap; box-shadow: inset 0 -2px 0 var(--line-2); }
+.pp-btn:hover:not(:disabled):not(.off) { border-color: var(--accent-line); background: var(--accent-soft); }
+.pp-btn:disabled, .pp-btn.off { opacity: 0.45; cursor: default; }
+.pp-btn.pp-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22); }
+.pp-btn.pp-primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
+
+.pp-playing { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.pp-bar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--line-2); }
+.pp-bar b { flex: 1; text-align: center; font: 800 18px var(--pp-display); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.pp-play-main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; padding: 16px; min-height: 0; }
+.pp-stage { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center;
+  container-type: size; }
+.pp-screen { position: relative; width: min(100cqw, 100cqh * 4 / 3); height: min(100cqh, 100cqw * 3 / 4);
+  background: #000; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+.pp-game { display: block; width: 100%; height: 100%; border: 0; background: #000; }
+.pp-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(8, 10, 14, 0.62); }
+.pp-quiet { background: none; pointer-events: none; color: #dfe3ea; font-weight: 650; }
+.pp-card { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.pp-stopped { max-width: 440px; text-align: center; }
+.pp-stopped h2 { margin: 0 0 6px; font: 800 20px var(--pp-display); color: var(--error); }
+.pp-stopped p { margin: 0; color: var(--ink-2); }
+.pp-keys { overflow: auto; align-self: start; max-height: 100%; }
+.pp-keys h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 750 15px var(--pp-display); }
+.pp-keys h3 .art { color: var(--accent); }
+.pp-keys table { width: 100%; border-collapse: collapse; }
+.pp-keys th { text-align: left; font-weight: 600; padding: 4px 8px 4px 0; vertical-align: top; font-size: 13px; }
+.pp-keys th small { display: block; color: var(--ink-3); font-weight: 500; font-size: 11.5px; }
+.pp-keys td { padding: 3px 0; vertical-align: top; }
+.pp-keys kbd { display: inline-block; min-width: 26px; margin: 0 3px 3px 0; padding: 2px 7px; text-align: center;
+  border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 7px; background: var(--sunk);
+  font: 650 12.5px/1.4 var(--mono); color: var(--ink); }
+
+@media (max-width: 720px) {
+  .pp-step { grid-template-columns: 30px minmax(0, 1fr); }
+  .pp-step .pp-pic { display: none; }
+  .pp-step > label.pp-btn { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 980px) {
+  /* (the game the window's width, the keys under it, and the page scrolls) */
+  .pp.playing { height: auto; }
+  .pp-play-main { grid-template-columns: minmax(0, 1fr); }
+  .pp-stage { container-type: normal; }
+  .pp-screen { width: 100%; height: auto; aspect-ratio: 4 / 3; max-height: 75vh; max-width: calc(75vh * 4 / 3); }
+  .pp-keys { max-height: none; }
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Text: the message editor (the editor's dev page)</title>
+<!-- The text part's page (maker/README.md, "Text and icons in the editor"): every message of the samples in the
+     message editor, and, with ?cases=FILE, the layout checked against makerkit's answers (maker/tests/text_cases.py).
+     Served as the build page's folder is (dist/editor/dev/text.html): ../../runtime.json and ../../samples/. -->
+<style>
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #f6f7f9; color: #1d2330; }
+  .page { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+  nav { background: #fff; border-right: 1px solid #d8dde4; padding: 10px; overflow: auto; max-height: 100vh;
+    box-sizing: border-box; }
+  nav h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7585; margin: 12px 0 4px; }
+  nav button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 3px 6px;
+    border-radius: 4px; font: inherit; font-size: 13px; cursor: pointer; color: inherit; }
+  nav button[aria-current=true] { background: #e3ebfb; color: #1f4fae; }
+  nav button .bad { color: #b3261e; }
+  main { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .results { padding: 8px 12px; border-radius: 6px; background: #e5f4e8; color: #1e5a2a; }
+  .results.fail { background: #fde4e0; color: #8c1d12; }
+  .results pre { white-space: pre-wrap; font-size: 12px; max-height: 240px; overflow: auto; }
+  h1 { font-size: 16px; margin: 0; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 14px; }
+  .gallery figure { margin: 0; }
+  .gallery figcaption { font-size: 12px; color: #6b7585; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div id="app">Loading…</div>
+<script type="module" src="./text-page.js"></script>
+</body>
+</html>

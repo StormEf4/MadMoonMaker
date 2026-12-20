@@ -1,0 +1,396 @@
+// The inspectors of the game's own pieces put in a room (makerkit/parts/puzzles.py: chest, pot, crate, torch, push
+// block, floor switch, enemy, pickup), the general thing (parts/things.py), an actor of the game's by name, and a
+// sign (parts/people.py): each says what it is and does in a sentence, and its fields in plain words.
+import { html } from "../lib/html.js";
+import { join } from "../lib/pointer.js";
+import { store, useProject } from "../store.js";
+import { FlagPick, NumberFlag, flagWords, freeSwitch } from "./flags.js";
+import { HalfDays, Insp, ItemPick, Line, MessageField, PICKERS, Seg, Where, setter, useThing } from "./common.js";
+import { DROPS, ENEMIES, PICKUPS, enemyWords, giWords, textOf, wordsOf } from "./words.js";
+import { NumberInput } from "../forms/index.js";
+import { navigate, select } from "../nav.js";
+import { Button } from "../ui/index.js";
+
+const arr = (v) => (Array.isArray(v) ? v : []);
+const roomName = (room, ri) => (room && room.name ? room.name : `room ${ri + 1}`);
+
+// A note when a piece needs the dungeon keep and its scene isn't a dungeon
+function DungeonNote({ scene, si, what }) {
+  if (scene.kind === "dungeon") return null;
+  return html`<div class="pp-note warn">${what} needs the dungeon's own pieces: this scene's kind is
+    ${scene.kind ? ` "${scene.kind}"` : " not set"}. <button type="button" class="linkish"
+    onClick=${() => store.set(`/scenes/${si}/kind`, "dungeon", "make the scene a dungeon")}>Make it a dungeon</button>
+  </div>`;
+}
+
+const flagValue = (v) => (v && typeof v === "object" ? Object.values(v)[0] : v);
+
+// ---------------------------------------------------------------------------------------------------------- a chest
+
+export function ChestInsp({ ptr }) {
+  const { value: t, room, si } = useThing(ptr);
+  const set = setter(ptr);
+  const size = t.size || "small";
+  const appear = t.appear === undefined ? "start" : t.appear === "cleared" ? "cleared" : "switch";
+  const sizeWords = { small: "A small chest", big: "A big chest", ornate: "The ornate chest" }[size] || "A chest";
+  const appears = appear === "start" ? "It's there from the start" : appear === "cleared" ?
+    "It appears as the room is cleared" : `It appears when ${flagWords(t.appear, "s")} is set${t.falls ?
+      ", falling in from where it's put" : ""}`;
+  const say = `${sizeWords} holding ${t.item ? giWords(t.item) : "nothing yet"}. ${appears}; opened, chest flag ` +
+    `${flagValue(t.flag) ?? "(none)"} remembers it for the cycle.`;
+  return html`<${Insp} ptr=${ptr} kind="chest" say=${say}>
+    <${Line} label="Holds" ptr=${join(ptr, "item")} help="One of the game's items, given as Link opens it">
+      <${ItemPick} value=${t.item} chest onChange=${(v) => set("item", v, "change what the chest holds")} /><//>
+    <${Line} label="Size" ptr=${join(ptr, "size")}>
+      <${Seg} label="size" value=${size} onChange=${(v) => store.batch("change the chest's size", () => {
+        set("size", v === "small" ? undefined : v);
+        if (v === "ornate") set("appear", undefined);
+      })} options=${[["small", "Small"], ["big", "Big"], ["ornate", "Ornate", "The boss key's chest: there from the start"]]} />
+    <//>
+    <${Line} label="Opened" ptr=${join(ptr, "flag")} help="Its chest flag: once opened it stays open for the cycle">
+      <${NumberFlag} value=${t.flag} si=${si} kind="c" self=${join(ptr, "flag")} label="chest flag"
+        onChange=${(v) => set("flag", v, "change the chest's flag")} /><//>
+    ${size === "ornate" ? null : html`<${Line} label="Appears" ptr=${join(ptr, "appear")}>
+      <${Seg} label="when it appears" value=${appear} onChange=${(v) => store.batch("change when the chest appears",
+        () => {
+          if (v === "start") {
+            set("appear", undefined);
+            set("falls", undefined);
+          } else if (v === "cleared") {
+            set("appear", "cleared");
+            set("falls", undefined);
+          } else set("appear", { switch: freeSwitch(si) });
+        })} options=${[["start", "From the start"], ["switch", "On a switch flag"], ["cleared", "When the room's cleared",
+          "When its last enemy is beaten"]]} />
+      ${appear === "switch" ? html`<${FlagPick} si=${si} allow=${["s"]} value=${t.appear} self=${join(ptr, "appear")}
+        label="the switch flag it appears on" onChange=${(v) => set("appear", v, "change what the chest appears on")} />
+        <label class="check"><input type="checkbox" checked=${t.falls === true}
+          onChange=${(e) => set("falls", e.currentTarget.checked ? true : undefined, "change whether the chest falls")} />
+          <span>Falls in from up high (put it 60 or more over the floor)</span></label>` : null}
+    <//>`}
+    <${Where} ptr=${ptr} value=${t} room=${room} />
+    <${HalfDays} ptr=${ptr} value=${t} />
+  <//>`;
+}
+
+// --------------------------------------------------------------------------------------------------- a pot, a crate
+
+function Remembers({ ptr, t, si, what }) {
+  const set = setter(ptr);
+  return html`<${Line} label="Taken" ptr=${join(ptr, "flag")} help=${t.flag === undefined ?
+    `Its drop is there again each time Link comes in` : `Once ${what} is taken, a collectible flag keeps it gone for the cycle`}>
+    <${NumberFlag} value=${t.flag} si=${si} kind="o" self=${join(ptr, "flag")} optional="There again each visit"
+      label="collectible flag" onChange=${(v) => set("flag", v, "change what remembers it's taken")} /><//>`;
+}
+
+export function PotInsp({ ptr }) {
+  const { value: t, room, si } = useThing(ptr);
+  const set = setter(ptr);
+  const drop = t.drop || "nothing";
+  const say = `A pot. Broken, it drops ${drop === "nothing" ? "nothing" : wordsOf(DROPS, drop).toLowerCase()}` +
+    `${drop !== "nothing" ? (t.flag === undefined ? ", there again each visit" : `, gone for the cycle once taken`) : ""}.`;
+  return html`<${Insp} ptr=${ptr} kind="pot" say=${say}>
+    <${Line} label="Drops" ptr=${join(ptr, "drop")}><select class="in" aria-label="what it drops" value=${drop}
+      onChange=${(e) => set("drop", e.currentTarget.value === "nothing" ? undefined : e.currentTarget.value,
+        "change what the pot drops")}>${DROPS.map(([k, w]) => html`<option value=${k}>${w}</option>`)}</select><//>
+    <${Remembers} ptr=${ptr} t=${t} si=${si} what="its drop" />
+    <${Where} ptr=${ptr} value=${t} room=${room} yaw=${false} />
+    <${HalfDays} ptr=${ptr} value=${t} />
+  <//>`;
+}
+
+export function CrateInsp({ ptr }) {
+  const { value: t, room, si } = useThing(ptr);
+  const set = setter(ptr);
+  const drop = t.drop || "nothing";
+  const say = `${t.big ? "A big crate: only a bomb, a powder keg or a Goron's punch breaks it" :
+    "A small crate: Link's sword breaks it"}. It drops ${drop === "nothing" ? "nothing" :
+    wordsOf(DROPS, drop).toLowerCase()}.`;
+  return html`<${Insp} ptr=${ptr} kind="crate" say=${say}>
+    <${Line} label="Size" ptr=${join(ptr, "big")}><${Seg} label="size" value=${!!t.big}
+      onChange=${(v) => set("big", v ? true : undefined, "change the crate's size")}
+      options=${[[false, "Small", "The sword breaks it"], [true, "Big", "Only a bomb, a powder keg or a Goron's punch"]]} />
+    <//>
+    <${Line} label="Drops" ptr=${join(ptr, "drop")}><select class="in" aria-label="what it drops" value=${drop}
+      onChange=${(e) => set("drop", e.currentTarget.value === "nothing" ? undefined : e.currentTarget.value,
+        "change what the crate drops")}>${DROPS.map(([k, w]) => html`<option value=${k}>${w}</option>`)}</select><//>
+    <${Remembers} ptr=${ptr} t=${t} si=${si} what="its drop" />
+    <${Where} ptr=${ptr} value=${t} room=${room} />
+    <${HalfDays} ptr=${ptr} value=${t} />
+  <//>`;
+}
+
+// ---------------------------------------------------------------------------------------------------------- a torch
+
+const TORCH = [["lit", "Lit", "Burning from the start"], ["unlit", "Unlit", "Link can light it"],
+               ["by_switch", "Lit by a flag", "Burning while a switch flag is set"],
+               ["sets_switch", "Sets a flag", "Unlit; lit, it sets a switch flag"]];
+
+export function TorchInsp({ ptr }) {
+  const { value: t, room, si } = useThing(ptr);
+  const set = setter(ptr);
+  const lit = t.lit || "lit";
+  const f = flagWords(t.flag, "s");
+  const say = { lit: "A torch, burning from the start.",
+                unlit: "An unlit torch: Link lights it with a burning Deku Stick or a fire arrow.",
+                by_switch: `A torch that burns while ${f} is set.`,
+                sets_switch: `An unlit torch: once Link lights it (a burning Deku Stick, a fire arrow), it sets ${f}.` }[lit];
+  return html`<${Insp} ptr=${ptr} kind="torch" say=${say}>
+    <${Line} label="Fire" ptr=${join(ptr, "lit")}><${Seg} label="its fire" value=${lit} options=${TORCH}
+      onChange=${(v) => store.batch("change the torch", () => {
+        set("lit", v === "lit" ? undefined : v);
+        if (v === "lit" || v === "unlit") set("flag", undefined);
+        else if (t.flag === undefined) set("flag", freeSwitch(si));
+      })} /><//>
+    ${lit === "by_switch" || lit === "sets_switch" ? html`<${Line} label="Switch flag" ptr=${join(ptr, "flag")}
+      help=${lit === "by_switch" ? "It burns while this is set" : "Lit, it sets this"}>
+      <${FlagPick} si=${si} allow=${["s"]} plain="s" value=${t.flag} self=${join(ptr, "flag")} label="its switch flag"
+        onChange=${(v) => set("flag", v, "change the torch's flag")} /><//>` : null}
+    <${Where} ptr=${ptr} value=${t} room=${room} yaw=${false} />
+    <${HalfDays} ptr=${ptr} value=${t} />
+  <//>`;
+}
+
+// ---------------------------------------------------------------------------------------------------- a push block
+
+export function BlockInsp({ ptr }) {
+  const { value: t, room, scene, si } = useThing(ptr);
+  const set = setter(ptr);
+  const size = t.size || "medium";
+  const on = t.gone_on !== undefined ? "gone" : t.appears_on !== undefined ? "appears" : "always";
+  const strength = size === "small" ? "in any form" : "only with a Zora's or a Goron's strength";
+  const flag = on === "gone" ? t.gone_on : t.appears_on;
+  const say = `A ${size} push block: Link grabs it and pushes or pulls it 60 at a time, ${strength}.` +
+    (on === "gone" ? ` It's gone once ${flagWords(flag, "s")} is set.` : on === "appears" ?
+      ` It's there only once ${flagWords(flag, "s")} is set.` : "");
+  return html`<${Insp} ptr=${ptr} kind="block" say=${say}>
+    <${DungeonNote} scene=${scene} si=${si} what="A push block" />
+    <${Line} label="Size" ptr=${join(ptr, "size")} help=${`Moved ${strength}`}>
+      <${Seg} label="size" value=${size} onChange=${(v) => set("size", v === "medium" ? undefined : v, "change the block's size")}
+        options=${[["small", "Small", "Any form moves it"], ["medium", "Medium", "A Zora's or a Goron's strength"],
+                   ["large", "Large", "A Zora's or a Goron's strength"]]} /><//>
+    <${Line} label="There" ptr=${join(ptr, on === "appears" ? "appears_on" : "gone_on")}>
+      <${Seg} label="when it's there" value=${on} onChange=${(v) => store.batch("change when the block is there", () => {
+        const f = flag !== undefined ? flag : freeSwitch(si);
+        set("gone_on", v === "gone" ? f : undefined);
+        set("appears_on", v === "appears" ? f : undefined);
+      })} options=${[["always", "Always"], ["gone", "Gone on a flag", "Gone once a switch flag is set"],
+                     ["appears", "Appears on a flag", "There only once a switch flag is set"]]} />
+      ${on !== "always" ? html`<${FlagPick} si=${si} allow=${["s"]} plain=${typeof flag === "number" ? "s" : null}
+        value=${flag} self=${join(ptr, on === "gone" ? "gone_on" : "appears_on")} label="its switch flag"
+        onChange=${(v) => set(on === "gone" ? "gone_on" : "appears_on", v, "change the block's flag")} />` : null}
+    <//>
+    <${Where} ptr=${ptr} value=${t} room=${room} yaw=${false} />
+    <${HalfDays} ptr=${ptr} value=${t} />
+  <//>`;
+}
+
+// --------------------------------------------------------------------------------------------------- a floor switch
+
+export function SwitchInsp({ ptr }) {
+  const { value: t, room, scene, si } = useThing(ptr);
+  const set = setter(ptr);
+  const mode = t.mode || "once";
+  const f = flagWords(t.flag, "s");
+  const step = t.big ? "A Goron's pound on it" : "Stepping on it";
+  const say = `${t.big ? "A big floor switch" : "A floor switch"}. ${mode === "once" ? `${step} sets ${f} for good.` :
+    mode === "toggle" ? `${step} turns ${f} on, and again off.` : `${f.charAt(0).toUpperCase() + f.slice(1)} is set only while something holds it down.`}`;
+  return html`<${Insp} ptr=${ptr} kind="switch" say=${say}>
+    <${DungeonNote} scene=${scene} si=${si} what="A floor switch" />
+    <${Line} label="Sets" ptr=${join(ptr, "flag")} help="The switch flag it sets: what it does is what reads that flag">
+      <${FlagPick} si=${si} allow=${["s"]} plain="s" value=${t.flag} self=${join(ptr, "flag")} label="its switch flag"
+        onChange=${(v) => set("flag", v, "change the switch's flag")} /><//>
+    <${Line} label="Pressed" ptr=${join(ptr, "mode")}>
+      <${Seg} label="how it's pressed" value=${mode} onChange=${(v) => set("mode", v === "once" ? undefined : v,
+        "change how the switch works")} options=${[["once", "Stays down", "Pressed once, it stays down"],
+          ["toggle", "Toggles", "Each press turns its flag on or off"],
+          ["hold", "Held down", "Set only while something stands on it"]]} />
+      ${t.big && mode === "toggle" ? html`<div class="pp-note warn">The game's big switch doesn't toggle: it stays down
+        or is held down.</div>` : null}
+    <//>
+    <${Line} label="Size" ptr=${join(ptr, "big")}><${Seg} label="size" value=${!!t.big}
+      onChange=${(v) => set("big", v ? true : undefined, "change the switch's size")}
+      options=${[[false, "Normal", "Link presses it"], [true, "Big", "A Goron's pound presses it"]]} /><//>
+    <${Where} ptr=${ptr} value=${t} room=${room} yaw=${false} />
+    <${HalfDays} ptr=${ptr} value=${t} />
+  <//>`;
+}
+
+// --------------------------------------------------------------------------------------------------------- an enemy
+
+export function EnemyInsp({ ptr }) {
+  const { value: t, room, ri, k } = useThing(ptr);
+  const set = setter(ptr);
+  const e = ENEMIES[t.enemy];
+  const variants = e ? e.variants : [];
+  const variant = variants.find(([v]) => v === t.variant) || variants[0];
+  const put = arr(room.put);
+  const same = put.map((x, i) => [x, i]).filter(([x]) => x && x.kind === "enemy" && x.enemy === t.enemy &&
+    (x.variant || (variants[0] && variants[0][0])) === (t.variant || (variants[0] && variants[0][0])));
+  const all = put.filter((x) => x && x.kind === "enemy").length;
+  const say = `${e ? enemyWords(t) : "An enemy"}: ${e ? e.about.charAt(0).toLowerCase() + e.about.slice(1) : ""}` +
+    `${variant && variant[2] ? ` This one: ${variant[2]}.` : ""}`;
+  const another = () => {
+    const copy = { ...t };
+    delete copy.name;
+    if (Array.isArray(t.pos)) copy.pos = [t.pos[0] + 60, t.pos[1], t.pos[2]];
+    else if (Array.isArray(t.cell)) copy.cell = [t.cell[0] + 1, t.cell[1]];
+    store.insert(`/scenes/${ptr.split("/")[2]}/rooms/${ri}/put/${k + 1}`, copy, "add another " + enemyWords(t));
+  };
+  const remove = () => {
+    select(null);
+    store.remove(ptr, "remove " + enemyWords(t));
+  };
+  return html`<${Insp} ptr=${ptr} kind="enemy" say=${say}>
+    <${Line} label="Which" ptr=${join(ptr, "enemy")}>
+      <div class="pp-cards">${Object.entries(ENEMIES).map(([key, en]) => html`<button type="button" key=${key}
+        class=${"pp-card" + (key === t.enemy ? " on" : "")} data-enemy=${key} aria-pressed=${key === t.enemy}
+        onClick=${() => key !== t.enemy && store.batch("make it a " + en.name, () => {
+          set("enemy", key);
+          set("variant", undefined);
+        })}><strong>${en.name}</strong><span>${en.about}</span></button>`)}</div>
+    <//>
+    ${variants.length > 1 ? html`<${Line} label="Kind" ptr=${join(ptr, "variant")} help=${variant ? variant[2] : ""}>
+      <${Seg} label="its kind" value=${variant ? variant[0] : undefined} options=${variants.map(([v, w, about]) =>
+        [v, w, about])} onChange=${(v) => set("variant", v === variants[0][0] ? undefined : v, "change its kind")} /><//>`
+      : null}
+    <${Line} label="How many" help=${`${same.length === 1 ? "This is the only one" : `${same.length} of these`} in
+      ${roomName(room, ri)} (${all} enem${all === 1 ? "y" : "ies"} in all)`}>
+      <div class="pp-inline pp-count"><strong data-count=${same.length}>${same.length}</strong>
+        <${Button} small icon="plus" onClick=${another} title="Another one beside it">Add another<//>
+        ${same.length > 1 ? html`<${Button} small icon="x" onClick=${remove} title="Take this one out">Remove this one<//>`
+          : null}</div>
+    <//>
+    <${Line} label="Stays beaten"
+      help="Once every enemy in the room is beaten, the room is cleared: none come back for the cycle. One beaten while others still stand is back the next time Link comes in.">
+      <span class="pp-plain">When the room's cleared</span>
+    <//>
+    <${Where} ptr=${ptr} value=${t} room=${room} />
+    <${HalfDays} ptr=${ptr} value=${t} />
+  <//>`;
+}
+
+// ----------------------------------------------------------------------------------------------------- a pickup
+
+export function PickupInsp({ ptr }) {
+  const { value: t, room, si } = useThing(ptr);
+  const set = setter(ptr);
+  const item = t.item || "rupee_green";
+  const say = `${wordsOf(PICKUPS, item)} lying on the floor for Link to take${t.flag === undefined ?
+    ", there again each visit" : ", gone for the cycle once taken"}.${item === "small_key" ?
+    " A small key opens one door of this scene locked by a key." : ""}`;
+  return html`<${Insp} ptr=${ptr} kind="pickup" say=${say}>
+    <${Line} label="What" ptr=${join(ptr, "item")}><select class="in" aria-label="what it is" value=${item}
+      onChange=${(e) => set("item", e.currentTarget.value === "rupee_green" ? undefined : e.currentTarget.value,
+        "change the pickup")}>${PICKUPS.map(([k, w]) => html`<option value=${k}>${w}</option>`)}</select><//>
+    <${Remembers} ptr=${ptr} t=${t} si=${si} what="it" />
+    <${Where} ptr=${ptr} value=${t} room=${room} yaw=${false} />
+    <${HalfDays} ptr=${ptr} value=${t} />
+  <//>`;
+}
+
+// -------------------------------------------------------------------------------------------- a thing of the maker's
+
+const MOTION = [["still", "Still"], ["spin", "Spins"], ["bob", "Bobs"], ["circle", "Circles"]];
+const TOUCH = [["none", "Nothing"], ["heal", "Heals"], ["hurt", "Hurts"], ["rupees", "Gives Rupees"],
+               ["flag", "Sets a flag"]];
+
+export function ThingInsp({ ptr }) {
+  const { value: t, room, si } = useThing(ptr);
+  const set = setter(ptr);
+  const motion = t.motion || "still";
+  const touch = t.touch || "none";
+  const amount = typeof t.amount === "number" ? t.amount : 0;
+  const hearts = (n) => `${+(n / 16).toFixed(2)} heart${n === 16 ? "" : "s"}`;
+  const does = { none: "touching it does nothing", heal: `touching it heals ${hearts(amount)}`,
+                 hurt: `touching it hurts Link ${hearts(amount)}`, rupees: `touching it gives ${amount} Rupees`,
+                 flag: `touching it sets ${flagWords(t.flag)}` }[touch];
+  const say = `A thing of the maker's that ${motion === "still" ? "stands still" : motion === "spin" ? "spins" :
+    motion === "bob" ? "bobs up and down" : "circles"}: ${does}${t.once ? ", and it's gone for good once touched" : ""}.` +
+    `${t.need !== undefined ? ` It's there only while ${flagWords(t.need)} is set.` : ""}`;
+  const C = PICKERS.color;
+  return html`<${Insp} ptr=${ptr} kind="thing" say=${say}>
+    <${Line} label="Colour" ptr=${join(ptr, "color")}><${C} value=${t.color || [255, 255, 255]}
+      onChange=${(v) => set("color", v, "change its colour")} /><//>
+    <${Line} label="Size" ptr=${join(ptr, "scale")} help="1 is the usual size (0.1 to 10)">
+      <${NumberInput} small value=${t.scale} s=${{ type: "number", minimum: 0.1, maximum: 10 }} label="size"
+        placeholder="1" onChange=${(v) => set("scale", v, "change its size")} /><//>
+    <${Line} label="Moves" ptr=${join(ptr, "motion")}>
+      <${Seg} label="how it moves" value=${motion} options=${MOTION}
+        onChange=${(v) => set("motion", v === "still" ? undefined : v, "change how it moves")} />
+      ${motion !== "still" ? html`<div class="pp-inline"><span class="pp-sub">speed</span><${NumberInput} small
+        value=${t.speed} s=${{ type: "integer" }} label="speed" placeholder="0"
+        onChange=${(v) => set("speed", v, "change its speed")} />
+        ${motion === "circle" ? html`<span class="pp-sub">radius</span><${NumberInput} small value=${t.radius}
+          s=${{ type: "integer" }} label="radius" placeholder="0"
+          onChange=${(v) => set("radius", v, "change its circle")} />` : null}</div>` : null}
+    <//>
+    <${Line} label="Touched" ptr=${join(ptr, "touch")}>
+      <${Seg} label="what touching it does" value=${touch} options=${TOUCH}
+        onChange=${(v) => store.batch("change what touching it does", () => {
+          set("touch", v === "none" ? undefined : v);
+          if (v === "flag" && t.flag === undefined) set("flag", undefined);
+        })} />
+      ${["heal", "hurt", "rupees"].includes(touch) ? html`<div class="pp-inline"><${NumberInput} small value=${t.amount}
+        s=${{ type: "integer" }} label="how much" placeholder="0" onChange=${(v) => set("amount", v, "change how much")} />
+        <span class="pp-sub">${touch === "rupees" ? "Rupees" : `health (16 a heart): ${hearts(amount)}`}</span></div>`
+        : null}
+    <//>
+    ${touch === "flag" || t.once ? html`<${Line} label="Its flag" ptr=${join(ptr, "flag")}
+      help=${touch === "flag" ? "Set when Link touches it" : "Set as it's taken: while it's set, it's gone"}>
+      <${FlagPick} si=${si} allow=${["p", "s", "c", "o", "r"]} value=${t.flag} self=${join(ptr, "flag")}
+        onChange=${(v) => set("flag", v, "change its flag")} /><//>` : null}
+    <${Line} label="Once" ptr=${join(ptr, "once")}><label class="check"><input type="checkbox" checked=${!!t.once}
+      onChange=${(e) => set("once", e.currentTarget.checked ? true : undefined, "change whether it's taken")} />
+      <span>Gone for good once touched (its flag set)</span></label><//>
+    <${Line} label="Shown" ptr=${join(ptr, "need")}>
+      <${FlagPick} si=${si} allow=${["p", "s", "c", "o", "r"]} value=${t.need} self=${join(ptr, "need")}
+        blank="Always" label="the flag it's shown by" onChange=${(v) => set("need", v, "change when it's shown")} /><//>
+    <${Where} ptr=${ptr} value=${t} room=${room} />
+    <${HalfDays} ptr=${ptr} value=${t} />
+  <//>`;
+}
+
+// -------------------------------------------------------------------------------------------- an actor of the game's
+
+export function ActorInsp({ ptr }) {
+  const { value: t, room } = useThing(ptr);
+  const set = setter(ptr);
+  const A = PICKERS.actor, O = PICKERS.object;
+  const params = typeof t.params === "number" ? t.params : 0;
+  const say = `One of the game's actors as it is, ${t.actor || "(none chosen)"}: for what the maker's own kinds ` +
+    "don't have. Its params are the game's own number, read by its code.";
+  return html`<${Insp} ptr=${ptr} kind="actor" say=${say}>
+    <${Line} label="Actor" ptr=${join(ptr, "actor")}><${A} value=${t.actor}
+      onChange=${(v) => set("actor", v, "change the actor")} /><//>
+    <${Line} label="Params" ptr=${join(ptr, "params")} help=${`0x${(params & 0xffff).toString(16).toUpperCase()
+      .padStart(4, "0")}, as the game's headers write it`}>
+      <${NumberInput} value=${t.params} s=${{ type: "integer" }} label="params" placeholder="0"
+        onChange=${(v) => set("params", v, "change its params")} /><//>
+    <${Line} label="Object" ptr=${join(ptr, "object")} help="Its object (none: its own, as the game has it)">
+      <${O} value=${t.object} onChange=${(v) => set("object", v || undefined, "change its object")} /><//>
+    <${Where} ptr=${ptr} value=${t} room=${room} />
+    <${HalfDays} ptr=${ptr} value=${t} />
+  <//>`;
+}
+
+// ----------------------------------------------------------------------------------------------------------- a sign
+
+export function SignInsp({ ptr }) {
+  const { value: t, room } = useThing(ptr);
+  const set = setter(ptr);
+  const own = Array.isArray(t.talk), shared = typeof t.talk === "string";
+  const words = useProject((p) => (typeof t.text === "string" && p && p.text ? textOf(p.text[t.text]) : ""));
+  const quote = words.replace(/\{name\}/g, "Link").replace(/\{[^{}]*\}/g, "").replace(/\s*\n\s*/g, " / ").trim();
+  const say = "A signpost: Link reads it with A." + (own ? " It says a talk of its own." : shared ?
+    ` It says the talk ${t.talk}.` : quote ? ` It reads: "${quote}"` : "");
+  return html`<${Insp} ptr=${ptr} kind="sign" say=${say}>
+    ${own || shared ? html`<${Line} label="Talk"><${Button} small icon="right"
+        onClick=${() => navigate(shared ? join("/talks", t.talk) : join(ptr, "talk"))}>Show its talk<//><//>` :
+      html`<div class="pp-full" data-ptr=${join(ptr, "text")}><span class="pp-label">It says (best in a sign's box)</span>
+        <${MessageField} name=${t.text} base=${t.name ? t.name + "_sign" : "sign"} words="A sign's words."
+          label="its message" open onPick=${(n) => set("text", n, "change the sign's message")} /></div>`}
+    <${Where} ptr=${ptr} value=${t} room=${room} />
+    <${HalfDays} ptr=${ptr} value=${t} />
+  <//>`;
+}

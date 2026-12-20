@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Rooms are joined by doors, and the map shows your whole dungeon from above: its rooms, the doors between them, their locks, the start point, and the way in from the game&#x27;s own world.">
+<title>Doors and the map: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="44" height="44" rx="12" fill="#1d6b67"/><circle cx="29" cy="17" r="10.5" fill="#f4ecd2"/><circle cx="25.5" cy="13.5" r="2.6" fill="#ddd0a8"/><circle cx="32.5" cy="20.5" r="1.9" fill="#ddd0a8"/><circle cx="33" cy="12" r="1.3" fill="#ddd0a8"/><path d="M2 33h11v-6h10v-6h11v8h12v9a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z" fill="#0d3f3b"/><path d="M13 33v-6h10v-6h11v8h12" fill="none" stroke="#5cb0aa" stroke-width="2" stroke-linejoin="round"/></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html">Around the maker</a></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="enemies.html">Enemies</a></li><li><a href="puzzles.html">Puzzles and connections</a></li><li><a href="doors.html" aria-current="page">Doors and the map</a><ol><li><a href="#kinds-of-door">Kinds of door</a></li><li><a href="#the-map">The map</a></li><li><a href="#locks-and-keys">Locks and keys</a></li><li><a href="#doors-in-termina-the-way-in">Doors in Termina: the way in</a></li></ol></li><li><a href="people.html">People and talk</a></li><li><a href="boss.html">The boss</a></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html">Testing your dungeon</a></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html">Limits</a></li><li><a href="trouble.html">When something goes wrong</a></li><li><a href="credits.html">Credits</a></li></ol></details></nav><article class="doc">
+<h1>Doors and the map</h1>
+<p>Rooms are joined by doors, and the <strong>map</strong> shows your whole dungeon from above: its rooms, the doors between them, their locks, the start point, and the way in from the game's own world.</p>
+<h2 id="kinds-of-door">Kinds of door</h2>
+<div class="pics"><figure><span class="art" data-art="door:door" aria-hidden="true"></span><figcaption>Door</figcaption></figure><figure><span class="art" data-art="door:bars" aria-hidden="true"></span><figcaption>Bars</figcaption></figure><figure><span class="art" data-art="door:boss" aria-hidden="true"></span><figcaption>Boss door</figcaption></figure><figure><span class="art" data-art="door:opening" aria-hidden="true"></span><figcaption>Opening</figcaption></figure><figure><span class="art" data-art="door:passage" aria-hidden="true"></span><figcaption>Passage</figcaption></figure><figure><span class="art" data-art="start" aria-hidden="true"></span><figcaption>Start point</figcaption></figure></div>
+<p><strong>Doors</strong> in the palette puts a door on a wall where another room touches this one (a tip says so if there's no room on the other side).</p>
+<ul><li><strong>Door</strong>: a wooden door.</li><li><strong>Bars</strong>: bars that slide open when something happens: connect a switch, a torch or the room's enemies beaten to them (<a href="puzzles.html">Puzzles and connections</a>).</li><li><strong>Boss door</strong>: the way to the boss. Only the boss key opens it.</li><li><strong>Opening</strong>: an open doorway, with no door.</li><li><strong>Passage</strong>: a dark passage; the next room comes in as Link walks through.</li><li><strong>Start point</strong>: where Link comes in. A dungeon has one start point; putting it somewhere moves it there.</li></ul>
+<h2 id="the-map">The map</h2>
+<div class="pics"><figure><span class="art" data-art="ui:map" aria-hidden="true"></span><figcaption>The map</figcaption></figure></div>
+<p>Press <strong>Map</strong> at the top. (On the map the same button takes you back to the room you were in.)</p>
+<ul><li><strong>Move a room</strong>: drag it. Rooms snap into place, and their doors follow.</li><li><strong>Add a door</strong>: drag from one room's wall to the room it touches.</li><li><strong>Choose a door</strong>: click it. Beside the map it says which rooms it joins, its kind, and what opens it.</li><li><strong>The start point</strong> is the green flag: drag it to another room.</li><li><strong>Open a room</strong>: double-click it.</li></ul>
+<p>Beside the map are the dungeon's own settings: its <strong>name</strong> (shown on its title card as Link comes in), what <strong>kind</strong> of place it is (a dungeon, outdoors, or indoors: each has its own camera and sounds), and its <strong>music</strong>.</p>
+<h2 id="locks-and-keys">Locks and keys</h2>
+<div class="pics"><figure><span class="art" data-art="lock:none" aria-hidden="true"></span><figcaption>Freely</figcaption></figure><figure><span class="art" data-art="lock:key" aria-hidden="true"></span><figcaption>Small key</figcaption></figure><figure><span class="art" data-art="lock:cleared" aria-hidden="true"></span><figcaption>Room beaten</figcaption></figure><figure><span class="art" data-art="lock:switch" aria-hidden="true"></span><figcaption>A switch</figcaption></figure><figure><span class="art" data-art="lock:boss-key" aria-hidden="true"></span><figcaption>Boss key</figcaption></figure></div>
+<p>Choose a door on the map, and choose what opens it:</p>
+<ul><li><strong>Freely</strong>: it just opens.</li><li><strong>Small key</strong>: Link needs a small key. Each locked door takes one key.</li><li><strong>Room beaten</strong>: it opens once every enemy in the room is beaten.</li><li><strong>A switch</strong>: it opens when a switch is pressed (connect one in the room).</li><li><strong>Boss key</strong>: only for the boss door.</li></ul>
+<p>The map counts your keys for you: <em>2 locked doors, 2 keys: all good.</em> When they don't add up, it says so and offers <strong>Fix it</strong>. Put small keys in chests (or on the floor) in rooms the player can reach before the door they open, and the boss key in a big chest somewhere along the way.</p>
+<h2 id="doors-in-termina-the-way-in">Doors in Termina: the way in</h2>
+<p>Your dungeon has to be reachable from the game's own world. A player who puts your game file on their copy starts the game as usual, in the town where it begins, and walks in through a door you put there.</p>
+<p>The map's <strong>Doors in Termina</strong> list is where you add them:</p>
+<ol><li>Press <strong>Add a door in Termina</strong>: a door into your dungeon appears in the town where the game begins.</li><li><strong>Move</strong> shows that place from above (drawn from your copy of the game): click the floor where the door should stand, and drag to turn it.</li><li><strong>Leaving the dungeon brings Link back out here</strong>: tick it, and walking out of your dungeon's way out puts Link back at this door.</li></ol>
+<p>A project can have more than one dungeon (the strip's <strong>New dungeon</strong>), each with its own doors in Termina.</p>
+<nav class="next" aria-label="the next page"><a class="sooner" href="puzzles.html"><small>Back</small>Puzzles and connections</a><a class="later" href="people.html"><small>Next</small>People and talk</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

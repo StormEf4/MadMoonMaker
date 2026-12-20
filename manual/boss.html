@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Every good dungeon ends with a boss. Boss in the palette puts one in the room you&#x27;re in (one boss to a room), with its own title card, music, attacks and reward. Click it, then Open, to make it yours.">
+<title>The boss: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="44" height="44" rx="12" fill="#1d6b67"/><circle cx="29" cy="17" r="10.5" fill="#f4ecd2"/><circle cx="25.5" cy="13.5" r="2.6" fill="#ddd0a8"/><circle cx="32.5" cy="20.5" r="1.9" fill="#ddd0a8"/><circle cx="33" cy="12" r="1.3" fill="#ddd0a8"/><path d="M2 33h11v-6h10v-6h11v8h12v9a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z" fill="#0d3f3b"/><path d="M13 33v-6h10v-6h11v8h12" fill="none" stroke="#5cb0aa" stroke-width="2" stroke-linejoin="round"/></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html">Around the maker</a></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="enemies.html">Enemies</a></li><li><a href="puzzles.html">Puzzles and connections</a></li><li><a href="doors.html">Doors and the map</a></li><li><a href="people.html">People and talk</a></li><li><a href="boss.html" aria-current="page">The boss</a><ol><li><a href="#its-look">Its look</a></li><li><a href="#how-hard-it-is">How hard it is</a></li><li><a href="#its-attacks">Its attacks</a></li><li><a href="#its-title-music-and-rules">Its title, music and rules</a></li><li><a href="#when-its-beaten">When it&#x27;s beaten</a></li><li><a href="#its-room">Its room</a></li></ol></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html">Testing your dungeon</a></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html">Limits</a></li><li><a href="trouble.html">When something goes wrong</a></li><li><a href="credits.html">Credits</a></li></ol></details></nav><article class="doc">
+<h1>The boss</h1>
+<p>Every good dungeon ends with a boss. <strong>Boss</strong> in the palette puts one in the room you're in (one boss to a room), with its own title card, music, attacks and reward. Click it, then <strong>Open</strong>, to make it yours.</p>
+<div class="pics"><figure><span class="art" data-art="cat:boss" aria-hidden="true"></span><figcaption>The boss</figcaption></figure></div>
+<h2 id="its-look">Its look</h2>
+<p>Seven pictures to choose from: a flame, a mask and a sword, a frog, a snowflake, a lizard, a cloaked figure and a wolf.</p>
+<div class="pics"><figure><span class="art" data-art="boss:flame" aria-hidden="true"></span><figcaption>A flame</figcaption></figure></div>
+<h2 id="how-hard-it-is">How hard it is</h2>
+<div class="pics"><figure><span class="art" data-art="boss:easy" aria-hidden="true"></span><figcaption>Easy</figcaption></figure><figure><span class="art" data-art="boss:normal" aria-hidden="true"></span><figcaption>Normal</figcaption></figure><figure><span class="art" data-art="boss:hard" aria-hidden="true"></span><figcaption>Hard</figcaption></figure><figure><span class="art" data-art="boss:custom" aria-hidden="true"></span><figcaption>Custom</figcaption></figure></div>
+<p><strong>Easy</strong>, <strong>Normal</strong> or <strong>Hard</strong> sets how much health it has and how long it pauses between attacks. <em>Custom</em> lights up when its numbers (set in advanced mode) are none of the three; choose one of the three to go back to it.</p>
+<p><strong>Gets angrier at half health</strong>: from half its health on, it fights a second way, quicker, with its attacks shuffled.</p>
+<h2 id="its-attacks">Its attacks</h2>
+<div class="pics"><figure><span class="art" data-art="attack:charge" aria-hidden="true"></span><figcaption>Charge</figcaption></figure><figure><span class="art" data-art="attack:slam" aria-hidden="true"></span><figcaption>Slam</figcaption></figure><figure><span class="art" data-art="attack:volley" aria-hidden="true"></span><figcaption>Volley</figcaption></figure><figure><span class="art" data-art="attack:summon" aria-hidden="true"></span><figcaption>Summon</figcaption></figure><figure><span class="art" data-art="attack:grab" aria-hidden="true"></span><figcaption>Grab</figcaption></figure></div>
+<p>A boss fights with a hand of attacks, shown as picture cards. Add one from the five, or take one away:</p>
+<div class="table-wrap"><table><thead><tr><th>Attack</th><th>What it does</th></tr></thead><tbody><tr><td>Charge</td><td>Runs at Link across the floor.</td></tr><tr><td>Slam</td><td>Leaps onto Link and shakes the ground where it lands.</td></tr><tr><td>Volley</td><td>Shoots a few shots at Link.</td></tr><tr><td>Summon</td><td>Calls up enemies round it.</td></tr><tr><td>Grab</td><td>Grabs Link and throws him, unless he wriggles free.</td></tr></tbody></table></div>
+<p>Click an attack to open it: what it does, and sliders for <strong>how strong</strong> (<em>Takes a heart</em>), <strong>how fast</strong> (<em>Steady</em>), <strong>how long its warning lasts</strong> (<em>Short</em>) and <strong>how many</strong>. A long warning gives the player time to see it coming.</p>
+<h2 id="its-title-music-and-rules">Its title, music and rules</h2>
+<ul><li><strong>Its title</strong>: what its title card says as the fight begins, typed and shown as the game shows it.</li><li><strong>Its music</strong>: <em>Fight</em>, <em>Big fight</em>, or the room's own.</li><li><strong>What Link can't use in this fight</strong>: switches for <em>No healing</em>, <em>No magic refills</em>, <em>No masks</em> and <em>No bombs</em>. Leave them off for a fair first fight.</li></ul>
+<h2 id="when-its-beaten">When it's beaten</h2>
+<ul><li><strong>It leaves a heart container</strong>: one more heart for Link.</li><li><strong>A blue warp takes Link out</strong>: a way out of the dungeon once the fight is won.</li></ul>
+<h2 id="its-room">Its room</h2>
+<p>Put the boss in a room of its own at the end of the dungeon, behind a <strong>boss door</strong>, and the <strong>boss key</strong> in a big chest somewhere before it (see <a href="doors.html#locks-and-keys">Doors and the map</a>). Give the room space to move: a boss needs floor round it to charge and slam.</p>
+<nav class="next" aria-label="the next page"><a class="sooner" href="people.html"><small>Back</small>People and talk</a><a class="later" href="items.html"><small>Next</small>Items</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

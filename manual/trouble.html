@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Most of the time the maker tells you itself, in plain words, with a way to put it right. Here&#x27;s what it says and what to do.">
+<title>When something goes wrong: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="44" height="44" rx="12" fill="#1d6b67"/><circle cx="29" cy="17" r="10.5" fill="#f4ecd2"/><circle cx="25.5" cy="13.5" r="2.6" fill="#ddd0a8"/><circle cx="32.5" cy="20.5" r="1.9" fill="#ddd0a8"/><circle cx="33" cy="12" r="1.3" fill="#ddd0a8"/><path d="M2 33h11v-6h10v-6h11v8h12v9a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z" fill="#0d3f3b"/><path d="M13 33v-6h10v-6h11v8h12" fill="none" stroke="#5cb0aa" stroke-width="2" stroke-linejoin="round"/></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html">Around the maker</a></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="enemies.html">Enemies</a></li><li><a href="puzzles.html">Puzzles and connections</a></li><li><a href="doors.html">Doors and the map</a></li><li><a href="people.html">People and talk</a></li><li><a href="boss.html">The boss</a></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html">Testing your dungeon</a></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html">Limits</a></li><li><a href="trouble.html" aria-current="page">When something goes wrong</a><ol><li><a href="#the-hints-light">The hints light</a></li><li><a href="#on-the-part-itself">On the part itself</a></li><li><a href="#when-build-or-play-says-a-few-things-to-fix-first">When Build or Play says &quot;a few things to fix first&quot;</a></li><li><a href="#your-copy-of-the-game-isnt-taken">Your copy of the game isn&#x27;t taken</a></li><li><a href="#the-maker-says-getting-ready-or-not-ready">The maker says &quot;Getting ready&quot; or &quot;Not ready&quot;</a></li><li><a href="#the-game-stopped">The game stopped</a></li><li><a href="#the-game-doesnt-show-or-is-very-slow">The game doesn&#x27;t show, or is very slow</a></li><li><a href="#where-did-my-work-go">Where did my work go?</a></li></ol></li><li><a href="credits.html">Credits</a></li></ol></details></nav><article class="doc">
+<h1>When something goes wrong</h1>
+<p>Most of the time the maker tells you itself, in plain words, with a way to put it right. Here's what it says and what to do.</p>
+<h2 id="the-hints-light">The hints light</h2>
+<div class="pics"><figure><span class="art" data-art="ui:hint-ok" aria-hidden="true"></span><figcaption>All good</figcaption></figure><figure><span class="art" data-art="ui:hint-warn" aria-hidden="true"></span><figcaption>Worth a look</figcaption></figure><figure><span class="art" data-art="ui:hint-error" aria-hidden="true"></span><figcaption>To fix</figcaption></figure></div>
+<p>The light in the top bar looks your dungeon over after every change:</p>
+<ul><li><strong>All good</strong>: nothing to fix.</li><li><strong>Amber hints</strong> are worth a look, but don't stop you building: a room nearly full, a key that might be out of reach.</li><li><strong>Red hints</strong> must be fixed before Build can make your game file.</li></ul>
+<p>Click the light for the list. Each hint says what's wrong, naming the room and the part (<em>A slope or stairs in Gallery is too steep to walk up. Make it longer.</em>); click it to go straight there.</p>
+<h2 id="on-the-part-itself">On the part itself</h2>
+<p>In the room, a hint shows as a small marker on the part it's about, with one sentence. Where the fix is plain, the marker has <strong>Fix it</strong>:</p>
+<ul><li>a door locked with a small key, and no key anywhere: Fix it puts a chest with the key in it;</li><li>a part outside the room's floor: Fix it moves it in;</li><li>two rooms touching with no door between them: Fix it adds one.</li></ul>
+<p>A part waiting for something says what it waits for (<em>Nothing makes it show up yet: connect a switch to it</em>).</p>
+<h2 id="when-build-or-play-says-a-few-things-to-fix-first">When Build or Play says "a few things to fix first"</h2>
+<p>Build and Play look your dungeon over before they make anything. If something must be fixed, they list it in the same plain words; click a line to go there, fix it, and press Build (or Play) again. Undo is always there if a fix wasn't what you wanted.</p>
+<h2 id="your-copy-of-the-game-isnt-taken">Your copy of the game isn't taken</h2>
+<p><em>That file isn't Majora's Mask for the N64 (the US version)</em> means the file isn't the exact game MadMoonMaker is made for. It needs the US version of the N64 game, as a file of the whole game: <code>.z64</code> (or <code>.n64</code> or <code>.v64</code>). Other countries' versions, and versions for other machines, won't do.</p>
+<h2 id="the-maker-says-getting-ready-or-not-ready">The maker says "Getting ready" or "Not ready"</h2>
+<p>When it starts, the maker fetches its engine over the internet (the first time; your browser keeps it after that). <em>Getting ready</em> is that happening. <em>Not ready</em> means it couldn't: check your internet connection and reload the page. If it still won't start, try another up-to-date browser.</p>
+<h2 id="the-game-stopped">The game stopped</h2>
+<p>If the game freezes or stops while you're playing, the play view says <em>The game stopped</em>. Your project is fine: press <strong>Back</strong> (or <strong>Back to editing</strong>).</p>
+<ul><li>Look at the room you were in. Is its fullness bar red, or amber? A room too full for the game is the most likely cause: take something out (see <a href="limits.html">Limits</a>).</li><li>Try again, with <strong>Play from the start</strong> or <strong>Restart here</strong>. A slow computer can stall the game for a moment.</li><li>If it keeps happening in a room that isn't full, save your project file: it's everything anyone needs to find out why.</li></ul>
+<h2 id="the-game-doesnt-show-or-is-very-slow">The game doesn't show, or is very slow</h2>
+<p>The game and the 3D view need a browser that can draw in 3D (WebGL 2: any up-to-date Chrome, Edge, Firefox or Safari has it). Close other busy tabs, and make sure your browser's hardware acceleration is on. If the keys do nothing, click on the game first.</p>
+<h2 id="where-did-my-work-go">Where did my work go?</h2>
+<ul><li><strong>Undo</strong> brings back what you just did, a step at a time.</li><li>Choosing <strong>New</strong>, <strong>Open</strong> or an example puts your project away, and the note that pops up has <strong>Undo</strong> to bring it back.</li><li>The maker keeps your project in this browser as you work. Clearing your browser's data, or using a private window, loses that copy: <strong>Save</strong> your project as a file now and then, and you'll always have it.</li></ul>
+<nav class="next" aria-label="the next page"><a class="sooner" href="limits.html"><small>Back</small>Limits</a><a class="later" href="credits.html"><small>Next</small>Credits</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

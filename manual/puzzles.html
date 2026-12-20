@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="A puzzle in MadMoonMaker is a connection: a line from what makes something happen (a switch, a torch, a room beaten, a chest opened) to what it changes (a door&#x27;s bars, a chest appearing, a block, a cr">
+<title>Puzzles and connections: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="44" height="44" rx="12" fill="#1d6b67"/><circle cx="29" cy="17" r="10.5" fill="#f4ecd2"/><circle cx="25.5" cy="13.5" r="2.6" fill="#ddd0a8"/><circle cx="32.5" cy="20.5" r="1.9" fill="#ddd0a8"/><circle cx="33" cy="12" r="1.3" fill="#ddd0a8"/><path d="M2 33h11v-6h10v-6h11v8h12v9a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z" fill="#0d3f3b"/><path d="M13 33v-6h10v-6h11v8h12" fill="none" stroke="#5cb0aa" stroke-width="2" stroke-linejoin="round"/></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html">Around the maker</a></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="enemies.html">Enemies</a></li><li><a href="puzzles.html" aria-current="page">Puzzles and connections</a><ol><li><a href="#the-puzzle-parts">The puzzle parts</a></li><li><a href="#making-a-connection">Making a connection</a></li><li><a href="#keys-and-locked-doors">Keys and locked doors</a></li><li><a href="#ideas">Ideas</a></li></ol></li><li><a href="doors.html">Doors and the map</a></li><li><a href="people.html">People and talk</a></li><li><a href="boss.html">The boss</a></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html">Testing your dungeon</a></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html">Limits</a></li><li><a href="trouble.html">When something goes wrong</a></li><li><a href="credits.html">Credits</a></li></ol></details></nav><article class="doc">
+<h1>Puzzles and connections</h1>
+<p>A puzzle in MadMoonMaker is a <strong>connection</strong>: a line from what makes something happen (a switch, a torch, a room beaten, a chest opened) to what it changes (a door's bars, a chest appearing, a block, a crystal showing up). You never set anything up by number: you connect two parts, and the maker does the rest.</p>
+<h2 id="the-puzzle-parts">The puzzle parts</h2>
+<div class="pics"><figure><span class="art" data-art="switch" aria-hidden="true"></span><figcaption>Switch</figcaption></figure><figure><span class="art" data-art="torch" aria-hidden="true"></span><figcaption>Torch</figcaption></figure><figure><span class="art" data-art="block" aria-hidden="true"></span><figcaption>Push block</figcaption></figure><figure><span class="art" data-art="rule" aria-hidden="true"></span><figcaption>Rule</figcaption></figure></div>
+<p><strong>Puzzles</strong> in the palette has the parts you connect.</p>
+<h3 id="switch">Switch</h3>
+<p>A floor switch Link steps on. Its bubble has its kind:</p>
+<div class="pics"><figure><span class="art" data-art="switch:once" aria-hidden="true"></span><figcaption>Stays down</figcaption></figure><figure><span class="art" data-art="switch:hold" aria-hidden="true"></span><figcaption>Pops back</figcaption></figure><figure><span class="art" data-art="switch:toggle" aria-hidden="true"></span><figcaption>On and off</figcaption></figure><figure><span class="art" data-art="switch:big" aria-hidden="true"></span><figcaption>Big</figcaption></figure></div>
+<ul><li><strong>Stays down</strong>: pressed once, it stays pressed.</li><li><strong>Pops back</strong>: pressed only while something stands on it. Put a push block on it to keep it down: a classic.</li><li><strong>On and off</strong>: each press turns it on or off.</li><li><strong>Big</strong>: only a heavy pound presses it (the bubble says which form of Link's can).</li></ul>
+<h3 id="torch">Torch</h3>
+<p>A torch on a stand, <strong>lit</strong> or <strong>unlit</strong> at the start. Link lights an unlit one with a burning stick or a fire arrow. Connect the torch to what lighting it opens; or connect a switch to the torch, and the switch lights it.</p>
+<div class="pics"><figure><span class="art" data-art="torch:lit" aria-hidden="true"></span><figcaption>Lit</figcaption></figure><figure><span class="art" data-art="torch:unlit" aria-hidden="true"></span><figcaption>Unlit</figcaption></figure></div>
+<h3 id="push-block">Push block</h3>
+<p>A heavy block Link pushes along the floor: <strong>Light</strong> (anyone pushes it), <strong>Heavy</strong> or <strong>Huge</strong> (it takes one of Link's strong forms; the bubble says which). Connect a switch to it, and the block <strong>appears</strong> or <strong>goes away</strong> when the switch is pressed.</p>
+<div class="pics"><figure><span class="art" data-art="block:small" aria-hidden="true"></span><figcaption>Light</figcaption></figure><figure><span class="art" data-art="block:medium" aria-hidden="true"></span><figcaption>Heavy</figcaption></figure><figure><span class="art" data-art="block:large" aria-hidden="true"></span><figcaption>Huge</figcaption></figure></div>
+<h3 id="rule">Rule</h3>
+<p>A <strong>Rule</strong> is a "When... then...": when Link stands on its spot, or when every enemy in a room is beaten, what it's connected to happens. Its bubble is a little sentence you build: <em>when</em> (Link standing on the spot, and how big the spot is; every enemy beaten), <em>then</em> (what it opens, a chime), and <em>once</em> or <em>every time</em>.</p>
+<h2 id="making-a-connection">Making a connection</h2>
+<ol><li>Click the part that makes it happen (the switch, say). Its bubble opens.</li><li>Press <strong>Connect</strong>. What the switch can change in this room lights up, and so do the doors in its walls.</li><li>Click one: the bars, a chest, a block. A line now joins them, with an arrow at what it changes.</li></ol>
+<div class="pics"><figure><span class="art" data-art="wire:cause" aria-hidden="true"></span><figcaption>What makes it happen</figcaption></figure><figure><span class="art" data-art="wire:effect" aria-hidden="true"></span><figcaption>What it changes</figcaption></figure></div>
+<p>In the bubble each connection is a sentence, such as <em>Stepping on the switch opens the bars to Vault</em>. To take one away, click the knob in the middle of its line and press <strong>Cut</strong> (or <strong>Cut</strong> beside its sentence in the bubble).</p>
+<p>What can make something happen, and what it can change:</p>
+<div class="table-wrap"><table><thead><tr><th>Makes it happen</th><th>Can change</th></tr></thead><tbody><tr><td>A switch</td><td>Bars, a chest appearing, a push block appearing or going away, a torch lit, a crystal showing up</td></tr><tr><td>A torch, lit</td><td>The same</td></tr><tr><td>The room's enemies all beaten (the <em>All beaten</em> badge)</td><td>Bars opening, a chest appearing</td></tr><tr><td>A chest opened</td><td>The same, through a rule the maker makes for you</td></tr><tr><td>A rule (Link on a spot)</td><td>The same</td></tr></tbody></table></div>
+<p>When a plain connection can't say what you mean (a room beaten opening bars in another room, a chest opened, or two switches into one door), the maker turns it into a rule for you, and its bubble says it as a sentence: <em>When every enemy in Arena is beaten, the bars to Hall open and a chime plays.</em></p>
+<h2 id="keys-and-locked-doors">Keys and locked doors</h2>
+<p>A small key in a chest and a door it opens are a connection of their own, made on the map: see <a href="doors.html#locks-and-keys">Doors and the map</a>.</p>
+<h2 id="ideas">Ideas</h2>
+<ul><li>Bars shut the player into a room until every enemy is beaten; a chest appears with the key.</li><li>Two unlit torches; light both, and the way on opens.</li><li>A switch that pops back, a push block across the room: push the block onto the switch to hold the bars open.</li><li>A hidden chest that appears only when the player stands on a spot at the end of a narrow ledge.</li></ul>
+<nav class="next" aria-label="the next page"><a class="sooner" href="enemies.html"><small>Back</small>Enemies</a><a class="later" href="doors.html"><small>Next</small>Doors and the map</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

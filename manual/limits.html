@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="The game runs on a machine from the 1990s, with a few megabytes of memory, so a dungeon can only be so big. The maker keeps count for you, says when you&#x27;re getting close, and says it in plain words be">
+<title>Limits: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="44" height="44" rx="12" fill="#1d6b67"/><circle cx="29" cy="17" r="10.5" fill="#f4ecd2"/><circle cx="25.5" cy="13.5" r="2.6" fill="#ddd0a8"/><circle cx="32.5" cy="20.5" r="1.9" fill="#ddd0a8"/><circle cx="33" cy="12" r="1.3" fill="#ddd0a8"/><path d="M2 33h11v-6h10v-6h11v8h12v9a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z" fill="#0d3f3b"/><path d="M13 33v-6h10v-6h11v8h12" fill="none" stroke="#5cb0aa" stroke-width="2" stroke-linejoin="round"/></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html">Around the maker</a></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="enemies.html">Enemies</a></li><li><a href="puzzles.html">Puzzles and connections</a></li><li><a href="doors.html">Doors and the map</a></li><li><a href="people.html">People and talk</a></li><li><a href="boss.html">The boss</a></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html">Testing your dungeon</a></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html" aria-current="page">Limits</a><ol><li><a href="#how-big-a-project-can-be">How big a project can be</a></li><li><a href="#how-full-a-room-is">How full a room is</a></li><li><a href="#a-whole-dungeon">A whole dungeon</a></li></ol></li><li><a href="trouble.html">When something goes wrong</a></li><li><a href="credits.html">Credits</a></li></ol></details></nav><article class="doc">
+<h1>Limits</h1>
+<p>The game runs on a machine from the 1990s, with a few megabytes of memory, so a dungeon can only be so big. The maker keeps count for you, says when you're getting close, and says it in plain words before anything breaks.</p>
+<h2 id="how-big-a-project-can-be">How big a project can be</h2>
+<div class="table-wrap"><table><thead><tr><th>In a project</th><th>At most</th></tr></thead><tbody><tr><td>Dungeons (or towns, fields or houses)</td><td>4</td></tr><tr><td>Rooms in a dungeon</td><td>32</td></tr><tr><td>Doors in a dungeon</td><td>48</td></tr><tr><td>Start points and ways in, in a dungeon</td><td>16</td></tr><tr><td>Items of your own</td><td>8</td></tr><tr><td>Bits of words</td><td>about 3,500</td></tr><tr><td>Things the game remembers (what a conversation remembers, a boss's heart container taken)</td><td>32 for good, and 32 more until time is turned back</td></tr></tbody></table></div>
+<p>You'll rarely meet any of these. When you get near one, the hints light says so (<em>nearly as many rooms as the game can hold</em>), and past it, Build says what to take away.</p>
+<h2 id="how-full-a-room-is">How full a room is</h2>
+<div class="pics"><figure><span class="art" data-art="ui:hint-ok" aria-hidden="true"></span><figcaption>How full a room is</figcaption></figure></div>
+<p>The bar on each room's picture in the strip is how much of the game's memory that room uses. Hover over it for the words.</p>
+<ul><li><strong>Green</strong>: plenty of room.</li><li><strong>Amber</strong>, past four fifths: nearly full. A few more parts and the game can't hold it.</li><li><strong>Red</strong>, past full: the game can't hold all that's in it. Take something out before you build.</li></ul>
+<p><strong>A room is never empty.</strong> Every dungeon room starts about 60% full with what the game itself needs: Link and his fairy, his sword's swing and his bombs' blasts, the room's own floor and walls, and the clock. What you put in fills the rest.</p>
+<h3 id="what-fills-a-room">What fills a room</h3>
+<ul><li><strong>Each part</strong> takes a little: enemies, people and the boss the most, then chests, torches and crystals; scenery and the ground take least.</li><li><strong>Each different kind</strong> of enemy, person or thing needs its own drawings and moves loaded. Five bats take less than a bat, a jelly, a plant, a spider and a crow. Use fewer kinds in a room, and more of each.</li><li><strong>The room next door counts too.</strong> While Link walks through a door, the game holds both rooms at once, so a room's bar counts its fullest neighbour. Two busy rooms side by side can be too full together; put a quiet room between them, or move a few parts across.</li><li><strong>What appears later counts.</strong> A boss's summoned enemies and its reward, a chest that appears: the maker counts them as if they were there all along.</li></ul>
+<h3 id="when-a-room-is-too-full">When a room is too full</h3>
+<ul><li>Take out a part or two, starting with enemies and people.</li><li>Use fewer different kinds of enemy in that room.</li><li>Move parts to a quieter room, or split one big busy room into two with <strong>+ Room</strong>.</li></ul>
+<h2 id="a-whole-dungeon">A whole dungeon</h2>
+<p>A few limits are the dungeon's, not a room's: how big its biggest rooms are together, and how much ground (floors, walls, steps and slopes) the whole dungeon has. If the hints say <em>more ground than the game can hold</em>, make some rooms simpler: fewer heights, fewer little steps and walls.</p>
+<nav class="next" aria-label="the next page"><a class="sooner" href="sharing.html"><small>Back</small>Sharing</a><a class="later" href="trouble.html"><small>Next</small>When something goes wrong</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

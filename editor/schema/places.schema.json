@@ -1,0 +1,122 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "places.schema.json",
+ "description": "The places part (makerkit/parts/places.py): changes to the game's own rooms",
+ "$defs": {
+  "place": {
+   "type": "object",
+   "description": "A change to a room of the game's",
+   "properties": {
+    "what": {
+     "description": "What it does",
+     "enum": [
+      "add",
+      "skip",
+      "door",
+      "exit",
+      "grotto"
+     ]
+    },
+    "scene": {
+     "type": "string",
+     "description": "The game's scene, by its SCENE_ name",
+     "pattern": "^SCENE_[A-Z0-9_]+$"
+    },
+    "room": {
+     "type": "integer",
+     "description": "Its room (-1: every room)",
+     "minimum": -1,
+     "maximum": 31
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "to": {
+     "$ref": "common.schema.json#/$defs/entrance",
+     "description": "Where a door, an exit or a grotto leads"
+    },
+    "way_back": {
+     "type": "boolean",
+     "description": "A door's way back out to it",
+     "default": true
+    },
+    "put": {
+     "$ref": "put.schema.json",
+     "description": "What an add puts in"
+    },
+    "all_rooms": {
+     "type": "boolean",
+     "description": "An add in every room of the scene",
+     "default": false
+    },
+    "actor": {
+     "$ref": "common.schema.json#/$defs/actor",
+     "description": "The actor a skip leaves out"
+    },
+    "exit": {
+     "type": "integer",
+     "description": "The scene's exit an exit sends elsewhere",
+     "minimum": 0
+    },
+    "when": {
+     "type": "object",
+     "description": "When it's there",
+     "properties": {
+      "half_days": {
+       "type": "array",
+       "description": "The half-days",
+       "items": {
+        "description": "A half-day",
+        "enum": [
+         "day1",
+         "night1",
+         "day2",
+         "night2",
+         "day3",
+         "night3"
+        ]
+       }
+      },
+      "need": {
+       "$ref": "common.schema.json#/$defs/flag",
+       "description": "Only while set"
+      },
+      "unless": {
+       "$ref": "common.schema.json#/$defs/flag",
+       "description": "Only while not set"
+      },
+      "variants": {
+       "type": "boolean",
+       "description": "In the scene's variants too",
+       "default": false
+      },
+      "any_layer": {
+       "type": "boolean",
+       "description": "In any of its layers",
+       "default": false
+      },
+      "item": {
+       "type": "string",
+       "description": "Only while Link has this item of the project's"
+      },
+      "not_item": {
+       "type": "string",
+       "description": "Only while this item of the project's is there for him to get"
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "what",
+    "scene"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

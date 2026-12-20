@@ -1,0 +1,104 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "things.schema.json",
+ "description": "The things part (makerkit/parts/things.py)",
+ "$defs": {
+  "thing": {
+   "type": "object",
+   "description": "A thing: its look, motion and what touching it does",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "color": {
+     "$ref": "common.schema.json#/$defs/color",
+     "description": "Its colour"
+    },
+    "scale": {
+     "type": "number",
+     "description": "Its size (1: the usual)",
+     "minimum": 0.1,
+     "maximum": 10,
+     "default": 1.0
+    },
+    "motion": {
+     "description": "How it moves",
+     "enum": [
+      "still",
+      "spin",
+      "bob",
+      "circle"
+     ],
+     "default": "still"
+    },
+    "speed": {
+     "type": "integer",
+     "description": "How fast it moves",
+     "default": 0
+    },
+    "radius": {
+     "type": "integer",
+     "description": "A circle's radius",
+     "default": 0
+    },
+    "touch": {
+     "description": "What touching it does",
+     "enum": [
+      "none",
+      "heal",
+      "hurt",
+      "rupees",
+      "flag"
+     ],
+     "default": "none"
+    },
+    "amount": {
+     "type": "integer",
+     "description": "A heal's or hurt's health (16 a heart), or rupees",
+     "default": 0
+    },
+    "flag": {
+     "$ref": "common.schema.json#/$defs/flag",
+     "description": "The flag a \"flag\" touch (or \"once\") sets"
+    },
+    "once": {
+     "type": "boolean",
+     "description": "Taken away for good once touched (its flag set)",
+     "default": false
+    },
+    "need": {
+     "$ref": "common.schema.json#/$defs/flag",
+     "description": "Shown only while this flag is set"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

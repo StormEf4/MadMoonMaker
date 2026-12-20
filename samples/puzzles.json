@@ -1,0 +1,180 @@
+{
+  "format": "maker-2",
+  "name": "The puzzles sample: a small dungeon of shutters, switches, events, chests, pots, crates, a push block, torches and keys",
+  "about": "Seven rooms: a hall with pots, crates and a pickup; an arena whose shutter opens once its enemies are beaten; a room of floor switches where two of them make a chest appear and a third opens a switch-locked shutter; a vault with a big chest, a push block, a spot that sets a flag and a small key for its locked shutter; a key hall where a torch lit with a burning Deku Stick drops a chest holding the next key; an events room whose two floor switches light a lamp each time either is pressed and a spot that puts it out, with the boss key; and the boss door into the last room, out by its exit pad",
+  "playtest": "maker_puzzles",
+  "text": {"keep_title": {"text": "The Puzzle Keep"}},
+  "flags": [{"name": "arena_cleared", "cycle": true}, "vault_seen", {"name": "lamp", "cycle": true}],
+  "start": {"scene": "keep", "spawn": 0},
+  "scenes": [
+    {
+      "name": "keep",
+      "title": "keep_title",
+      "kind": "dungeon",
+      "rooms": [
+        {
+          "name": "hall",
+          "box": [-300, 0, 300, 600],
+          "height": 260,
+          "floor_color": [100, 104, 120],
+          "wall_color": [140, 130, 112],
+          "put": [
+            {"kind": "pot", "pos": [-230, 0, 520], "drop": "rupee_blue", "flag": 2},
+            {"kind": "pot", "pos": [-230, 0, 440], "drop": "heart"},
+            {"kind": "crate", "pos": [220, 0, 520], "drop": "rupee_green", "flag": 3},
+            {"kind": "crate", "pos": [210, 0, 380], "big": true, "drop": "rupee_red", "flag": 4},
+            {"kind": "pickup", "pos": [150, 0, 240], "item": "rupee_red", "flag": 1},
+            {"kind": "torch", "pos": [-200, 0, 80], "lit": "lit"},
+            {"kind": "torch", "pos": [200, 0, 80], "lit": "unlit"}
+          ]
+        },
+        {
+          "name": "arena",
+          "box": [-350, -700, 350, -40],
+          "height": 280,
+          "floor_color": [120, 90, 80],
+          "wall_color": [120, 104, 96],
+          "put": [
+            {"kind": "enemy", "pos": [-180, 0, -360], "enemy": "chuchu", "variant": "green"},
+            {"kind": "enemy", "pos": [180, 80, -360], "enemy": "keese"},
+            {"kind": "enemy", "pos": [-220, 0, -600], "enemy": "deku_baba"},
+            {"kind": "enemy", "pos": [240, 0, -600], "enemy": "mini_baba"},
+            {"kind": "enemy", "pos": [-260, 140, -160], "enemy": "skulltula"},
+            {"kind": "enemy", "pos": [100, 120, -560], "enemy": "guay"},
+            {"kind": "chest", "pos": [250, 0, -140], "item": "GI_RUPEE_BLUE", "flag": 2, "appear": "cleared"},
+            {"kind": "event", "pos": [0, 0, -200], "when": {"cleared": true}, "then": {"set": "arena_cleared"}}
+          ]
+        },
+        {
+          "name": "switches",
+          "box": [-350, -1340, 350, -740],
+          "height": 260,
+          "floor_color": [90, 110, 96],
+          "wall_color": [110, 126, 110],
+          "put": [
+            {"kind": "switch", "pos": [-200, 0, -900], "flag": 2},
+            {"kind": "switch", "pos": [200, 0, -900], "flag": 3},
+            {
+              "kind": "event",
+              "pos": [0, 0, -1000],
+              "when": {"flags": [{"switch": 2}, {"switch": 3}]},
+              "then": {"set": {"switch": 4}},
+              "look": {"at": [0, 20, -1230], "seconds": 3}
+            },
+            {"kind": "chest", "pos": [0, 0, -1230], "item": "GI_RUPEE_PURPLE", "flag": 0, "appear": {"switch": 4}},
+            {"kind": "torch", "pos": [220, 0, -1260], "lit": "by_switch", "flag": 4},
+            {"kind": "switch", "pos": [-200, 0, -1180], "flag": 5}
+          ]
+        },
+        {
+          "name": "vault",
+          "box": [-1040, -1340, -390, -740],
+          "height": 260,
+          "floor_color": [96, 96, 128],
+          "wall_color": [128, 120, 150],
+          "put": [
+            {"kind": "chest", "pos": [-820, 0, -1040], "yaw": 90, "item": "GI_HEART_PIECE", "flag": 1, "size": "big"},
+            {"kind": "block", "pos": [-640, 0, -1250], "size": "small"},
+            {
+              "kind": "event",
+              "pos": [-950, 0, -1250],
+              "when": {"inside": [-1020, -1320, -880, -1180], "after": 1},
+              "then": {"set": "vault_seen"}
+            },
+            {
+              "kind": "thing",
+              "pos": [-950, 40, -880],
+              "color": [255, 220, 90],
+              "motion": "spin",
+              "speed": 700,
+              "need": "vault_seen"
+            },
+            {"kind": "pickup", "pos": [-480, 0, -900], "item": "small_key", "flag": 5}
+          ]
+        },
+        {
+          "name": "keyhall",
+          "box": [-1040, -2000, -390, -1380],
+          "height": 260,
+          "floor_color": [104, 96, 88],
+          "wall_color": [136, 116, 100],
+          "put": [
+            {"kind": "torch", "pos": [-920, 0, -1620], "lit": "lit"},
+            {"kind": "torch", "pos": [-760, 0, -1620], "lit": "sets_switch", "flag": 20},
+            {
+              "kind": "chest",
+              "pos": [-560, 200, -1760],
+              "item": "GI_KEY_SMALL",
+              "flag": 3,
+              "appear": {"switch": 20},
+              "falls": true
+            }
+          ]
+        },
+        {
+          "name": "events",
+          "box": [-350, -2000, 350, -1380],
+          "height": 260,
+          "floor_color": [96, 104, 120],
+          "wall_color": [112, 120, 140],
+          "put": [
+            {"kind": "switch", "pos": [-200, 0, -1640], "flag": 22, "mode": "hold"},
+            {"kind": "switch", "pos": [200, 0, -1640], "flag": 23, "mode": "hold"},
+            {
+              "kind": "event",
+              "pos": [0, 0, -1700],
+              "when": {"flags": [{"switch": 22}, {"switch": 23}], "any": true},
+              "then": {"set": "lamp"},
+              "every": true
+            },
+            {
+              "kind": "event",
+              "pos": [0, 0, -1900],
+              "when": {"inside": [-90, -1960, 90, -1840]},
+              "then": {"clear": "lamp"},
+              "every": true
+            },
+            {
+              "kind": "thing",
+              "pos": [0, 40, -1560],
+              "color": [255, 160, 60],
+              "motion": "spin",
+              "speed": 900,
+              "need": "lamp"
+            },
+            {"kind": "chest", "pos": [0, 0, -1460], "yaw": 180, "item": "GI_KEY_BOSS", "flag": 4, "size": "ornate"}
+          ]
+        },
+        {
+          "name": "final",
+          "box": [390, -2000, 1040, -1380],
+          "height": 260,
+          "floor_color": [120, 100, 120],
+          "wall_color": [150, 120, 150],
+          "put": [],
+          "exits": [{"box": [960, -2000, 1040, -1920], "to": "back"}]
+        }
+      ],
+      "doors": [
+        {"kind": "door", "rooms": ["hall", "arena"]},
+        {"kind": "shutter", "rooms": ["switches", "arena"], "lock": "clear"},
+        {"kind": "shutter", "rooms": ["vault", "switches"], "lock": {"switch": 5}},
+        {"kind": "shutter", "rooms": ["vault", "keyhall"], "at": -480, "lock": {"key": 10}},
+        {"kind": "door", "rooms": ["keyhall", "events"], "lock": {"key": 21}},
+        {"kind": "boss", "rooms": ["final", "events"], "lock": {"key": 24}}
+      ],
+      "spawns": [{"room": "hall", "pos": [0, 0, 520], "yaw": 180, "mode": "walk"}]
+    }
+  ],
+  "places": [
+    {
+      "what": "door",
+      "scene": "SCENE_CLOCKTOWER",
+      "room": 0,
+      "pos": [-398, 0, -521],
+      "yaw": 157,
+      "to": {"scene": "keep", "spawn": 0},
+      "way_back": true
+    }
+  ]
+}

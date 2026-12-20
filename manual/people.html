@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="People make a place feel alive: someone at the entrance who says what&#x27;s going on, a scholar with a riddle, a shopkeeper. People in the palette puts a person in the room, saying hello; click them, then">
+<title>People and talk: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="44" height="44" rx="12" fill="#1d6b67"/><circle cx="29" cy="17" r="10.5" fill="#f4ecd2"/><circle cx="25.5" cy="13.5" r="2.6" fill="#ddd0a8"/><circle cx="32.5" cy="20.5" r="1.9" fill="#ddd0a8"/><circle cx="33" cy="12" r="1.3" fill="#ddd0a8"/><path d="M2 33h11v-6h10v-6h11v8h12v9a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z" fill="#0d3f3b"/><path d="M13 33v-6h10v-6h11v8h12" fill="none" stroke="#5cb0aa" stroke-width="2" stroke-linejoin="round"/></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html">Around the maker</a></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="enemies.html">Enemies</a></li><li><a href="puzzles.html">Puzzles and connections</a></li><li><a href="doors.html">Doors and the map</a></li><li><a href="people.html" aria-current="page">People and talk</a><ol><li><a href="#a-person">A person</a></li><li><a href="#a-conversation">A conversation</a></li><li><a href="#ideas">Ideas</a></li></ol></li><li><a href="boss.html">The boss</a></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html">Testing your dungeon</a></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html">Limits</a></li><li><a href="trouble.html">When something goes wrong</a></li><li><a href="credits.html">Credits</a></li></ol></details></nav><article class="doc">
+<h1>People and talk</h1>
+<p>People make a place feel alive: someone at the entrance who says what's going on, a scholar with a riddle, a shopkeeper. <strong>People</strong> in the palette puts a person in the room, saying hello; click them, then <strong>Open</strong>, to make them who they are.</p>
+<h2 id="a-person">A person</h2>
+<div class="pics"><figure><span class="art" data-art="look:man" aria-hidden="true"></span><figcaption>A carpenter</figcaption></figure><figure><span class="art" data-art="look:woman" aria-hidden="true"></span><figcaption>A woman of the town</figcaption></figure><figure><span class="art" data-art="look:child" aria-hidden="true"></span><figcaption>A child</figcaption></figure><figure><span class="art" data-art="look:old_woman" aria-hidden="true"></span><figcaption>A grandmother</figcaption></figure><figure><span class="art" data-art="look:scholar" aria-hidden="true"></span><figcaption>A scholar</figcaption></figure></div>
+<p>A person's page has:</p>
+<ul><li><strong>Their look</strong>, as eight pictures to choose from.</li><li><strong>Their name</strong>, as the page's heading: click it to change it.</li><li><strong>What they say</strong>: their conversation, as the game's own boxes. Click it to open the conversation (below). A quiet person has <strong>Give them words</strong> instead.</li><li><strong>When they're around</strong>: the three days, each in four parts (morning, afternoon, evening and night). Click a part to make it <em>Here</em> or <em>Away</em>.</li><li><strong>Their shop</strong>, if they sell things: each thing with its picture, its name and its price. <strong>Sell something</strong> adds one, chosen by its picture; a thing sold can be taken away again.</li></ul>
+<p>The page's <strong>Back</strong> button takes you back to the room.</p>
+<h2 id="a-conversation">A conversation</h2>
+<div class="pics"><figure><span class="art" data-art="talk:says" aria-hidden="true"></span><figcaption>Says</figcaption></figure><figure><span class="art" data-art="talk:asks" aria-hidden="true"></span><figcaption>Asks</figcaption></figure><figure><span class="art" data-art="talk:gives" aria-hidden="true"></span><figcaption>Gives</figcaption></figure><figure><span class="art" data-art="talk:takes" aria-hidden="true"></span><figcaption>Takes Rupees</figcaption></figure><figure><span class="art" data-art="talk:only-if" aria-hidden="true"></span><figcaption>Only if</figcaption></figure><figure><span class="art" data-art="talk:remembers" aria-hidden="true"></span><figcaption>Remembers</figcaption></figure></div>
+<p>A conversation reads from the top, as speech bubbles in the game's box. Click a bubble to write in it. Between any two steps there's a <strong>+</strong>, which adds:</p>
+<ul><li><strong>Says</strong>: a box of words.</li><li><strong>Asks</strong>: a question with two answers (or three, where the box has room). Each answer leads its own way.</li><li><strong>Gives</strong>: an item, chosen by its picture, or Rupees.</li><li><strong>Takes Rupees</strong>: for something sold, with what happens if Link is short.</li><li><strong>Only if</strong>: a fork. The first time they talk and after; <em>Link has</em> an item; or something that happened before, in words (<em>after Mira gave Link 20 Rupees</em>).</li><li><strong>Remembers</strong>: makes the person remember that this happened, for an <em>Only if</em> later on.</li></ul>
+<p>A step can be moved up or down, or taken out (with Undo). You never name anything: the maker names the words for you.</p>
+<blockquote><p><strong>Tip.</strong> Keep each box short: the game's box holds a few short lines. The words' own page shows each box as the game will, and says when a line is too long. See <a href="words.html">Words</a>.</p></blockquote>
+<h2 id="ideas">Ideas</h2>
+<ul><li>At the entrance, someone who says what's gone wrong in the dungeon, and gives Link a potion for the way.</li><li>A person who asks a riddle, and gives a key only for the right answer.</li><li>A shopkeeper by the boss door, open only at night.</li></ul>
+<nav class="next" aria-label="the next page"><a class="sooner" href="doors.html"><small>Back</small>Doors and the map</a><a class="later" href="boss.html"><small>Next</small>The boss</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

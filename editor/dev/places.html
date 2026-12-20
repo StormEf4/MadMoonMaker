@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The game room picker (places)</title>
+<!--
+  The places part's page (maker/README.md, "The game's rooms"): GameRoomPicker on a room of the game's, from a fixture
+  that makerkit.gameroom wrote from your ROM (in /tmp: it's the ROM's, never committed), and the value it answers.
+
+    python3 -m makerkit.gameroom YOUR_ROM.z64 --scene SCENE_CLOCKTOWER --room 0 --out /tmp/fixtures/town.json
+    places.html?fixture=/fixtures/town.json[&value=x,y,z,yaw]     (served with the fixture on the same server)
+
+  window.placesPage has what the page shows, for the test (dev/test-places.js): ready, error, room, value, changes.
+-->
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-rows: auto minmax(0, 1fr) 36px; grid-template-columns: minmax(0, 1fr);
+         font: 14px/1.4 system-ui, sans-serif; color: #e9eef5; background: #0e1114; }
+  header, footer { padding: 8px 12px; display: flex; gap: 16px; align-items: baseline; white-space: nowrap;
+                   overflow: hidden; }
+  header h1 { font-size: 16px; margin: 0; }
+  #stage { min-height: 0; padding: 0 12px; }
+  #stage > div { height: 100%; border: 1px solid #2a3139; border-radius: 6px; overflow: hidden; }
+  pre { margin: 0; font: 13px ui-monospace, monospace; }
+  .muted { color: #9aa6b2; }
+  .bad { color: #ff7b72; }
+</style>
+</head>
+<body>
+<header><h1 id="title">The game room picker</h1><span id="counts" class="muted"></span></header>
+<main id="stage"></main>
+<footer><span>Value:</span><pre id="value">none yet</pre><span id="onfloor" class="muted"></span></footer>
+<script type="module">
+import { html, render, useState } from "../src/lib/html.js";
+import { GameRoomPicker, floorsAt } from "../src/places/picker.js";
+
+const page = (window.placesPage = { ready: false, error: null, room: null, value: null, changes: 0 });
+const q = new URLSearchParams(location.search);
+
+function show(value, room) {
+  document.getElementById("value").textContent = value ? JSON.stringify(value) : "none yet";
+  const fs = value && value.pos ? floorsAt(room, value.pos[0], value.pos[2]) : [];
+  const f = fs.find((f) => Math.abs(f.y - value.pos[1]) <= 1);
+  const on = Boolean(f);
+  const el = document.getElementById("onfloor");
+  el.textContent = !value ? "" : on ? `on a floor (y ${Math.round(f.y)}; ${fs.length} at this spot)` : "not on a floor";
+  el.className = on || !value ? "muted" : "bad";
+}
+
+function App({ room, first }) {
+  const [value, setValue] = useState(first);
+  page.value = value;
+  show(value, room);
+  return html`<${GameRoomPicker} room=${room} value=${value}
+                onChange=${(v) => { page.changes++; setValue(v); }} />`;
+}
+
+async function main() {
+  const url = q.get("fixture");
+  if (!url) throw new Error("no fixture: places.html?fixture=URL (a room makerkit.gameroom wrote from your ROM)");
+  const room = await (await fetch(url)).json();
+  if (!room.vertices) throw new Error(`${url} isn't a room (makerkit.gameroom's answer)`);
+  page.room = room;
+  const v = (q.get("value") || "").split(",").map(Number);
+  const first = v.length === 4 && v.every(Number.isFinite) ? { pos: v.slice(0, 3), yaw: v[3] } : null;
+  document.getElementById("title").textContent = `${room.name}, room ${room.room}`;
+  const floors = room.kinds.filter((k) => k === 0).length;
+  document.getElementById("counts").textContent = `${room.scene} · ${room.kinds.length} triangles (${floors} floors)` +
+    ` · ${room.spawns.length} spawns · ${room.actors.length} actors · ${room.doors.length} doors` +
+    (room.whole_scene ? "" : " · its own part of the scene's collision");
+  render(html`<${App} room=${room} first=${first} />`, document.getElementById("stage"));
+  page.ready = true;
+}
+
+main().catch((e) => {
+  page.error = String(e.message || e);
+  document.getElementById("title").textContent = "The game room picker: " + page.error;
+});
+</script>
+</body>
+</html>

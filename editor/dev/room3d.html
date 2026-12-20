@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room3D: the 3D view (dev)</title>
+<!--
+  The 3D view alone (src/rooms/room3d.js; maker/README.md, "The 3D view"), from a fixture or from makerkit in Pyodide:
+    room3d.html?fixture=FILE.json[&room=n]
+        a fixture: python3 -m makerkit.preview PROJECT.json --scene n [--room n] --out FILE.json (its bytes base64)
+    room3d.html?pyodide=/pyodide/&dist=/dist/&project=rooms.json[&scene=n][&room=n]
+        makerkit itself (the build page's folder, maker/web/make-page.py: makerkit.zip, runtime.json and its samples)
+        in a local copy of Pyodide, its calls timed
+  A list of the scene's rooms (all, or one alone), its markers (a click selects one) and the last pick. Its test:
+  dev/test-room3d.js. window.room3d is for it: ready, the view's handle, the picks, the times.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #0f1115; color: #d8dbe2; font: 13px/1.45 system-ui, sans-serif; }
+  .page { display: grid; grid-template-columns: 270px 1fr; height: 100vh; }
+  aside { overflow: auto; padding: 10px 12px; border-right: 1px solid #262a33; }
+  main { position: relative; min-width: 0; min-height: 0; }
+  h1 { font-size: 14px; margin: 2px 0 8px; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: #8b93a5; margin: 14px 0 4px; }
+  button.item { display: block; width: 100%; text-align: left; background: none; color: inherit; border: 0;
+                padding: 2px 6px; border-radius: 4px; cursor: pointer; font: inherit; }
+  button.item:hover { background: #1c2029; }
+  button.item.on { background: #2b3550; }
+  .dim { color: #8b93a5; }
+  .problem { color: #ff8a80; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #171a21; padding: 6px 8px;
+        border-radius: 4px; margin: 4px 0; }
+</style>
+</head>
+<body>
+<div id="app" class="dim" style="padding: 12px">Loading…</div>
+<script type="module">
+import { html, render, useState } from "../src/lib/html.js";
+import { Room3D } from "../src/rooms/room3d.js";
+
+const q = new URLSearchParams(location.search);
+const state = (window.room3d = { ready: false, readies: 0, error: null, handle: null, picks: [], times: null,
+                                  preview: null });
+
+// A fixture's bytes ({"$bytes": base64}) as Uint8Arrays, as the worker gives them
+function revive(v) {
+  if (Array.isArray(v)) return v.map(revive);
+  if (v && typeof v === "object") {
+    if (typeof v.$bytes === "string") return Uint8Array.from(atob(v.$bytes), (c) => c.charCodeAt(0));
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, revive(x)]));
+  }
+  return v;
+}
+
+// What the test compares between a fixture and Pyodide's answer: each room's sums of its bytes
+state.signature = (p = state.preview) => JSON.stringify(p.rooms.map((r) => [r.index, r.triangles, ...r.groups.map((g) =>
+  [g.texture, g.count, ...["positions", "colors", "uvs"].map((k) => g[k].reduce((a, b) => (a + b) % 1000000007, 0))])]));
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error("can't load " + src));
+    document.head.appendChild(s);
+  });
+}
+
+const PY = `
+import json
+import sys
+import time
+
+sys.path.insert(0, "/home/pyodide/maker")
+from makerkit import preview  # noqa: E402
+from makerkit.runtime import Runtime  # noqa: E402
+
+S = None
+
+
+def setup(manifest_text):
+    global S
+    S = preview.State(Runtime(json.loads(manifest_text)))
+
+
+def call(project_text, scene, room, fresh):
+    if fresh:
+        preview._ANSWERS.clear()  # (a fresh answer, not the cache's)
+    return preview.scene(S, project_text, scene, room)
+`;
+
+async function viaPyodide() {
+  const base = q.get("pyodide"), dist = q.get("dist") || "../../";
+  const scene = +(q.get("scene") || 0), room = q.has("room") ? +q.get("room") : undefined;  // (undefined: None)
+  const times = {};
+  let t = performance.now();
+  await loadScript(base + "pyodide.js");
+  const py = await globalThis.loadPyodide({ indexURL: base });
+  times.pyodide = performance.now() - t;
+  t = performance.now();
+  const get = async (f, how) => { const r = await fetch(dist + f); if (!r.ok) throw new Error(f + ": " + r.status); return r[how](); };
+  const [zip, manifest, project] = await Promise.all([get("makerkit.zip", "arrayBuffer"), get("runtime.json", "text"),
+                                                      get("samples/" + q.get("project"), "text")]);
+  py.unpackArchive(zip, "zip", { extractDir: "/home/pyodide/maker" });
+  py.runPython(PY);
+  py.globals.get("setup")(manifest);
+  times.load = performance.now() - t;
+  const call = py.globals.get("call");
+  const run = (r, fresh) => {
+    const t0 = performance.now();
+    const proxy = call(project, scene, r, fresh);
+    const answer = proxy.toJs({ dict_converter: Object.fromEntries, create_pyproxies: false });
+    proxy.destroy();
+    return { answer, ms: performance.now() - t0 };
+  };
+  const first = run(room, true);  // (the first in the process: its textures made)
+  times.first = first.ms;
+  times.first_python = first.answer.times;
+  const again = run(room, true);
+  times.again = again.ms;
+  times.again_python = again.answer.times;
+  times.cached = run(room, false).ms;
+  times.rooms = [];
+  if (room === undefined) {
+    for (const r of again.answer.rooms) times.rooms.push(run(r.index, true).ms);
+    times.jsnull = run(null, true).answer.ok;  // (JavaScript's null for no room, as a worker may pass it)
+  }
+  state.times = times;
+  return again.answer;
+}
+
+function App({ preview }) {
+  const [room, setRoom] = useState(q.has("room") ? +q.get("room") : null);
+  const [selected, setSelected] = useState(null);
+  const [pick, setPick] = useState(null);
+  state.select = setSelected;  // (the test's: a pointer selected as the editor's inspector would)
+  const onPick = (p) => {
+    state.picks.push(p);
+    setPick(p);
+    setSelected(p.ptr);
+  };
+  const onReady = (handle) => {
+    state.handle = handle;
+    state.ready = true;
+    state.readies++;
+  };
+  const marks = preview.markers.filter((m) => room === null || m.room === room || (m.rooms || []).includes(room));
+  const tris = preview.rooms.reduce((a, r) => a + r.triangles, 0);
+  return html`<div class="page">
+    <aside>
+      <h1>Scene ${preview.scene}: ${preview.name}</h1>
+      <div class="dim">${`${preview.kind}${preview.outdoor ? ", outdoors" : ""}; ${tris} triangles, ${
+        Object.keys(preview.textures).length} textures; ${Math.round(preview.times.total)} ms`}</div>
+      ${preview.diagnostics.map((d) => html`<div class=${d.level === "error" ? "problem" : "dim"}>${d.path}: ${d.message}</div>`)}
+      <h2>Rooms</h2>
+      <button class=${"item" + (room === null ? " on" : "")} onClick=${() => setRoom(null)}>The whole scene</button>
+      ${preview.rooms.map((r) => html`<button class=${"item" + (room === r.index ? " on" : "")} onClick=${() => setRoom(r.index)}>
+        ${r.index}. ${r.name} <span class="dim">${r.ok ? `${r.kind}, ${r.triangles} triangles` : "can't be read"}</span></button>`)}
+      <h2>Markers</h2>
+      ${marks.map((m) => html`<button class=${"item" + (selected === m.ptr ? " on" : "")} onClick=${() => setSelected(m.ptr)}>
+        ${m.type} <span class="dim">${m.kind ?? ""} ${m.ptr}</span></button>`)}
+      <h2>The last pick</h2>
+      <pre id="pick">${pick ? JSON.stringify(pick) : "(click in the view)"}</pre>
+      ${state.times && html`<h2>Pyodide</h2><pre>${JSON.stringify(state.times, (k, v) => typeof v === "number" ? Math.round(v * 10) / 10 : v, 1)}</pre>`}
+    </aside>
+    <main><${Room3D} preview=${preview} room=${room} selected=${selected} onPick=${onPick} onReady=${onReady} /></main>
+  </div>`;
+}
+
+async function main() {
+  const app = document.getElementById("app");
+  try {
+    let preview;
+    if (q.get("fixture")) {
+      const r = await fetch(q.get("fixture"));
+      if (!r.ok) throw new Error(q.get("fixture") + ": " + r.status);
+      preview = revive(await r.json());
+    } else if (q.get("pyodide")) {
+      preview = await viaPyodide();
+    } else {
+      throw new Error("no ?fixture= or ?pyodide= (this page's notes)");
+    }
+    state.preview = preview;
+    app.className = "";
+    app.style.padding = "0";
+    app.textContent = "";
+    render(html`<${App} preview=${preview} />`, app);
+    state.unmount = () => render(null, app);
+  } catch (e) {
+    state.error = String(e && e.stack || e);
+    app.textContent = state.error;
+  }
+}
+main();
+</script>
+</body>
+</html>

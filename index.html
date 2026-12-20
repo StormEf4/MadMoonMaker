@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="MadMoonMaker: make your own dungeons for a classic N64 adventure, in your browser, with no coding, and play them on your own copy of the game.">
+<title>MadMoonMaker: make your own dungeon</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="editor/src/ui/theme.css">
+<link rel="stylesheet" href="site.css">
+<script type="module" src="site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="front-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="44" height="44" rx="12" fill="#1d6b67"/><circle cx="29" cy="17" r="10.5" fill="#f4ecd2"/><circle cx="25.5" cy="13.5" r="2.6" fill="#ddd0a8"/><circle cx="32.5" cy="20.5" r="1.9" fill="#ddd0a8"/><circle cx="33" cy="12" r="1.3" fill="#ddd0a8"/><path d="M2 33h11v-6h10v-6h11v8h12v9a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z" fill="#0d3f3b"/><path d="M13 33v-6h10v-6h11v8h12" fill="none" stroke="#5cb0aa" stroke-width="2" stroke-linejoin="round"/></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="manual/index.html">Manual</a>
+    <a href="play/">Play a dungeon</a>
+    <a class="sh-open" href="editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<!-- The front page's body (maker/web/make-site.py puts it in page.html's frame as index.html): what MadMoonMaker is,
+     the ways in (the maker, the player's page, the manual), what you need, and the version. Drawn, never a picture of
+     the game: the room is drawn in the room plan's own colours (make-site.py's stage), and every picture is the
+     editor's own (data-art). -->
+<section class="hero">
+  <div>
+    <p class="version">Version 0.1.0</p>
+    <h1>Make your own dungeon. <em>Then play it.</em></h1>
+    <p class="lede">MadMoonMaker is a dungeon maker for a classic N64 adventure. Draw rooms from above, put in chests,
+      switches, enemies, people and a boss, and get a game file to play and to share. Right in your browser, with no
+      coding at all.</p>
+    <div class="go-row">
+      <a class="btn-big go" id="open-maker" href="editor/"><span class="art" data-art="cat:things"></span>Open the
+        maker</a>
+      <a class="btn-big" id="play-shared" href="play/"><span class="art" data-art="ui:play-copy"></span>Play a dungeon
+        someone shared</a>
+    </div>
+    <p class="need-line"><span class="art" data-art="ui:copy"></span> You need your own copy of Majora's Mask, the US
+      version for the N64. <a href="manual/index.html">Read the manual</a></p>
+  </div>
+  <figure class="stage" aria-label="A room drawn from above, as the maker shows it: floors at three heights, stairs,
+    a pit, water, a chest, a switch connected to the door, a torch, a pot, a push block, an enemy and the start point">
+    <svg viewBox="0 0 12 7" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="hatch" width="0.25" height="0.25" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="0.25" height="0.25" fill="#050607"/><rect width="0.08" height="0.25" fill="rgba(196,72,66,0.6)"/></pattern><pattern id="solid" width="0.3" height="0.3" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="0.3" height="0.3" fill="#1c2128"/><rect width="0.06" height="0.3" fill="#2a3039"/></pattern></defs><rect x="0" y="0" width="1.02" height="1.02" fill="url(#solid)"/><rect x="1" y="0" width="1.02" height="1.02" fill="url(#solid)"/><rect x="2" y="0" width="1.02" height="1.02" fill="url(#solid)"/><rect x="3" y="0" width="1.02" height="1.02" fill="url(#solid)"/><rect x="4" y="0" width="1.02" height="1.02" fill="url(#solid)"/><rect x="5" y="0" width="1.02" height="1.02" fill="url(#solid)"/><rect x="6" y="0" width="1.02" height="1.02" fill="url(#solid)"/><rect x="7" y="0" width="1.02" height="1.02" fill="url(#solid)"/><rect x="8" y="0" width="1.02" height="1.02" fill="url(#solid)"/><rect x="9" y="0" width="1.02" height="1.02" fill="url(#solid)"/><rect x="10" y="0" width="1.02" height="1.02" fill="url(#solid)"/><rect x="11" y="0" width="1.02" height="1.02" fill="url(#solid)"/><rect x="0" y="1" width="1.02" height="1.02" fill="url(#solid)"/><rect x="1" y="1" width="1.02" height="1.02" fill="#2c5660"/><rect x="2" y="1" width="1.02" height="1.02" fill="#2c5660"/><rect x="3" y="1" width="1.02" height="1.02" fill="#2c5660"/><rect x="4" y="1" width="1.02" height="1.02" fill="#2c5660"/><rect x="5" y="1" width="1.02" height="1.02" fill="#2c5660"/><rect x="6" y="1" width="1.02" height="1.02" fill="#2c5660"/><rect x="7" y="1" width="1.02" height="1.02" fill="#2c5660"/><rect x="8" y="1" width="1.02" height="1.02" fill="#688c76"/><rect x="9" y="1" width="1.02" height="1.02" fill="#688c76"/><rect x="10" y="1" width="1.02" height="1.02" fill="#ccb684"/><rect x="11" y="1" width="1.02" height="1.02" fill="url(#solid)"/><rect x="0" y="2" width="1.02" height="1.02" fill="url(#solid)"/><rect x="1" y="2" width="1.02" height="1.02" fill="#2c5660"/><rect x="2" y="2" width="1.02" height="1.02" fill="#2c5660"/><rect x="3" y="2" width="1.02" height="1.02" fill="url(#hatch)"/><rect x="4" y="2" width="1.02" height="1.02" fill="url(#hatch)"/><rect x="5" y="2" width="1.02" height="1.02" fill="#2c5660"/><rect x="6" y="2" width="1.02" height="1.02" fill="#2c5660"/><rect x="7" y="2" width="1.02" height="1.02" fill="#2c5660"/><rect x="8" y="2" width="1.02" height="1.02" fill="#688c76"/><rect x="9" y="2" width="1.02" height="1.02" fill="#ccb684"/><rect x="10" y="2" width="1.02" height="1.02" fill="#ccb684"/><rect x="11" y="2" width="1.02" height="1.02" fill="url(#solid)"/><rect x="0" y="3" width="1.02" height="1.02" fill="url(#solid)"/><rect x="1" y="3" width="1.02" height="1.02" fill="#2c5660"/><rect x="2" y="3" width="1.02" height="1.02" fill="#2c5660"/><rect x="3" y="3" width="1.02" height="1.02" fill="url(#hatch)"/><rect x="4" y="3" width="1.02" height="1.02" fill="url(#hatch)"/><rect x="5" y="3" width="1.02" height="1.02" fill="#2c5660"/><rect x="6" y="3" width="1.02" height="1.02" fill="#2c5660"/><rect x="7" y="3" width="1.02" height="1.02" fill="#4a7168"/><path d="M7.3 3.25l0.16 0.25-0.16 0.25" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="0.06" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.52 3.25l0.16 0.25-0.16 0.25" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="0.06" stroke-linecap="round" stroke-linejoin="round"/><rect x="8" y="3" width="1.02" height="1.02" fill="#688c76"/><rect x="9" y="3" width="1.02" height="1.02" fill="#ccb684"/><rect x="10" y="3" width="1.02" height="1.02" fill="#ccb684"/><rect x="11" y="3" width="1.02" height="1.02" fill="url(#solid)"/><rect x="0" y="4" width="1.02" height="1.02" fill="url(#solid)"/><rect x="1" y="4" width="1.02" height="1.02" fill="#2c5660"/><rect x="1" y="4" width="1.02" height="1.02" fill="rgba(48,124,222,0.52)"/><path d="M1.15 4.55q0.17 -0.12 0.35 0t0.35 0" fill="none" stroke="rgba(176,214,255,0.8)" stroke-width="0.05" stroke-linecap="round"/><rect x="2" y="4" width="1.02" height="1.02" fill="#2c5660"/><rect x="2" y="4" width="1.02" height="1.02" fill="rgba(48,124,222,0.52)"/><path d="M2.15 4.55q0.17 -0.12 0.35 0t0.35 0" fill="none" stroke="rgba(176,214,255,0.8)" stroke-width="0.05" stroke-linecap="round"/><rect x="3" y="4" width="1.02" height="1.02" fill="#2c5660"/><rect x="4" y="4" width="1.02" height="1.02" fill="#2c5660"/><rect x="5" y="4" width="1.02" height="1.02" fill="#2c5660"/><rect x="6" y="4" width="1.02" height="1.02" fill="#2c5660"/><rect x="7" y="4" width="1.02" height="1.02" fill="#2c5660"/><rect x="8" y="4" width="1.02" height="1.02" fill="#2c5660"/><rect x="9" y="4" width="1.02" height="1.02" fill="#688c76"/><rect x="10" y="4" width="1.02" height="1.02" fill="#688c76"/><rect x="11" y="4" width="1.02" height="1.02" fill="url(#solid)"/><rect x="0" y="5" width="1.02" height="1.02" fill="url(#solid)"/><rect x="1" y="5" width="1.02" height="1.02" fill="#2c5660"/><rect x="1" y="5" width="1.02" height="1.02" fill="rgba(48,124,222,0.52)"/><path d="M1.15 5.55q0.17 -0.12 0.35 0t0.35 0" fill="none" stroke="rgba(176,214,255,0.8)" stroke-width="0.05" stroke-linecap="round"/><rect x="2" y="5" width="1.02" height="1.02" fill="#2c5660"/><rect x="2" y="5" width="1.02" height="1.02" fill="rgba(48,124,222,0.52)"/><path d="M2.15 5.55q0.17 -0.12 0.35 0t0.35 0" fill="none" stroke="rgba(176,214,255,0.8)" stroke-width="0.05" stroke-linecap="round"/><rect x="3" y="5" width="1.02" height="1.02" fill="#2c5660"/><rect x="3" y="5" width="1.02" height="1.02" fill="rgba(48,124,222,0.52)"/><path d="M3.15 5.55q0.17 -0.12 0.35 0t0.35 0" fill="none" stroke="rgba(176,214,255,0.8)" stroke-width="0.05" stroke-linecap="round"/><rect x="4" y="5" width="1.02" height="1.02" fill="#2c5660"/><rect x="5" y="5" width="1.02" height="1.02" fill="#2c5660"/><rect x="6" y="5" width="1.02" height="1.02" fill="#2c5660"/><rect x="7" y="5" width="1.02" height="1.02" fill="#2c5660"/><rect x="8" y="5" width="1.02" height="1.02" fill="#2c5660"/><rect x="9" y="5" width="1.02" height="1.02" fill="#2c5660"/><rect x="10" y="5" width="1.02" height="1.02" fill="#2c5660"/><rect x="11" y="5" width="1.02" height="1.02" fill="url(#solid)"/><rect x="0" y="6" width="1.02" height="1.02" fill="url(#solid)"/><rect x="1" y="6" width="1.02" height="1.02" fill="url(#solid)"/><rect x="2" y="6" width="1.02" height="1.02" fill="url(#solid)"/><rect x="3" y="6" width="1.02" height="1.02" fill="url(#solid)"/><rect x="4" y="6" width="1.02" height="1.02" fill="url(#solid)"/><rect x="5" y="6" width="1.02" height="1.02" fill="url(#solid)"/><rect x="6" y="6" width="1.02" height="1.02" fill="url(#solid)"/><rect x="7" y="6" width="1.02" height="1.02" fill="url(#solid)"/><rect x="8" y="6" width="1.02" height="1.02" fill="url(#solid)"/><rect x="9" y="6" width="1.02" height="1.02" fill="url(#solid)"/><rect x="10" y="6" width="1.02" height="1.02" fill="url(#solid)"/><rect x="11" y="6" width="1.02" height="1.02" fill="url(#solid)"/><path d="M1 1V6" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M2 1V6" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M3 1V6" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M4 1V6" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M5 1V6" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M6 1V6" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M7 1V6" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M8 1V6" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M9 1V6" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M10 1V6" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M11 1V6" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M1 1H11" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M1 2H11" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M1 3H11" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M1 4H11" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M1 5H11" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M1 6H11" stroke="rgba(255,255,255,0.07)" stroke-width="0.02"/><path d="M1 1V2" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M1 1H2" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M2 1H3" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M3 1H4" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M4 1H5" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M5 1H6" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M6 1H7" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M8 1V2" stroke="rgba(4,6,8,0.9)" stroke-width="0.09"/><path d="M7 1H8" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M8 1H9" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M10 1V2" stroke="rgba(4,6,8,0.9)" stroke-width="0.09"/><path d="M9 2H10" stroke="rgba(4,6,8,0.9)" stroke-width="0.09"/><path d="M9 1H10" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M11 1V2" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M10 1H11" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M1 2V3" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M8 2V3" stroke="rgba(4,6,8,0.9)" stroke-width="0.09"/><path d="M9 2V3" stroke="rgba(4,6,8,0.9)" stroke-width="0.09"/><path d="M11 2V3" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M1 3V4" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M9 3V4" stroke="rgba(4,6,8,0.9)" stroke-width="0.09"/><path d="M8 4H9" stroke="rgba(4,6,8,0.9)" stroke-width="0.09"/><path d="M9 4H10" stroke="rgba(4,6,8,0.9)" stroke-width="0.09"/><path d="M11 3V4" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M10 4H11" stroke="rgba(4,6,8,0.9)" stroke-width="0.09"/><path d="M1 4V5" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M9 4V5" stroke="rgba(4,6,8,0.9)" stroke-width="0.09"/><path d="M9 5H10" stroke="rgba(4,6,8,0.9)" stroke-width="0.09"/><path d="M11 4V5" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M10 5H11" stroke="rgba(4,6,8,0.9)" stroke-width="0.09"/><path d="M1 6H2" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M1 5V6" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M2 6H3" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M3 6H4" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M4 6H5" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M5 6H6" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M6 6H7" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M7 6H8" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M8 6H9" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M9 6H10" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M11 5V6" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M10 6H11" stroke="#dfe5ee" stroke-width="0.07" stroke-linecap="square"/><path d="M3.5 4.5Q3.6 2.7 5.5 1.0" fill="none" stroke="#0d1014" stroke-width="0.17" stroke-linecap="round"/><path d="M3.5 4.5Q3.6 2.7 5.5 1.0" fill="none" stroke="#ffd34d" stroke-width="0.09" stroke-linecap="round"/><path d="M5.5 0.9199999999999999l-0.2 0.3h0.4z" fill="#ffd34d" stroke="#0d1014" stroke-width="0.04" stroke-linejoin="round"/></svg><span class="art" data-art="door:door" style="left: 41.6667%; top: 0.0000%"></span><span class="art" data-art="torch" style="left: 8.3333%; top: 14.2857%"></span><span class="art" data-art="block" style="left: 50.0000%; top: 28.5714%"></span><span class="art" data-art="chest" style="left: 83.3333%; top: 28.5714%"></span><span class="art" data-art="enemy:keese" style="left: 66.6667%; top: 42.8571%"></span><span class="art" data-art="switch" style="left: 25.0000%; top: 57.1429%"></span><span class="art" data-art="start" style="left: 41.6667%; top: 71.4286%"></span><span class="art" data-art="pot" style="left: 75.0000%; top: 71.4286%"></span>
+    <figcaption class="stage-words">A room, as the maker draws it</figcaption>
+  </figure>
+</section>
+
+<section class="band" aria-labelledby="how">
+  <h2 id="how">How it works</h2>
+  <div class="cards">
+    <div class="card">
+      <div class="card-top"><span class="art" data-art="help:put"></span><span class="n">1</span></div>
+      <h3>Make</h3>
+      <p>Lay out rooms from above: floors at different heights, pits, water and stairs. Put in chests, switches,
+        torches, enemies, people who talk, and a boss. Draw a line from a switch to the door it opens.</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><span class="art" data-art="ui:game-file"></span><span class="n">2</span></div>
+      <h3>Build</h3>
+      <p>Press Build. MadMoonMaker checks your dungeon, says plainly what needs fixing, and puts it into a game file:
+        a small patch, made in your browser from your own copy of the game.</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><span class="art" data-art="ui:play-copy"></span><span class="n">3</span></div>
+      <h3>Play and share</h3>
+      <p>Play a room or the whole dungeon right in the maker, or in your own emulator. Share the game file: anyone with
+        their own copy of the game can play it on the player's page.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band tour" aria-labelledby="first">
+  <span class="art" data-art="tour:start"></span>
+  <div>
+    <h2 id="first">New here? Make your first dungeon</h2>
+    <p>Seven short steps: a room, a key in a chest, a locked door, an enemy and your game file. About five minutes.</p>
+  </div>
+  <a class="btn-big go" href="manual/first-dungeon.html">Start the tutorial</a>
+</section>
+
+<section class="band need" aria-labelledby="need">
+  <span class="art" data-art="ui:copy"></span>
+  <div>
+    <h2 id="need">What you need</h2>
+    <ul>
+      <li><b>Your own copy of Majora's Mask, the US version for the N64</b>, as a file of the whole game (.z64, .n64
+        or .v64). MadMoonMaker checks it's the right one. It stays on your computer: it's never uploaded, and it's
+        never part of what you share.</li>
+      <li><b>A computer with an up-to-date browser</b>: Chrome, Edge, Firefox or Safari. A mouse and a big screen make
+        making easiest.</li>
+      <li><b>An internet connection</b> when the maker starts: it fetches its engine (about 10 MB, kept by your
+        browser after the first time).</li>
+      <li>Nothing to install, no account, and no coding.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="more">
+  <h2 id="more">Find your way</h2>
+  <div class="cards">
+    <a class="card" href="play/">
+      <span class="art" data-art="ui:game-file"></span>
+      <h3>Got a dungeon from a friend?</h3>
+      <p>Open the player's page, choose your copy of the game and the .bps file you were given, and play it there or
+        save it for your own emulator.</p>
+    </a>
+    <a class="card" href="manual/index.html">
+      <span class="art" data-art="gi:book"></span>
+      <h3>The manual</h3>
+      <p>Every part of the maker, step by step: rooms, things, puzzles, doors, people, the boss, items and words, and
+        what to do when something goes wrong.</p>
+    </a>
+    <a class="card" href="licenses/index.html">
+      <span class="art" data-art="ui:settings"></span>
+      <h3>Made with</h3>
+      <p>The free software MadMoonMaker is built with, each part's license and where its source is.</p>
+    </a>
+  </div>
+</section>
+
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="manual/index.html">The manual</a><a
+    href="licenses/index.html">Licenses</a><a href="build.html">The build page</a></p>
+</footer>
+</body>
+</html>

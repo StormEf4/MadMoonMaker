@@ -1,0 +1,1356 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "room.schema.json",
+ "description": "A room of a project's scene (makerkit/rooms.py: its notes are the whole vocabulary), a way between two rooms and a spawn",
+ "$defs": {
+  "room": {
+   "description": "A room: a box, or drawn on a grid",
+   "anyOf": [
+    {
+     "$ref": "#/$defs/boxRoom"
+    },
+    {
+     "$ref": "#/$defs/gridRoom"
+    }
+   ]
+  },
+  "boxRoom": {
+   "type": "object",
+   "description": "A box room: one level, a floor, four walls and a ceiling",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "Its name (doors and spawns name it)"
+    },
+    "floor": {
+     "type": "number",
+     "description": "Its floor's height: every height in the room is from it",
+     "minimum": -20000,
+     "maximum": 20000,
+     "default": 0
+    },
+    "height": {
+     "type": "number",
+     "description": "Its walls' height over its floor: its ceiling's",
+     "minimum": 140,
+     "maximum": 2000,
+     "default": 240
+    },
+    "kind": {
+     "description": "Its kind (its scene's by default)",
+     "enum": [
+      "dungeon",
+      "normal",
+      "indoors"
+     ]
+    },
+    "ceiling": {
+     "type": "boolean",
+     "description": "Whether it has a ceiling (none: open to the sky)",
+     "default": true
+    },
+    "exits": {
+     "type": "array",
+     "description": "Pads on its floor that take Link out of the scene",
+     "items": {
+      "type": "object",
+      "description": "An exit pad",
+      "properties": {
+       "box": {
+        "type": "array",
+        "description": "[x0, z0, x1, z1] inside the room",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 4,
+        "maxItems": 4
+       },
+       "to": {
+        "$ref": "common.schema.json#/$defs/entrance",
+        "description": "Where it leads (\"back\" by default)"
+       }
+      },
+      "required": [
+       "box"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "put": {
+     "type": "array",
+     "description": "What's put in it",
+     "items": {
+      "$ref": "put.schema.json"
+     }
+    },
+    "box": {
+     "type": "array",
+     "description": "[x0, z0, x1, z1]: its floor's corners (120 to 6000 wide and deep); two box rooms joined by a door stand 40 apart",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "floor_color": {
+     "$ref": "common.schema.json#/$defs/color",
+     "description": "Its floor's colour"
+    },
+    "wall_color": {
+     "$ref": "common.schema.json#/$defs/color",
+     "description": "Its walls' colour"
+    }
+   },
+   "required": [
+    "box"
+   ],
+   "additionalProperties": false
+  },
+  "gridRoom": {
+   "type": "object",
+   "description": "A room drawn on a grid: its cells, row by row, each letter a brush of its legend",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "Its name (doors and spawns name it)"
+    },
+    "floor": {
+     "type": "number",
+     "description": "Its floor's height: every height in the room is from it",
+     "minimum": -20000,
+     "maximum": 20000,
+     "default": 0
+    },
+    "height": {
+     "type": "number",
+     "description": "Its walls' height over its floor: its ceiling's",
+     "minimum": 140,
+     "maximum": 2000,
+     "default": 240
+    },
+    "kind": {
+     "description": "Its kind (its scene's by default)",
+     "enum": [
+      "dungeon",
+      "normal",
+      "indoors"
+     ]
+    },
+    "ceiling": {
+     "type": "boolean",
+     "description": "Whether it has a ceiling (none: open to the sky)",
+     "default": true
+    },
+    "exits": {
+     "type": "array",
+     "description": "Pads on its floor that take Link out of the scene",
+     "items": {
+      "type": "object",
+      "description": "An exit pad",
+      "properties": {
+       "box": {
+        "type": "array",
+        "description": "[x0, z0, x1, z1] inside the room",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 4,
+        "maxItems": 4
+       },
+       "to": {
+        "$ref": "common.schema.json#/$defs/entrance",
+        "description": "Where it leads (\"back\" by default)"
+       }
+      },
+      "required": [
+       "box"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "put": {
+     "type": "array",
+     "description": "What's put in it",
+     "items": {
+      "$ref": "put.schema.json"
+     }
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: its grid's north-west corner (its smallest x and z)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "cell": {
+     "type": "integer",
+     "description": "A cell's side",
+     "minimum": 40,
+     "maximum": 400,
+     "default": 100
+    },
+    "cells": {
+     "type": "array",
+     "description": "Its plan, row by row from the north edge (-z), each row as long and each letter a key of its legend (\".\" or a space: no cell); at most 64 a side",
+     "items": {
+      "type": "string",
+      "description": "A row of cells, from the west"
+     },
+     "minItems": 1,
+     "maxItems": 64
+    },
+    "legend": {
+     "type": "object",
+     "description": "What each letter of its cells is",
+     "additionalProperties": {
+      "$ref": "#/$defs/brush"
+     }
+    },
+    "look": {
+     "type": "object",
+     "description": "Its looks: its floor's, its walls' and its ceiling's",
+     "properties": {
+      "floor": {
+       "$ref": "#/$defs/look",
+       "description": "Its floor's look"
+      },
+      "wall": {
+       "$ref": "#/$defs/look",
+       "description": "Its wall's look"
+      },
+      "ceiling": {
+       "$ref": "#/$defs/look",
+       "description": "Its ceiling's look"
+      }
+     },
+     "additionalProperties": false
+    },
+    "pieces": {
+     "type": "array",
+     "description": "Ready pieces standing in it, with their collision",
+     "items": {
+      "$ref": "#/$defs/piece"
+     }
+    }
+   },
+   "required": [
+    "cells",
+    "legend"
+   ],
+   "additionalProperties": false
+  },
+  "brush": {
+   "description": "What a letter of the room's cells is: a floor that high, \"pit\", or a brush",
+   "anyOf": [
+    {
+     "type": "number",
+     "description": "A floor this high above the room's floor",
+     "minimum": -20000,
+     "maximum": 20000
+    },
+    {
+     "description": "A hole Link falls in and voids out",
+     "enum": [
+      "pit"
+     ]
+    },
+    {
+     "type": "object",
+     "description": "A brush: a floor, a pit, a ramp or stairs, maybe with water, its looks, its surface and an exit",
+     "properties": {
+      "floor": {
+       "type": "number",
+       "description": "A height above its room's floor (world units, up)",
+       "minimum": -20000,
+       "maximum": 20000
+      },
+      "pit": {
+       "type": "boolean",
+       "description": "No floor: Link falls in and voids out (he comes back where he came in)",
+       "default": false
+      },
+      "slope": {
+       "description": "A ramp rising toward n, s, e or w over its letter's whole run of cells (at most 3 up for 4 along)",
+       "enum": [
+        "n",
+        "s",
+        "e",
+        "w"
+       ]
+      },
+      "stairs": {
+       "description": "A flight of steps (about 20 high) rising toward n, s, e or w over its letter's whole run",
+       "enum": [
+        "n",
+        "s",
+        "e",
+        "w"
+       ]
+      },
+      "from": {
+       "type": "number",
+       "description": "A ramp's or stairs' height at the end it rises from",
+       "minimum": -20000,
+       "maximum": 20000
+      },
+      "to": {
+       "type": "number",
+       "description": "A ramp's or stairs' height at its high end",
+       "minimum": -20000,
+       "maximum": 20000
+      },
+      "water": {
+       "type": "number",
+       "description": "Water over the cell, its surface this high (60 or more over the floor to swim in; a floor beside it at most 14 over it, to climb out onto)",
+       "minimum": -20000,
+       "maximum": 20000
+      },
+      "look": {
+       "$ref": "#/$defs/look",
+       "description": "Its floor's look"
+      },
+      "wall": {
+       "$ref": "#/$defs/look",
+       "description": "The look of its sides: its cliffs, and the room's walls beside it"
+      },
+      "surface": {
+       "description": "Its floor underfoot (ice: Link slides; hot: it burns)",
+       "enum": [
+        "stone",
+        "wood",
+        "plank",
+        "grass",
+        "dirt",
+        "sand",
+        "snow",
+        "ice",
+        "hot"
+       ]
+      },
+      "exit": {
+       "$ref": "common.schema.json#/$defs/entrance",
+       "description": "Stepping on it, Link leaves by this"
+      }
+     },
+     "additionalProperties": false
+    }
+   ]
+  },
+  "look": {
+   "description": "A look: a plain colour, one of the kit's textures by name, or a texture and the colour it comes out",
+   "anyOf": [
+    {
+     "$ref": "common.schema.json#/$defs/color",
+     "description": "A plain colour"
+    },
+    {
+     "description": "One of the kit's still textures (texkit's: made by it, never taken from the ROM)",
+     "enum": [
+      "rock",
+      "strata",
+      "roots",
+      "sinew",
+      "bone",
+      "mire",
+      "masonry",
+      "glyphs",
+      "tiles",
+      "planks",
+      "grass"
+     ]
+    },
+    {
+     "type": "object",
+     "description": "A texture and its colour",
+     "properties": {
+      "texture": {
+       "description": "The texture",
+       "enum": [
+        "rock",
+        "strata",
+        "roots",
+        "sinew",
+        "bone",
+        "mire",
+        "masonry",
+        "glyphs",
+        "tiles",
+        "planks",
+        "grass"
+       ]
+      },
+      "color": {
+       "$ref": "common.schema.json#/$defs/color",
+       "description": "The colour it comes out on average"
+      },
+      "size": {
+       "type": "integer",
+       "description": "How many units across one texture",
+       "minimum": 32,
+       "maximum": 1024,
+       "default": 192
+      }
+     },
+     "additionalProperties": false
+    }
+   ]
+  },
+  "cell": {
+   "type": "array",
+   "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+   "items": {
+    "type": "integer",
+    "description": "From 0: columns from the west, rows from the north"
+   },
+   "minItems": 2,
+   "maxItems": 2
+  },
+  "piece": {
+   "description": "A ready piece: its kind says which sizes it has",
+   "type": "object",
+   "required": [
+    "piece"
+   ],
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "column"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/column"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "broken_column"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/broken_column"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "block"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/block"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "wall"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/wall"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "arch"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/arch"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "stairs"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/stairs"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "spire"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/spire"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "hut"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/hut"
+     }
+    }
+   ]
+  },
+  "column": {
+   "type": "object",
+   "description": "A column: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (the room's walls' by default)"
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "radius": {
+     "type": "number",
+     "description": "Its radius (8 to 80)",
+     "minimum": 8,
+     "maximum": 80,
+     "default": 24
+    },
+    "height": {
+     "type": "number",
+     "description": "Its height (40 to 1200)",
+     "minimum": 40,
+     "maximum": 1200,
+     "default": 200
+    },
+    "sides": {
+     "type": "number",
+     "description": "Its sides (4 to 12)",
+     "minimum": 4,
+     "maximum": 12,
+     "default": 6
+    },
+    "broken": {
+     "type": "number",
+     "description": "Its broken (0.0 to 0.8)",
+     "minimum": 0.0,
+     "maximum": 0.8,
+     "default": 0.0
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "broken_column": {
+   "type": "object",
+   "description": "A column snapped off: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (the room's walls' by default)"
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "radius": {
+     "type": "number",
+     "description": "Its radius (8 to 80)",
+     "minimum": 8,
+     "maximum": 80,
+     "default": 24
+    },
+    "height": {
+     "type": "number",
+     "description": "Its height (40 to 1200)",
+     "minimum": 40,
+     "maximum": 1200,
+     "default": 200
+    },
+    "sides": {
+     "type": "number",
+     "description": "Its sides (4 to 12)",
+     "minimum": 4,
+     "maximum": 12,
+     "default": 6
+    },
+    "broken": {
+     "type": "number",
+     "description": "Its broken (0.1 to 0.8)",
+     "minimum": 0.1,
+     "maximum": 0.8,
+     "default": 0.5
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "block": {
+   "type": "object",
+   "description": "A block of stone: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (the room's walls' by default)"
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "wide": {
+     "type": "number",
+     "description": "Its wide (10 to 400)",
+     "minimum": 10,
+     "maximum": 400,
+     "default": 80
+    },
+    "tall": {
+     "type": "number",
+     "description": "Its tall (10 to 400)",
+     "minimum": 10,
+     "maximum": 400,
+     "default": 60
+    },
+    "deep": {
+     "type": "number",
+     "description": "Its deep (10 to 400)",
+     "minimum": 10,
+     "maximum": 400,
+     "default": 80
+    },
+    "chipped": {
+     "type": "number",
+     "description": "Its chipped (0.0 to 1.0)",
+     "minimum": 0.0,
+     "maximum": 1.0,
+     "default": 0.3
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "wall": {
+   "type": "object",
+   "description": "A ruined wall along x: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (the room's walls' by default)"
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "length": {
+     "type": "number",
+     "description": "Its length (40 to 1000)",
+     "minimum": 40,
+     "maximum": 1000,
+     "default": 200
+    },
+    "tall": {
+     "type": "number",
+     "description": "Its tall (20 to 600)",
+     "minimum": 20,
+     "maximum": 600,
+     "default": 120
+    },
+    "thick": {
+     "type": "number",
+     "description": "Its thick (10 to 120)",
+     "minimum": 10,
+     "maximum": 120,
+     "default": 30
+    },
+    "broken": {
+     "type": "number",
+     "description": "Its broken (0.0 to 0.9)",
+     "minimum": 0.0,
+     "maximum": 0.9,
+     "default": 0.4
+    },
+    "merlons": {
+     "type": "number",
+     "description": "Its merlons (0 to 80)",
+     "minimum": 0,
+     "maximum": 80,
+     "default": 0
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "arch": {
+   "type": "object",
+   "description": "An arch over a way, its two piers solid: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (the room's walls' by default)"
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "span": {
+     "type": "number",
+     "description": "Its span (60 to 400)",
+     "minimum": 60,
+     "maximum": 400,
+     "default": 100
+    },
+    "tall": {
+     "type": "number",
+     "description": "Its tall (100 to 800)",
+     "minimum": 100,
+     "maximum": 800,
+     "default": 200
+    },
+    "thick": {
+     "type": "number",
+     "description": "Its thick (10 to 100)",
+     "minimum": 10,
+     "maximum": 100,
+     "default": 30
+    },
+    "deep": {
+     "type": "number",
+     "description": "Its deep (10 to 200)",
+     "minimum": 10,
+     "maximum": 200,
+     "default": 40
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "stairs": {
+   "type": "object",
+   "description": "A flight of steps rising toward its yaw's way: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (the room's walls' by default)"
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "steps": {
+     "type": "number",
+     "description": "Its steps (1 to 20)",
+     "minimum": 1,
+     "maximum": 20,
+     "default": 4
+    },
+    "rise": {
+     "type": "number",
+     "description": "Its rise (8 to 30)",
+     "minimum": 8,
+     "maximum": 30,
+     "default": 20
+    },
+    "run": {
+     "type": "number",
+     "description": "Its run (20 to 80)",
+     "minimum": 20,
+     "maximum": 80,
+     "default": 30
+    },
+    "wide": {
+     "type": "number",
+     "description": "Its wide (30 to 400)",
+     "minimum": 30,
+     "maximum": 400,
+     "default": 80
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "spire": {
+   "type": "object",
+   "description": "A twisting spire: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (the room's walls' by default)"
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "radius": {
+     "type": "number",
+     "description": "Its radius (10 to 120)",
+     "minimum": 10,
+     "maximum": 120,
+     "default": 30
+    },
+    "height": {
+     "type": "number",
+     "description": "Its height (60 to 1200)",
+     "minimum": 60,
+     "maximum": 1200,
+     "default": 240
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "hut": {
+   "type": "object",
+   "description": "A squat round hut: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (the room's walls' by default)"
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "radius": {
+     "type": "number",
+     "description": "Its radius (40 to 300)",
+     "minimum": 40,
+     "maximum": 300,
+     "default": 80
+    },
+    "tall": {
+     "type": "number",
+     "description": "Its tall (40 to 300)",
+     "minimum": 40,
+     "maximum": 300,
+     "default": 90
+    },
+    "roof": {
+     "type": "number",
+     "description": "Its roof (20 to 300)",
+     "minimum": 20,
+     "maximum": 300,
+     "default": 70
+    },
+    "door": {
+     "type": "number",
+     "description": "Its door (0 to 120)",
+     "minimum": 0,
+     "maximum": 120,
+     "default": 0
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "way": {
+   "type": "object",
+   "description": "A way between two rooms that meet along a side",
+   "properties": {
+    "kind": {
+     "description": "A knob door, a sliding shutter, the boss door (always locked by the boss key, opened from its second room), a dark loading hall, or an opening with no door",
+     "enum": [
+      "door",
+      "shutter",
+      "boss",
+      "hall",
+      "opening"
+     ],
+     "default": "door"
+    },
+    "rooms": {
+     "type": "array",
+     "description": "[the room behind it, the room it faces]",
+     "items": {
+      "description": "A name, or a number",
+      "type": [
+       "string",
+       "integer"
+      ]
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "description": "Where on the rooms' shared wall (its middle by default)",
+     "anyOf": [
+      {
+       "type": "number",
+       "description": "Its middle along the shared wall"
+      },
+      {
+       "type": "array",
+       "description": "[x, z]: a spot it's nearest",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 2,
+       "maxItems": 2
+      }
+     ]
+    },
+    "lock": {
+     "description": "What locks it",
+     "anyOf": [
+      {
+       "description": "Shut from its second room's side until that room's enemies are beaten (a shutter)",
+       "enum": [
+        "clear"
+       ]
+      },
+      {
+       "type": "object",
+       "description": "Shut until a switch flag is set (a shutter)",
+       "properties": {
+        "switch": {
+         "type": "integer",
+         "description": "0 to 127",
+         "minimum": 0,
+         "maximum": 127
+        }
+       },
+       "required": [
+        "switch"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "description": "Locked by a small key (the boss key for the boss door); the switch flag keeps it open once opened",
+       "properties": {
+        "key": {
+         "type": "integer",
+         "description": "0 to 127",
+         "minimum": 0,
+         "maximum": 127
+        }
+       },
+       "required": [
+        "key"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "wide": {
+     "type": "integer",
+     "description": "A hall's or an opening's gap, wide",
+     "minimum": 40,
+     "maximum": 360
+    },
+    "tall": {
+     "type": "integer",
+     "description": "A hall's or an opening's gap, tall",
+     "minimum": 100
+    }
+   },
+   "required": [
+    "rooms"
+   ],
+   "additionalProperties": false
+  },
+  "spawn": {
+   "type": "object",
+   "description": "A spawn: where Link comes in",
+   "properties": {
+    "room": {
+     "description": "A name, or a number",
+     "type": [
+      "string",
+      "integer"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "mode": {
+     "description": "How he comes in",
+     "enum": [
+      "walk",
+      "stand",
+      "run"
+     ],
+     "default": "walk"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name, upper case (the play test's)",
+     "pattern": "^[A-Z][A-Z0-9_]*$"
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+}

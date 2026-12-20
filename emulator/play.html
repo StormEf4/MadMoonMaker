@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play</title>
+<!--
+  The host page (maker/web/editor/README.md, "Test-play"): EmulatorJS (data/, written here by maker/web/emulator.py)
+  for one ROM, given by its parent page with postMessage, never fetched. host.js says the contract. Nothing of the game
+  is kept: no saves in the browser, no settings.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #e2e5eb;
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #game { position: absolute; inset: 0; }
+  #wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0.7; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="wait">Waiting for the game...</div>
+<script src="host.js"></script>
+</body>
+</html>

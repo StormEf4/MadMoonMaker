@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Enemies in the palette are the creatures that fight back. Choose one, click the floor where it waits, and it&#x27;s there. Hover over a tile in the palette for what each one does.">
+<title>Enemies: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="44" height="44" rx="12" fill="#1d6b67"/><circle cx="29" cy="17" r="10.5" fill="#f4ecd2"/><circle cx="25.5" cy="13.5" r="2.6" fill="#ddd0a8"/><circle cx="32.5" cy="20.5" r="1.9" fill="#ddd0a8"/><circle cx="33" cy="12" r="1.3" fill="#ddd0a8"/><path d="M2 33h11v-6h10v-6h11v8h12v9a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z" fill="#0d3f3b"/><path d="M13 33v-6h10v-6h11v8h12" fill="none" stroke="#5cb0aa" stroke-width="2" stroke-linejoin="round"/></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html">Around the maker</a></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="enemies.html" aria-current="page">Enemies</a><ol><li><a href="#a-room-beaten">A room beaten</a></li><li><a href="#the-boss">The boss</a></li></ol></li><li><a href="puzzles.html">Puzzles and connections</a></li><li><a href="doors.html">Doors and the map</a></li><li><a href="people.html">People and talk</a></li><li><a href="boss.html">The boss</a></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html">Testing your dungeon</a></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html">Limits</a></li><li><a href="trouble.html">When something goes wrong</a></li><li><a href="credits.html">Credits</a></li></ol></details></nav><article class="doc">
+<h1>Enemies</h1>
+<p><strong>Enemies</strong> in the palette are the creatures that fight back. Choose one, click the floor where it waits, and it's there. Hover over a tile in the palette for what each one does.</p>
+<div class="pics"><figure><span class="art" data-art="enemy:keese" aria-hidden="true"></span><figcaption>A bat that swoops</figcaption></figure><figure><span class="art" data-art="enemy:chuchu" aria-hidden="true"></span><figcaption>A jelly that oozes after you</figcaption></figure><figure><span class="art" data-art="enemy:deku_baba" aria-hidden="true"></span><figcaption>A biting plant</figcaption></figure><figure><span class="art" data-art="enemy:mini_baba" aria-hidden="true"></span><figcaption>A small biting plant</figcaption></figure><figure><span class="art" data-art="enemy:skulltula" aria-hidden="true"></span><figcaption>A hanging spider</figcaption></figure><figure><span class="art" data-art="enemy:guay" aria-hidden="true"></span><figcaption>A diving crow</figcaption></figure></div>
+<ul><li>The fliers (the bat and the crow) come at Link through the air; the plants stay rooted where you put them and bite when he comes near; the jelly creeps after him; the spider hangs on its thread.</li><li>Click an enemy you've put: its bubble says <strong>which</strong> enemy it is (change it there) and <strong>how many</strong>: add a copy beside it, or take one away.</li></ul>
+<h2 id="a-room-beaten">A room beaten</h2>
+<p>A room with enemies in it gets an <strong>All beaten</strong> badge on the plan. It stands for the moment the last enemy in the room is beaten, and it can make something happen, like any switch:</p>
+<ul><li><strong>Bars that open</strong>: put <strong>Bars</strong> on a door (in <strong>Doors</strong>), then connect the room's <em>All beaten</em> to them. The player is shut in until the fight is won.</li><li><strong>A chest that appears</strong>: set a chest to <em>Appears when...</em> and connect <em>All beaten</em> to it. The classic reward.</li></ul>
+<p>Click the badge and press <strong>Connect</strong>, then click what it opens. More in <a href="puzzles.html">Puzzles and connections</a>.</p>
+<blockquote><p><strong>Tip.</strong> Each different kind of enemy in a room needs its own drawings and moves loaded, so two kinds in a room fill it faster than four of one kind. The room's fullness bar shows it: see <a href="limits.html">Limits</a>.</p></blockquote>
+<h2 id="the-boss">The boss</h2>
+<p>The dungeon's boss isn't one of these: it has a category of its own, <strong>Boss</strong>. See <a href="boss.html">The boss</a>.</p>
+<nav class="next" aria-label="the next page"><a class="sooner" href="things.html"><small>Back</small>Things</a><a class="later" href="puzzles.html"><small>Next</small>Puzzles and connections</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

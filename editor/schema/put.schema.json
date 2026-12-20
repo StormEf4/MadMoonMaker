@@ -1,0 +1,270 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "put.schema.json",
+ "description": "Something put in a room: its kind says which part's it is and what else it has",
+ "type": "object",
+ "required": [
+  "kind"
+ ],
+ "anyOf": [
+  {
+   "required": [
+    "pos"
+   ]
+  },
+  {
+   "required": [
+    "cell"
+   ]
+  }
+ ],
+ "properties": {
+  "kind": {
+   "description": "What it is",
+   "enum": [
+    "actor",
+    "block",
+    "boss",
+    "chest",
+    "crate",
+    "enemy",
+    "event",
+    "item",
+    "person",
+    "pickup",
+    "pot",
+    "sign",
+    "switch",
+    "thing",
+    "torch"
+   ]
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "actor"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "project.schema.json#/$defs/actor"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "block"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "puzzles.schema.json#/$defs/block"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "boss"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "boss.schema.json#/$defs/boss"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "chest"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "puzzles.schema.json#/$defs/chest"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "crate"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "puzzles.schema.json#/$defs/crate"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "enemy"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "puzzles.schema.json#/$defs/enemy"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "event"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "puzzles.schema.json#/$defs/event"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "item"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "items.schema.json#/$defs/item"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "person"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "people.schema.json#/$defs/person"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "pickup"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "puzzles.schema.json#/$defs/pickup"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "pot"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "puzzles.schema.json#/$defs/pot"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "sign"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "people.schema.json#/$defs/sign"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "switch"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "puzzles.schema.json#/$defs/switch"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "thing"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "things.schema.json#/$defs/thing"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "torch"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "puzzles.schema.json#/$defs/torch"
+   }
+  }
+ ]
+}

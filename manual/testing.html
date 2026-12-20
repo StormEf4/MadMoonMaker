@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="The best way to know whether a dungeon is fun is to play it, and you can, right in the maker, as often as you like.">
+<title>Testing your dungeon: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="44" height="44" rx="12" fill="#1d6b67"/><circle cx="29" cy="17" r="10.5" fill="#f4ecd2"/><circle cx="25.5" cy="13.5" r="2.6" fill="#ddd0a8"/><circle cx="32.5" cy="20.5" r="1.9" fill="#ddd0a8"/><circle cx="33" cy="12" r="1.3" fill="#ddd0a8"/><path d="M2 33h11v-6h10v-6h11v8h12v9a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z" fill="#0d3f3b"/><path d="M13 33v-6h10v-6h11v8h12" fill="none" stroke="#5cb0aa" stroke-width="2" stroke-linejoin="round"/></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html">Around the maker</a></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="enemies.html">Enemies</a></li><li><a href="puzzles.html">Puzzles and connections</a></li><li><a href="doors.html">Doors and the map</a></li><li><a href="people.html">People and talk</a></li><li><a href="boss.html">The boss</a></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html" aria-current="page">Testing your dungeon</a><ol><li><a href="#play">Play</a></li><li><a href="#the-controls">The controls</a></li><li><a href="#a-copy-for-your-own-emulator">A copy for your own emulator</a></li><li><a href="#testing-well">Testing well</a></li></ol></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html">Limits</a></li><li><a href="trouble.html">When something goes wrong</a></li><li><a href="credits.html">Credits</a></li></ol></details></nav><article class="doc">
+<h1>Testing your dungeon</h1>
+<p>The best way to know whether a dungeon is fun is to play it, and you can, right in the maker, as often as you like.</p>
+<h2 id="play">Play</h2>
+<div class="pics"><figure><span class="art" data-art="ui:play-copy" aria-hidden="true"></span><figcaption>Play</figcaption></figure></div>
+<p><strong>Play</strong>, beside Build at the top, has two choices:</p>
+<ul><li><strong>Play this room</strong>: Link starts in the room you're looking at, ready to go. Handy while you're working on one room or one puzzle.</li><li><strong>Play from the start</strong>: Link starts at your dungeon's start point, and you play it through as a player would.</li></ul>
+<p>The maker looks your dungeon over first. If something needs fixing, it says what instead of playing (see <a href="trouble.html">When something goes wrong</a>). Otherwise it makes a test game, which takes a few seconds, and the game opens over the maker, large, with the controls beside it.</p>
+<p>In a test game Link has a sword and a shield, three hearts, and the first morning on the clock. Nothing of a test is kept: each one starts fresh, and nothing is ever saved into your copy of the game.</p>
+<p>While you play:</p>
+<ul><li>The card beside the game says where Link is (<em>In Vault</em>, say).</li><li><strong>Restart here</strong> starts the same test again from the beginning.</li><li><strong>Back to editing</strong> stops the game and takes you back to the maker, exactly where you were.</li></ul>
+<h2 id="the-controls">The controls</h2>
+<p>Click on the game first, so it hears your keys. A gamepad works too: plug it in and press a button. The card beside the game lists the keys; out of the box they are:</p>
+<div class="table-wrap"><table><thead><tr><th>The N64's</th><th>Your keyboard</th><th>In the game</th></tr></thead><tbody><tr><td>Control stick</td><td><kbd>T</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> (up, left, down, right)</td><td>Walk and run</td></tr><tr><td>A</td><td><kbd>X</kbd></td><td>Talk, open, pick up, roll</td></tr><tr><td>B</td><td><kbd>S</kbd></td><td>The sword</td></tr><tr><td>Z</td><td><kbd>Tab</kbd></td><td>Look ahead, and lock on to an enemy</td></tr><tr><td>R</td><td><kbd>E</kbd></td><td>The shield</td></tr><tr><td>C buttons</td><td><kbd>I</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> (up, left, down, right)</td><td>Items; up looks around</td></tr><tr><td>Start</td><td><kbd>Enter</kbd></td><td>Pause</td></tr><tr><td>L</td><td><kbd>Q</kbd></td><td></td></tr><tr><td>D-pad</td><td>the arrow keys</td><td></td></tr></tbody></table></div>
+<h2 id="a-copy-for-your-own-emulator">A copy for your own emulator</h2>
+<p>To play somewhere else, use <strong>Build</strong>, then <strong>Save a copy ready to play</strong>: a <code>.z64</code> file, the whole game with your dungeon in it, for any N64 emulator you already use. Unlike Play, that copy starts the game as usual, at the title screen: walk to your dungeon's door in the game's world the way a player would (see <a href="doors.html#doors-in-termina-the-way-in">Doors and the map</a>).</p>
+<p>That copy is the whole game: keep it to yourself. What you share is the game file: see <a href="sharing.html">Sharing</a>.</p>
+<h2 id="testing-well">Testing well</h2>
+<ul><li>Play every room on its own with <strong>Play this room</strong> as you make it, then the whole dungeon <strong>from the start</strong>.</li><li>Check that every locked door has its key somewhere the player can reach first. The map counts them for you.</li><li>Watch someone else play it, and don't help! Where they get stuck is where your dungeon needs a hint: a sign, a person, a torch lighting the way.</li></ul>
+<nav class="next" aria-label="the next page"><a class="sooner" href="words.html"><small>Back</small>Words</a><a class="later" href="sharing.html"><small>Next</small>Sharing</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

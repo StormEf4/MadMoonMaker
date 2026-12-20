@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="The maker is one screen: the room you&#x27;re making, as big as the window allows, with everything else around its edges. Here&#x27;s what&#x27;s where.">
+<title>Around the maker: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="44" height="44" rx="12" fill="#1d6b67"/><circle cx="29" cy="17" r="10.5" fill="#f4ecd2"/><circle cx="25.5" cy="13.5" r="2.6" fill="#ddd0a8"/><circle cx="32.5" cy="20.5" r="1.9" fill="#ddd0a8"/><circle cx="33" cy="12" r="1.3" fill="#ddd0a8"/><path d="M2 33h11v-6h10v-6h11v8h12v9a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z" fill="#0d3f3b"/><path d="M13 33v-6h10v-6h11v8h12" fill="none" stroke="#5cb0aa" stroke-width="2" stroke-linejoin="round"/></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html" aria-current="page">Around the maker</a><ol><li><a href="#the-screen">The screen</a></li><li><a href="#putting-moving-and-taking-away">Putting, moving and taking away</a></li><li><a href="#undo-and-nothing-to-be-afraid-of">Undo, and nothing to be afraid of</a></li><li><a href="#saving-your-work">Saving your work</a></li><li><a href="#the-menu">The menu</a></li><li><a href="#help">Help</a></li><li><a href="#advanced-mode">Advanced mode</a></li></ol></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="enemies.html">Enemies</a></li><li><a href="puzzles.html">Puzzles and connections</a></li><li><a href="doors.html">Doors and the map</a></li><li><a href="people.html">People and talk</a></li><li><a href="boss.html">The boss</a></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html">Testing your dungeon</a></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html">Limits</a></li><li><a href="trouble.html">When something goes wrong</a></li><li><a href="credits.html">Credits</a></li></ol></details></nav><article class="doc">
+<h1>Around the maker</h1>
+<p>The maker is one screen: the room you're making, as big as the window allows, with everything else around its edges. Here's what's where.</p>
+<h2 id="the-screen">The screen</h2>
+<div class="pics"><figure><span class="art" data-art="ui:menu" aria-hidden="true"></span><figcaption>Menu</figcaption></figure><figure><span class="art" data-art="ui:undo" aria-hidden="true"></span><figcaption>Undo</figcaption></figure><figure><span class="art" data-art="ui:map" aria-hidden="true"></span><figcaption>Map</figcaption></figure><figure><span class="art" data-art="ui:help" aria-hidden="true"></span><figcaption>Help</figcaption></figure><figure><span class="art" data-art="ui:build" aria-hidden="true"></span><figcaption>Build</figcaption></figure></div>
+<ul><li><strong>The top bar.</strong> From the left: the menu (<kbd>☰</kbd>), your project's name (click it to change it), <strong>Undo</strong> and <strong>Redo</strong>, <strong>Map</strong> (your whole dungeon from above), the hints light (<em>All good</em>, or how many hints there are), the speaker (the maker's little sounds on or off), <strong>Help</strong>, <strong>Play</strong> and <strong>Build</strong>.</li><li><strong>The palette</strong>, down the left: the kinds of parts as pictures (Ground, Scenery, Things, Enemies, Puzzles, Doors, People, Boss, Items). Choose one and its parts show as tiles, the ones you used last first. Hover over a tile for a one-line tip.</li><li><strong>The room</strong>, in the middle, from above. The parts you put are drawn as their pictures.</li><li><strong>The 3D view</strong>, in the corner: the room as the game will show it. Its buttons swap it with the room (so it's big) or hide it.</li><li><strong>The room strip</strong>, along the bottom: each room of the dungeon as a small picture with its name and a bar for how full it is. Click one to go there. <strong>+ Room</strong> adds a room beside the one you're in, joined to it by a door. The dungeon's name beside the strip switches between the dungeons of your project, and <strong>New dungeon</strong> adds one.</li></ul>
+<h2 id="putting-moving-and-taking-away">Putting, moving and taking away</h2>
+<ol><li>Choose a kind of part in the palette, then a part.</li><li>Click the room where it goes. Hold <kbd>Shift</kbd> to put more than one; press <kbd>Esc</kbd> (or the part's tile again) to put it down.</li><li>Click a part you've put to choose it: its <strong>bubble</strong> opens beside it, with its few settings as pictures.</li><li>Drag a part to move it. <kbd>Q</kbd> and <kbd>E</kbd> turn it, and so does <strong>Turn</strong> in its bubble.</li><li><strong>Delete</strong> in its bubble, the <kbd>Delete</kbd> key or the <strong>Eraser</strong> takes it away.</li></ol>
+<p>A part that can't go where you click says why in a tip (<em>That's solid wall: put it on a floor</em>, <em>Something's already there</em>).</p>
+<h3 id="a-parts-bubble">A part's bubble</h3>
+<p>Every bubble has the same few buttons at its foot:</p>
+<ul><li><strong>Turn</strong>: which way it faces.</li><li><strong>Connect</strong>, on a part that can make something happen (a switch, a torch, a chest, a room's enemies): see <a href="puzzles.html">Puzzles and connections</a>.</li><li><strong>Delete</strong>, with Undo in the note that pops up.</li><li><strong>More</strong>: every setting of the part, as advanced mode shows it. You'll rarely need it.</li></ul>
+<h3 id="looking-around-the-room">Looking around the room</h3>
+<p>The mouse wheel zooms, and the zoom buttons in the room's corner do too; <kbd>F</kbd> fits the whole room in view. To look around a big room, drag with the right mouse button, or hold <kbd>Space</kbd> and drag.</p>
+<p>The <strong>Room</strong> button above the room has the room's own settings: its name, its size, a ceiling or open sky, and the look of its floor and walls.</p>
+<h2 id="undo-and-nothing-to-be-afraid-of">Undo, and nothing to be afraid of</h2>
+<p>Everything you do can be undone, one step at a time: <strong>Undo</strong> and <strong>Redo</strong> in the top bar, or <kbd>Ctrl</kbd> + <kbd>Z</kbd> and <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> (<kbd>⌘</kbd> instead of <kbd>Ctrl</kbd> on a Mac). The maker never asks "are you sure?": when it takes something away, a note pops up with <strong>Undo</strong> in it instead.</p>
+<h2 id="saving-your-work">Saving your work</h2>
+<p>The maker keeps your project in your browser as you work, so it's still there if you close the tab and come back on the same computer and browser. To be safe, and to take it elsewhere, save it as a file:</p>
+<ul><li><strong>Save</strong> (<kbd>Ctrl</kbd> + <kbd>S</kbd>) and <strong>Save as...</strong> in the menu save your project as a <code>.json</code> file.</li><li><strong>Open...</strong> opens a project file you saved.</li></ul>
+<p>A project file is only your project: it has nothing of the game in it, so you can keep it anywhere and share it with other makers.</p>
+<h2 id="the-menu">The menu</h2>
+<div class="table-wrap"><table><thead><tr><th>In the menu</th><th>What it does</th></tr></thead><tbody><tr><td>New</td><td>A blank dungeon, an example, or the tour. The project you had is put away, and its note offers Undo.</td></tr><tr><td>Open..., Save, Save as...</td><td>Your project as a file.</td></tr><tr><td>Examples</td><td>Start from one of the ready-made projects.</td></tr><tr><td>Take the tour</td><td>The seven steps of <a href="first-dungeon.html">Your first dungeon</a>, with the maker showing you. If you stopped the tour part way, <em>Go on with the tour</em> picks it up where you were.</td></tr><tr><td>Your project</td><td>Its name, what it's about, and where Link starts, with <em>Show me</em>.</td></tr><tr><td>Your copy of the game</td><td>Choose it, see that it's ready, or make your browser forget it.</td></tr><tr><td>Advanced mode</td><td>Every setting of everything, for experts (below).</td></tr><tr><td>Light or dark</td><td>The maker's colours: light, dark, or as your computer is set.</td></tr><tr><td>Sound</td><td>The maker's little sounds, on or off.</td></tr></tbody></table></div>
+<h2 id="help">Help</h2>
+<p><strong>Help</strong> in the top bar opens a panel beside the room: the tour on top, then short how-tos (put a part, raise the floor, connect a switch to a door, add a room, lock a door with a key, build and play). Each how-to has <strong>Show me</strong>, which lights up the very thing it's talking about. At its foot is a link to this manual.</p>
+<h2 id="advanced-mode">Advanced mode</h2>
+<p>The menu's <strong>Advanced mode</strong> shows the project the way it's stored: a tree of everything in it, and a form with every setting of every part, including a few simple mode leaves out. Your project is the same in both modes, and you can switch back and forth at any time (advanced mode's top bar has <strong>Simple mode</strong>). Most makers never need it.</p>
+<nav class="next" aria-label="the next page"><a class="sooner" href="first-dungeon.html"><small>Back</small>Your first dungeon</a><a class="later" href="rooms.html"><small>Next</small>Rooms and the ground</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

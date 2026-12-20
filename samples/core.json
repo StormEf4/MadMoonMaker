@@ -1,0 +1,68 @@
+{
+  "format": "maker-2",
+  "name": "The core sample: two scenes, rooms joined by a door, things, a flag, exits",
+  "playtest": "maker_core",
+  "text": {
+    "hall_title": {"text": "The Maker's Hall"},
+    "annex_title": {"text": "The Annex"}
+  },
+  "flags": [{"name": "pad_pressed", "cycle": true}],
+  "start": {"scene": "hall", "spawn": 0},
+  "scenes": [
+    {
+      "name": "hall",
+      "title": "hall_title",
+      "kind": "dungeon",
+      "rooms": [
+        {
+          "name": "entry",
+          "box": [-300, 0, 300, 700],
+          "height": 260,
+          "floor_color": [96, 112, 140],
+          "wall_color": [150, 140, 120],
+          "put": [
+            {"kind": "thing", "pos": [150, 40, 300], "color": [255, 200, 40], "motion": "spin", "speed": 600}
+          ]
+        },
+        {
+          "name": "inner",
+          "box": [-400, -640, 400, -40],
+          "height": 300,
+          "floor_color": [120, 96, 80],
+          "wall_color": [110, 120, 150],
+          "put": [
+            {"kind": "thing", "pos": [-200, 40, -300], "color": [60, 220, 90], "motion": "bob", "speed": 900,
+             "radius": 10, "touch": "rupees", "amount": 20},
+            {"kind": "thing", "pos": [200, 0, -300], "color": [80, 160, 255], "scale": 0.5, "touch": "flag",
+             "flag": "pad_pressed"},
+            {"kind": "thing", "pos": [200, 40, -480], "color": [255, 70, 70], "motion": "spin", "speed": 800,
+             "touch": "heal", "amount": 16, "need": "pad_pressed"}
+          ],
+          "exits": [{"box": [-60, -640, 60, -560], "to": {"scene": "annex", "spawn": 0}}]
+        }
+      ],
+      "doors": [{"kind": "door", "rooms": ["entry", "inner"], "at": 0}],
+      "spawns": [{"room": "entry", "pos": [0, 0, 620], "yaw": 180, "mode": "walk"}]
+    },
+    {
+      "name": "annex",
+      "title": "annex_title",
+      "kind": "normal",
+      "rooms": [
+        {
+          "name": "porch",
+          "box": [-250, -250, 250, 250],
+          "height": 220,
+          "floor_color": [70, 120, 70],
+          "wall_color": [160, 150, 130],
+          "exits": [{"box": [-60, -250, 60, -170], "to": "back"}]
+        }
+      ],
+      "spawns": [{"room": "porch", "pos": [0, 0, 170], "yaw": 180, "mode": "walk"}]
+    }
+  ],
+  "places": [
+    {"what": "door", "scene": "SCENE_CLOCKTOWER", "room": 0, "pos": [-398, 0, -521], "yaw": 157,
+     "to": {"scene": "hall", "spawn": 0}, "way_back": true}
+  ]
+}

@@ -1,0 +1,30 @@
+[
+ {
+  "file": "boss.json",
+  "name": "The boss sample: a keep's arena, a two-phase boss dealing five cards (a grab among them, then a weighted deck), its fight refusing heals"
+ },
+ {
+  "file": "core.json",
+  "name": "The core sample: two scenes, rooms joined by a door, things, a flag, exits"
+ },
+ {
+  "file": "items.json",
+  "name": "The items sample: a berry, a key, a gem, a wand, a fire rod, a spin charm and two masks"
+ },
+ {
+  "file": "lantern.json",
+  "name": "The Lantern Keep"
+ },
+ {
+  "file": "people.json",
+  "name": "The people sample: people who talk and give, a signpost, people with hours and a walk, a shop"
+ },
+ {
+  "file": "puzzles.json",
+  "name": "The puzzles sample: a small dungeon of shutters, switches, events, chests, pots, crates, a push block, torches and keys"
+ },
+ {
+  "file": "rooms.json",
+  "name": "Rooms on a grid"
+ }
+]

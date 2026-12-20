@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="MadMoonMaker is a fan project, made for the love of a strange, wonderful game, and for everyone who ever wanted to make a dungeon of their own.">
+<title>Credits: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="44" height="44" rx="12" fill="#1d6b67"/><circle cx="29" cy="17" r="10.5" fill="#f4ecd2"/><circle cx="25.5" cy="13.5" r="2.6" fill="#ddd0a8"/><circle cx="32.5" cy="20.5" r="1.9" fill="#ddd0a8"/><circle cx="33" cy="12" r="1.3" fill="#ddd0a8"/><path d="M2 33h11v-6h10v-6h11v8h12v9a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z" fill="#0d3f3b"/><path d="M13 33v-6h10v-6h11v8h12" fill="none" stroke="#5cb0aa" stroke-width="2" stroke-linejoin="round"/></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html">Around the maker</a></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="enemies.html">Enemies</a></li><li><a href="puzzles.html">Puzzles and connections</a></li><li><a href="doors.html">Doors and the map</a></li><li><a href="people.html">People and talk</a></li><li><a href="boss.html">The boss</a></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html">Testing your dungeon</a></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html">Limits</a></li><li><a href="trouble.html">When something goes wrong</a></li><li><a href="credits.html" aria-current="page">Credits</a><ol><li><a href="#made-with">Made with</a></li><li><a href="#a-fan-made-tool">A fan-made tool</a></li><li><a href="#the-manual">The manual</a></li></ol></li></ol></details></nav><article class="doc">
+<h1>Credits</h1>
+<p>MadMoonMaker is a fan project, made for the love of a strange, wonderful game, and for everyone who ever wanted to make a dungeon of their own.</p>
+<h2 id="made-with">Made with</h2>
+<ul><li><strong>Its pictures</strong> (every part, tool and look in the maker, and on this site) are drawn for MadMoonMaker; none is taken from any game.</li><li><strong>Its little sounds</strong> are notes your browser plays as you work; there are no sound files.</li><li><strong>Its words</strong> are its own, written to be read by anyone.</li><li><strong>Free software made by others</strong>: Pyodide (and the Python inside it), Preact, htm and three.js run the maker; EmulatorJS and its N64 core play the game in your browser. The <a href="../licenses/index.html">licenses page</a> lists each one, its version, its license and where its source is.</li></ul>
+<p>MadMoonMaker also stands on years of patient work by the community that studies this game's code, which made it possible to know how a dungeon is put together inside it.</p>
+<h2 id="a-fan-made-tool">A fan-made tool</h2>
+<p>MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come with the game: to make or play a dungeon you need your own copy of Majora's Mask, the US version for the N64. What MadMoonMaker makes, and what you share, is a game file of your dungeon alone, which a player puts on their own copy.</p>
+<h2 id="the-manual">The manual</h2>
+<p>You've reached its end. Back to <a href="index.html">the start</a>, or off to <a href="../editor/">make something</a>.</p>
+<nav class="next" aria-label="the next page"><a class="sooner" href="trouble.html"><small>Back</small>When something goes wrong</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

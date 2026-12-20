@@ -1,0 +1,291 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "boss.schema.json",
+ "description": "The boss part (makerkit/parts/boss.py)",
+ "$defs": {
+  "boss": {
+   "type": "object",
+   "description": "A boss fought in its room, its attacks a deck of cards",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "look": {
+     "description": "Its look",
+     "enum": [
+      "flame",
+      "odolwa",
+      "gekko",
+      "eeno",
+      "dinolfos",
+      "garo_master",
+      "white_wolfos"
+     ],
+     "default": "flame"
+    },
+    "scale": {
+     "type": "number",
+     "description": "Its size",
+     "minimum": 0.25,
+     "maximum": 4,
+     "default": 1.0
+    },
+    "health": {
+     "type": "integer",
+     "description": "The blows it takes",
+     "minimum": 1,
+     "maximum": 200,
+     "default": 8
+    },
+    "title": {
+     "$ref": "common.schema.json#/$defs/message",
+     "description": "Its title card"
+    },
+    "music": {
+     "$ref": "common.schema.json#/$defs/song",
+     "description": "Its theme (NA_BGM_MINI_BOSS by default)"
+    },
+    "phases": {
+     "type": "array",
+     "description": "Its phases, each from a share of its health on",
+     "items": {
+      "type": "object",
+      "description": "A phase of the fight",
+      "properties": {
+       "from": {
+        "type": "number",
+        "description": "The share of its health it starts at (the first 1.0)",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "order": {
+        "description": "Dealt in turn or at random",
+        "enum": [
+         "turn",
+         "random"
+        ],
+        "default": "turn"
+       },
+       "cards": {
+        "type": "array",
+        "description": "Its cards: a name of the project's \"cards\", one written in place, or {card, weight}",
+        "items": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "$ref": "#/$defs/card"
+          },
+          {
+           "type": "object",
+           "description": "A named card and its weight here",
+           "properties": {
+            "card": {
+             "type": "string",
+             "description": "The card's name"
+            },
+            "weight": {
+             "type": "integer",
+             "description": "Its weight in this phase",
+             "minimum": 1,
+             "maximum": 12
+            }
+           },
+           "required": [
+            "card"
+           ],
+           "additionalProperties": false
+          }
+         ]
+        },
+        "minItems": 1,
+        "maxItems": 6
+       },
+       "pause": {
+        "type": "integer",
+        "description": "Frames between cards",
+        "minimum": 10,
+        "maximum": 200,
+        "default": 40
+       },
+       "speed": {
+        "type": "number",
+        "description": "Its walk between cards",
+        "minimum": 0.5,
+        "maximum": 8,
+        "default": 2.5
+       }
+      },
+      "required": [
+       "cards"
+      ],
+      "additionalProperties": false
+     },
+     "minItems": 1,
+     "maxItems": 4
+    },
+    "refuse": {
+     "type": "array",
+     "description": "What Link can't use in its fight",
+     "items": {
+      "description": "",
+      "enum": [
+       "heal",
+       "magic",
+       "masks",
+       "explosives"
+      ]
+     }
+    },
+    "reward": {
+     "type": "object",
+     "description": "What beating it gives",
+     "properties": {
+      "flag": {
+       "$ref": "common.schema.json#/$defs/flag",
+       "description": "Set when it's beaten"
+      },
+      "heart": {
+       "$ref": "common.schema.json#/$defs/flag",
+       "description": "A heart container until this is set"
+      },
+      "warp": {
+       "description": "A blue warp out: true or \"back\", or where it leads",
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "$ref": "common.schema.json#/$defs/entrance",
+         "description": "Where it leads"
+        }
+       ]
+      }
+     },
+     "required": [
+      "flag"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "kind",
+    "phases",
+    "reward"
+   ],
+   "additionalProperties": false
+  },
+  "card": {
+   "type": "object",
+   "description": "A card: an attack of the boss's deck",
+   "properties": {
+    "kind": {
+     "description": "What it does",
+     "enum": [
+      "charge",
+      "slam",
+      "volley",
+      "summon",
+      "grab"
+     ]
+    },
+    "weight": {
+     "type": "integer",
+     "description": "How often it comes up in a phase dealt at random",
+     "minimum": 1,
+     "maximum": 12,
+     "default": 1
+    },
+    "finish": {
+     "description": "A grab's end",
+     "enum": [
+      "throw",
+      "crush"
+     ],
+     "default": "throw"
+    },
+    "actor": {
+     "$ref": "common.schema.json#/$defs/actor",
+     "description": "A summon's enemy"
+    },
+    "params": {
+     "type": "integer",
+     "description": "A summon's params",
+     "default": 0
+    },
+    "object": {
+     "$ref": "common.schema.json#/$defs/object",
+     "description": "A summon's object (its profile's by default)"
+    },
+    "count": {
+     "type": "number",
+     "description": "Its count (each kind's least and most: makerkit/parts/boss.py's CARD_LIMITS)"
+    },
+    "damage": {
+     "type": "number",
+     "description": "Its damage (each kind's least and most: makerkit/parts/boss.py's CARD_LIMITS)"
+    },
+    "grip": {
+     "type": "number",
+     "description": "Its grip (each kind's least and most: makerkit/parts/boss.py's CARD_LIMITS)"
+    },
+    "hold": {
+     "type": "number",
+     "description": "Its hold (each kind's least and most: makerkit/parts/boss.py's CARD_LIMITS)"
+    },
+    "range": {
+     "type": "number",
+     "description": "Its range (each kind's least and most: makerkit/parts/boss.py's CARD_LIMITS)"
+    },
+    "recovery": {
+     "type": "number",
+     "description": "Its recovery (each kind's least and most: makerkit/parts/boss.py's CARD_LIMITS)"
+    },
+    "speed": {
+     "type": "number",
+     "description": "Its speed (each kind's least and most: makerkit/parts/boss.py's CARD_LIMITS)"
+    },
+    "windup": {
+     "type": "number",
+     "description": "Its windup (each kind's least and most: makerkit/parts/boss.py's CARD_LIMITS)"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "cards": {
+   "type": "object",
+   "description": "Cards the project names, by name",
+   "additionalProperties": {
+    "$ref": "#/$defs/card"
+   }
+  }
+ }
+}

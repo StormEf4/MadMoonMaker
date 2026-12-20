@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="The free software MadMoonMaker is built with: each part&#x27;s version, license and source.">
+<title>Licenses: MadMoonMaker</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="licenses-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="44" height="44" rx="12" fill="#1d6b67"/><circle cx="29" cy="17" r="10.5" fill="#f4ecd2"/><circle cx="25.5" cy="13.5" r="2.6" fill="#ddd0a8"/><circle cx="32.5" cy="20.5" r="1.9" fill="#ddd0a8"/><circle cx="33" cy="12" r="1.3" fill="#ddd0a8"/><path d="M2 33h11v-6h10v-6h11v8h12v9a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z" fill="#0d3f3b"/><path d="M13 33v-6h10v-6h11v8h12" fill="none" stroke="#5cb0aa" stroke-width="2" stroke-linejoin="round"/></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="plain">
+<h1>Licenses</h1>
+<p>MadMoonMaker 0.1.0 is built with free software made by others. Each part, the version this site has, what
+it does here, its license and where its source is:</p>
+<div class="table-wrap"><table class="parts"><thead><tr><th>Part</th><th>What it does here</th><th>License</th>
+<th>Source</th></tr></thead><tbody><tr><td>Pyodide<small>314.0.8</small></td><td>Python in your browser: it runs MadMoonMaker's builder in the maker and the build page. It's fetched from cdn.jsdelivr.net (its file's hash checked) when the maker starts, not copied into this site.</td><td><a href="https://www.mozilla.org/en-US/MPL/2.0/">MPL-2.0</a></td><td><a href="https://github.com/pyodide/pyodide">github.com/pyodide/pyodide</a></td></tr><tr><td>Python<small>the one Pyodide 314.0.8 brings</small></td><td>The language MadMoonMaker's builder is written in, inside Pyodide.</td><td><a href="https://docs.python.org/3/license.html">PSF-2.0</a></td><td><a href="https://github.com/python/cpython">github.com/python/cpython</a></td></tr><tr><td>Preact<small>11.3.0</small></td><td>Draws the maker's screens.</td><td><a href="../editor/vendor/LICENSE-preact">MIT</a></td><td><a href="https://github.com/preactjs/preact">github.com/preactjs/preact</a></td></tr><tr><td>htm<small>3.1.1</small></td><td>Lets the maker's screens be written as plain HTML, with no build step.</td><td><a href="../editor/vendor/LICENSE-htm">Apache-2.0</a></td><td><a href="https://github.com/developit/htm">github.com/developit/htm</a></td></tr><tr><td>three.js<small>0.187.0</small></td><td>The 3D view of your rooms.</td><td><a href="../editor/vendor/LICENSE-three">MIT</a></td><td><a href="https://github.com/mrdoob/three.js">github.com/mrdoob/three.js</a></td></tr><tr><td>EmulatorJS<small>4.2.3</small></td><td>Plays the game in your browser, in the maker and on the player's page. Its one change here: it doesn't check online for a newer version. Its license and the versions' sources, beside it: <a href="../emulator/EmulatorJS-LICENSE.txt">EmulatorJS-LICENSE.txt</a>, <a href="../emulator/SOURCES.md">SOURCES.md</a>, <a href="../emulator/mupen64plus_next-LICENSE.txt">mupen64plus_next-LICENSE.txt</a>.</td><td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a></td><td><a href="https://github.com/EmulatorJS/EmulatorJS">github.com/EmulatorJS/EmulatorJS</a></td></tr><tr><td>mupen64plus-next<small>EmulatorJS&#x27;s build, 4.2.3</small></td><td>The N64 emulator inside EmulatorJS (a libretro core), as EmulatorJS builds it.</td><td><a href="https://www.gnu.org/licenses/gpl-2.0.html">GPL-2.0</a></td><td><a href="https://github.com/EmulatorJS/mupen64plus-libretro-nx">github.com/EmulatorJS/mupen64plus-libretro-nx</a></td></tr></tbody></table></div>
+<h2>MadMoonMaker itself</h2>
+<p>MadMoonMaker is a fan-made tool. It isn't made, endorsed or supported by Nintendo, and it doesn't come with any
+game: to make or play a dungeon you need your own copy of Majora's Mask, the US version for the N64. Your copy stays
+on your computer. What MadMoonMaker makes and what you share is a patch, a game file of your dungeon alone, which a
+player puts on their own copy.</p>
+<p>Its pictures and sounds are its own: drawn for it, and played by your browser as notes, with nothing taken from any
+game.</p>
+</div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>
