@@ -21,7 +21,7 @@ const CLICK_PX = 4; // A press that moves less than this is a click
 const FIT_MARGIN = 0.06;
 const SHADES = 40; // Floors are drawn in this many heights' shades, lowest first
 const COLORS = {
-  ground: "#14181d", wall: "#e9eef5", exit: "#f2c14e", void: "#b0413e", water: "rgba(64, 140, 230, 0.35)",
+  ground: "#15122b", wall: "#e9eef5", exit: "#f2c14e", void: "#b0413e", water: "rgba(64, 140, 230, 0.35)",
   waterEdge: "rgba(120, 180, 255, 0.8)", spawn: "#4fd18b", actor: "#f08dc8", door: "#ffb257", value: "#ff5a36",
   text: "#e9eef5", other: "#b9a7ff",
 };

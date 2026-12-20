@@ -478,7 +478,8 @@ function Editor({ ptr, si, ri }) {
         ${shown3d ? html`<div class="rv-3d">
           <${Room3D} preview=${preview.answer} room=${scope === "room" ? ri : null} selected=${selected}
             onPick=${pick3d} onReady=${(h) => (three.current = h)} />
-          <div class=${"rv-3d-state" + (preview.error ? " stuck" : "")}>${preview.error ? (preview.answer ?
+          <div class=${"rv-3d-state" + (preview.error ? " stuck" : !preview.answer || preview.busy ? " busy" : "")}>${
+            preview.error ? (preview.answer ?
             "Not up to date: " : "Not drawn: ") + preview.error :
             !preview.answer ? "Making the 3D view..." : preview.busy ? "Updating..." : ""}</div>
         </div>` : null}

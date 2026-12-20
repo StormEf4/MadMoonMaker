@@ -3,6 +3,7 @@
 // Connect (where it can cause something), Delete (Undo in its toast) and More (advanced's inspector, every field, in a
 // drawer). What it's connected to is listed in words with Cut; nothing shows a flag or a number.
 import { html, useLayoutEffect, useRef, useState } from "../lib/html.js";
+import { useLeave } from "../ui/motion.js";
 import { get, join } from "../lib/pointer.js";
 import { store } from "../store.js";
 import { navigate } from "../nav.js";
@@ -554,6 +555,7 @@ const TURNS = new Set(["chest", "torch", "block", "switch", "enemy", "person", "
 
 export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st }) {
   const card = useRef(null);
+  const away = useLeave("wb-leaving", "wb", "wb-gone", card);  // (put away: its afterimage fades, ui/motion.js)
   const [drawer, setDrawer] = useState(null);
   const thingRe = new RegExp(`^${roomPtr}/put/(\\d+)$`);
   const doorRe = new RegExp(`^/scenes/${si}/doors/(\\d+)$`);
@@ -702,7 +704,7 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
   }
 
   return html`
-    <div class=${"wb" + (connecting ? " small" : "")} ref=${card} data-bubble=${kind === "thing" ? t.kind : kind} data-ptr=${ptr || ""}
+    <div class=${"wb" + (connecting ? " small" : "")} ref=${away} data-bubble=${kind === "thing" ? t.kind : kind} data-ptr=${ptr || ""}
       onPointerDown=${(e) => e.stopPropagation()} onWheel=${(e) => e.stopPropagation()}>
       <header class="wb-head"><${Art} name=${art} size=${36} title=${name} /><h3>${name}</h3>
         <button type="button" class="wb-close" title="Close" aria-label="close" onClick=${close}>×</button></header>

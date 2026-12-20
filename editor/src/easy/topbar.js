@@ -162,6 +162,7 @@ export function EasyTopBar() {
   return html`<header class="easy-top">
     <div class="ez-left">
       <${MainMenu} />
+      <span class="moon ez-moon" aria-hidden="true"></span>
       <${Name} />
     </div>
     <div class="ez-mid">

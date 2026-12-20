@@ -9,6 +9,13 @@ import { GROUND_TOOLS } from "./ground.js";
 
 const RECENT = "maker.recent";
 const prefs = { category: null };
+const shows = new Set();  // (each palette shown: showCategory opens a category in it)
+
+// A category opened from outside the palette (the empty room's "Start with a chest" opens Things)
+export function showCategory(id) {
+  prefs.category = id;
+  shows.forEach((f) => f(id));
+}
 
 function loadRecent() {
   try {
@@ -59,6 +66,10 @@ export function Palette({ project, room, grid, armed, onArm }) {
     prefs.category : first));
   const here = cats.some((c) => c.id === cat) ? cat : first;
   const setCat = (id) => setCat0((prefs.category = id));
+  useEffect(() => {
+    shows.add(setCat0);
+    return () => shows.delete(setCat0);
+  }, []);
   const [opened, reopen] = useReducer((n) => n + 1, 0);
   // (the order is made as a category opens, so a tile doesn't move under the pointer while it's used)
   const tiles = tilesOf(here, project, room, grid);
@@ -85,7 +96,7 @@ export function Palette({ project, room, grid, armed, onArm }) {
         setCat(c.id);
         reopen();
       }} onMouseEnter=${(e) => showTip({ label: c.label, tip: c.tip || "" }, e.currentTarget)}
-      onMouseLeave=${() => showTip(null)}><${Art} name=${c.art} size=${30} /><span>${c.label}</span></button>`)}
+      onMouseLeave=${() => showTip(null)}><${Art} name=${c.art} size=${26} /><span>${c.label}</span></button>`)}
     </div>
     <div class="rc-parts" role="tabpanel" aria-label=${info ? info.label : ""}>
       ${info ? html`<h2 class="rc-parts-head">${info.label}</h2>` : null}
@@ -95,9 +106,13 @@ export function Palette({ project, room, grid, armed, onArm }) {
         onClick=${() => onArm(isOn(t) ? null : { type: t.type, id: t.id })}
         onMouseEnter=${(e) => showTip(t, e.currentTarget)} onMouseLeave=${() => showTip(null)}
         onFocus=${(e) => showTip(t, e.currentTarget)} onBlur=${() => showTip(null)}>
-        <${Art} name=${t.art} size=${40} /><span class="rc-tile-name">${t.label}</span></button>`)}</div>
+        <${Art} name=${t.art} size=${34} /><span class="rc-tile-name">${t.label}</span></button>`)}</div>
       ${!grid && here === "ground" ? html`<p class="rc-note">This room is one flat floor: drag its edges to size it.</p>` :
         null}
+      ${info && info.empty && info.empty.when(project) ? html`<p class="rc-note rc-empty" data-empty=${here}>
+        ${info.empty.line}${info.empty.part ? html` <button type="button" class="rc-btn rc-empty-go"
+          data-empty-go=${info.empty.part} onClick=${() => onArm({ type: "part", id: info.empty.part })}>${
+          info.empty.button}</button>` : null}</p>` : null}
     </div>
     ${tip ? html`<div class="rc-tip" role="tooltip" style=${`left:${Math.round(tip.rect.right + 10)}px;top:${
       Math.round(tip.rect.top + tip.rect.height / 2)}px`}><strong>${tip.t.label}</strong>${tip.t.tip ?

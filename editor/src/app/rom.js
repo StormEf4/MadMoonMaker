@@ -80,6 +80,9 @@ export function saveBuiltPatch() {
   if (lastPatch) download(lastPatch.bytes, lastPatch.name);
 }
 
+// The last build's patch itself, {bytes, name}, or null (simple mode's Build hands it to the player's page to try)
+export const builtPatch = () => lastPatch;
+
 // Build: makerkit's build of the project; its patch saved, and its ROM offered for an emulator. {download: false}: the
 // patch is kept for saveBuiltPatch() and nothing is said (simple mode's Build says it in its dialog)
 export async function build({ download: saveNow = true } = {}) {

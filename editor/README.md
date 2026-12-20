@@ -144,8 +144,16 @@ with the editor loaded and the ROM chosen:
 `&mode=advanced`); a test of simple mode (EASY.md) loads `simpleUrl` itself, and the page it leaves is loaded at `url`
 again before the next test.
 
-**The look.** Every colour and size is a variable of `src/ui/theme.css`, light and dark (the system's, or the top bar's
-choice); a part uses them, and the shared pieces of `src/ui/`, rather than its own.
+**The look.** Moonlit night: every colour and size is a variable of `src/ui/theme.css`, light and dark (the system's,
+or the top bar's choice); a part uses them, and the shared pieces of `src/ui/`, rather than its own. The frame (the top
+bars, simple mode's rail and room strip, toasts and tips) is night indigo with moon gold for what's chosen and for
+Build; panels and dialogs are moonpaper (lavender white, a deep indigo-grey in dark); the room's plan, the map and the 3D
+view sit on the indigo-black stage (`--stage`, which `plan.js`'s `MAP.ground` and `room3d.js`'s clear colour match),
+with the zoom and the 3D peek as night glass. Titles, buttons and labels are Fredoka (`vendor/fonts/`, self-hosted, its
+`@font-face` in theme.css), the rest the system's face. The motion variables (`--dur-*`, `--ease-*`) time every
+answer to an action, none idle, all instant with `prefers-reduced-motion`; `src/ui/motion.js` keeps a closing dialog
+or bubble on screen, inert, while it sinks away. The mark, `icon.svg`, is the favicon, the top bars' moon and the
+site's header.
 
 ## Rooms
 
@@ -509,7 +517,8 @@ first dungeon, never on the project's form.
   itself needs: what you put in fills the rest."); the room you're in lit; a click goes there. In a short window (820
   pixels tall or less: 1280 by 720) the strip lies down, each tile's picture beside its name and bar, so the room keeps
   the height (68 pixels of strip, not 124). **+ Room** adds a room beside this one joined to it by a door (the map's
-  `addRoomBeside`), with a toast to undo it. The switcher beside the tiles lists the project's dungeons by name and
+  `addRoomBeside`), with a toast to undo it ("Added a room beside Entry, joined to it by a door.", the same words as
+  the map's, wherever it's done). The switcher beside the tiles lists the project's dungeons by name and
   kind (a dungeon, a town, a field, a house), and **New dungeon** makes one with a room to start from.
 - **The welcome** (`welcome.js`), on a first visit (no autosave) and from New: step 1, your copy of the game (what it's
   for, that it never leaves this computer, its button, and Later); step 2, what to make: first **Take the tour** (about
@@ -519,12 +528,35 @@ first dungeon, never on the project's form.
   the finished one (the Lantern Keep, `done`) twice as wide and marked "Finished: play it through". The menu's
   Examples opens it with the examples first and the tour, a blank dungeon and a file under them; in a 1280 by 720
   window it all fits, and where it can't, the dialog scrolls inside. Opening one never asks
-  "are you sure?": the project put away comes back from its toast's Undo (`files.js`'s `snapshot` and `restore`).
+  "are you sure?": its toast says what happened and what Undo brings back ("Opened The Lantern Keep. Undo to go back
+  to My dungeon.", `replacedToast`; a blank one "Started a blank dungeon", the tour "Started the tour with a blank
+  dungeon"), and Undo brings the project back in the room it was in ("Back to My dungeon.": `files.js`'s `snapshot`
+  keeps the route, `restore` goes back to it).
+- **Coming back** (`app.js`, `state.js`): a visit that finds the autosave opens on the room the maker was last in
+  (kept in this browser, `maker.room`: `keptRoom`), never the welcome, and says where they are in a toast over the room:
+  "Welcome back to The Lantern Keep. You're in Crypt, where you left off." and what's next (the tour stopped part way,
+  with **Go on with the tour**; + Room for a dungeon of one room; else Play and Build).
+- **Empty places invite the next thing**, in one line with a button: an empty room (`rooms/easy.js`, `Invite`: "This
+  room is empty: choose a part on the left, then click the floor." with **Start with a chest**, which opens Things with
+  the chest in hand; gone once anything is put or the floor is touched); the map with one room (`map/easy.js`: "One
+  room so far." with **Add a room beside it**); a palette category with an `empty` entry (`registerCategory`: Items
+  with no item of the project's own, its line and **Make an item**).
 - **Build** (`build.js`): "Making your game file...", then "Your game file is ready" with **Save it** (the `.bps`,
   what players share) and **Save a copy ready to play** (the `.z64`, the maker's alone, never shared), or, when it
-  can't be made, its hints in plain words, each a click to its place; without the copy of the game, a button to choose
-  it, and Build goes on. Its foot offers the game here and now: **Play this room** and **Play it here** ("Test-play").
-- **Help** (`help.js`): a panel beside the room: the tour on offer on top (Take the tour; Go on with the tour where it
+  can't be made, its hints in plain words, each with **Show me**, a click to its place; without the copy of the game, a
+  button to choose it, and Build goes on. A dungeon no player can reach (no place leads into it: no door in Termina,
+  `map/actions.js`'s `waysIn`) is said first, "A friend can't get in yet", with **Add a door in Termina** (one step of
+  the undo, in Clock Town where the game begins, `addTerminaDoor`), and the game file is made again. Once **Save it** has
+  saved it ("Your game file is saved"), the next step, **Share it with a friend** (`#ez-share`): send the `.bps`; a
+  friend plays it on the player's page (`PLAYER_PAGE`, `../play/` beside the editor, so it's right on the site and
+  locally); **Try it as a friend would** opens that page in a new tab with this game file already in it (handed over in
+  the browser's own store, idb `try`, by a token in its address: maker/README.md, "The player's page"); **Open the
+  player's page**; **Copy the link**. Its foot offers the game here and now: **Play this room** and **Play from the
+  start** ("Test-play"). In a window 820 pixels tall or less its choices lie down and its foot is one row, so it fits
+  1280 by 720 with the warning and the share step.
+- **Help** (`help.js`): a drawer over the right side of the room (`.ez-help.ez-drawer`, `data-open`, the hook for its
+  motion) that never resizes the room; its × or Escape puts it away (Escape once nothing else takes it: a held or
+  chosen part, a menu, a dialog, Show me's spotlight, which Escape ends first). The tour on offer on top (Take the tour; Go on with the tour where it
   stopped, or Start it again; Take the tour again once it's done), then short how-tos with a picture each, in the
   tools' own names (the palette's categories and tools, Connect, + Room, Map, Small key, Build): put a part, raise the
   floor, connect a switch to a door, add a room, lock a door with a key, build and play. Each has **Show me**, the
@@ -559,7 +591,8 @@ tip: `Tip` or `tipProps` from `src/ui/tip.js`, for any part:
     html`<button ...${tipProps("Put a pot: click a floor")}>...</button>`
     html`<${Tip} text="This room is 60% full" where="above"><${Bar} /><//>`
 
-The look is `easy.css` on `theme.css`'s variables (its own `--easy-*`, light and dark); the dialogs are `dialog.js`'s
+The look is `easy.css` on `theme.css`'s variables (its own `--easy-*`, light and dark; above, "The look"): the frame
+night, Build gold, a dialog rising on open and sinking on close; the dialogs are `dialog.js`'s
 `Dialog`, and which one is open is `state.js`'s (`openDialog`, `closeDialog`). The test, `tests/easy-frame.js`, plays
 it by mouse in a browser of its own (a first visit): the welcome (the copy of the game chosen, then an example), the
 example opened on its first room; the strip's tiles, their fullness and a click from one room to another; Build's
@@ -568,6 +601,15 @@ the undo); the hints light, a door taken away lighting it red, its hint in plain
 good"; the start shown from the project's dialog; Help (the tour on offer, a Show me in each how-to); Map and back, and
 Map kept as Map in the words' view; the strip lying down in a 1280 by 720 window; the mode switch both ways on the same
 room; the sound switch kept through a reload, with no welcome the second time. What it edited checks clean and builds.
+
+`tests/easy-flow.js` is the flow from a first visit to a shared dungeon, in a browser of its own: the empty room's
+invite (Start with a chest: Things open, the chest in hand) and the empty Items category's (Make an item); Help's
+drawer, the room's width the same with it open, Escape and its × closing it, a Show me ended by Escape with Help kept;
+the map's one-room card adding the next room, its toast in the strip's words; Build saying no friend can get in, Save
+it, the share step (its words, the player's page beside the editor, the dialog inside the window), Try it as a friend
+would (the player's page in a new tab with the game file "from the maker", every checksum checked), and Add a door in
+Termina; an example opened over the project ("Opened The Lantern Keep. Undo to go back to A new project."), Undo back
+in the room left ("Back to A new project."); and a reload: the room left, and "Welcome back to ...".
 
 `tests/easy-tour.js` plays the tour by the mouse in a browser of its own (a first visit): the welcome's Take the tour,
 each step done as its card says with the spotlight checked on what it names (Ground and Raise and a drag; Skip and
@@ -729,7 +771,7 @@ back to editing as it was (`src/play/`, classes `pv-`; maker/FINISH.md, part 2).
 **Play.** Beside Build: in simple mode's top bar a Play button with two choices, "Play this room" (the room on screen;
 with none open, "Open a room first, then play it") and "Play from the start" (where the dungeon begins), in the same
 popover as the menu's; in advanced mode's top bar a Play button (its play picture, in the accent's outline) opening a
-menu with the same two (`buttons.js`). Build's dialog offers them too ("Play it here", "Play this
+menu with the same two (`buttons.js`). Build's dialog offers them too ("Play from the start", "Play this
 room"). Play (`openPlay(from, ptr)`, `state.js`) opens the play view over the editor and goes:
 
 1. the maker's copy of the game: without one, the view asks for it (the editor's own `chooseRom`) and goes on;

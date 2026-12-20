@@ -29,7 +29,7 @@ import * as g from "./geometry.js";
 import { RomNeeded, ScenePicker, sceneWords, useGameRoom, useGameScenes } from "./places.js";
 import { drawingOf, heightRange } from "./plan.js";
 import { songWords } from "./scene.js";
-import { pretty } from "../easy/words.js";
+import { pretty, roomName } from "../easy/words.js";
 
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const arr = g.arr;
@@ -282,12 +282,16 @@ function EasyMap({ ptr }) {
   };
   const zoom = (f) => setView({ ...v, scale: Math.max(0.03, Math.min(3, v.scale * f)) });
   const addRoom = () => {
-    const at = act.addRoomBeside(si, chosen && chosen.room !== undefined ? chosen.room : null);
+    const by = chosen && chosen.room !== undefined && plans[chosen.room] ? chosen.room :
+      plans.map((p, i) => (p ? i : -1)).filter((i) => i >= 0).pop();
+    const at = act.addRoomBeside(si, by === undefined ? null : by);
     if (at) {
       sfx("place");
       const i = +at.split("/").pop();
       setChosen({ room: i });
-      toast("A new room, with a door to the room beside it.", { action: { label: "Undo", fn: () => store.undo() } });
+      // (the strip's + Room's words: the same action says the same thing wherever it's done)
+      toast(`Added a room beside ${roomName(arr(scene.rooms)[by], by)}, joined to it by a door.`,
+            { action: { label: "Undo", fn: () => store.undo() } });
     }
   };
 
@@ -329,7 +333,7 @@ function EasyMap({ ptr }) {
           onPointerUp=${onUp} onPointerCancel=${onUp} onWheel=${onWheel}>
         <svg class="em-svg" width=${w} height=${h}>
           <defs><pattern id="em-dots" width="24" height="24" patternUnits="userSpaceOnUse">
-            <circle cx="12" cy="12" r="1.2" fill="#2c323d" /></pattern></defs>
+            <circle cx="12" cy="12" r="1.2" fill="#2d2850" /></pattern></defs>
           <rect width=${w} height=${h} fill="url(#em-dots)" />
           <g transform=${t}>
             ${plans.map((p, i) => p && drawings[i] && html`<g key=${i} data-room=${i}
@@ -400,10 +404,10 @@ function EasyMap({ ptr }) {
       </div>
       <aside class="em-side">
         <${Chosen} si=${si} ptr=${ptr} m=${m} scene=${scene} plans=${plans} chosen=${chosen} setChosen=${setChosen}
-          isStart=${isStart} startRoom=${startRoom} />
+          isStart=${isStart} startRoom=${startRoom} onAddRoom=${addRoom} />
         <${Keys} si=${si} m=${m} ways=${ways} startRoom=${startRoom} />
         <${MapHints} si=${si} ptr=${ptr} scene=${scene} plans=${plans} />
-        <${TerminaDoors} scene=${scene} k=${k} />
+        <${TerminaDoors} si=${si} scene=${scene} k=${k} />
       </aside>
     </div>
   </div>`;
@@ -468,7 +472,7 @@ function Head({ ptr, scene }) {
 }
 
 // The chosen room, door or start point; a word on what to do while nothing is
-function Chosen({ si, ptr, m, scene, plans, chosen, setChosen, isStart, startRoom }) {
+function Chosen({ si, ptr, m, scene, plans, chosen, setChosen, isStart, startRoom, onAddRoom }) {
   if (chosen && chosen.door !== undefined) {
     const dptr = join(ptr, "doors", chosen.door);
     const d = obj(arr(scene.doors)[chosen.door]);
@@ -511,6 +515,15 @@ function Chosen({ si, ptr, m, scene, plans, chosen, setChosen, isStart, startRoo
     return html`<section class="em-card" data-chosen="start">
       <h3><${Art} name="start" size=${28} title="The start point" /> ${isStart ? "Where Link starts" : "Where Link comes in"}</h3>
       <p class="wb-quiet">Drag the green flag to another room's floor to move it.</p>
+    </section>`;
+  }
+  // (a dungeon of one room: the next one is the thing to do here)
+  if (plans.filter(Boolean).length === 1) {
+    return html`<section class="em-card em-howto" data-map-empty="one-room">
+      <h3>The dungeon's map</h3>
+      <p class="wb-quiet">One room so far. Add the next one beside it, joined to it by a door.</p>
+      <div class="wb-foot"><button type="button" class="wb-btn primary" data-act="add-room" onClick=${onAddRoom}>
+        Add a room beside it</button></div>
     </section>`;
   }
   return html`<section class="em-card em-howto">
@@ -570,19 +583,14 @@ function MapHints({ si, ptr, scene, plans }) {
 }
 
 // Doors in Termina: where Link comes in from the game's own world, and whether he comes back out there
-function TerminaDoors({ scene, k }) {
+function TerminaDoors({ si, scene, k }) {
   const places = useProject((p) => p && p.places);
   const scenes = useGameScenes();
   const [open, setOpen] = useState(null);
   const list = arr(places).map((pl, n) => ({ pl: obj(pl), n }))
     .filter(({ pl }) => (pl.what || "door") === "door" && obj(pl.to).scene === scene.name);
   const add = () => {
-    const n = arr(places).length;
-    store.batch("add a door in Termina", () => {
-      if (!Array.isArray(store.get("/places"))) store.set("/places", []);
-      store.insert("/places/-", { what: "door", scene: "SCENE_CLOCKTOWER", room: 0, pos: [-398, 0, -521], yaw: 157,
-                                  to: { scene: scene.name, spawn: k }, way_back: true });
-    });
+    const n = act.addTerminaDoor(si, k);
     sfx("place");
     setOpen(n);
   };

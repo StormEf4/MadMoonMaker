@@ -1,13 +1,16 @@
 // A dialog of simple mode's: a panel over the screen, the room dimmed behind it. Escape or the corner's close puts it
 // away (where it can be). The panel takes the keyboard's focus (or what's marked data-autofocus, a name to type), so
-// Tab goes on from its top, and the focus goes back where it was after.
+// Tab goes on from its top, and the focus goes back where it was after. It rises in as it opens, and as it's put away
+// its afterimage sinks and fades (ui/motion.js), the room already back under it.
 //
 //   html`<${Dialog} id="ez-build" title="Your game file" onClose=${close} wide>...<//>`
 import { html, useEffect, useRef } from "../lib/html.js";
 import { Art } from "../ui/art.js";
+import { useLeave } from "../ui/motion.js";
 
 export function Dialog({ id, title, onClose, wide = false, children, class: cls = "", label }) {
   const box = useRef(null);
+  const away = useLeave("ui-leaving");
   useEffect(() => {
     const before = document.activeElement;
     const first = box.current && (box.current.querySelector("[data-autofocus]") || box.current);
@@ -24,7 +27,7 @@ export function Dialog({ id, title, onClose, wide = false, children, class: cls 
       if (before && before.focus && before.isConnected) before.focus({ preventScroll: true });
     };
   }, []);
-  return html`<div class="ez-backdrop" onPointerDown=${(e) => {
+  return html`<div class="ez-backdrop" ref=${away} onPointerDown=${(e) => {
       if (e.target === e.currentTarget && onClose) onClose();
     }}>
     <section class=${`ez-dialog${wide ? " wide" : ""} ${cls}`} id=${id} role="dialog" aria-modal="true"

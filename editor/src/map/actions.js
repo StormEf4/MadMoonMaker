@@ -156,3 +156,24 @@ export function deleteSpawn(i, k) {
 export function openRoom(i, index) {
   navigate(join(scenePtr(i), "rooms", index));
 }
+
+// The ways in from the game's own world: each place that leads into one of the project's dungeons (a door in Termina,
+// an exit sent there, a grotto hole). A game file with none has no way into its dungeons for a player
+export function waysIn(project) {
+  const names = new Set(g.arr(project && project.scenes).map((s) => s && s.name).filter(Boolean));
+  return g.arr(project && project.places).filter((pl) => pl && typeof pl === "object" &&
+    ["door", "exit", "grotto"].includes(pl.what || "door") && pl.to && names.has(pl.to.scene));
+}
+
+// A door in Termina into scene i, at its start point k: in the town where the game begins (moved on the map after),
+// with the way back out to it. One step of the undo; its place's index
+export function addTerminaDoor(i, k = 0) {
+  const scene = sceneAt(i);
+  const n = g.arr(store.get("/places")).length;
+  store.batch("add a door in Termina", () => {
+    if (!Array.isArray(store.get("/places"))) store.set("/places", []);
+    store.insert("/places/-", { what: "door", scene: "SCENE_CLOCKTOWER", room: 0, pos: [-398, 0, -521], yaw: 157,
+                                to: { scene: scene.name, spawn: k }, way_back: true });
+  });
+  return n;
+}

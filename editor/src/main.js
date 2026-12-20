@@ -43,6 +43,8 @@ async function boot() {
     store.load(blankProject(), { name: "" });
     markClean();
     easy.firstVisit = true;  // (simple mode's welcome)
+  } else {
+    easy.cameBack = getMode() === "simple";  // (simple mode opens on the room left, and says so)
   }
   startAutosave();
   const root = document.getElementById("app");

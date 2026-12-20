@@ -32,6 +32,7 @@ import { sfx } from "../ui/sfx.js";
 import { dismissToast, toast } from "../ui/index.js";
 import { easy, roomOf, sceneOf, useEasy } from "./state.js";
 import { roomName } from "./words.js";
+import { projectWords } from "./welcome.js";
 
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -397,16 +398,19 @@ export async function startTour() {
   goStep(0);
   // (as New's: the project put away comes back from the toast's Undo, and the tour, made for a blank dungeon, stops)
   if (worth) {
-    toast("Your last project is put away.", { ms: 9000, action: { label: "Undo", fn: () => {
-      stopTour({ say: false });
-      try {
-        localStorage.removeItem(KEY);  // (not taken after all: offered afresh)
-      } catch (e) {
-        // (nothing kept)
-      }
-      restore(snap);
-      sfx("undo");
-    } } });
+    const before = projectWords(snap.project, snap.name);
+    toast(`Started the tour with a blank dungeon. Undo to go back to ${before}.`, { ms: 9000, action: { label: "Undo",
+      fn: () => {
+        stopTour({ say: false });
+        try {
+          localStorage.removeItem(KEY);  // (not taken after all: offered afresh)
+        } catch (e) {
+          // (nothing kept)
+        }
+        restore(snap);
+        sfx("undo");
+        toast(`Back to ${before}.`);
+      } } });
   }
 }
 
@@ -454,8 +458,8 @@ function endShowMe() {
 // ------------------------------------------------------------------------------------------------- the layer
 
 // What the card keeps clear of besides the spots: an open bubble, the map's chosen door or room, Help, the bar of what's
-// held, a menu
-const AVOID = ["[data-bubble]", "[data-chosen]", ".ez-help", ".rc-hand", ".ez-pop"];
+// held (or an empty room's invitation in its place), a menu
+const AVOID = ["[data-bubble]", "[data-chosen]", ".ez-help", ".rc-hand", ".rc-invite", ".ez-pop"];
 function avoided() {
   const out = [];
   for (const sel of AVOID) {
@@ -565,7 +569,8 @@ export function TourLayer() {
     advance = setTimeout(next, tour.step === STEPS.length - 1 ? 900 : 1800);
   });
 
-  // Escape stops the tour (or Show me), unless something else took it: a dialog, a menu, a held part, a field
+  // Escape stops the tour (or Show me), unless something else took it: a dialog, a menu, a held part, a field, Help's
+  // drawer (put away first)
   useEffect(() => {
     if (!active) return undefined;
     const keys = (ev) => {
@@ -574,10 +579,11 @@ export function TourLayer() {
       if (easy.dialog || q(".ez-pop") || (tg && (/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || tg.isContentEditable))) {
         return;
       }
+      const help = easy.help;  // (Help's drawer open: this Escape puts it away, and the tour goes on)
       setTimeout(() => {
         if (ev.defaultPrevented) return;
         if (tour.showMe) endShowMe();
-        else stopTour();
+        else if (!help) stopTour();
       }, 0);
     };
     // Show me ends once the thing it shows is used

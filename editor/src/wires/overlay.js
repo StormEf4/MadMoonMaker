@@ -321,7 +321,7 @@ function drawChips(ctx, lines, focus, dim) {
     const on = focus && focus.type === "link" && c.lines.some((L) => L.link.id === focus.id);
     ctx.globalAlpha = dim ? 0.35 : 1;
     ctx.fillStyle = "rgba(13, 16, 20, 0.92)";
-    ctx.strokeStyle = on ? "#ffe14d" : c.colour;
+    ctx.strokeStyle = on ? "#f3c34d" : c.colour;  // (chosen: moon gold, as the plan's MAP.select)
     ctx.lineWidth = on ? 2 : 1.25;
     ctx.beginPath();
     ctx.roundRect(c.x, c.y, c.w, c.h, c.h / 2);

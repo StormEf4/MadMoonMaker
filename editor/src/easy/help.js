@@ -1,13 +1,15 @@
-// Help (EASY.md, "The screen"): the top bar's Help opens a panel beside the room: the tour on top (take it, go on with
-// it where it stopped, or take it again), then short how-tos, each a few steps with a picture, in the tools' own names
-// (the palette's categories and tools, Connect, + Room, the map, Build), and a Show me that puts the tour's spotlight
-// on the thing it names (tour.js, showMe). The room stays where it is, so a maker can follow the steps as they read.
-// Its footer: the maker's manual (the site's, in a tab of its own) and the app's name and version (about.js).
-import { html, useState } from "../lib/html.js";
+// Help (EASY.md, "The screen"): the top bar's Help opens a drawer over the right side of the room: the tour on top
+// (take it, go on with it where it stopped, or take it again), then short how-tos, each a few steps with a picture, in
+// the tools' own names (the palette's categories and tools, Connect, + Room, the map, Build), and a Show me that puts
+// the tour's spotlight on the thing it names (tour.js, showMe). The drawer lies over the room and never resizes it, so
+// the room stays where it is while a maker follows the steps; its × or Escape puts it away (Escape once nothing else
+// takes it: a held part, a chosen part, a menu, a dialog, Show me's spotlight). Its footer: the maker's manual (the
+// site's, in a tab of its own) and the app's name and version (about.js).
+import { html, useEffect, useState } from "../lib/html.js";
 import { Art } from "../ui/art.js";
 import { MANUAL, useAbout } from "./about.js";
-import { setHelp } from "./state.js";
-import { STEPS, resumeTour, showMe, startTour, tourKept, useTour } from "./tour.js";
+import { easy, setHelp } from "./state.js";
+import { STEPS, resumeTour, showMe, startTour, tour, tourKept, useTour } from "./tour.js";
 
 export const HOWTOS = [
   { id: "put", art: "help:put", title: "Put a part in a room", show: "Show me the palette", steps: [
@@ -66,9 +68,26 @@ function TourOffer() {
   </section>`;
 }
 
+// Escape puts Help away, unless something else takes it: a dialog, a menu, a field or Show me's spotlight (seen as the
+// key comes), or the room's own keys (a held part put down, a chosen part let go: they mark the key as theirs, which is
+// looked at once every listener has had it). The tour, running beside Help, waits for the next Escape (tour.js)
+function escape(e) {
+  if (e.key !== "Escape" || !easy.help) return;
+  const t = e.target;
+  if (easy.dialog || tour.showMe || document.querySelector(".ez-pop, .menu-list, .rc-pop")) return;
+  if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+  setTimeout(() => {
+    if (!e.defaultPrevented && easy.help) setHelp(false);
+  }, 0);
+}
+
 export function HelpPanel() {
   const [open, setOpen] = useState("put");
-  return html`<aside class="ez-help" id="ez-help" aria-label="help">
+  useEffect(() => {
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, []);
+  return html`<aside class="ez-help ez-drawer" id="ez-help" aria-label="help" data-open="1">
     <header class="ez-help-head"><h2>How to...</h2>
       <button type="button" class="ez-x" aria-label="Close help" onClick=${() => setHelp(false)}>
         <${Art} name="ui:close" size=${20} /></button></header>

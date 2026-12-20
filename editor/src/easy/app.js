@@ -1,14 +1,14 @@
 // Simple mode's screen (EASY.md, "The screen"): the top bar, the view of the route in the middle (a simple view where a
-// lane has registered one, at priority 20, else today's view as it is), the room strip at the bottom, Help's panel
-// beside the middle, the dialogs (the welcome, the project's settings, the copy of the game, Build) and the tour's
+// lane has registered one, at priority 20, else today's view as it is), the room strip at the bottom, Help's drawer
+// over the middle's right side (it never resizes the room), the dialogs (the welcome, the project's settings, the copy of the game, Build) and the tour's
 // spotlight and card over them all (tour.js). No tree, no inspector and no Problems: the hints' light says what's
 // wrong, on the part it's about. The project opens on its first dungeon's first room, never on its form.
 import { html, useEffect, useLayoutEffect, useRef } from "../lib/html.js";
 import { get } from "../lib/pointer.js";
 import { Datalists, FormContext } from "../forms/index.js";
-import { navigate, useRouteState } from "../nav.js";
+import { currentRoute, navigate, useRouteState } from "../nav.js";
 import { store, useProject } from "../store.js";
-import { Toasts } from "../ui/index.js";
+import { Toasts, dismissToast, toast } from "../ui/index.js";
 import { viewFor } from "../views.js";
 import { openPicked, save } from "../app/files.js";
 import { formContext, useMarkFocus } from "../app/formview.js";
@@ -16,12 +16,13 @@ import "./art.js";
 import { BuildDialog } from "./build.js";
 import { HelpPanel } from "./help.js";
 import { SettingsDialog } from "./settings.js";
-import { easy, openDialog, roomOf, useEasy } from "./state.js";
+import { easy, keptRoom, openDialog, roomOf, useEasy } from "./state.js";
 import { RoomStrip, newDungeon } from "./strip.js";
 import { redo, undo } from "./topbar.js";
 import { EasyTopBar } from "./topbar.js";
-import { CopyDialog, Pickers, Welcome, replaceWith } from "./welcome.js";
-import { TourLayer } from "./tour.js";
+import { CopyDialog, Pickers, Welcome, projectWords, replaceWith } from "./welcome.js";
+import { TourLayer, resumeTour, tourKept } from "./tour.js";
+import { roomName, sceneTitle } from "./words.js";
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 
@@ -40,14 +41,19 @@ function keys(e) {
   }
 }
 
-// Where simple mode shows a project: its first dungeon's first room (the project itself is the menu's settings); a
-// room taken away (an undo) leaves the maker in the room they were in before, or the dungeon's first
+// Where simple mode shows a project: its first dungeon's first room (the project itself is the menu's settings), or,
+// coming back to the autosave, the room the maker was last in; a room taken away (an undo) leaves the maker in the
+// room they were in before, or the dungeon's first
 export function landing(p, ptr) {
   const scenes = arr(p && p.scenes);
   const first = () => {
     const i = scenes.findIndex((s) => s && arr(s.rooms).length);
     return i >= 0 ? `/scenes/${i}/rooms/0` : null;
   };
+  if (ptr === "" && easy.cameBack) {
+    const k = keptRoom();
+    if (k && roomOf(k) && get(p, k) !== undefined) return k;
+  }
   if (ptr === "") return first();
   const r = roomOf(ptr);
   if (r && get(p, ptr) === undefined) {
@@ -58,6 +64,34 @@ export function landing(p, ptr) {
     return first();
   }
   return null;
+}
+
+// What's next, said on coming back: the tour stopped part way (its button goes on with it), a dungeon of one room
+// (the next room), or Play and Build
+function nextWords(p, r, tourStopped) {
+  if (tourStopped) return "The tour stopped part way: go on with it when you like.";
+  if (r && arr(get(p, `/scenes/${r.si}/rooms`)).length === 1) return "Next: + Room adds a room beside it.";
+  return "Next: Play tries it, and Build makes the game file you share.";
+}
+
+// Back at the autosave: where the maker is, in a toast over the room (the project's name, the room they were in), and
+// what's next (nextWords). It goes once another project opens
+function welcomeBack() {
+  const p = store.project;
+  const r = roomOf(currentRoute().ptr);
+  const room = r && get(p, `/scenes/${r.si}/rooms/${r.ri}`);
+  const where = room ? ` You're in ${roomName(room, r.ri)}${arr(p.scenes).length > 1 ? `, ${sceneTitle(p, r.si)}` : ""
+    }, where you left off.` : "";
+  const stopped = tourKept().status === "stopped";
+  const id = toast(`Welcome back to ${projectWords(p, store.name)}.${where} ${nextWords(p, r, stopped)}`, { ms: 9000,
+    action: stopped ? { label: "Go on with the tour", fn: () => resumeTour() } : null });
+  const off = store.subscribe((e) => {
+    if (e && e.kind === "load") {
+      dismissToast(id);
+      off();
+    }
+  });
+  setTimeout(off, 10000);
 }
 
 function Middle() {
@@ -96,6 +130,9 @@ export function EasyApp() {
     if (easy.firstVisit) {
       easy.firstVisit = false;
       openDialog("welcome");
+    } else if (easy.cameBack) {
+      easy.cameBack = false;
+      welcomeBack();
     }
     return () => window.removeEventListener("keydown", keys);
   }, []);

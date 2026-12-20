@@ -66,7 +66,7 @@ export function drawingOf(p, lo, hi) {
 
   function close(run) {
     const { c, i0, i1, j } = run;
-    const x = p.xs[i0], z = p.zs[j], w = p.xs[i1] - x, h = p.zs[j + 1] - z;
+    const x = p.xs[i0], z = p.zs[j], w = p.xs[i1 + 1] - x, h = p.zs[j + 1] - z;  // (i1: the run's last cell)
     const y = c.kind === "slope" || c.kind === "stairs" ? (c.y + c.y1) / 2 : c.y;
     const what = c.kind === "pit" ? "a pit" : c.kind === "floor" ? `floor ${Math.round(c.y - p.base)}` :
       `${c.kind} ${Math.round(c.y - p.base)} to ${Math.round(c.y1 - p.base)}, up to the ${{ n: "north", s: "south",

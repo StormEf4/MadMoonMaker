@@ -82,8 +82,10 @@ the tree, the problems and the inspector all speak in pointers.
   for each of `common.schema.json`'s kinds (pos, yaw, color, message, flag, switch flag, entrance, actor, object, song,
   gi, item, time). Each field reads and writes its own pointer through the store and shows the problems at it. A part
   uses the same fields in its own views.
-- `ui/`: the shared pieces (buttons, panels, lists, tabs, a canvas that follows its box's size, menus) and the look
-  (CSS variables, light and dark). A menu is `Menu`, or a part's own popover on `useMenu()` (open, shut on a click
+- `ui/`: the shared pieces (buttons, panels, lists, tabs, a canvas that follows its box's size, menus) and the look,
+  Moonlit night (`theme.css`'s variables, light and dark: the night frame, moon gold, moonpaper panels, the stage, the
+  type, the radius scale and the motion; README.md, "Adding to it", its look). A closing dialog or bubble leaves an afterimage that
+  sinks away (`motion.js`, `useLeave`), inert, so nothing finds it. A menu is `Menu`, or a part's own popover on `useMenu()` (open, shut on a click
   away or Escape, the focus given back to its button) and `menuKeys` (the arrow keys, Home and End among its items),
   so every menu answers the keyboard the same way.
 

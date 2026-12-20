@@ -1,12 +1,14 @@
 // The player's page (index.html): their copy of the game, a dungeon's .bps, then Play here or Save a copy ready to
-// play.
+// play. From the maker's Build, "Try it as a friend would" opens it as play/?try=TOKEN with the game file just built
+// already in: the editor puts it in the browser's store (idb "try": {token, name, bytes}), and the page takes it once
+// the token matches (a few tries while the editor's write lands), as though the player had chosen it.
 // Everything runs in this page: the copy is checked (rom.js's plainRom), the patch applied (applyBps) and the game
 // played in the emulator's host page (../emulator/play.html: the same postMessage contract as the editor's play view,
 // with no live block). The copy is kept in this browser (the editor's own store: chosen once, for both). Classes pp-.
 //
 // window.playerPage is what the tests read: its state.
 import { html, render, useEffect, useReducer, useRef } from "../editor/src/lib/html.js";
-import { idbGet, idbSet } from "../editor/src/lib/idb.js";
+import { idbDelete, idbGet, idbSet } from "../editor/src/lib/idb.js";
 import { Art } from "../editor/src/ui/art.js";
 import "../editor/src/easy/art.js";
 import "../editor/src/play/art.js";
@@ -54,11 +56,11 @@ async function takeCopy(bytes, name, { keep = true, kept = false } = {}) {
   make();
 }
 
-function takeDungeon(bytes, name) {
+function takeDungeon(bytes, name, { fromMaker = false } = {}) {
   S.game = { state: "none", error: null, bytes: null, ms: 0 };
   try {
     bpsHead(bytes);
-    S.dungeon = { state: "ok", name, error: null, bytes };
+    S.dungeon = { state: "ok", name, error: null, bytes, fromMaker };
   } catch (e) {
     S.dungeon = { state: "bad", name, error: why(e), bytes: null };
   }
@@ -139,8 +141,10 @@ function Steps() {
     ", kept in this browser for next time"}.` : c.state === "checking" ? "Checking it..." : c.state === "bad" ?
     `${c.name}: ${c.error}.` : "Your own Majora's Mask, the US version for the N64 (a .z64, .v64 or .n64 file). It " +
     "never leaves this computer.";
-  const dungeonWords = d.state === "ok" ? `${d.name} (${mb(d.bytes.length)}).` : d.state === "bad" ?
-    `${d.name}: ${d.error}.` : "The .bps file the dungeon's maker shared: a small file, not a whole game.";
+  const dungeonWords = d.state === "ok" ? `${d.name} (${mb(d.bytes.length)})${d.fromMaker ? ", from the maker: just " +
+    "as a friend has it once they've chosen it" : ""}.` : d.state === "bad" ? `${d.name}: ${d.error}.` :
+    d.state === "checking" ? "Bringing in the game file from the maker..." :
+    "The .bps file the dungeon's maker shared: a small file, not a whole game.";
   const gameWords = g.state === "ok" ? `Ready: ${stem(d.name)}, put together in ${(g.ms / 1000).toFixed(1)} s, every ` +
     "checksum checked." : g.state === "checking" ? "Putting it together..." : g.state === "bad" ? g.error + "." :
     "Once both are here, the dungeon is put into your game, right in this page.";
@@ -277,3 +281,25 @@ render(html`<${Page} />`, root);
 idbGet("rom").then((kept) => {
   if (kept && kept.bytes && S.copy.state === "none") takeCopy(kept.bytes, kept.name || "your copy", { keep: false, kept: true });
 }, () => {});
+
+// The maker's "Try it as a friend would": its game file, found by the token in the address
+const TRY = new URLSearchParams(location.search).get("try");
+if (TRY) {
+  S.dungeon = { state: "checking", name: "", error: null, bytes: null };
+  emit();
+  (async () => {
+    for (let i = 0; i < 50; i++) {
+      const t = await idbGet("try").catch(() => null);
+      if (t && t.token === TRY && t.bytes) {
+        idbDelete("try").catch(() => {});
+        if (S.dungeon.state === "checking") takeDungeon(new Uint8Array(t.bytes), t.name || "dungeon.bps", { fromMaker: true });
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    if (S.dungeon.state === "checking") {
+      S.dungeon = { state: "none", name: "", error: null, bytes: null };
+      emit();
+    }
+  })();
+}

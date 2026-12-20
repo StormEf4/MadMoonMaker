@@ -21,7 +21,7 @@ import { LookPicker } from "./look.js";
 import { usePreview } from "./view.js";
 import { FLOOR_STEPS, STEP, STEPS_MAX, Stroke, dirArrow, groundTool, groundWords, stepsWords, turned } from "./ground.js";
 import { artOf, fitsMove, wordsOf } from "./easy-parts.js";
-import { Palette, remember } from "./palette-view.js";
+import { Palette, remember, showCategory } from "./palette-view.js";
 import { GRID_MAX, LOOK_DEFAULTS, gridOf, heightIn, heightRange, resized, spawnHere } from "./model.js";
 import { pretty, sceneTitle } from "../easy/words.js";
 import { lists } from "../manifest.js";
@@ -206,6 +206,24 @@ function Hand({ armed, tile, steps, depth, dir, exitTo, si, range, onSteps, onDe
     ${tool === "exit" ? html`<${ExitPicker} to=${exitTo} si=${si} onTo=${onExitTo} />` : null}
     <button type="button" class="rc-stop" title="Put it down (Esc)" aria-label="Put it down" onClick=${onStop}>
       <${Icon} name="x" size=${16} /></button>
+  </div>`;
+}
+
+// A room with nothing in it yet (no part, no scenery, its floor all one): an invitation in the held part's place, and
+// the button that picks up a first part (Things, Chest), so the next click on the floor puts it
+const arr = (v) => (Array.isArray(v) ? v : []);
+function untouched(room) {
+  if (arr(room.put).length || arr(room.pieces).length) return false;
+  const rows = arr(room.cells);
+  const first = rows.length && typeof rows[0] === "string" ? rows[0][0] : null;
+  return rows.every((row) => typeof row === "string" && [...row].every((c) => c === first));
+}
+
+function Invite({ onStart }) {
+  return html`<div class="rc-invite" data-invite="empty-room">
+    <${Art} name="chest" size=${34} />
+    <span class="rc-invite-words">This room is empty: choose a part on the left, then click the floor.</span>
+    <button type="button" class="rc-btn rc-invite-go" data-invite-go onClick=${onStart}>Start with a chest</button>
   </div>`;
 }
 
@@ -725,6 +743,10 @@ function EasyRoom({ ptr, si, ri }) {
         <${Hand} armed=${armed} tile=${tile} steps=${steps} depth=${depth} dir=${dir} exitTo=${exitTo} si=${si}
           range=${range} onSteps=${setSteps} onDepth=${setDepth} onDir=${setDir} onExitTo=${setExitTo}
           onStop=${() => setArmed0(null)} />
+        ${!armed && !settings && untouched(room) ? html`<${Invite} onStart=${() => {
+          showCategory("things");
+          setArmed({ type: "part", id: "chest" });
+        }} />` : null}
         <div class="rc-foot" ref=${footBox}>
           <div class="rc-zoom" role="group" aria-label="the plan's zoom">
             <button type="button" title="Zoom in (the wheel)" aria-label="zoom in"
@@ -745,8 +767,8 @@ function EasyRoom({ ptr, si, ri }) {
         ${!swapped ? peekBar("3D") : null}
         <${Room3D} preview=${preview.answer} room=${ri} selected=${selected} onPick=${pick3d}
           onReady=${(h) => (three.current = h)} />
-        ${!preview.answer || preview.error ? html`<div class="rc-peek-state">${preview.error ?
-          "The 3D view will catch up once the room can be built" : "Making the 3D view..."}</div>` : null}
+        ${!preview.answer || preview.error ? html`<div class=${"rc-peek-state" + (preview.error ? "" : " busy")}>${
+          preview.error ? "The 3D view will catch up once the room can be built" : "Making the 3D view..."}</div>` : null}
       </div>` : null}
     </div>
   </div>`;

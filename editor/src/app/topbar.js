@@ -96,8 +96,7 @@ export function TopBar() {
     "Wait for the check" : "Build the patch, and the ROM for an emulator";
   return html`<header class="top">
     <button type="button" class="brand" onClick=${() => navigate("")} title="The project">
-      <svg viewBox="0 0 20 20" class="mark" aria-hidden="true"><circle cx="10" cy="10" r="8.2" /><path
-        d="M10 3.5v6.5l4 2.5" /></svg>
+      <span class="moon" aria-hidden="true"></span>
       <span class="p-name">${name || "Untitled project"}</span>
       ${files.dirty ? html`<span class="dirty" title="Changed since it was saved to a file">edited</span>` : null}
     </button>

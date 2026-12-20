@@ -1,7 +1,7 @@
 // Open and Save: project files on the maker's machine (the File System Access API where the browser has it; a file
 // picker and a download where not, or with ?pickers=0), New (blank or a sample), and the autosave to IndexedDB.
 import { idbGet, idbSet } from "../lib/idb.js";
-import { navigate } from "../nav.js";
+import { currentRoute, navigate } from "../nav.js";
 import { store } from "../store.js";
 import { toast } from "../ui/index.js";
 import { blankProject } from "./outline.js";
@@ -161,10 +161,12 @@ export async function newProject(sample, { ask = true } = {}) {
   navigate("", { replace: true });
 }
 
-// The project in the editor as it is (to put back, for simple mode's Undo of a New or an Open), and put back
+// The project in the editor as it is (to put back, for simple mode's Undo of a New or an Open), and where it was shown;
+// put back, it's shown there again
 export function snapshot() {
   const o = store.opened;
-  return { project: store.project, name: store.name, text: o && o.project === store.project ? o.text : null };
+  return { project: store.project, name: store.name, text: o && o.project === store.project ? o.text : null,
+           at: currentRoute().ptr || "" };
 }
 
 export function restore(snap) {
@@ -172,7 +174,7 @@ export function restore(snap) {
   store.load(snap.project, { name: snap.name, text: snap.text });
   savedVersion = -1;  // (not saved to a file since)
   handle = null;
-  navigate("", { replace: true });
+  navigate(snap.at || "", { replace: true });
 }
 
 export async function samples() {

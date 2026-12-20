@@ -1,60 +1,69 @@
 /* Simple mode's frame (src/easy/): the top bar, the middle, the room strip, Help, the dialogs. Big, friendly targets
-   on the theme's own colours (ui/theme.css), light and dark; the one bold thing is the chunky teal of what makes
-   (Build, a dialog's first choice), pressed like a key. The room drawings sit on the plan's dark stage in both themes. */
+   on the theme's own colours (ui/theme.css, "Moonlit night"), light and dark: the top bar and the strip are the night
+   frame round the work, Help and the dialogs moonpaper. The one bold thing is moon gold: what makes (Build, a dialog's
+   first choice), pressed like a key, and what's chosen on the frame. The room drawings sit on the stage in both
+   themes. Motion answers the maker (a press, a dialog, a popover, a tile, a toast), on the theme's durations. */
 
 .easy {
   display: grid; height: 100vh; overflow: hidden; font-size: var(--easy-fs); background: var(--bg);
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--easy-top-h) minmax(0, 1fr) var(--easy-strip-h);
-  grid-template-areas: "top top" "middle help" "strip strip";
+  grid-template-areas: "top" "middle" "strip";
 }
 .easy-top { grid-area: top; }
 .easy-middle { grid-area: middle; }
-.ez-help { grid-area: help; }
 .easy-strip { grid-area: strip; }
 .easy .toasts { bottom: calc(var(--easy-strip-h) + 14px); }
-.easy .toast { border-radius: 12px; padding: 9px 10px 9px 16px; font-size: 14px; }
+.easy .toast { border-radius: var(--r-card); padding: 9px 10px 9px 16px; font-size: var(--type-body); }
 
 /* Buttons: the top bar's, a dialog's, a link */
 .ez-tb {
   display: inline-flex; align-items: center; gap: 7px; height: 44px; min-width: 44px; padding: 0 14px 0 9px;
-  border-radius: 12px; border: 1.5px solid transparent; background: none; color: var(--ink); font-weight: 650;
-  font-size: 14px; cursor: pointer; white-space: nowrap;
+  border-radius: var(--r-control); border: 1.5px solid transparent; background: none; color: var(--night-ink);
+  font: 500 15px var(--display); cursor: pointer; white-space: nowrap;
+  transition: background var(--dur-quick), border-color var(--dur-quick), color var(--dur-quick),
+    transform var(--dur-press) var(--ease-out), box-shadow var(--dur-press);
 }
-.ez-tb:hover:not(:disabled) { background: var(--sunk); border-color: var(--line); }
-.ez-tb:active:not(:disabled) { transform: translateY(1px); }
-.ez-tb:disabled { opacity: 0.36; cursor: default; }
-.ez-tb.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
+.ez-tb:hover:not(:disabled) { background: var(--night-2); border-color: var(--night-line); }
+.ez-tb:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+.ez-tb:disabled { opacity: 0.4; cursor: default; }
+.ez-tb.on { background: var(--night-3); border-color: var(--gold-deep); color: var(--gold); }
 .ez-tb.ez-icon { padding: 0; width: 44px; justify-content: center; }
-.ez-tb.back { color: var(--accent); }
+.ez-tb.back { color: var(--gold); }
 .ez-back-words { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ez-tb.ez-build, .ez-btn.ez-primary {
-  background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22);
+  background: var(--gold); border-color: var(--gold); color: var(--gold-ink); box-shadow: var(--press);
 }
-.ez-tb.ez-build { padding: 0 20px 0 14px; border-radius: 22px; margin-left: 4px; }
+.ez-tb.ez-build { padding: 0 20px 0 14px; border-radius: var(--r-pill); margin-left: 4px; font-weight: 600; }
 .ez-tb.ez-build:hover:not(:disabled), .ez-btn.ez-primary:hover:not(:disabled) {
-  background: var(--accent); border-color: var(--accent); filter: brightness(1.08);
+  background: var(--gold-hi); border-color: var(--gold-hi);
 }
+.ez-tb.ez-build:hover:not(:disabled) { box-shadow: var(--press), var(--gold-glow); }
 .ez-tb.ez-build:active:not(:disabled), .ez-btn.ez-primary:active:not(:disabled) {
-  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.22); transform: translateY(2px);
+  box-shadow: inset 0 -1px 0 #0000002e; transform: translateY(2px);
 }
+.ez-tb.ez-build:disabled { opacity: 0.75; }
 .ez-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px;
-  border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 650;
-  font-size: 14.5px; cursor: pointer; box-shadow: inset 0 -2px 0 var(--line-2); white-space: nowrap;
+  border-radius: var(--r-control); border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 500 15px var(--display); cursor: pointer; box-shadow: inset 0 -2px 0 var(--line-2); white-space: nowrap;
+  transition: background var(--dur-quick), border-color var(--dur-quick), transform var(--dur-press) var(--ease-out),
+    box-shadow var(--dur-press);
 }
 .ez-btn:hover:not(:disabled) { border-color: var(--accent-line); background: var(--accent-soft); }
+.ez-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 -1px 0 var(--line-2); }
+.ez-btn.ez-primary { font-weight: 600; }
 .ez-btn:disabled { opacity: 0.5; cursor: default; }
 .ez-link { border: 0; background: none; color: var(--accent); font-weight: 650; text-decoration: underline;
-  text-underline-offset: 3px; cursor: pointer; padding: 8px 6px; min-height: 36px; font-size: 14.5px; }
+  text-underline-offset: 3px; cursor: pointer; padding: 8px 6px; min-height: 36px; font-size: 14.5px;
+  border-radius: var(--r-fine); }
 .ez-link:hover { color: var(--ink); }
 .ez-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
 .ez-actions.end { justify-content: flex-end; }
 
 /* The top bar */
-.easy-top { display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--panel);
-  border-bottom: 1px solid var(--line); min-width: 0; }
+.easy-top { display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--night);
+  color: var(--night-ink); border-bottom: 1px solid var(--night-line); min-width: 0; }
 .ez-left { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; }
 .ez-mid { display: flex; align-items: center; gap: 4px; flex: none; }
 .ez-gap { width: 10px; }
@@ -62,37 +71,40 @@
 .ez-right { display: flex; align-items: center; gap: 6px; flex: 1 1 0; justify-content: flex-end;
   min-width: max-content; }
 .ez-name-box { position: relative; display: flex; align-items: center; min-width: 0; flex: 0 1 auto; }
+.ez-moon { margin: 0 4px 0 6px; }
 .ez-name { field-sizing: content; min-width: 7.5em; max-width: 360px; height: 42px; padding: 0 30px 0 10px;
-  border: 1.5px solid transparent;
-  border-radius: 11px; background: none; font: 750 19px/1 var(--easy-display); color: var(--ink);
-  text-overflow: ellipsis; letter-spacing: -0.005em; }
-.ez-name:hover { border-color: var(--line); background: var(--surface); }
-.ez-name:focus { outline: none; border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
-.ez-name::placeholder { color: var(--ink-3); font-weight: 600; }
-.ez-name-pen { position: absolute; right: 10px; color: var(--ink-3); pointer-events: none; opacity: 0;
-  transition: opacity 0.12s; }
+  border: 1.5px solid transparent; border-radius: var(--r-control); background: none;
+  font: 600 var(--type-head)/1 var(--display); color: var(--night-ink); text-overflow: ellipsis;
+  transition: background var(--dur-quick), border-color var(--dur-quick); }
+.ez-name:hover { border-color: var(--night-line); background: var(--night-2); }
+.ez-name:focus { outline: none; border-color: var(--gold); background: var(--night-2); box-shadow: 0 0 0 3px var(--gold-soft); }
+.ez-name::placeholder { color: var(--night-ink-3); font-weight: 500; }
+.ez-name-pen { position: absolute; right: 10px; color: var(--night-ink-3); pointer-events: none; opacity: 0;
+  transition: opacity var(--dur-quick); }
 .ez-name-box:hover .ez-name-pen { opacity: 1; }
 .ez-name:focus ~ .ez-name-pen { opacity: 0; }
 .ez-unsaved { position: absolute; right: -3px; top: 4px; width: 9px; height: 9px; border-radius: 50%;
-  background: var(--easy-full-warn); box-shadow: 0 0 0 2px var(--panel); }
+  background: var(--easy-full-warn); box-shadow: 0 0 0 2px var(--night); }
 
 /* The popovers: the menu, Play's two choices (play.css), the hints' list, the dungeons' list. One look: a card on the
    surface, each item a line picture on a small tile, its name, a line under it, and its keys or its state on the right */
 .ez-menu { position: relative; flex: none; }
-.ez-pop { position: absolute; z-index: 45; background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
-  box-shadow: var(--easy-pop-shadow); padding: 6px; animation: ez-pop 0.12s ease-out; }
+.ez-pop { position: absolute; z-index: 45; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-card); box-shadow: var(--easy-pop-shadow); padding: 6px;
+  animation: ez-pop var(--dur-pop) var(--ease-out); transform-origin: top left; }
 .ez-menu-list { left: 0; top: 52px; width: 348px; max-height: calc(100vh - 72px); overflow: auto; }
 .ez-mi { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 6px 10px 6px 7px;
-  border: 0; border-radius: 11px; background: none; text-align: left; cursor: pointer; color: var(--ink); }
+  border: 0; border-radius: var(--r-control); background: none; text-align: left; cursor: pointer; color: var(--ink);
+  transition: background var(--dur-quick); }
 button.ez-mi:hover { background: var(--accent-soft); }
 button.ez-mi:focus-visible { outline: none; background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
-.ez-mi-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
-  background: var(--sunk); color: var(--ink-2); transition: background 0.1s, color 0.1s; }
+.ez-mi-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-control);
+  background: var(--sunk); color: var(--ink-2); transition: background var(--dur-quick), color var(--dur-quick); }
 button.ez-mi:hover .ez-mi-ic, button.ez-mi:focus-visible .ez-mi-ic { background: var(--surface); color: var(--accent); }
 .ez-mi-words { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.3; }
-.ez-mi-words > span { font-weight: 650; }
+.ez-mi-words > span { font: 500 15px var(--display); }
 .ez-mi-words small { color: var(--ink-3); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ez-mi-keys { flex: none; padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px;
+.ez-mi-keys { flex: none; padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: var(--r-fine);
   background: var(--panel); color: var(--ink-3); font: 600 11.5px/1.4 var(--font); white-space: nowrap; }
 button.ez-mi:hover .ez-mi-keys { background: var(--surface); }
 .ez-mi-dot { flex: none; width: 10px; height: 10px; margin-right: 4px; border-radius: 50%; background: var(--easy-full-warn);
@@ -102,17 +114,17 @@ button.ez-mi:hover .ez-mi-keys { background: var(--surface); }
 .ez-mi-dot.wait { background: var(--ink-3); animation: ez-pulse 1.1s ease-in-out infinite; }
 .ez-mi-row { cursor: default; }
 .ez-menu-list hr { border: 0; border-top: 1px solid var(--line-2); margin: 5px 10px; }
-.ez-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--sunk); flex: none; }
+.ez-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-control); background: var(--sunk); flex: none; }
 .ez-seg button { height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; cursor: pointer;
-  font-weight: 650; font-size: 13px; color: var(--ink-2); }
+  font: 500 13.5px var(--display); color: var(--ink-2); transition: background var(--dur-quick), color var(--dur-quick); }
 .ez-seg button:hover { background: var(--surface); color: var(--ink); }
-.ez-seg button.on { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgba(10, 14, 22, 0.18),
+.ez-seg button.on { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px #1a12402e,
   inset 0 0 0 1.5px var(--accent-line); }
 .ez-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 .ez-switch { position: relative; flex: none; width: 48px; height: 28px; border-radius: 14px; border: 0;
-  background: var(--line); cursor: pointer; transition: background 0.15s; }
+  background: var(--line); cursor: pointer; transition: background var(--dur-quick); }
 .ez-switch span { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
-  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: left 0.15s; }
+  background: var(--plate); box-shadow: 0 1px 3px #00000059; transition: left var(--dur-pop) var(--ease-spring); }
 .ez-switch.on { background: var(--accent); }
 .ez-switch::after { content: ""; position: absolute; inset: -8px; }  /* (a target as big as a button's) */
 .ez-switch.on span { left: 23px; }
@@ -120,98 +132,123 @@ button.ez-mi:hover .ez-mi-keys { background: var(--surface); }
 
 /* The hints' light, and their list */
 .ez-hints { position: relative; flex: none; }
-.ez-light { display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 15px 0 12px; border-radius: 20px;
-  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-2); font-weight: 650; font-size: 14px;
-  cursor: pointer; white-space: nowrap; }
-.ez-light:hover { border-color: var(--ink-3); }
-.ez-lamp { width: 13px; height: 13px; border-radius: 50%; background: var(--ink-3); flex: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent); }
-.ez-light.good { color: var(--good); cursor: default; }
-.ez-light.good:hover { border-color: var(--line); }
+.ez-light { display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 15px 0 12px;
+  border-radius: var(--r-pill); border: 1.5px solid var(--night-line); background: var(--night-2);
+  color: var(--night-ink-2); font: 500 15px var(--display); cursor: pointer; white-space: nowrap;
+  transition: background var(--dur-quick), border-color var(--dur-quick), color var(--dur-quick); }
+.ez-light:hover { border-color: var(--night-ink-3); }
+.ez-lamp { width: 13px; height: 13px; border-radius: 50%; background: var(--night-ink-3); flex: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
+  transition: background var(--dur-panel); }
+.ez-light.good { color: var(--night-good); cursor: default; }
+.ez-light.good:hover { border-color: var(--night-line); }
 .ez-light.good .ez-lamp { background: var(--easy-full-ok); }
-.ez-light.warn { color: var(--easy-hint-warn); background: var(--easy-hint-warn-soft);
-  border-color: color-mix(in srgb, var(--easy-full-warn) 55%, transparent); }
+.ez-light.warn { color: var(--night-warn); border-color: color-mix(in srgb, var(--easy-full-warn) 55%, transparent); }
 .ez-light.warn .ez-lamp { background: var(--easy-full-warn); }
-.ez-light.error { color: var(--error); background: var(--error-soft);
-  border-color: color-mix(in srgb, var(--easy-full-over) 50%, transparent); }
+.ez-light.error { color: var(--night-bad); border-color: color-mix(in srgb, var(--easy-full-over) 60%, transparent); }
 .ez-light.error .ez-lamp { background: var(--easy-full-over); }
 .ez-light.wait .ez-lamp { animation: ez-pulse 1.1s ease-in-out infinite; }
 .ez-light.busy { opacity: 0.8; }
 .ez-hint-list { right: 0; top: 50px; width: 420px; max-height: min(62vh, 560px); overflow: auto; }
 .ez-hint-list header { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 8px; }
-.ez-hint-list header b { font: 750 16px var(--easy-display); }
+.ez-hint-list header b { font: 600 var(--type-sub) var(--display); }
 .ez-hint-list header span { color: var(--ink-3); font-size: 13px; }
 .ez-hint-list ul, .ez-fix-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .ez-hint { display: flex; align-items: flex-start; gap: 11px; width: 100%; padding: 10px 10px; border: 0;
-  border-radius: 11px; background: none; text-align: left; cursor: pointer; line-height: 1.42; color: var(--ink);
-  font-size: 14px; }
+  border-radius: var(--r-control); background: none; text-align: left; cursor: pointer; line-height: 1.42; color: var(--ink);
+  font-size: 14px; transition: background var(--dur-quick); }
 .ez-hint:hover { background: var(--sunk); }
 .ez-hint .art { margin-top: 1px; }
+
+/* Waiting (the check, the examples): the words with a calm light passing over them */
+.ez-light.wait .ez-light-label, .ez-cards-wait {
+  background: linear-gradient(100deg, currentColor 40%, var(--gold) 50%, currentColor 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: ui-shimmer 1.8s linear infinite; }
 
 /* The middle */
 .easy-middle { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
 .easy-middle > .view-body { flex: 1; min-height: 0; }
 .ez-empty { margin: auto; max-width: 440px; padding: 40px 24px; text-align: center; color: var(--ink-2); }
-.ez-empty h2 { font: 800 22px var(--easy-display); color: var(--ink); margin: 0 0 8px; }
+.ez-empty h2 { font: 600 22px var(--display); color: var(--ink); margin: 0 0 8px; }
 
-/* The room strip */
+/* The room strip: the night frame's foot. Each room a tile of the night, the one you're in lit gold; + Room right
+   after the last of them */
 .easy-strip { display: flex; align-items: stretch; gap: 10px; padding: 9px 12px 10px; min-width: 0;
-  background: var(--panel); border-top: 1px solid var(--line); }
-.easy-strip.empty { align-items: center; justify-content: center; gap: 16px; color: var(--ink-2); }
+  background: var(--night); color: var(--night-ink); border-top: 1px solid var(--night-line); }
+.easy-strip.empty { align-items: center; justify-content: center; gap: 16px; color: var(--night-ink-2); }
 .es-dungeon { position: relative; flex: none; display: flex; }
 .es-dungeon-btn { display: flex; align-items: center; gap: 10px; width: 232px; padding: 8px 10px 8px 12px;
-  border-radius: 16px; border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; text-align: left;
-  color: var(--ink); }
-.es-dungeon-btn:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+  border-radius: var(--r-card); border: 1.5px solid var(--night-line); background: var(--night-2); cursor: pointer;
+  text-align: left; color: var(--night-ink); transition: background var(--dur-quick), border-color var(--dur-quick); }
+.es-dungeon-btn:hover, .es-dungeon-btn[aria-expanded="true"] { border-color: var(--night-ink-3);
+  background: var(--night-3); }
+.es-dungeon-btn > .art { box-sizing: content-box; padding: 3px; border-radius: var(--r-control);
+  background: var(--plate); color: var(--ink); }
 .es-dungeon-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.es-dungeon-words b { font: 750 15px/1.2 var(--easy-display); overflow: hidden; text-overflow: ellipsis;
+.es-dungeon-words b { font: 600 var(--type-sub)/1.2 var(--display); overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
-.es-dungeon-words small { color: var(--ink-3); font-size: 12.5px; }
-.ez-chev { color: var(--ink-3); transition: transform 0.15s; }
-.es-dungeon-btn[aria-expanded="true"] .ez-chev { transform: rotate(180deg); }
-.es-dungeon-list { left: 0; bottom: calc(100% + 10px); width: 320px; max-height: 60vh; overflow: auto; }
+.es-dungeon-words small { color: var(--night-ink-2); font-size: 12.5px; }
+.es-dungeon-btn .es-chev { color: var(--night-ink-3); }
+.ez-chev, .es-chev { color: var(--ink-3); transition: transform var(--dur-quick) var(--ease-out); }
+.es-dungeon-btn[aria-expanded="true"] .ez-chev, .es-dungeon-btn[aria-expanded="true"] .es-chev {
+  transform: rotate(180deg); }
+.es-dungeon-list { left: 0; bottom: calc(100% + 10px); width: 320px; max-height: 60vh; overflow: auto;
+  transform-origin: bottom left; }
 .es-dungeon-list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 6px 10px;
-  border: 0; border-radius: 11px; background: none; cursor: pointer; text-align: left; color: var(--ink); }
+  border: 0; border-radius: var(--r-control); background: none; cursor: pointer; text-align: left; color: var(--ink); }
 .es-dungeon-list button:hover { background: var(--accent-soft); }
 .es-dungeon-list button.on { background: var(--sunk); }
 .es-dungeon-list span { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
 .es-dungeon-list small { color: var(--ink-3); }
 .es-dungeon-list .art { color: var(--ink-2); }
-.es-tiles { flex: 1; display: flex; gap: 8px; min-width: 0; padding: 1px 3px; overflow-x: auto; overflow-y: hidden;
-  scrollbar-width: thin; }
+.es-tiles { flex: 0 1 auto; display: flex; gap: 8px; min-width: 0; padding: 4px 3px 2px; margin-top: -3px;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: var(--night-3) transparent; }
 .es-tile { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 122px;
-  padding: 6px 8px 7px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); cursor: pointer;
-  color: var(--ink); transition: transform 0.1s, border-color 0.1s; }
-.es-tile:hover { border-color: var(--accent-line); transform: translateY(-2px); }
-.es-tile.here { border-color: var(--accent); box-shadow: var(--easy-glow); }
+  padding: 6px 8px 7px; border-radius: var(--r-card); border: 1.5px solid var(--night-line); background: var(--night-2);
+  cursor: pointer; color: var(--night-ink); animation: es-in var(--dur-panel) var(--ease-spring) backwards;
+  transition: transform var(--dur-quick) var(--ease-out), border-color var(--dur-quick), background var(--dur-quick),
+    box-shadow var(--dur-quick); }
+.es-tile:hover { border-color: var(--night-ink-3); background: var(--night-3); transform: translateY(-2px); }
+.es-tile:active { transform: translateY(0); }
+.es-tile.here { border-color: var(--gold); background: var(--night-3); box-shadow: var(--gold-glow); }
 .es-tile .room-pic { display: block; border-radius: 8px; }
 .es-tile-words { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.es-tile-name { font-weight: 650; font-size: 13px; text-align: left; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; line-height: 1.25; }
-.es-tile.here .es-tile-name { color: var(--accent); }
-.es-full { position: relative; display: block; height: 7px; border-radius: 4px; background: var(--sunk); overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--line-2); }
+.es-tile-name { font: 500 14px/1.25 var(--display); text-align: left; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.es-tile.here .es-tile-name { color: var(--gold); }
+.es-full { position: relative; display: block; height: 7px; border-radius: 4px; background: var(--night); overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--night-line); }
 .es-full-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--easy-full-ok);
-  transition: width 0.3s; }
+  transition: width var(--dur-panel) var(--ease-out), background var(--dur-panel); }
 .es-full.warn .es-full-fill { background: var(--easy-full-warn); }
 .es-full.over .es-full-fill { background: var(--easy-full-over); }
 .es-add { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  width: 96px; border-radius: 16px; border: 2px dashed var(--accent-line); background: none; color: var(--accent);
-  font-weight: 750; font-size: 14px; cursor: pointer; }
+  width: 96px; border-radius: var(--r-card); border: 2px dashed var(--night-ink-3); background: none;
+  color: var(--night-ink-2); font: 500 15px var(--display); cursor: pointer;
+  transition: color var(--dur-quick), border-color var(--dur-quick), background var(--dur-quick),
+    transform var(--dur-press) var(--ease-out); }
 .es-add span::before { content: "+ "; }
-.es-add:hover { background: var(--accent-soft); border-style: solid; }
-.es-add:active { transform: translateY(1px); }
+.es-add:hover { color: var(--gold); border-color: var(--gold); border-style: solid; background: var(--night-2); }
+.es-add:active { transform: translateY(1px) scale(0.98); }
+@keyframes es-in { from { opacity: 0; transform: translateY(8px) scale(0.94); } }
 
-/* Help */
-.ez-help { width: 344px; display: flex; flex-direction: column; min-height: 0; background: var(--panel);
-  border-left: 1px solid var(--line); }
+/* Help: a drawer over the right side of the middle, between the top bar and the strip, that leaves the room as it
+   is (its size, its fit): moonpaper, sliding in from the right as it opens (and any drawer of the frame's, .ez-drawer);
+   [data-open] is set while it's shown */
+.ez-help { position: fixed; right: 0; top: var(--easy-top-h); bottom: var(--easy-strip-h); z-index: 30; width: 344px;
+  max-width: calc(100vw - 24px); display: flex; flex-direction: column; min-height: 0; background: var(--panel);
+  border-left: 1px solid var(--line); box-shadow: var(--shadow); }
+.ez-help, .ez-drawer { animation: ez-drawer-in var(--dur-panel) var(--ease-out); }
 .ez-help-head { display: flex; align-items: center; padding: 12px 10px 4px 18px; }
-.ez-help-head h2 { flex: 1; margin: 0; font: 800 20px var(--easy-display); }
+.ez-help-head h2 { flex: 1; margin: 0; font: 600 var(--type-head) var(--display); }
 .ez-help-body { overflow: auto; padding: 4px 12px 20px; }
-.ez-howto { margin-bottom: 6px; border-radius: 16px; border: 1.5px solid transparent; }
+.ez-howto { margin-bottom: 6px; border-radius: var(--r-card); border: 1.5px solid transparent;
+  transition: background var(--dur-quick), border-color var(--dur-quick); }
 .ez-howto.open { background: var(--surface); border-color: var(--line-2); }
 .ez-howto-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 0; background: none;
-  border-radius: 14px; cursor: pointer; text-align: left; font-weight: 650; font-size: 15px; color: var(--ink); }
+  border-radius: var(--r-card); cursor: pointer; text-align: left; font: 500 var(--type-sub) var(--display);
+  color: var(--ink); }
 .ez-howto-head:hover { background: var(--sunk); }
 .ez-howto-head:focus-visible, .ez-show:focus-visible, .ez-help-manual:focus-visible { outline: 2px solid var(--accent);
   outline-offset: -2px; }
@@ -219,29 +256,35 @@ button.ez-mi:hover .ez-mi-keys { background: var(--surface); }
 .ez-howto.open .ez-chev { transform: rotate(180deg); }
 .ez-howto-steps { margin: 0; padding: 2px 16px 14px 36px; display: flex; flex-direction: column; gap: 8px;
   line-height: 1.48; color: var(--ink-2); }
-.ez-howto-steps li::marker { color: var(--accent); font-weight: 800; }
+.ez-howto-steps li::marker { color: var(--accent); font: 600 1em var(--display); }
 .ez-help-more { color: var(--ink-3); font-size: 13px; line-height: 1.45; margin: 14px 8px; }
 .ez-help-foot { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line-2); }
-.ez-help-manual { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px;
+.ez-help-manual { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-card);
   border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-2); text-decoration: none;
   font-size: 13.5px; line-height: 1.4; }
 .ez-help-manual:hover { border-color: var(--accent); box-shadow: var(--easy-glow); }
 .ez-help-manual .art { flex: none; }
-.ez-help-manual b { display: block; color: var(--accent); font: 750 15.5px/1.3 var(--easy-display); }
+.ez-help-manual b { display: block; color: var(--accent); font: 600 15.5px/1.3 var(--display); }
 .ez-help-app { margin: 12px 8px 0; color: var(--ink-3); font-size: 12.5px; }
 
 /* Dialogs */
 .ez-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px;
-  background: var(--easy-backdrop); animation: ez-fade 0.14s ease-out; }
+  background: var(--easy-backdrop); animation: ez-fade var(--dur-panel) var(--ease-out); }
 .ez-dialog { width: min(560px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 22px;
-  box-shadow: var(--easy-dialog-shadow); animation: ez-rise 0.18s ease-out; font-size: var(--easy-fs); }
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-dialog);
+  box-shadow: var(--easy-dialog-shadow); animation: ez-rise var(--dur-panel) var(--ease-out); font-size: var(--easy-fs);
+  color: var(--ink); }
+/* a dialog put away: its afterimage (ui/motion.js leave) sinks and fades, inert, the room already back under it */
+.ez-backdrop.ui-leaving { animation: ez-fade-out var(--dur-pop) var(--ease-in) forwards; }
+.ez-backdrop.ui-leaving .ez-dialog { animation: ez-sink var(--dur-pop) var(--ease-in) forwards; }
 .ez-dialog.wide { width: min(960px, 100%); }
 .ez-dialog:focus { outline: none; }
 .ez-dialog-head { display: flex; align-items: center; gap: 12px; padding: 18px 16px 4px 26px; }
-.ez-dialog-head h2 { flex: 1; margin: 0; font: 800 24px/1.2 var(--easy-display); letter-spacing: -0.01em; }
-.ez-x { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; border: 0;
-  background: none; color: var(--ink-2); cursor: pointer; }
+.ez-dialog-head h2 { flex: 1; margin: 0; font: 600 var(--type-title)/1.2 var(--display); }
+.ez-x { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-control);
+  border: 0; background: none; color: var(--ink-2); cursor: pointer;
+  transition: background var(--dur-quick), color var(--dur-quick), transform var(--dur-press) var(--ease-out); }
+.ez-x:active { transform: scale(0.92); }
 .ez-x:hover { background: var(--sunk); color: var(--ink); }
 .ez-x:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ez-dialog-body { padding: 10px 26px 26px; overflow: auto; line-height: 1.5; overscroll-behavior: contain; }
@@ -251,66 +294,74 @@ button.ez-mi:hover .ez-mi-keys { background: var(--surface); }
 .ez-steps { display: flex; gap: 10px; list-style: none; margin: 4px 0 20px; padding: 0; }
 .ez-steps li { flex: 1; }
 .ez-steps button { display: flex; align-items: center; gap: 10px; width: 100%; height: 50px; padding: 0 14px;
-  border: 1.5px solid var(--line-2); border-radius: 15px; background: var(--panel); color: var(--ink-2);
-  font-weight: 650; font-size: 15px; cursor: pointer; text-align: left; }
+  border: 1.5px solid var(--line-2); border-radius: var(--r-card); background: var(--surface); color: var(--ink-2);
+  font: 500 var(--type-sub) var(--display); cursor: pointer; text-align: left;
+  transition: border-color var(--dur-quick), background var(--dur-quick), color var(--dur-quick); }
 .ez-steps button:hover { border-color: var(--line); color: var(--ink); }
 .ez-steps li.on button { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
 .ez-step-n { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%;
-  background: var(--line); color: var(--ink); font-weight: 800; }
-.ez-steps li.on .ez-step-n { background: var(--accent); color: var(--accent-ink); }
-.ez-steps li.done .ez-step-n { background: var(--easy-full-ok); color: #fff; }
+  background: var(--line); color: var(--ink); font: 600 15px var(--display);
+  transition: background var(--dur-panel), color var(--dur-panel); }
+.ez-steps li.on .ez-step-n { background: var(--gold); color: var(--gold-ink); }
+.ez-steps li.done .ez-step-n { background: var(--good); color: var(--surface); }
 .ez-copy { display: flex; gap: 24px; align-items: flex-start; padding: 6px 4px 2px; }
 .ez-copy-art { margin-top: 4px; }
 .ez-copy-words { flex: 1; min-width: 0; max-width: 62ch; }
 .ez-lead { font-size: 17px; line-height: 1.45; color: var(--ink); }
 .ez-copy-words > p:not(.ez-lead):not(.ez-say) { color: var(--ink-2); }
-.ez-say { display: flex; align-items: center; gap: 8px; font-weight: 650; margin-top: 14px !important; }
+.ez-say { display: flex; align-items: center; gap: 8px; font-weight: 650; margin-top: 14px !important;
+  animation: ez-fade var(--dur-panel) var(--ease-out); }
 .ez-say.bad { color: var(--error); }
 .ez-say.good { color: var(--good); }
 .ez-forget { color: var(--ink-2); font-weight: 600; }
 .ez-chooser { display: flex; flex-direction: column; }
-.ez-chooser .ez-or { margin: 18px 2px 10px; color: var(--ink-2); font-size: 13.5px; font-weight: 650; }
+.ez-chooser .ez-or { margin: 18px 2px 10px; color: var(--ink-2); font: 500 14.5px var(--display); }
 
 /* The examples: four across, the finished one twice as wide, each its dungeon drawn from above on the plan's stage */
 .ez-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.ez-cards-wait { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--ink-3); }
-.ez-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 6px 6px 12px; border-radius: 16px;
-  border: 1.5px solid var(--line); background: var(--surface); text-align: left; cursor: pointer; color: var(--ink);
-  transition: transform 0.1s, border-color 0.1s, box-shadow 0.1s; }
+.ez-cards-wait { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--ink-3);
+  font: 500 var(--type-sub) var(--display); }
+.ez-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 6px 6px 12px;
+  border-radius: var(--r-card); border: 1.5px solid var(--line); background: var(--surface); text-align: left;
+  cursor: pointer; color: var(--ink);
+  transition: transform var(--dur-quick) var(--ease-out), border-color var(--dur-quick), box-shadow var(--dur-quick); }
+.ez-card:active { transform: translateY(0) scale(0.99); }
 .ez-card:hover { border-color: var(--accent); box-shadow: var(--easy-glow); transform: translateY(-2px); }
 .ez-card:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--easy-glow); }
-.ez-card-pic { position: relative; display: grid; place-items: center; height: 112px; border-radius: 11px;
+.ez-card-pic { position: relative; display: grid; place-items: center; height: 112px; border-radius: var(--r-control);
   overflow: hidden; background-color: var(--easy-stage);
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.07) 1.1px, transparent 1.4px);
+  background-image: radial-gradient(circle, var(--glass-line) 1.1px, transparent 1.4px);
   background-size: 14px 14px; background-position: 7px 7px; }
 .ez-card-pic .dungeon-pic { display: block; max-width: 100%; }
 .ez-card-rooms { position: absolute; right: 6px; bottom: 6px; padding: 1px 7px; border-radius: 8px;
-  background: rgba(10, 12, 16, 0.72); color: #dfe5ee; font-size: 11.5px; font-weight: 650; }
+  background: var(--glass); color: var(--glass-ink); font-size: 11.5px; font-weight: 650; }
 .ez-card-words { display: flex; flex-direction: column; gap: 3px; padding: 0 6px; min-width: 0; }
-.ez-card-words b { font: 750 15.5px/1.25 var(--easy-display); }
+.ez-card-words b { font: 600 var(--type-sub)/1.25 var(--display); }
 .ez-card-line { color: var(--ink-2); font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3;
   -webkit-box-orient: vertical; overflow: hidden; }
 /* The finished one: wider, its picture beside its words, marked */
 .ez-card.done { grid-column: span 2; flex-direction: row; align-items: stretch; gap: 14px; padding: 6px 12px 6px 6px;
-  border-color: var(--accent-line); background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
+  border-color: var(--accent-line); background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
 .ez-card.done .ez-card-pic { flex: 0 0 54%; height: auto; min-height: 168px; }
 .ez-card.done .ez-card-words { justify-content: center; gap: 6px; padding: 8px 0; }
 .ez-card.done .ez-card-words b { font-size: 20px; }
 .ez-card.done .ez-card-line { -webkit-line-clamp: 4; }
 .ez-card-flag { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 7px;
-  border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 750; }
+  border-radius: var(--r-pill); background: var(--gold); color: var(--gold-ink); font: 600 12.5px var(--display); }
 /* The small choices: a blank dungeon, a file (and the tour, after the examples) */
 .ez-alts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .ez-alts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ez-alt { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px 8px 8px; border-radius: 14px;
-  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer;
-  transition: border-color 0.1s, box-shadow 0.1s; }
+.ez-alt { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px 8px 8px;
+  border-radius: var(--r-card); border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  text-align: left; cursor: pointer;
+  transition: border-color var(--dur-quick), box-shadow var(--dur-quick), transform var(--dur-press) var(--ease-out); }
+.ez-alt:active { transform: scale(0.99); }
 .ez-alt:hover, .ez-alt:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--easy-glow); }
-.ez-alt-pic { flex: none; display: grid; place-items: center; width: 64px; height: 48px; border-radius: 10px;
+.ez-alt-pic { flex: none; display: grid; place-items: center; width: 64px; height: 48px; border-radius: var(--r-control);
   background: var(--sunk); color: var(--ink-2); overflow: hidden; }
 .ez-alt[data-example="blank"] .ez-alt-pic { background: var(--easy-stage); }
 .ez-alt-words { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.ez-alt-words b { font: 750 15px/1.25 var(--easy-display); }
+.ez-alt-words b { font: 600 15.5px/1.25 var(--display); }
 .ez-alt-words span { color: var(--ink-2); font-size: 13px; line-height: 1.35; }
 
 /* Build */
@@ -319,22 +370,27 @@ button.ez-mi:hover .ez-mi-keys { background: var(--surface); }
 .ez-bar { position: relative; width: 70%; height: 9px; border-radius: 5px; background: var(--sunk); overflow: hidden;
   box-shadow: inset 0 0 0 1px var(--line-2); }
 .ez-bar span { position: absolute; top: 0; bottom: 0; left: -35%; width: 35%; border-radius: 5px;
-  background: var(--accent); animation: ez-slide 1.1s ease-in-out infinite; }
+  background: linear-gradient(90deg, transparent, var(--gold) 30% 70%, transparent);
+  animation: ez-slide 1.4s ease-in-out infinite; }
 .ez-bob { animation: ez-bob 1.4s ease-in-out infinite; }
 .ez-copy-ask { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 8px 10px 0; }
 .ez-copy-ask p { max-width: 46ch; }
 .ez-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ez-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 16px;
-  border: 1.5px solid var(--line); background: var(--surface); text-align: left; cursor: pointer; color: var(--ink);
-  transition: border-color 0.1s, box-shadow 0.1s, transform 0.1s; }
-.ez-choice > .art { box-sizing: content-box; padding: 6px; border-radius: 14px; background: var(--panel); }
+.ez-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px;
+  border-radius: var(--r-card); border: 1.5px solid var(--line); background: var(--surface); text-align: left;
+  cursor: pointer; color: var(--ink);
+  transition: border-color var(--dur-quick), box-shadow var(--dur-quick), transform var(--dur-quick) var(--ease-out); }
+.ez-choice:active { transform: translateY(0) scale(0.99); }
+.ez-choice > .art { box-sizing: content-box; padding: 6px; border-radius: var(--r-card); background: var(--panel); }
 .ez-choice:hover, .ez-choice:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--easy-glow);
   transform: translateY(-2px); }
-.ez-choice.ez-primary { background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
-  border-color: var(--accent-line); }
+.ez-choice.ez-primary { background: color-mix(in srgb, var(--gold-soft) 40%, var(--surface));
+  border-color: var(--gold-deep); }
+.ez-choice.ez-primary:hover, .ez-choice.ez-primary:focus-visible { border-color: var(--gold-deep);
+  box-shadow: var(--gold-glow); }
 .ez-choice.ez-primary > .art { background: var(--surface); }
 .ez-choice-words { display: flex; flex-direction: column; gap: 4px; }
-.ez-choice-words b { font: 750 18px/1.25 var(--easy-display); }
+.ez-choice-words b { font: 600 18px/1.25 var(--display); }
 .ez-choice-words span { color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
 .ez-later { color: var(--ink-3); margin: 16px 2px 0 !important; font-size: 13.5px; }
 .ez-build-dialog { width: min(640px, 100%); }
@@ -346,38 +402,41 @@ button.ez-mi:hover .ez-mi-keys { background: var(--surface); }
 /* The project's settings */
 .ez-settings { width: min(600px, 100%); }
 .ez-field { display: flex; flex-direction: column; gap: 7px; margin: 0 0 18px; }
-.ez-field > span { font-weight: 700; }
+.ez-field > span { font: 500 var(--type-sub) var(--display); }
 .ez-field small { color: var(--ink-3); font-size: 13px; line-height: 1.45; }
-.ez-input { min-height: 44px; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 11px;
-  background: var(--surface); font-size: 15px; color: var(--ink); }
+.ez-input { min-height: 44px; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: var(--r-control);
+  background: var(--surface); font-size: 15px; color: var(--ink);
+  transition: border-color var(--dur-quick), box-shadow var(--dur-quick); }
 textarea.ez-input { resize: vertical; line-height: 1.5; field-sizing: content; min-height: calc(4 * 1.5em + 20px);
   max-height: 40vh; }
 .ez-input:hover { border-color: var(--ink-3); }
 .ez-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.ez-start-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px;
-  background: var(--panel); border: 1px solid var(--line-2); }
+.ez-start-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-card);
+  background: var(--surface); border: 1px solid var(--line-2); }
 .ez-start { display: flex; align-items: center; gap: 10px; }
 .ez-start select { flex: 1; min-width: 0; }
 .ez-start .ez-btn { height: 44px; }
 .ez-field-hints { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .ez-field-hints li { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); line-height: 1.4; }
 .ez-dialog-foot { display: flex; justify-content: flex-end; gap: 12px; margin: 22px -26px -26px; padding: 14px 26px;
-  border-top: 1px solid var(--line-2); background: var(--panel); border-radius: 0 0 22px 22px; }
+  border-top: 1px solid var(--line); background: var(--sunk); border-radius: 0 0 var(--r-dialog) var(--r-dialog); }
 
 /* The welcome's first choice: the tour */
 .ez-tour-start { display: flex; align-items: center; gap: 18px; width: 100%; margin: 0 0 12px; padding: 12px 16px 12px 12px;
-  border-radius: 18px; border: 2px solid var(--accent-line); background: var(--accent-soft); color: var(--ink);
-  text-align: left; cursor: pointer; transition: transform 0.1s, border-color 0.1s; }
+  border-radius: var(--r-card); border: 2px solid var(--accent-line); background: var(--accent-soft); color: var(--ink);
+  text-align: left; cursor: pointer;
+  transition: transform var(--dur-quick) var(--ease-out), border-color var(--dur-quick), box-shadow var(--dur-quick); }
+.ez-tour-start:active { transform: translateY(0) scale(0.995); }
 .ez-tour-start:hover, .ez-tour-start:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--easy-glow);
   transform: translateY(-2px); }
 .ez-tour-start .ez-tour-pic { flex: none; display: grid; place-items: center; width: 78px; height: 64px;
-  border-radius: 14px; background: var(--surface); border: 1.5px solid var(--accent-line); }
+  border-radius: var(--r-control); background: var(--surface); border: 1.5px solid var(--accent-line); }
 .ez-tour-words { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
-.ez-tour-words b { font: 800 19px/1.2 var(--easy-display); }
+.ez-tour-words b { font: 600 var(--type-head)/1.2 var(--display); }
 .ez-tour-words span { color: var(--ink-2); font-size: 14px; line-height: 1.45; max-width: 62ch; }
-.ez-tour-go { flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 22px;
-  background: var(--accent); color: var(--accent-ink); font-weight: 750; font-size: 15px;
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22); }
+.ez-tour-go { flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 22px;
+  border-radius: var(--r-pill); background: var(--gold); color: var(--gold-ink); font: 600 15.5px var(--display);
+  box-shadow: var(--press); }
 
 /* In the dark, a picture with ink outlines on a light plate, as the palette's are (rooms.css) */
 :root[data-theme="dark"] .ez-howto-head > .art, :root[data-theme="dark"] .ez-choice > .art,
@@ -393,51 +452,54 @@ textarea.ez-input { resize: vertical; line-height: 1.5; field-sizing: content; m
 
 /* Help: the tour's offer, and each how-to's Show me */
 .ez-help-tour { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 12px; padding: 14px;
-  border-radius: 16px; background: var(--accent-soft); border: 1.5px solid var(--accent-line); }
+  border-radius: var(--r-card); background: var(--accent-soft); border: 1.5px solid var(--accent-line); }
 .ez-help-tour-row { display: flex; align-items: center; gap: 12px; }
 .ez-help-tour-row .art { flex: none; color: var(--accent); }
 .ez-help-tour p { margin: 0; line-height: 1.42; color: var(--ink-2); font-size: 13.5px; }
-.ez-help-tour p b { display: block; color: var(--ink); font: 750 15.5px/1.3 var(--easy-display); }
+.ez-help-tour p b { display: block; color: var(--ink); font: 600 15.5px/1.3 var(--display); }
 .ez-help-tour .ez-actions { margin-top: 0; gap: 6px; }
 .ez-show { display: inline-flex; align-items: center; gap: 7px; height: 36px; margin: 0 0 12px 36px; padding: 0 14px 0 10px;
-  border-radius: 18px; border: 1.5px solid var(--accent-line); background: var(--surface); color: var(--accent);
-  font-weight: 700; font-size: 13.5px; cursor: pointer; }
+  border-radius: var(--r-pill); border: 1.5px solid var(--accent-line); background: var(--surface); color: var(--accent);
+  font: 500 14px var(--display); cursor: pointer;
+  transition: background var(--dur-quick), border-color var(--dur-quick), transform var(--dur-press) var(--ease-out); }
+.ez-show:active { transform: scale(0.97); }
 .ez-show:hover { background: var(--accent-soft); border-color: var(--accent); }
 
 /* The tour (tour.js): the page dimmed round what to use, a ring on it, and the card beside it. The dim lets every
    click through: only the card takes the pointer. */
-.et-dim { position: fixed; left: 0; top: 0; z-index: 38; pointer-events: none; animation: ez-fade 0.2s ease-out; }
+.et-dim { position: fixed; left: 0; top: 0; z-index: 38; pointer-events: none; animation: ez-fade var(--dur-panel) var(--ease-out); }
 .et-shade { fill: var(--easy-tour-dim); }
-.et-ring { position: fixed; z-index: 39; pointer-events: none; border-radius: 13px;
+.et-ring { position: fixed; z-index: 39; pointer-events: none; border-radius: var(--r-card);
   box-shadow: 0 0 0 3px var(--accent), 0 0 0 7px color-mix(in srgb, var(--accent) 30%, transparent);
   transition: left 0.18s ease-out, top 0.18s ease-out, width 0.18s ease-out, height 0.18s ease-out;
   animation: et-breathe 1.8s ease-in-out infinite; }
-.et-tag { position: absolute; left: 50%; top: -13px; transform: translateX(-50%); padding: 2px 10px; border-radius: 10px; background: var(--accent);
-  color: var(--accent-ink); font: 750 13px/1.5 var(--easy-display); white-space: nowrap; }
+.et-tag { position: absolute; left: 50%; top: -13px; transform: translateX(-50%); padding: 2px 10px; border-radius: 10px; background: var(--gold);
+  color: var(--gold-ink); font: 600 13px/1.5 var(--display); white-space: nowrap; }
 .et-card { position: fixed; z-index: 70; left: 0; top: 0; width: 344px; max-width: calc(100vw - 24px);
-  padding: 14px 14px 12px 16px; border-radius: 20px; background: var(--surface); color: var(--ink);
-  border: 2px solid var(--accent-line); box-shadow: 0 18px 50px rgba(10, 14, 22, 0.36); font-size: 14.5px;
-  line-height: 1.45; pointer-events: auto; animation: ez-rise 0.2s ease-out; }
+  padding: 14px 14px 12px 16px; border-radius: var(--r-dialog); background: var(--panel); color: var(--ink);
+  border: 2px solid var(--accent-line); box-shadow: var(--easy-dialog-shadow); font-size: 14.5px;
+  line-height: 1.45; pointer-events: auto; animation: ez-rise var(--dur-panel) var(--ease-out); }
 .et-card.did { border-color: color-mix(in srgb, var(--easy-full-ok) 70%, transparent); }
 .et-head { display: flex; align-items: flex-start; gap: 12px; }
-.et-pic { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px;
+.et-pic { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: var(--r-card);
   background: var(--panel); border: 1.5px solid var(--line-2); }
 .et-pic.small { width: 44px; height: 44px; border-radius: 13px; color: var(--accent); }
 .et-card.did .et-pic { background: color-mix(in srgb, var(--easy-full-ok) 14%, var(--surface)); }
 .et-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
-.et-head h2 { flex: 1; margin: 0; font: 800 19px/1.22 var(--easy-display); letter-spacing: -0.005em; }
+.et-head h2 { flex: 1; margin: 0; font: 600 var(--type-head)/1.22 var(--display); }
 .et-card.show .et-head h2 { font-size: 16.5px; padding-top: 10px; }
 .et-x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: -4px -4px 0 0;
   border-radius: 11px; border: 0; background: none; color: var(--ink-3); cursor: pointer; }
 .et-x:hover { background: var(--sunk); color: var(--ink); }
 .et-dots { display: flex; gap: 5px; align-items: center; }
-.et-dots span { width: 8px; height: 8px; border-radius: 4px; background: var(--line); transition: width 0.2s; }
+.et-dots span { width: 8px; height: 8px; border-radius: 4px; background: var(--line);
+  transition: width var(--dur-panel) var(--ease-out), background var(--dur-panel); }
 .et-dots span.done { background: var(--accent-line); }
 .et-dots span.on { width: 22px; background: var(--accent); }
 .et-say { margin: 10px 2px 0; color: var(--ink-2); }
 .et-say.quiet { color: var(--ink-3); font-size: 13.5px; margin-top: 6px; }
 .et-did { color: var(--good); font-weight: 650; font-size: 15px; }
-.et-now { display: flex; align-items: center; gap: 9px; margin: 10px 0 0; padding: 9px 12px; border-radius: 12px;
+.et-now { display: flex; align-items: center; gap: 9px; margin: 10px 0 0; padding: 9px 12px; border-radius: var(--r-control);
   background: var(--accent-soft); color: var(--ink); font-weight: 700; }
 .et-now .art { flex: none; color: var(--accent); animation: et-nudge 1.2s ease-in-out infinite; }
 .et-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
@@ -450,13 +512,17 @@ textarea.ez-input { resize: vertical; line-height: 1.5; field-sizing: content; m
 @keyframes et-nudge { 50% { transform: translateX(3px); } }
 
 @keyframes ez-fade { from { opacity: 0; } }
-@keyframes ez-rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
-@keyframes ez-pop { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes ez-fade-out { to { opacity: 0; } }
+@keyframes ez-rise { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+@keyframes ez-sink { to { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes ez-pop { from { opacity: 0; transform: translateY(-6px) scale(0.96); } }
+@keyframes ez-drawer-in { from { opacity: 0; transform: translateX(24px); } }
 @keyframes ez-slide { from { left: -35%; } to { left: 100%; } }
 @keyframes ez-bob { 50% { transform: translateY(-5px); } }
 @keyframes ez-pulse { 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) {
-  .ez-backdrop, .ez-dialog, .ez-pop, .ez-bar span, .ez-bob, .ez-lamp, .et-dim, .et-ring, .et-card, .et-now .art {
+  .ez-backdrop, .ez-dialog, .ez-pop, .ez-bar span, .ez-bob, .ez-lamp, .et-dim, .et-ring, .et-card, .et-now .art,
+  .es-tile, .ez-help, .ez-drawer, .ez-say, .ez-light.wait .ez-light-label, .ez-cards-wait {
     animation: none !important; }
   .es-tile, .ez-card, .ez-tour-start, .et-ring, .et-dots span { transition: none; }
 }
@@ -470,8 +536,6 @@ textarea.ez-input { resize: vertical; line-height: 1.5; field-sizing: content; m
 @media (max-width: 760px) {
   .ez-light-label { display: none; }
   .ez-choices { grid-template-columns: 1fr; }
-  .ez-help { position: fixed; right: 0; top: var(--easy-top-h); bottom: var(--easy-strip-h); z-index: 30;
-    box-shadow: var(--shadow); }
 }
 
 /* A short window (1280 by 720 and the like): the strip lies down, its tiles' pictures beside their names and bars, so
@@ -510,4 +574,36 @@ textarea.ez-input { resize: vertical; line-height: 1.5; field-sizing: content; m
 @media (max-width: 640px) {
   .ez-cards, .ez-alts, .ez-alts.three { grid-template-columns: minmax(0, 1fr); }
   .ez-card.done { grid-column: auto; flex-direction: column; }
+}
+
+/* The flow: a hint's Show me; Build's way in and its Share step (.ez-share is the hook for its entrance); the welcome
+   back. Only the theme's variables */
+.ez-hint-go { flex: none; align-self: center; margin-left: auto; padding: 3px 9px; border-radius: 9px;
+  border: 1px solid var(--accent-line); color: var(--accent); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.ez-hint:hover .ez-hint-go, .pv-hint:hover .ez-hint-go { background: var(--accent-soft); }
+a.ez-btn { text-decoration: none; }
+.ez-way-in { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 10px 12px; border-radius: 14px;
+  border: 1px solid var(--warn); background: var(--warn-soft); }
+.ez-way-in .art { flex: none; }
+.ez-way-in p { flex: 1; margin: 0 !important; color: var(--ink-2); font-size: 13.5px; line-height: 1.4; }
+.ez-way-in p b { color: var(--ink); }
+.ez-way-in .ez-btn { flex: none; height: 38px; padding: 0 14px; }
+/* (Help's drawer lies over the room's right side: an empty room's invitation moves left of it, clear of the room's
+   name button) */
+.easy.with-help .rc-invite { left: auto; right: calc(344px + 12px); transform: none;
+  max-width: calc(100% - 344px - 150px); }
+.ez-choice.done { border-color: var(--good); }
+.ez-share { margin-top: 14px; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--accent-line);
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
+.ez-share h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font: 750 17px/1.25 var(--easy-display); }
+.ez-share p { margin: 0 0 12px !important; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
+.ez-share p b { color: var(--ink); }
+.ez-share-acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ez-share-acts .ez-btn { height: 40px; padding: 0 14px; }
+@media (max-height: 820px) {
+  .ez-build-dialog .ez-choice { flex-direction: row; align-items: center; padding: 12px 14px; }
+  .ez-build-dialog .ez-choice > .art { width: 40px !important; height: 40px !important; }
+  .ez-build-dialog .ez-dialog-foot { margin-top: 14px; padding-top: 10px; padding-bottom: 10px; }
+  .ez-build-dialog .pv-after-note { flex-basis: auto; }
+  .ez-build-dialog .ez-after-sub { display: none; }
 }

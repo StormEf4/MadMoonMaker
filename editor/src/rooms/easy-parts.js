@@ -20,7 +20,10 @@ export const CATEGORIES = [
   { id: "doors", label: "Doors", order: 60, tip: "Doors, bars and where Link starts" },
   { id: "people", label: "People", order: 70, tip: "People to talk to" },
   { id: "boss", label: "Boss", order: 80, tip: "The dungeon's boss" },
-  { id: "items", label: "Items", order: 90, tip: "Your own items" },
+  { id: "items", label: "Items", order: 90, tip: "Your own items",
+    // (a project with none yet: what an item of its own is, and the button that makes one)
+    empty: { when: (p) => !(p && Array.isArray(p.items) && p.items.length), part: "item:new", button: "Make an item",
+             line: "No items of your own yet: make one, put it where Link finds it, then paint it and say what it does." } },
 ];
 for (const c of CATEGORIES) registerCategory({ ...c, art: `cat:${c.id}` });
 

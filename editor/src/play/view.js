@@ -11,7 +11,7 @@ import { baseName } from "../app/files.js";
 import { goTo } from "../app/bottom.js";
 import { chooseRom, useRom } from "../app/rom.js";
 import { manifest } from "../manifest.js";
-import { goHint, hintsOf } from "../easy/hints.js";
+import { HintButton, hintsOf } from "../easy/hints.js";
 import { roomName, sceneTitle } from "../easy/words.js";
 import { CONTROLS } from "./controls.js";
 import { closePlay, liveSpec, play, playAgain, setPlay, usePlay } from "./state.js";
@@ -153,12 +153,8 @@ function NoCopy() {
 function Fix({ p, project }) {
   const simple = isSimple();
   const hints = simple ? hintsOf({ diagnostics: p.problems }, project) : [];
-  const rows = simple ? hints.map((h, i) => html`<li key=${i}><button type="button" class=${"pv-hint " + h.level}
-      onClick=${() => {
-        back();
-        goHint(h);
-      }}><${Art} name=${h.level === "error" ? "ui:hint-error" : "ui:hint-warn"} size=${22} /><span>${h.text}</span>
-      </button></li>`) :
+  const rows = simple ? hints.map((h, i) => html`<li key=${i}><${HintButton} h=${h} onGo=${back} cls="pv-hint" />
+      </li>`) :
     p.problems.map((d, i) => html`<li key=${i}><button type="button" class=${"pv-hint " + d.level} data-path=${d.path}
       onClick=${() => {
         back();

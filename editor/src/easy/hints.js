@@ -326,6 +326,17 @@ export function goHint(h) {
   else navigate(h.go.ptr, { focus: h.go.focus });
 }
 
+// A hint as a button that goes where it's about: its picture, its words, and Show me (onGo first: a list or a view
+// put away). The hints light's list, Build's and Play's things to fix
+export function HintButton({ h, onGo, cls = "ez-hint" }) {
+  return html`<button type="button" class=${cls + " " + h.level} data-code=${h.code} data-path=${h.path}
+    onClick=${() => {
+      if (onGo) onGo();
+      goHint(h);
+    }}><${Art} name=${h.level === "error" ? "ui:hint-error" : "ui:hint-warn"} size=${22} /><span>${h.text}</span>
+    <span class="ez-hint-go" aria-hidden="true">Show me</span></button>`;
+}
+
 // The hints of the check that's shown: errors first
 export function hintsOf(result, p) {
   const all = arr(result && result.diagnostics);
@@ -380,12 +391,7 @@ export function HintsLight() {
       <header><b>${errors ? `${plural(errors, "thing")} to fix` : "Worth a look"}</b>
         <span>${errors ? `Your game can be built once ${errors === 1 ? "it's" : "they're"} fixed.` :
           "Your game can still be built."}</span></header>
-      <ul>${hints.map((h, i) => html`<li key=${i}><button type="button" class=${"ez-hint " + h.level}
-        data-code=${h.code} data-path=${h.path} onClick=${() => {
-          setOpen(false);
-          goHint(h);
-        }}><${Art} name=${h.level === "error" ? "ui:hint-error" : "ui:hint-warn"} size=${22} />
-        <span>${h.text}</span></button></li>`)}</ul>
+      <ul>${hints.map((h, i) => html`<li key=${i}><${HintButton} h=${h} onGo=${() => setOpen(false)} /></li>`)}</ul>
     </div>` : null}
   </div>`;
 }

@@ -12,12 +12,13 @@ import { DIRS, GRID_MAX, brushParts, fillCells, gridOf, heightIn, heightRange, i
 import { picture } from "./pictures.js";
 
 export const MAP = {
-  ground: "#111419", solid: "#1c2128", solidHatch: "#2a3039", grid: "rgba(255, 255, 255, 0.07)",
+  ground: "#15122b", solid: "#221d3c", solidHatch: "#302a52", grid: "rgba(255, 255, 255, 0.07)",
   cliff: "rgba(4, 6, 8, 0.9)", wall: "#dfe5ee", pit: "#050607", pitHatch: "rgba(196, 72, 66, 0.6)",
   water: "rgba(48, 124, 222, 0.52)", waterLine: "rgba(176, 214, 255, 0.8)", exit: "#f2c14e", unknown: "#80293d",
   chevron: "rgba(255, 255, 255, 0.85)", letter: "rgba(255, 255, 255, 0.45)", hover: "rgba(255, 255, 255, 0.8)",
-  select: "#ffe14d", error: "#ff6b61", warn: "#f2b84b", mark: "#5cd0c8", piece: "#e0c48f", pieceEdge: "#2e2414",
-  spawn: "#3ddc84", ink: "#0d1014", label: "#eef1f5",
+  select: "#f3c34d", error: "#ff6b61", warn: "#f2b84b", mark: "#5cd0c8", piece: "#e0c48f", pieceEdge: "#2e2414",
+  spawn: "#3ddc84", ink: "#14102a", label: "#ece8fb", labelPlate: "rgba(14, 11, 34, 0.88)",
+  plate: "rgba(244, 241, 251, 0.96)",
   way: { door: "#d99a5b", shutter: "#a8b4c4", boss: "#ff5a4f", hall: "#7f8cff", opening: "#7fe3ff" },
   thing: ["#f2c14e", "#4ea8f2", "#f25c8a", "#b48cf2", "#5cf2b0", "#f2884e", "#9ef24e", "#4ef2f2"],
 };
@@ -58,6 +59,17 @@ export function brushColour(v, lo, hi) {
 }
 
 const snap = (v) => Math.round(v / SNAP) * SNAP;
+// A part's moves in simple mode (theme.css's motion): one put lands with a little spring, one taken away shrinks and
+// fades where it was. Keyed by what it is and where, so a part moved lands at its new spot and nothing leaves its old
+// one, and a list renumbered by a removal isn't taken for parts put. None with prefers-reduced-motion.
+const LAND_MS = 240, GO_MS = 200;
+const partKey = (it) => {
+  const v = it.value || {};
+  return `${it.type}|${v.kind || v.piece || ""}|${JSON.stringify(v.cell || v.pos || v.at || null)}`;
+};
+const partKind = (key) => key.slice(0, key.lastIndexOf("|"));
+const springOut = (t) => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;  // (past 1 a little, then back)
+const stillMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export class Plan {
   constructor(canvas, calls) {
@@ -85,6 +97,9 @@ export class Plan {
     this.fitNow = null;  // (the part being put: whether it fits where the pointer is)
     this.clear = null;  // (the 3D peek's corner, kept clear by a fit)
     this.chrome = null;  // (the stage's foot and boxes, kept clear by a fit: keepOff)
+    this.parts = new Map();  // (simple mode: the parts drawn, by partKey, to tell those put and taken away)
+    this.landing = new Map();  // (partKey: when it was put)
+    this.going = [];  // ({it, t}: parts taken away, drawn going)
     this.onPicture = () => this.redraw();
     this.layers = [];  // (other parts' drawings over the plan: addLayer)
     this.watchers = new Set();  // (told of each draw: watch)
@@ -146,9 +161,34 @@ export class Plan {
     this.d = d;
     // (fitted again for another room, or the same place in another project: d.opened is the store's opened project)
     if (!was || d.ptr !== was.ptr || d.opened !== was.opened || !this.fittedTo) this.fit();
+    this.noteParts(was, d);
     if (!d.placing && this.drag && this.drag.type === "place") this.drag = null;
     this.cursor();
     this.redraw();
+  }
+
+  // The parts put and taken away since the last data, in the same room of the same project (simple mode)
+  noteParts(was, d) {
+    const now = new Map();
+    if (d.simple) for (const it of d.things || []) now.set(partKey(it), it);
+    const same = was && was.simple && d.simple && d.ptr === was.ptr && d.opened === was.opened;
+    if (!same) {
+      this.landing.clear();
+      this.going = [];
+    } else if (was.things !== d.things && !stillMotion()) {
+      const t = performance.now();
+      const put = [...now.keys()].filter((k) => !this.parts.has(k));
+      const moved = new Map();  // (a kind both taken and put: that part moved)
+      for (const k of put) moved.set(partKind(k), (moved.get(partKind(k)) || 0) + 1);
+      for (const [k, it] of this.parts) {
+        if (now.has(k)) continue;
+        const n = moved.get(partKind(k)) || 0;
+        if (n) moved.set(partKind(k), n - 1);
+        else this.going.push({ it, t });
+      }
+      for (const k of put) this.landing.set(k, t);
+    }
+    this.parts = now;
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -1021,10 +1061,21 @@ export class Plan {
       const refused = drag && drag.why && drag.hit.ptr === it.ptr ? drag.why : null;
       if (gone) ctx.globalAlpha = 0.3;
       if (refused) ctx.globalAlpha = 0.55;
+      const landed = d.simple && this.landing.size ? this.landing.get(partKey(it)) : undefined;
+      let landing = false;
+      if (landed !== undefined) {  // (just put: from small to a little past its size, then settled)
+        const k = Math.min(1, (performance.now() - landed) / LAND_MS);
+        if (k >= 1) this.landing.delete(partKey(it));
+        else {
+          landing = true;
+          this.scaled(ctx, sx, sy, 0.55 + 0.45 * springOut(k), Math.min(1, k * 3));
+        }
+      }
       if (d.simple) r = this.drawPart(ctx, it, v, sx, sy, yaw);
       else if (it.type === "piece") r = this.drawPiece(ctx, v, sx, sy, yaw);
       else if (it.type === "spawn") r = this.drawSpawn(ctx, sx, sy, yaw);
       else r = this.drawToken(ctx, v, sx, sy, yaw);
+      if (landing) ctx.restore();
       if (gone || refused) ctx.globalAlpha = 1;
       if (refused) {  // (where it can't go: red, with why, as a part being put is)
         this.selRing(ctx, sx, sy, r + 4, MAP.error);
@@ -1048,6 +1099,24 @@ export class Plan {
         it.type === "spawn" ? `a spawn${v.name ? " " + v.name : ""} (where Link comes in)` : thingWords(v);
       this.hits.push({ ptr: it.ptr, type: it.type, sx, sy, r: Math.max(9, r), x, z, movable: true, words });
     }
+    // the parts just taken away, shrinking and fading where they were
+    const t = performance.now();
+    this.going = this.going.filter((o) => t - o.t < GO_MS);
+    for (const o of this.going) {
+      const v = o.it.value || {};
+      let at = null;
+      if (Array.isArray(v.cell) && g) at = [g.at[0] + (v.cell[0] + 0.5) * g.cell, g.at[1] + (v.cell[1] + 0.5) * g.cell];
+      else if (Array.isArray(v.pos)) at = [v.pos[0], v.pos[2]];
+      else if (Array.isArray(v.at)) at = [v.at[0], v.at[1]];
+      if (!at || typeof at[0] !== "number" || typeof at[1] !== "number") continue;
+      const [sx, sy] = this.toScreen(at[0], at[1]);
+      const k = (t - o.t) / GO_MS;
+      this.scaled(ctx, sx, sy, 1 - 0.4 * k * k, 0.85 * (1 - k));
+      this.drawPart(ctx, o.it, v, sx, sy, ((typeof v.yaw === "number" ? v.yaw : 0) * Math.PI) / 180);
+      ctx.restore();
+    }
+    for (const [k, at] of this.landing) if (t - at >= LAND_MS) this.landing.delete(k);
+    if (this.going.length || this.landing.size) this.redraw();
     // the thing being placed, under the pointer
     const h = this.hover;
     if (d.placing && h && d.simple) this.drawGhost(ctx, g, h);
@@ -1369,7 +1438,7 @@ export class Plan {
     ctx.font = `600 ${Math.max(10, Math.min(14, Math.round(s / 5)))}px system-ui, sans-serif`;
     const w = Math.max(16, ctx.measureText(text).width + 8), hh = Math.max(14, Math.min(20, s / 4));
     const x = X(c) + 4, y = Y(r) + 4;
-    ctx.fillStyle = "rgba(10, 12, 15, 0.82)";
+    ctx.fillStyle = MAP.labelPlate;
     ctx.beginPath();
     ctx.roundRect(x, y, w, hh, 4);
     ctx.fill();
@@ -1456,12 +1525,21 @@ export class Plan {
     return this.drawPicture(ctx, name, sx, sy, this.pictureSize(), typeof v.yaw === "number" ? yaw : null);
   }
 
+  // Drawing about (sx, sy) at a scale and an opacity, until ctx.restore()
+  scaled(ctx, sx, sy, k, alpha) {
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.translate(sx, sy);
+    ctx.scale(k, k);
+    ctx.translate(-sx, -sy);
+  }
+
   // A picture on a light plate (so it reads on any floor), and the way it faces as a notch on its rim
   drawPicture(ctx, name, sx, sy, size, yaw = null, alpha = 1, rim = null) {
     const r = size / 2 + 3;
     ctx.save();
     ctx.globalAlpha *= alpha;
-    ctx.fillStyle = "rgba(248, 245, 238, 0.95)";
+    ctx.fillStyle = MAP.plate;
     ctx.strokeStyle = rim || MAP.ink;
     ctx.lineWidth = rim ? 2.5 : 1.5;
     ctx.beginPath();
@@ -1510,9 +1588,9 @@ export class Plan {
     if (above !== null && y + 14 > foot) y = above;
     x = Math.max(w / 2 + 6, Math.min(this.w - w / 2 - 6, x));
     y = Math.max(14, Math.min(foot - 14, y));
-    ctx.fillStyle = "rgba(10, 12, 15, 0.85)";
+    ctx.fillStyle = MAP.labelPlate;
     ctx.beginPath();
-    ctx.roundRect(x - w / 2, y - 10, w, 20, 4);
+    ctx.roundRect(x - w / 2, y - 10, w, 20, 6);
     ctx.fill();
     if (colour) {
       ctx.strokeStyle = colour;

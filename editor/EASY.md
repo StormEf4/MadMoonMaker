@@ -42,9 +42,15 @@ same project format, makerkit and checks: simple mode is a new face, and advance
    with a picture, then a short tour that makes a tiny dungeon (round 2).
 9. **Advanced keeps everything.** The top bar's menu switches to advanced mode: today's editor, the tree, every field.
    Nothing a maker can do now is lost, and both modes write the same project.
-10. **Our own look.** Friendly, bold and clear, in the editor's theme (light and dark), with big targets. The ease of
-    the best level makers, but nothing of Nintendo's or any other game's: no art, characters, sounds, music, names or
-    screens copied from Super Mario Maker or anything else.
+10. **Our own look: Moonlit night.** Friendly, bold and clear, with big targets, light and dark: Termina at night with
+    no game art. A night frame (the top bar, the palette's rail, the room strip) round moonpaper panels, the room on an
+    indigo stage, and moon gold for the one thing to do and what's chosen (Build, the map's + Room, the room shown,
+    the category open, the part chosen on the plan, focus rings on the frame). Fredoka, rounded, for titles, buttons and labels; the system's face for the rest.
+    The mark is a moon over a stair of blocks, our own drawing (`icon.svg`). Motion answers what the maker did (a
+    dialog rising and sinking, a part landing when put and fading when taken away, a tile coming in, a toast sliding),
+    never idles, and stops for `prefers-reduced-motion`; the sounds (`src/ui/sfx.js`) keep step with it. The ease of
+    the best level makers, but nothing of Nintendo's or any other game's: no art, characters, fonts, sounds, music,
+    names or screens copied from Super Mario Maker or anything else, and no likeness of the game's Moon or mask.
 
 ## The screen
 
@@ -122,6 +128,17 @@ same project format, makerkit and checks: simple mode is a new face, and advance
   in its own folder (`art.js` there). Names: a part's kind (`chest`, `pot`, `enemy:<kind>`, `look:<name>`, `tool:<name>`,
   `ground:<name>`, `door:<kind>`, `attack:<kind>`, `use:<kind>`), so another lane can draw one it needs by name.
 - **`src/ui/sfx.js`.** `sfx("place" | "erase" | "pick" | "connect" | "undo" | "hint" | "open" | "done")`.
+- **`src/ui/theme.css`.** Every colour is one of its variables, a part adds none of its own (the game's space drawn on
+  the stage keeps the game's colours): the night frame (`--night`, `-2`, `-3`, `--night-line`, `--night-ink`, `-2`,
+  `-3`, and `--night-good`, `-warn`, `-bad` for states on it), moon gold (`--gold`, `--gold-hi`, `--gold-deep`,
+  `--gold-ink` on it, `--gold-soft`, `--gold-glow`), the stage (`--stage`) and night glass over it (`--glass`,
+  `--glass-line`, `--glass-ink`), moonpaper (`--bg`, `--panel`, `--surface`, `--sunk`, `--ink`..., `--line`...), the
+  violet accent for words and thin lines on paper (`--accent`...), the type (`--display`, `--type-*`), the radii
+  (`--r-fine`, `--r-control`, `--r-card`, `--r-dialog`, `--r-pill`) and the motion (`--dur-press`, `--dur-quick`,
+  `--dur-pop`, `--dur-panel`, `--ease-out`, `--ease-in`, `--ease-spring`; all instant with reduced motion).
+- **`src/ui/motion.js`.** `useLeave(cls)`, a ref for a dialog's or a bubble's root: when it goes, an inert copy stays
+  for its closing animation (`.ui-leaving` on a dialog's backdrop, `.wb-leaving` on a bubble). A drawer slides in by
+  `.ez-drawer`; a wait shimmers by `ui-shimmer`.
 - **`src/rooms/palette.js`.** `registerCategory` and `registerPart({id, category, label, art, tip, order,
   place(ctx), fits(ctx), shown(project, room)})`: every lane registers the parts it owns (make: ground, scenery,
   things, enemies; connect: doors, bars, the start point; characters: people, the boss, the project's items), and

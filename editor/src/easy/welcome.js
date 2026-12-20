@@ -12,6 +12,7 @@ import { chooseRom, forgetRom, useRom } from "../app/rom.js";
 import { Art } from "../ui/art.js";
 import { sfx } from "../ui/sfx.js";
 import { toast } from "../ui/index.js";
+import { store } from "../store.js";
 import { Dialog } from "./dialog.js";
 import { DungeonPic } from "./dungeonpic.js";
 import { closeDialog, openDialog, useEasy } from "./state.js";
@@ -49,21 +50,40 @@ async function firstScene(file) {
   return out;
 }
 
-// The project put away by New, Open or an example: offered back by a toast's Undo (nothing asks "are you sure?")
-export async function replaceWith(fn) {
+// A project in words, for the toasts that put one away and bring it back: an example by the title the welcome gives
+// it, else its own name (cut short), else its file's
+export function projectWords(project, file) {
+  if (file && EXAMPLES[file]) return EXAMPLES[file].title;
+  const n = project && typeof project.name === "string" ? project.name.trim() : "";
+  if (n) return n.length > 40 ? n.slice(0, 38).trimEnd() + "..." : n;
+  return file ? file.replace(/\.json$/i, "") : "your last project";
+}
+
+// The toast of a project put away (by New, Open, an example or the tour): what happened, in the words of the choice
+// that did it, and what Undo brings back; Undo puts it back where it was shown, and says so
+export function replacedToast(snap, did) {
+  const before = projectWords(snap.project, snap.name);
+  return toast(`${did}. Undo to go back to ${before}.`, { ms: 9000, action: { label: "Undo", fn: () => {
+    restore(snap);
+    sfx("undo");
+    toast(`Back to ${before}.`);
+  } } });
+}
+
+// The project put away by New, Open or an example: offered back by a toast's Undo (nothing asks "are you sure?").
+// did(): what happened, in words ("Opened The Lantern Keep"), once it has
+export async function replaceWith(fn, did = () => `Opened ${projectWords(store.project, store.name)}`) {
   const snap = snapshot();
   const worth = files.dirty || !!snap.name;
   const ok = await fn();
   if (ok === false || ok === "picker") return;
   sfx("open");
-  if (worth) toast("Your last project is put away.", { ms: 9000, action: { label: "Undo", fn: () => {
-    restore(snap);
-    sfx("undo");
-  } } });
+  if (worth) replacedToast(snap, did());
 }
 
-export const startBlank = () => replaceWith(() => newProject(null, { ask: false }));
-export const startExample = (file) => replaceWith(() => newProject(file, { ask: false }));
+export const startBlank = () => replaceWith(() => newProject(null, { ask: false }), () => "Started a blank dungeon");
+export const startExample = (file) => replaceWith(() => newProject(file, { ask: false }),
+                                                  () => `Opened ${projectWords(null, file)}`);
 export const openAFile = () => openFile({ ask: false });
 
 const pickCopy = () => document.getElementById("rom-file") && document.getElementById("rom-file").click();
@@ -76,7 +96,8 @@ function CopyStep({ onLater, laterLabel = "Later", forget = false }) {
     <div class="ez-copy-words">
       <p class="ez-lead">MadMoonMaker builds your dungeon into your own copy of Majora's Mask (the N64 game, US
         version), so it needs that copy once.</p>
-      <p>It never leaves this computer: it's kept in this browser for next time.</p>
+      <p>It never leaves this computer: it's kept in this browser for next time. You can choose it later, too: it's
+        needed only to play your dungeon and to build it.</p>
       <div class="ez-actions">
         <button type="button" class="ez-btn ez-primary" id="ez-choose-copy" disabled=${rom.state === "checking"}
           onClick=${pickCopy}>${rom.state === "checking" ? "Checking it..." : rom.state === "ok" ?

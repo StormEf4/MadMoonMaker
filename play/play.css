@@ -1,39 +1,46 @@
-/* The player's page (page.js): the editor's look (../editor/src/ui/theme.css's variables, light and dark), its own
-   classes pp-. Three steps, then the game as large as the window allows, on black, its keys beside it. */
+/* The player's page (page.js): the editor's look, Moonlit night (../editor/src/ui/theme.css's variables, light and
+   dark), its own classes pp-. The night frame's bar with the moon mark (the editor's icon.svg, drawn here before the
+   name in place of the picture page.js gives it), three steps on moonpaper, then the game as large as the window
+   allows, on black on the night stage, its keys beside it. */
 :root { --pp-display: var(--easy-display, var(--font)); }
 body { font-size: 15px; }
 .pp-booting { padding: 24px; color: var(--ink-2); }
 .pp { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
 .pp.playing { height: 100vh; }
-.pp-top { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 20px; background: var(--panel);
-  border-bottom: 1px solid var(--line); }
-.pp-brand { display: inline-flex; align-items: center; gap: 10px; font: 800 19px var(--pp-display); color: var(--ink);
-  letter-spacing: -0.005em; }
-.pp-brand .art { box-sizing: content-box; padding: 6px; border-radius: 10px; background: var(--accent);
-  color: var(--accent-ink); }
-.pp-where { padding-left: 14px; border-left: 1px solid var(--line); color: var(--ink-2); font-weight: 650; }
+.pp-top { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 20px; background: var(--night);
+  color: var(--night-ink); border-bottom: 1px solid var(--night-line); }
+.pp-top :focus-visible, .pp-bar :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pp-brand { display: inline-flex; align-items: center; gap: 10px; font: 600 20px var(--pp-display);
+  color: var(--night-ink); }
+.pp-brand .art { display: none; }
+.pp-brand::before { content: ""; flex: none; width: 34px; height: 34px;
+  background: url("../editor/icon.svg") center / contain no-repeat; }
+.pp-where { padding-left: 14px; border-left: 1px solid var(--night-line); color: var(--night-ink-2);
+  font: 500 15px var(--pp-display); }
 .pp-main { min-height: 0; }
 .pp-foot { padding: 14px 20px; color: var(--ink-3); font-size: 12.5px; text-align: center; border-top: 1px solid var(--line-2); }
 
 .pp-pick { max-width: 760px; margin: 0 auto; padding: 34px 20px 28px; }
-.pp-pick h1 { margin: 0 0 6px; font: 800 30px/1.2 var(--pp-display); letter-spacing: -0.01em; }
+.pp-pick h1 { margin: 0 0 6px; font: 600 30px/1.2 var(--pp-display); }
 .pp-lede { margin: 0 0 22px; color: var(--ink-2); line-height: 1.55; max-width: 620px; }
 .pp-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .pp-step { display: grid; grid-template-columns: 34px 62px minmax(0, 1fr) auto; align-items: center; gap: 14px;
-  padding: 16px 18px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; }
-.pp-pic { box-sizing: content-box; padding: 6px; border-radius: 14px; background: var(--panel);
+  padding: 16px 18px; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-card);
+  transition: border-color var(--dur-quick); }
+.pp-pic { box-sizing: content-box; padding: 6px; border-radius: var(--r-control); background: var(--panel);
   border: 1px solid var(--line-2); }
 .pp-step[data-step="play"] .pp-pic { color: var(--accent); }
 :root[data-theme="dark"] .pp-pic { background: var(--easy-plate); border-color: transparent; }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"] .pp-pic { background: var(--easy-plate); border-color: transparent; }
 }
-.pp-step.ok { border-color: var(--accent-line); }
+.pp-step.ok { border-color: var(--good); }
 .pp-step.bad { border-color: var(--error); }
 .pp-n { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
-  background: var(--sunk); border: 1.5px solid var(--line); font: 800 15px var(--pp-display); color: var(--ink-2); }
-.pp-step.ok .pp-n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.pp-step-words h2 { margin: 0 0 2px; font: 750 18px/1.3 var(--pp-display); }
+  background: var(--night); border: 1.5px solid var(--night); font: 600 16px var(--pp-display); color: var(--gold); }
+.pp-step.ok .pp-n { background: var(--good); border-color: var(--good); color: var(--surface);
+  animation: pp-done var(--dur-pop) var(--ease-spring); }
+.pp-step-words h2 { margin: 0 0 2px; font: 600 18px/1.3 var(--pp-display); }
 .pp-step-words p { margin: 0; color: var(--ink-2); line-height: 1.45; overflow-wrap: anywhere; }
 .pp-step-words .pp-actions { margin-top: 10px; }
 .pp-step-words .pp-small { margin-top: 10px; }
@@ -43,38 +50,47 @@ body { font-size: 15px; }
   align-items: flex-start; }
 .pp-small .art { color: var(--accent); flex: none; }
 .pp-drop { margin: 14px 4px 0; color: var(--ink-3); font-size: 13px; }
-.pp-dropping .pp-steps { outline: 3px dashed var(--accent-line); outline-offset: 8px; border-radius: 20px; }
+.pp-dropping .pp-steps { outline: 3px dashed var(--accent-line); outline-offset: 8px; border-radius: var(--r-dialog); }
 
 .pp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px;
-  border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 650;
-  font-size: 14.5px; cursor: pointer; white-space: nowrap; box-shadow: inset 0 -2px 0 var(--line-2); }
+  border-radius: var(--r-control); border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 500 15px var(--pp-display); cursor: pointer; white-space: nowrap; box-shadow: inset 0 -2px 0 var(--line-2);
+  transition: background var(--dur-quick), border-color var(--dur-quick), transform var(--dur-press) var(--ease-out); }
 .pp-btn:hover:not(:disabled):not(.off) { border-color: var(--accent-line); background: var(--accent-soft); }
-
+.pp-btn:active:not(:disabled):not(.off) { transform: translateY(1px); }
 .pp-btn:disabled, .pp-btn.off { opacity: 0.45; cursor: default; }
-.pp-btn.pp-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22); }
-.pp-btn.pp-primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
+.pp-btn.pp-primary { background: var(--gold); border-color: var(--gold); color: var(--gold-ink);
+  box-shadow: var(--press); }
+.pp-btn.pp-primary:hover:not(:disabled) { background: var(--gold-hi); border-color: var(--gold-hi); }
 
 .pp-playing { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.pp-bar { display: flex; align-items: center; gap: 14px; padding: 9px 16px; background: var(--panel);
-  border-bottom: 1px solid var(--line-2); }
-.pp-bar b { flex: 1; text-align: center; font: 800 18px var(--pp-display); overflow: hidden; text-overflow: ellipsis;
+.pp-bar { display: flex; align-items: center; gap: 14px; padding: 9px 16px; background: var(--night-2);
+  color: var(--night-ink); border-bottom: 1px solid var(--night-line); }
+.pp-bar b { flex: 1; text-align: center; font: 600 18px var(--pp-display); overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
-.pp-play-main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; padding: 16px; min-height: 0; }
+.pp-bar .pp-btn { background: var(--night); border-color: var(--night-line); color: var(--night-ink);
+  box-shadow: none; }
+.pp-bar .pp-btn:hover:not(:disabled) { background: var(--night-3); border-color: var(--night-ink-3); }
+.pp-play-main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; padding: 16px; min-height: 0;
+  background: var(--stage); }
 .pp-stage { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center;
   container-type: size; }
 .pp-screen { position: relative; width: min(100cqw, 100cqh * 4 / 3); height: min(100cqh, 100cqw * 3 / 4);
-  background: #000; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+  background: #000; border-radius: var(--r-card); overflow: hidden;
+  box-shadow: var(--shadow), 0 0 0 1px var(--night-line); }
 .pp-game { display: block; width: 100%; height: 100%; border: 0; background: #000; }
 .pp-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px;
-  background: rgba(8, 10, 14, 0.62); }
-.pp-quiet { background: none; pointer-events: none; color: #dfe3ea; font-weight: 650; }
-.pp-card { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+  background: var(--easy-backdrop); }
+.pp-quiet { background: none; pointer-events: none; color: var(--glass-ink); font: 500 16px var(--pp-display); }
+.pp-quiet p { background: linear-gradient(100deg, var(--glass-ink) 40%, var(--gold-hi) 50%, var(--glass-ink) 60%)
+  0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: ui-shimmer 1.8s linear infinite; }
+.pp-card { padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); }
 .pp-stopped { max-width: 440px; text-align: center; }
-.pp-stopped h2 { margin: 0 0 6px; font: 800 20px var(--pp-display); color: var(--error); }
+.pp-stopped h2 { margin: 0 0 6px; font: 600 20px var(--pp-display); color: var(--error); }
 .pp-stopped p { margin: 0; color: var(--ink-2); }
 .pp-keys { overflow: auto; align-self: start; max-height: 100%; }
-.pp-keys h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 750 15px var(--pp-display); }
+.pp-keys h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 600 15px var(--pp-display); }
 .pp-keys h3 .art { color: var(--accent); }
 .pp-keys table { width: 100%; border-collapse: collapse; }
 .pp-keys th { text-align: left; font-weight: 600; padding: 4px 8px 4px 0; vertical-align: top; font-size: 13px; }
@@ -83,6 +99,8 @@ body { font-size: 15px; }
 .pp-keys kbd { display: inline-block; min-width: 26px; margin: 0 3px 3px 0; padding: 2px 7px; text-align: center;
   border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 7px; background: var(--sunk);
   font: 650 12.5px/1.4 var(--mono); color: var(--ink); }
+@keyframes pp-done { from { transform: scale(0.6); } }
+@media (prefers-reduced-motion: reduce) { .pp-step.ok .pp-n, .pp-quiet p { animation: none; } }
 
 @media (max-width: 720px) {
   .pp-step { grid-template-columns: 30px minmax(0, 1fr); }

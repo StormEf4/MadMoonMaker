@@ -21,7 +21,7 @@ import * as THREE from "../lib/three.js";
 // Colours are the game's numbers, converted neither on the way in nor out: the output's colour space linear, every
 // colour given as linear (rgb), the textures' as none (three's colour management left as it is for the page's others)
 const rgb = (hex) => new THREE.Color().setHex(hex, THREE.LinearSRGBColorSpace);
-const BACKGROUND = 0x15171c;
+const BACKGROUND = 0x15122b;  // (theme.css's --stage)
 const SELECTED = 0xffe14d;
 const ROOM_MARK = 0x9fb4ff;
 const COLOURS = {
