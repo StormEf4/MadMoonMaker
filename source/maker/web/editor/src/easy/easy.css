@@ -447,7 +447,8 @@ textarea.ez-input { resize: vertical; line-height: 1.5; field-sizing: content; m
 .ez-start-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-card);
   background: var(--surface); border: 1px solid var(--line-2); }
 .ez-start { display: flex; align-items: center; gap: 10px; }
-.ez-start select { flex: 1; min-width: 0; }
+.ez-start select, .ez-start-has { flex: 1; min-width: 0; }
+.ez-start-has { margin: 0; line-height: 1.4; }
 .ez-start .ez-btn { height: 44px; }
 .ez-field-hints { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .ez-field-hints li { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); line-height: 1.4; }

@@ -168,7 +168,24 @@ class Begins(unittest.TestCase):
         self.assertEqual([t[0] for t in got["things"]], list(link.THING))
         for name, label, icon, *_ in got["things"] + got["swords"] + got["shields"] + got["bottles"]:
             self.assertTrue(label, name)
-            self.assertTrue(icon in self.rt.m["values"] if icon else name == "none", name)
+            for gi in icon if isinstance(icon, list) else [icon]:
+                self.assertTrue(gi in self.rt.m["values"] if gi else name in ("none", "deku_princess"), name)
+        self.assertTrue(set(got["bow"]) < set(got["magic"]) < set(link.THING))
+
+    def test_what_uses_magic_and_no_magic(self):
+        chest = {"kind": "chest", "cell": [2, 2], "gi": "GI_ARROW_FIRE"}
+        ring = {"id": "ring", "name": "Ring", "use": "fire", "cost": 8}
+        def said(begins=None, put=(), **more):
+            p = project(begins, **{"begin": "dungeon", **more})
+            p["scenes"][0]["rooms"][0]["put"] = list(put)
+            got = makerkit.check(p, self.rt)["diagnostics"]
+            return [(d["level"], d["path"], d["message"]) for d in got if d["code"] == "link-magic"]
+        self.assertEqual(said() + said({"has": ["bow"]}) + said({"magic": 1}, [chest], items=[ring]), [])
+        (level, path, message), = said({"has": ["bow", "lens"]}, [chest], items=[ring])
+        self.assertEqual((level, path), ("warning", "/link/magic"))
+        self.assertIn("have Fire Arrows, Lens of Truth and Ring, and", message)
+        self.assertEqual(len(said(None, [chest])), 1)
+        self.assertEqual(said(None, [chest], begin="game"), [])  # (he has what he found on his way there)
 
 
 if __name__ == "__main__":

@@ -77,6 +77,7 @@ export function subjectOf(path, p) {
   if (/^\/flags/.test(path)) return { kind: "flag", what: "a connection" };
   if (/^\/start/.test(path)) return { kind: "start", what: "where Link starts" };
   if (/^\/(begin|clock)/.test(path)) return { kind: "begin", what: "how your game begins" };
+  if (/^\/link/.test(path)) return { kind: "link", what: "what Link begins with" };
   if (/^\/items$/.test(path)) return { kind: "items", what: "your items" };
   return { kind: "project", what: "your project" };
 }
@@ -264,6 +265,38 @@ const TABLE = {
   "deck-weights": (d, s) => `${cap(s.part || "the boss")} in ${s.room} has too many attacks in one stage. Make some ` +
     "rarer.",
   "title-box": (d, s) => `${cap(s.part || "the boss")}'s name card must use the title box.`,
+  // (the game's own fights)
+  "fight-alone": (d, s) => `${s.room} has two bosses, and one of the game's own has its room to itself. Put one of ` +
+    "them in another room.",
+  "fight-own": (d, s) => `${cap(s.what)} fights as in the game, and has a setting only a boss of your own takes. ` +
+    "Choose its fight again.",
+  "fight-places": (d, s) => `${s.scene} has two big bosses, and a dungeon has room for one of the game's own big ` +
+    "fights. Put one of them in another dungeon.",
+  "fight-floor": (d, s) => `${cap(s.what)} has no floor to stand on there. Move it onto the floor.`,
+  "fight-room": (d, s) => `${cap(s.what)} needs room for its stands round it. Move it to the middle of a wider room, ` +
+    "or give it stands and put them where you like.",
+  "fight-needs": (d, s) => `${cap(s.part || s.what)} can't be beaten without ${
+    (/without (.+?), and nothing/.exec(d.message) || [])[1] || "something Link hasn't got"}, and nothing here gives ` +
+    "Link that. Let him begin with it, or put it in a chest.",
+  "fight-sky": (d, s) => `${cap(s.part || s.what)} fights in a sandstorm under the open sky. ${s.scene} has none: bring ` +
+    "in its own room, and it has both.",
+  "fight-low": (d, s) => `The ceiling of ${s.room} is low for ${s.part || "its boss"}: the fight may go through it. ` +
+    "Make the room taller.",
+  "fight-narrow": (d, s) => `${s.room} is small for ${s.part || "its boss"}'s fight. A bigger room suits it.`,
+  "fight-shape": (d, s) => `${cap(s.part || s.what)}'s fight is made for a room of its own: ${
+    (/its own shape: (.+?)\. This one/.exec(d.message) || [])[1] || "this one is another shape"}. Bring that room in.`,
+
+  // What Link begins with
+  "link-form": () => "What Link begins with can't be read. Choose it again.",
+  "link-unknown": (d) => `Link begins with something there isn't${quoted(d.message).length ? ` (${
+    quoted(d.message).slice(-1)[0]})` : ""}. Choose again what he begins with.`,
+  "link-number": (d) => `${cap(String(d.message).split(":")[0].replace(/^.*?\b(how many|Link's)/, "$1"))} isn't a ` +
+    "number it can be. Choose it again.",
+  "link-magic": (d) => `Link has no magic, and here he may find what uses it: ${
+    (/come to have (.+?), and he has/.exec(d.message) || [])[1] || "something"}. Let him begin with a magic meter.`,
+  "link-bow": () => "Link begins with fire, ice or light arrows and no bow. Give him the bow too.",
+  "link-bottles": () => "Link begins with more bottles than he can carry. Take one away.",
+  "link-buttons": () => "One of Link's C buttons has something he doesn't begin with. Choose his buttons again.",
   "too-many-items": (d) => {
     const n = number(d.message, /has (\d+) items/), most = number(d.message, /room for (\d+)/);
     return n && most ? `Your project has ${n} items: the game has room for ${most}. Take one away.` :
@@ -286,6 +319,7 @@ const TABLE = {
     "different ones. Use some of them again instead."),
   "too-many-scenes": () => "Your project has more dungeons than the game can hold.",
   "unknown-key": (d, s) => `${cap(s.what)} has a setting the editor doesn't know: it's left out of your game.`,
+  "runtime-old": (d, s) => `${cap(s.what)} needs a newer MadMoonMaker than this one.`,
 };
 
 // makerkit's own message with its ids, pointers and places taken out: for a code the table lacks
@@ -307,10 +341,11 @@ export function cleanMessage(msg) {
 }
 
 // Where a hint's click goes: the part's room (the room view chooses the part), the map for a door or the dungeon,
-// the project's settings for its start, or the nearest thing of its own (advanced's goTo)
+// the project's settings for its start, what Link begins with for that, or the nearest thing of its own (advanced's goTo)
 export function hintGo(path, p) {
   path = path || "";
   let m;
+  if (/^\/link(\/|$)/.test(path)) return { dialog: "link" };
   if (/^\/(start|name|about|begin|clock)(\/|$)/.test(path) || path === "") return { settings: true };
   if ((m = /^(\/scenes\/\d+\/rooms\/\d+)(\/|$)/.exec(path))) return { ptr: m[1], focus: path };
   if ((m = /^\/scenes\/(\d+)\/spawns\/(\d+)/.exec(path))) {

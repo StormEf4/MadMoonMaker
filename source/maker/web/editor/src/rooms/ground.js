@@ -183,6 +183,34 @@ function highest(cells, legend) {
   return top;
 }
 
+// The cells of a room a way out keeps off, each with its reason, for a stroke's "avoid" (rooms.py's rules): a start
+// point's (Link would come in on it), a scenery piece's (it stands on plain floor), and the floor in front of a door, on
+// this side (a way's floor is dry and plain DOOR_FLOOR out from it). ways: [{at: [x, z], wide}]; things: [{type, value}]
+export function exitAvoid(room, ways, things) {
+  const out = new Map(), g = gridOf(room);
+  const cellOf = (x, z) => [Math.floor((x - g.at[0]) / g.cell), Math.floor((z - g.at[1]) / g.cell)];
+  for (const w of ways) {
+    const half = Math.max((w.wide || 120) / 2, 70) + g.cell / 2;
+    for (let r = 0; r < g.rows; r++) {
+      for (let c = 0; c < g.cols; c++) {
+        const x = g.at[0] + (c + 0.5) * g.cell, z = g.at[1] + (r + 0.5) * g.cell;
+        if (Math.abs(x - w.at[0]) < half && Math.abs(z - w.at[1]) < half) {
+          out.set(c + "," + r, "A door needs plain floor in front of it: put the way out further off");
+        }
+      }
+    }
+  }
+  for (const t of things) {
+    if (t.type !== "spawn" && t.type !== "piece") continue;
+    const v = t.value || {};
+    const at = Array.isArray(v.cell) ? v.cell : Array.isArray(v.pos) ? cellOf(v.pos[0], v.pos[2]) :
+      Array.isArray(v.at) ? cellOf(v.at[0], v.at[1]) : null;
+    if (at) out.set(at.join(), t.type === "spawn" ? "Link starts there: a way out can't go under a start point" :
+      "Scenery stands there: a way out goes on open floor");
+  }
+  return out;
+}
+
 // The longest ramp a run of so many cells may rise, in whole steps (two at most), at least a step
 export function rampRise(len, cellSize) {
   const most = Math.floor((SLOPE_MAX * len * cellSize + 1e-6) / STEP) * STEP;

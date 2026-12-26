@@ -1,19 +1,57 @@
 # The boss
 
-Every good dungeon ends with a boss. **Boss** in the palette puts one in the room you're in (one boss to a room), with
-its own title card, music, attacks and reward. Click it, then **Open**, to make it yours.
+Every good dungeon ends with a boss. **Boss** in the palette puts one in the room you're in, one boss to a room. There
+are two kinds: Majora's Mask's own bosses, who fight just as they do in the game, and bosses of your own, with any body
+you like and the attacks you give them.
 
 ![The boss](art:cat:boss)
 
-## Its look
+## As in the game
 
-A body to choose from: both games' own bosses and great creatures (Ocarina of Time's with your copy of that game), a
-plain flame, or any other character or creature of theirs. **Its size** makes a small one huge.
+*The game's big bosses* and *Its small bosses* in the palette are the real thing: their own bodies, entrances, title,
+music, health and tricks. All you choose is where they are, what Link has, and what they leave.
+
+| Boss | How Link wins |
+| --- | --- |
+| Odolwa | Arrows and bombs stun him; the sword does the rest. |
+| Goht | He's frozen: only a **fire arrow** wakes him. Then roll after him as a Goron. |
+| Gyorg | Stun him from the platform in his pool, then swim at him as a Zora. |
+| Twinmold | Shoot the red one's tail and the blue one's head, or wear the Giant's Mask. |
+| Majora | Three forms, one after the other. |
+| Igos du Ikana | Burn his curtains, and turn the light on him with the **Mirror Shield**. |
+| Gekko and the Mad Jelly | An **ice arrow** freezes the jelly. |
+| Gekko on Snapper | Turn the Snapper over, and shoot the Gekko off the walls. |
+| Wizrobe | Find which stand he's on. He's of ice or of fire. |
+| Gomess | A light arrow scatters the bats from his heart. |
+| Wart | Shoot its bubbles off it, then its eye. |
+| Pirate leader | A duel. If she wins, Link is thrown out, and it isn't a game over. |
+
+Click one to see what it needs, and **Open** for its page:
+
+- **Its room.** A big boss is best in the room the game made for him. **Bring in its own room** builds it for you from
+  your copy of the game, at its full size, and Link goes in where the boss stood. It's a room like any other: paint it,
+  furnish it, change it. (It counts as one of your project's four dungeons.) Changed your mind? **Undo** takes it all
+  back.
+- **What Link needs to win**, and **what helps**: each thing with a switch for whether Link begins with it. What he
+  doesn't begin with, put in a chest on the way. The bosses in bold above can't be beaten without theirs, and the maker
+  tells you if nothing in your dungeon gives it.
+- **Where it comes up**: a Wizrobe has four to seven stands, numbered in the room. Drag each where you like.
+- **Which one**: a Wizrobe of ice or fire; a pirate leader in orange, lavender or green.
+- **If Link loses** to a pirate leader, where he's sent.
+- **What Link can't use in this fight** and **when it's beaten**, the same as for a boss of your own, below.
+
+**Make a fight of your own with it** keeps the body and gives you the rest of this page to play with; **As in the
+game**, on that page, goes back.
 
 ![A flame](art:boss:flame)
 
-A ready-made boss brings a fight of its own, its health, its stages and its attacks, which you can take or leave. It's
-the maker's fight with that body, not the one from the game.
+## A boss of your own: its look
+
+*Bosses of your own* have a body to choose from: both games' own bosses and great creatures (Ocarina of Time's with your
+copy of that game), a plain flame, or any other character or creature of theirs. **Its size** makes a small one huge.
+
+A ready-made boss brings a fight, its health, its stages and its attacks, which you can take or leave. It's the maker's
+fight with that body. Ocarina of Time's bosses fight this way for now.
 
 ## How hard it is
 

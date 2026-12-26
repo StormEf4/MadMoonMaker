@@ -1,10 +1,11 @@
 // The project's own settings (EASY.md: the project is never a form in simple mode): a small dialog from the menu with
 // its name, what it's about, where Link starts ("the start point in the Entry room", with "Show me", which goes to that
-// room and chooses it there), how its game begins and how time goes in it (src/app/begins.js). Each edit is one step of
-// the undo, through the store.
+// room and chooses it there), what he begins with (src/app/link.js, a dialog of its own), how its game begins and how
+// time goes in it (src/app/begins.js). Each edit is one step of the undo, through the store.
 import { html } from "../lib/html.js";
 import { useProblems } from "../checks.js";
 import { BeginPick, ClockPick } from "../app/begins.js";
+import { linkWords, openLink } from "../app/link.js";
 import { navigate } from "../nav.js";
 import { store, useProject } from "../store.js";
 import { Art } from "../ui/art.js";
@@ -82,6 +83,11 @@ export function SettingsDialog() {
           <${Art} name=${d.level === "error" ? "ui:hint-error" : "ui:hint-warn"} size=${18} />
           ${plainHint(d, p).text}</li>`)}</ul>` : null}
       </div>
+    </div>
+    <div class="ez-field"><span>What Link begins with</span>
+      <div class="ez-start-box"><div class="ez-start">
+        <${Art} name="item:chest" size=${30} /><p class="ez-start-has">${linkWords(p)}</p>
+        <button type="button" class="ez-btn" id="ez-set-link" onClick=${openLink}>Choose</button></div></div>
     </div>
     <div class="ez-field"><span>How your game begins</span><${BeginPick} /></div>
     <div class="ez-field"><span>How time goes</span><${ClockPick} /></div>

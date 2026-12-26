@@ -228,7 +228,14 @@ export function shifted(v, dx, dz) {
   if (Array.isArray(v.pos)) out.pos = moved3(v.pos, dx, dz);
   if (isPoint(v.at, 2)) out.at = [v.at[0] + dx, v.at[1] + dz];
   if (Array.isArray(v.box)) out.box = movedArea(v.box, dx, dz);
-  if (Array.isArray(v.path)) out.path = v.path.map((p) => moved3(p, dx, dz));
+  const all = (list) => list.map((p) => moved3(p, dx, dz));
+  for (const key of ["path", "stands"]) if (Array.isArray(v[key])) out[key] = all(v[key]);
+  if (Array.isArray(v.hours)) {  // (where a person is by day: a spot, or a walk's)
+    out.hours = v.hours.map((h) => ({ ...h, ...(isPoint(h.at, 3) ? { at: moved3(h.at, dx, dz) } : {}),
+                                     ...(Array.isArray(h.walk) ? { walk: all(h.walk) } : {}) }));
+  }
+  const look = v.kind === "event" ? v.look : null;  // (what a rule shows as it happens)
+  if (look) out.look = Array.isArray(look) ? moved3(look, dx, dz) : { ...look, at: moved3(look.at, dx, dz) };
   const w = v.when;
   if (w && typeof w === "object" && (Array.isArray(w.inside) || Array.isArray(w.beaten))) {
     out.when = { ...w };

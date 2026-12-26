@@ -1,6 +1,6 @@
 // What fights, for the boss's and the creature's views: the ready-made bodies (manifest.js's book: makerkit's
-// fighters.json), a body and a creature read as makerkit reads them (parts/fight.py's body_of and creature_of), and the
-// attacks taken over into the project's cards so that they can be changed.
+// fighters.json) and the game's own fights, a body and a creature read as makerkit reads them (parts/fight.py's body_of
+// and creature_of), and the attacks taken over into the project's cards so that they can be changed.
 import { book } from "../manifest.js";
 import { join } from "../lib/pointer.js";
 import { store } from "../store.js";
@@ -14,6 +14,13 @@ export const isOot = (f) => !!f && String(f.model).startsWith("oot:");
 // The ready-made ones offered as a boss, or as a creature, in the book's order: [[key, fighter], ...]
 export const bosses = () => Object.entries(book.fighters).filter(([, f]) => f.boss || f.group === "both");
 export const creatures = () => Object.entries(book.fighters).filter(([, f]) => f.group !== "boss");
+
+// The game's own boss fights (makerkit's fights.py, "The game's own fights"), in its order; the one a boss has or a
+// key names, or null; those fought by a body; and the body a boss is seen as: a fight's own, else his own look
+export const gameFights = () => arr(book.fights);
+export const gameFight = (v) => gameFights().find((f) => f.fight === (typeof v === "string" ? v : obj(v).fight)) || null;
+export const fightsOf = (key) => gameFights().filter((f) => f.look === key);
+export const bossLook = (v) => (gameFight(v) || obj(v)).look;
 
 // The ready-made body a look starts from, or null
 export const likeOf = (look) => (typeof look === "string" ? look : obj(look).like) || null;
@@ -98,6 +105,14 @@ export function fightOf(key) {
   // (a creature made a boss: its own attacks, one phase of them)
   const fight = f.boss || { health: 10, phases: [{ cards: f.cards, order: "random", pause: 45 }] };
   return { health: fight.health, phases: fight.phases.map((ph) => ({ ...ph, cards: nameCards(ph.cards, key) })) };
+}
+
+// A ready-made boss whole, as the project's own: its name, its body, its fight and its name on its title card (within a
+// batch)
+export function ownBoss(key) {
+  const f = fighter(key), title = freshName("message", key + "_title");
+  store.set("/text", { ...obj(store.get("/text")), [title]: { text: f.name, box: "title" } });
+  return { name: f.name, look: key, ...(f.boss_size ? { scale: f.boss_size } : {}), ...fightOf(key), title };
 }
 
 // The things in a project that deal a card by its name: [pointer], bosses, creatures put and the project's creatures

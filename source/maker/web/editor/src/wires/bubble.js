@@ -3,7 +3,9 @@
 // Connect (where it can cause something), Delete (Undo in its toast) and More (advanced's inspector, every field, in a
 // drawer). What it's connected to is listed in words with Cut; nothing shows a flag or a number.
 import { lookArt } from "../boss/body.js";
-import { creatureOf, isFoe } from "../boss/fighters.js";
+import { bossLook, creatureOf, gameFight, isFoe } from "../boss/fighters.js";
+import { standsOf } from "../boss/stands.js";
+import { linkWords as beginsWith, openLink } from "../app/link.js";
 import { html, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { useLeave } from "../ui/motion.js";
 import { get, join } from "../lib/pointer.js";
@@ -28,9 +30,10 @@ import { propArt } from "../props/looks.js";
 import { homeOf } from "../props/parts.js";
 import { isProp, setsFlag } from "../props/table.js";
 import { isGate, isPlatform, turnedTo } from "../rooms/movers.js";
-import { hasPath, isGrid, nearestWall, pathOf } from "../rooms/spots.js";
+import { hasPath, isGrid, nearestWall, pathOf, pointAt } from "../rooms/spots.js";
 import { arr, causeWords, causesFor, doorName, keyOf, linkWords, obj, partName, ruleWords, whereWords } from "./model.js";
 import { connect, cut, cutWait, deletePart, freeSwitch, spotIn } from "./connect.js";
+import { FightBody } from "./fight-body.js";
 import { GateBody, HappensRow, MotionRow, PathRow, PlatformBody } from "./mover-body.js";
 import { wires } from "./state.js";
 import { clearSpot, roomBox } from "./overlay.js";
@@ -409,12 +412,15 @@ function OpenBody({ si, ri, ptr, t }) {
     const i = items.findIndex((it) => it && (it.id === t.item || it.name === t.item));
     to = i >= 0 ? `/items/${i}` : "/items";
   }
-  const what = t.kind === "person" ? "their looks, words and hours" : t.kind === "boss" ? "its looks and attacks" :
+  const fight = t.kind === "boss" && gameFight(t);
+  const what = t.kind === "person" ? "their looks, words and hours" : fight ? "what it needs and leaves" :
+    t.kind === "boss" ? "its looks and attacks" :
     t.kind === "creature" ? "its body, its attacks and how tough it is" :
     "what it does";
   const beat = t.kind === "creature" && t.idle === "patrol";
   return html`${beat ? html`<${PathRow} si=${si} ri=${ri} ptr=${ptr} t=${t} set=${setter(ptr)} Row=${Row}
     Choice=${Choice} walks />` : null}
+  ${fight ? html`<${FightBody} si=${si} ri=${ri} ptr=${ptr} t=${t} Row=${Row} />` : null}
   <${Row} label=${"Open " + what}><button type="button" class="wb-btn primary" data-open
     onClick=${() => {
       sfx("open");
@@ -580,7 +586,7 @@ export const partArt = (t) => {
   if (o.model && (o.kind === "thing" || o.kind === "person")) return modelArt(o.model, o.model_look);
   if (isProp(o)) return propArt(o);
   if (o.kind === "enemy") return "enemy:" + o.enemy;
-  if (o.kind === "boss") return lookArt(o.look);
+  if (o.kind === "boss") return lookArt(bossLook(o));
   if (o.kind === "creature") return lookArt(creatureOf(o).look);
   if (o.kind === "chest") return "chest:" + (o.size || "small");
   if (o.kind === "pickup") return itemArt(o.item || "rupee_green");
@@ -605,6 +611,12 @@ const COPY = html`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="t
 
 const TURNS = new Set(["chest", "torch", "block", "switch", "enemy", "person", "sign", "thing", "pot", "crate",
                        "pickup", "boss", "item", "actor", "creature", "prop"]);
+
+// Whether a start point is the one the project's game begins at
+function beginsAt(si, k) {
+  const { start, scenes } = obj(store.project), scene = obj(arr(scenes)[si]);
+  return obj(start).scene === scene.name && (obj(start).spawn || 0) === k;
+}
 
 export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st }) {
   const card = useRef(null);
@@ -673,13 +685,13 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
         }
       }
     }
-    if (!at) {  // (a room as big as the view: beside the part, off its path's stops, or the way it's pushed home)
+    if (!at) {  // (a room as big as the view: beside the part, off it and its path's stops, its stands, or its way home)
       const beside = [sx + 30, sx - 30 - W].filter((l) => l >= 8 && l + W <= w - 8);
-      const tries = beside.length ? beside : [Math.max(8, Math.min(w - W - 8, sx - W / 2))];
+      const tries = [...(beside.length ? beside : [Math.max(8, Math.min(w - W - 8, sx - W / 2))]), w - W - 8, 8];
       const room = arr(m.scene.rooms)[ri], home = kind === "thing" && homeOf(room, value);
-      const stops = (home ? [0.35, 0.7, 1].map((k) => home.from.map((n, i) => n + (home.to[i] - n) * k)) : kind === "thing" &&
-        hasPath(value) ? pathOf(room, value).filter(Boolean) : []).map(([x, y, z]) => plan.toScreen(x, z, y));
-      if (stops.length) tries.push(w - W - 8, 8);
+      const places = kind !== "thing" ? [] : home ? [0.35, 0.7, 1].map((k) => home.from.map((n, i) => n + (home.to[i] - n) *
+        k)) : hasPath(value) ? pathOf(room, value) : arr(standsOf(room, value)).map((p) => pointAt(room, p));
+      const stops = [[sx, sy], ...places.filter(Boolean).map(([x, y, z]) => plan.toScreen(x, z, y))];
       const over = ([l, t]) => stops.filter(([x, y]) => x > l - 18 && x < l + W + 18 && y > t - 18 && y < t + ch + 18).length;
       at = tries.map((l) => clear(l, top)).reduce((a, b) => (over(b) < over(a) ? b : a));
     }
@@ -741,7 +753,11 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
       ${!m.links.some((l) => l.from.id === end.id) ? html`<p class="wb-quiet">Nothing yet: Connect it to bars or a
         chest.</p>` : null}<//>`;
   } else if (kind === "door") body = html`<${DoorBody} m=${m} si=${si} ri=${ri} ptr=${ptr} d=${value} end=${end} />`;
-  else if (kind === "spawn") body = html`<p class="wb-say">Where Link comes in. Turn it to face the way he walks in.</p>`;
+  else if (kind === "spawn") {
+    body = html`<p class="wb-say">Where Link comes in. Turn it to face the way he walks in.</p>
+      ${beginsAt(si, +spawnRe.exec(selected)[1]) ? html`<${Row} label="What he begins with"><p class="wb-quiet">${beginsWith(
+        store.project)}</p><button type="button" class="wb-btn" data-link-open onClick=${openLink}>Choose</button><//>` : null}`;
+  }
   else if (t.kind === "chest") body = html`<${ChestBody} key=${ptr} ...${props} />`;
   else if (t.kind === "pot" || t.kind === "crate") body = html`<${DropBody} ...${props} />`;
   else if (t.kind === "torch") body = html`<${TorchBody} ...${props} />`;

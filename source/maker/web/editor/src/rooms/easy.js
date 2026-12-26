@@ -23,7 +23,8 @@ import { RIcon } from "./icons.js";
 import { LookPicker } from "./look.js";
 import { StylePicker } from "./style-picker.js";
 import { usePreview } from "./view.js";
-import { FLOOR_STEPS, STEP, STEPS_MAX, Stroke, dirArrow, groundTool, groundWords, stepsWords, turned } from "./ground.js";
+import { FLOOR_STEPS, STEP, STEPS_MAX, Stroke, dirArrow, exitAvoid, groundTool, groundWords, stepsWords, turned }
+  from "./ground.js";
 import { artOf, fitsMove, wordsOf } from "./easy-parts.js";
 import { Palette, remember, showCategory } from "./palette-view.js";
 import { GRID_MAX, LOOK_DEFAULTS, gridOf, heightIn, heightRange, resized, spawnHere } from "./model.js";
@@ -440,35 +441,9 @@ function EasyRoom({ ptr, si, ri }) {
   A.arm = setArmed;
   A.things = things;
   A.ways = ways;
-  // The cells a way out keeps off, each with its reason (rooms.py's rules): a start point's (Link would come in on it),
-  // a scenery piece's (it stands on plain floor), and the floor in front of a door, on this side (a way's floor is dry
-  // and plain DOOR_FLOOR out from it)
-  A.exitAvoid = () => {
-    const out = new Map();
-    const g = gridOf(A.room);
-    const cellOf = (x, z) => [Math.floor((x - g.at[0]) / g.cell), Math.floor((z - g.at[1]) / g.cell)];
-    for (const w of A.ways || []) {
-      if (!Array.isArray(w.pos)) continue;
-      const half = Math.max((w.wide || 120) / 2, 70) + g.cell / 2;
-      for (let r = 0; r < g.rows; r++) {
-        for (let c = 0; c < g.cols; c++) {
-          const x = g.at[0] + (c + 0.5) * g.cell, z = g.at[1] + (r + 0.5) * g.cell;
-          if (Math.abs(x - w.pos[0]) < half && Math.abs(z - w.pos[2]) < half) {
-            out.set(c + "," + r, "A door needs plain floor in front of it: put the way out further off");
-          }
-        }
-      }
-    }
-    for (const t of A.things || []) {
-      if (t.type !== "spawn" && t.type !== "piece") continue;
-      const v = t.value || {};
-      const at = Array.isArray(v.cell) ? v.cell : Array.isArray(v.pos) ? cellOf(v.pos[0], v.pos[2]) :
-        Array.isArray(v.at) ? cellOf(v.at[0], v.at[1]) : null;
-      if (at) out.set(at.join(), t.type === "spawn" ? "Link starts there: a way out can't go under a start point" :
-        "Scenery stands there: a way out goes on open floor");
-    }
-    return out;
-  };
+  // (the ways as the check drew them: each its spot, [x, y, z], and how wide it is)
+  A.exitAvoid = () => exitAvoid(A.room, (A.ways || []).filter((w) => Array.isArray(w.pos)).map((w) => ({ at: [w.pos[0],
+    w.pos[2]], wide: w.wide })), A.things || []);
   // Where a part can be moved: where it could be put (a drag shows why not as it goes; a nudge says it)
   A.moveWhy = (p, cell) => {
     const v = store.get(p);
@@ -510,9 +485,6 @@ function EasyRoom({ ptr, si, ri }) {
     const res = stroke ? stroke.result() : null;
     if (stroke && stroke.problem && !res) toast(stroke.problem);
     if (!res && !erased.length) return;
-    if (stroke && stroke.problem) {  // (too steep: put, and said, with its undo at hand)
-      toast(stroke.problem, { action: { label: "Undo", fn: () => store.undo() && sfx("undo") } });
-    }
     const tool = stroke ? stroke.tool : "eraser";
     const names = erased.map((p) => wordsOf(store.get(p), typeOf(p)));
     store.batch(erased.length && !res ? "take away " + names.join(", ").toLowerCase() : "the " + tool, () => {
@@ -525,6 +497,9 @@ function EasyRoom({ ptr, si, ri }) {
     if (stroke && (tool === "stairs" || tool === "slope")) setDir(stroke.dir);
     if (erased.includes(currentSelection())) select(null);
     sfx(tool === "eraser" ? "erase" : "place");
+    if (stroke && stroke.problem && res) {  // (too steep: put, and said, with its undo at hand)
+      toast(stroke.problem, { action: { label: "Undo", fn: () => store.undo() && sfx("undo") } });
+    }
     if (erased.length) {
       toast(erased.length === 1 ? `${names[0]} taken away` : `${erased.length} parts taken away`,
             { action: { label: "Undo", fn: () => store.undo() && sfx("undo") } });

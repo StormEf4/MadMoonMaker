@@ -1,6 +1,6 @@
 // Simple mode's words (EASY.md, "The words"): what the frame calls each thing of the project, never its id. A name the
 // maker gave (a room's, a dungeon's title, an item's) is shown as a name: "room2" as "Room 2", "old_hall" as "Old hall".
-import { creatureName } from "../boss/fighters.js";
+import { creatureName, gameFight } from "../boss/fighters.js";
 import { modelName } from "../models/catalog.js";
 import { SWITCH_WORDS } from "../people/words.js";
 import { propNoun } from "../props/words.js";
@@ -61,11 +61,16 @@ const PIECE = { column: "column", broken_column: "broken column", block: "block 
                 table: "table", bookcase: "bookcase" };
 const WAY = { door: "door", shutter: "bars", boss: "boss door", hall: "passage", opening: "opening" };
 
+// One of the game's own bosses in a sentence: "Odolwa", "the Wizrobe"
+const KINDS_OF = new Set(["wizrobe", "pirate"]);
+export const bossName = (f) => (KINDS_OF.has(f.fight) ? "the " + f.name : f.name);
+
 // A thing put in a room, as "the chest", "the keese", "Mira"
 export function thingWords(t, project) {
   const o = obj(t);
   if (o.kind === "person" && typeof o.name === "string" && o.name) return pretty(o.name);
   if (o.kind === "creature") return "the " + creatureName(o);
+  if (o.kind === "boss" && gameFight(o)) return bossName(gameFight(o));
   if (o.kind === "prop") return "the " + propNoun(o);
   if (o.kind === "enemy" && typeof o.enemy === "string") return "the " + pretty(o.enemy).toLowerCase();
   if (o.kind === "item") {

@@ -467,6 +467,8 @@ button.state { cursor: pointer; }
 .toasts.homed { transform: none; align-items: flex-start; }
 .toasts.homed .toast { max-width: 100%; box-shadow: 0 0 0 1px var(--glass-line), var(--shadow); }
 .toasts.homed .toast:not(:last-child), .easy .toasts .toast:not(:last-child) { display: none; }
+/* (with a dialog open, at the window's foot, over it) */
+body:has(.ez-backdrop:not(.ui-leaving)) .toasts { z-index: 65; bottom: 6px; }
 
 /* The forms */
 .form { max-width: 820px; }

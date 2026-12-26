@@ -1,8 +1,9 @@
 // Which of a game's own menu pictures stands for what in the editor: {the editor's name for it: [Majora's Mask's,
 // Ocarina of Time's]}, each a picture's name in numbers.js, or [its name, {tint, low, turn, over, part, row, col, oot}] for
 // one the game colours, that points another way, has another laid on it, fills a part of its square, or is several in a
-// row; `oot` is the picture of Ocarina of Time's shown instead when there's a copy of that too. A name with none keeps its drawing. Things, people and creatures aren't here: those are drawn from
-// the models themselves (models/icons.js).
+// row; `oot` is the picture of Ocarina of Time's shown instead when there's a copy of that too, and `mm` says it's
+// Majora's Mask's whichever game's look it is. A name with none keeps its drawing. Things, people and creatures aren't
+// here: those are the models themselves (models/icons.js).
 const A = [100, 200, 255], B = [100, 255, 120], C = [255, 240, 0], RED = [255, 70, 50], OA = [90, 90, 255],
   OB = [0, 200, 80],
   OC = [255, 200, 40];
@@ -287,6 +288,23 @@ for (const k of CARDS.slice(0, 5)) ICONS["glyph:" + k] = ICONS[k];
 for (const k of "none flag shot fire swing throw smash guard return".split(" ")) ICONS["glyph:" + k] = ICONS["use:" + k];
 Object.assign(ICONS, { "glyph:heal": both("heart_full", HEARTS), "glyph:magic": ICONS["refuse:magic"],
   "glyph:rupees": ICONS["talk:shop"], "glyph:mask": item("keaton_mask", "MaskKeaton") });
+
+// What Link can begin with (app/link.js), each as Majora's Mask's own menu has it: the maker's name for it, and the
+// picture's after a colon where it isn't the same
+const HAS = "ocarina:ocarina_of_time bow fire_arrow ice_arrow light_arrow bombs:bomb bombchus:bombchu sticks:deku_stick " +
+  "nuts:deku_nut beans:magic_beans keg:powder_keg pictograph:picto_box lens:lens_of_truth hookshot " +
+  "great_fairy_sword:great_fairys_sword deku_mask goron_mask zora_mask fierce_deity_mask giants_mask bunny_hood " +
+  "stone_mask blast_mask great_fairys_mask:great_fairy_mask captains_hat garos_mask:garo_mask gibdo_mask mask_of_truth " +
+  "mask_of_scents don_geros_mask:don_gero_mask bremen_mask keaton_mask romanis_mask:romani_mask " +
+  "circus_leaders_mask:circus_leader_mask postmans_hat couples_mask kafeis_mask kamaros_mask:kamaro_mask all_night_mask " +
+  "kokiri:kokiri_sword razor:razor_sword gilded:gilded_sword hero:heros_shield mirror:mirror_shield empty:empty_bottle " +
+  "red_potion green_potion blue_potion fairy:bottled_fairy milk:bottled_full_milk chateau:chateau_romani spring_water " +
+  "hot_spring_water fish:bottled_fish bugs:bottled_bug poe:bottled_poe big_poe:bottled_big_poe " +
+  "mushroom:bottled_mushroom deku_princess:bottled_deku_princess";
+for (const it of HAS.split(" ")) {
+  const [name, picture = name] = it.split(":");
+  ICONS["has:" + name] = both(picture + "_icon", { mm: true });
+}
 
 // The small line icons' (ui/index.js Icon), the same way: a glyph of a game's, or one of its pictures
 export const GLYPHS = {

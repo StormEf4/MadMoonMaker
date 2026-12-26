@@ -10,10 +10,12 @@ import { ItemView } from "./items.js";
 import { MessageView, TextList } from "./text.js";
 import { FlagsView } from "./flags.js";
 
-const css = document.createElement("link");
-css.rel = "stylesheet";
-css.href = new URL("./boss.css", import.meta.url).href;
-document.head.appendChild(css);
+for (const file of ["boss.css", "fights.css"]) {
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = new URL("./" + file, import.meta.url).href;
+  document.head.appendChild(css);
+}
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const isBoss = (v) => isObj(v) && v.kind === "boss";

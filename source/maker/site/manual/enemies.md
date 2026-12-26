@@ -57,4 +57,5 @@ What hurts Link without being a creature, such as a rolling boulder, a blade tra
 
 ## The boss
 
-The dungeon's boss isn't one of these: it has a category of its own, **Boss**. See [The boss](boss.md).
+The dungeon's boss isn't one of these: it has a category of its own, **Boss**, and so have the game's small bosses (a
+Wizrobe, Gomess, the Gekkos). See [The boss](boss.md).

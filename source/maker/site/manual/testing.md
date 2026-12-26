@@ -16,7 +16,8 @@ The maker looks your dungeon over first. If something needs fixing, it says what
 [When something goes wrong](trouble.md)). Otherwise it makes a test game, which takes a few seconds, and the game
 opens over the maker, large, with the controls beside it.
 
-In a test game Link has a sword and a shield, three hearts, and the first morning on the clock. Nothing of a test is
+In a test game Link has what you've said he begins with ([What Link begins with](doors.md#what-link-begins-with): a
+sword, a shield and three hearts if you've said nothing), and it's the first morning on the clock. Nothing of a test is
 kept: each one starts fresh, and nothing is ever saved into your copy of the game.
 
 While you play:

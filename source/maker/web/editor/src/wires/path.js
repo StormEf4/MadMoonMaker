@@ -3,12 +3,14 @@
 // the way it goes (and on to the part again where it goes round and round), a platform's outline at each; the stops,
 // numbered, that a drag moves (or the arrow keys), and a + on each leg that makes one more there. A click on a stop has
 // the rest: taken away, and a platform's put higher or lower. Each is one step of the undo; a stop let go behind a wall
-// goes back, with why. A statue Link pushes has the square it's home on shown instead.
+// goes back, with why. The stands a boss of the game's own comes up at (boss/stands.js) are numbered and dragged the same,
+// with no way drawn between them. A statue Link pushes has the square it's home on shown instead.
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { get, join } from "../lib/pointer.js";
 import { store, useProject } from "../store.js";
 import { sfx } from "../ui/sfx.js";
 import { toast } from "../ui/index.js";
+import { APART, LEAST, standsOf } from "../boss/stands.js";
 import { cellOfPoint, gridOf } from "../rooms/model.js";
 import { homeOf } from "../props/parts.js";
 import { footprint, topOf } from "../rooms/movers.js";
@@ -19,9 +21,20 @@ import { usePlanView } from "./overlay.js";
 const COLOUR = "#7fe3ff", BAD = "#ff6b61", INK = "#0d1014";
 const CLICK = 4;    // px: a press that moves less is a click
 const RAISE = 20;   // how far Higher and Lower put a platform's stop
+// What's shown of a part, each a list of places: where it's kept, the fewest there may be, whether they're gone along one
+// after another, and its words
+const PATH = { field: "path", least: 1, way: true, one: "stop", few: "It needs one stop at least",
+               add: "add a stop to its path", move: "move a stop of its path", away: "take a stop away",
+               title: "Where it goes: drag it, or click it for more",
+               help: "Drag it where it should go. The + on the line adds another." };
+const STANDS = { field: "stands", least: LEAST, way: false, one: "stand", few: `It needs ${LEAST} stands at least`,
+                 move: "move one of its stands", away: "take a stand away",
+                 title: "A place it comes up at: drag it, or click it for more",
+                 help: `Drag it where it should come up. It has ${LEAST} at least.` };
 
 // The legs of it, on the screen: [{from, to, back (the way round to the part again)}]
-function legsOf(plan, v, stops) {
+function legsOf(plan, v, stops, what) {
+  if (!what.way) return [];
   const at = stops.map((p) => p && plan.toScreen(p[0], p[2], p[1] + (carriesOver(v) ? topOf(v) : 0)));
   const legs = at.slice(1).map((to, k) => ({ from: at[k], to, back: false }));
   if (v.round && at.length > 2) legs.push({ from: at[at.length - 1], to: at[0], back: true });
@@ -30,7 +43,7 @@ function legsOf(plan, v, stops) {
 
 function drawPath(ctx, plan, s) {
   if (!s) return;
-  const { room, v, why } = s, stops = pathOf(room, v), colour = why ? BAD : COLOUR;
+  const { room, v, why, what } = s, stops = pathOf(room, v), colour = why ? BAD : COLOUR;
   if (carriesOver(v)) {  // (its outline at every stop: what it covers there)
     ctx.lineWidth = 2;
     ctx.strokeStyle = colour;
@@ -48,7 +61,7 @@ function drawPath(ctx, plan, s) {
       ctx.globalAlpha = 1;
     }
   }
-  for (const { from, to, back } of legsOf(plan, v, stops)) {
+  for (const { from, to, back } of legsOf(plan, v, stops, what)) {
     const line = (w, c) => {
       ctx.beginPath();
       ctx.moveTo(...from);
@@ -135,18 +148,28 @@ export function PathOverlay(props) {
   const mine = selected && selected.startsWith(ptr + "/put/") && /^\d+$/.test(selected.slice(ptr.length + 5));
   const v = useProject((p) => (mine ? get(p, selected) : undefined));
   if (!mine || holding || !v) return null;
+  const stands = standsOf(props.room, v);
+  if (stands) return html`<${Path} key=${selected} ...${props} v=${{ ...v, path: stands }} what=${STANDS} />`;
   if (!hasPath(v)) return homeOf(props.room, v) ? html`<${Home} key=${selected} ...${props} v=${v} />` : null;
-  return Array.isArray(v.path) ? html`<${Path} key=${selected} ...${props} v=${v} />` : null;
+  return Array.isArray(v.path) ? html`<${Path} key=${selected} ...${props} v=${v} what=${PATH} />` : null;
 }
 
-function Path({ planRef, room, selected, v }) {
+// Why a stop can't be where it was put, or null: a path's way to it and on, or another stand there
+function wrong(room, v, k, what) {
+  if (what.way) return blocked(room, v, k);
+  const all = pathOf(room, v), at = all[k];
+  return at && all.some((p, i) => i > 0 && i !== k && p && Math.hypot(p[0] - at[0], p[2] - at[2]) < APART) ?
+    "There's a stand there already" : null;
+}
+
+function Path({ planRef, room, selected, v, what }) {
   const { plan } = usePlanView(planRef);
   const box = useRef(null);
   const [drag, setDrag] = useState(null);  // (a stop dragged: {k, path (as it would be), why, moved})
   const [open, setOpen] = useState(null);  // (the stop whose choices are shown)
   const now = drag ? { ...v, path: drag.path } : v;
   const held = useRef(null);  // (the press: {k, x, y, adds}; its own ref, as the pointer moves faster than it's drawn)
-  useDrawn(plan, "path", drawPath, { room, v: now, why: drag && drag.why });
+  useDrawn(plan, "path", drawPath, { room, v: now, why: drag && drag.why, what });
   useEffect(() => {
     if (open === null) return undefined;
     const esc = (e) => {
@@ -161,7 +184,7 @@ function Path({ planRef, room, selected, v }) {
 
   const stops = pathOf(room, now), up = carriesOver(v) ? topOf(v) : 0;
   const keep = (path, label) => {
-    store.set(join(selected, "path"), path, label);
+    store.set(join(selected, what.field), path, label);
     sfx("place");
   };
   const refuse = (why) => {
@@ -192,7 +215,7 @@ function Path({ planRef, room, selected, v }) {
     if (!h || (!h.moved && Math.hypot(e.clientX - h.x, e.clientY - h.y) <= CLICK)) return;
     h.moved = true;
     const path = stopPut(room, h.v, h.k, placeAt(e, h.k));
-    const why = path ? blocked(room, { ...v, path }, h.k) : carriesOver(v) ? "There's a wall there" :
+    const why = path ? wrong(room, { ...v, path }, h.k, what) : carriesOver(v) ? "There's a wall there" :
       "There's no floor there";
     h.path = path && !why ? path : null;
     h.why = why;
@@ -207,8 +230,7 @@ function Path({ planRef, room, selected, v }) {
     if (!h.moved && !h.adds) return setOpen(open === h.k ? null : h.k);
     if (h.why) return refuse(h.why);
     const path = h.moved ? h.path : h.v.path;
-    if (path && JSON.stringify(path) !== JSON.stringify(v.path)) keep(path, h.adds ? "add a stop to its path" :
-      "move a stop of its path");
+    if (path && JSON.stringify(path) !== JSON.stringify(v.path)) keep(path, h.adds ? what.add : what.move);
   };
   const drop = () => {
     held.current = null;
@@ -224,19 +246,19 @@ function Path({ planRef, room, selected, v }) {
     const p = stops[k], g = isGrid(room) ? gridOf(room) : null;
     const to = g ? cellOfPoint(g, p[0], p[2]).map((n, i) => n + d[i]) : [p[0] + d[0] * 20, p[2] + d[1] * 20];
     const path = stopPut(room, v, k, to);
-    const why = path ? blocked(room, { ...v, path }, k) : "It can't go there";
+    const why = path ? wrong(room, { ...v, path }, k, what) : "It can't go there";
     if (why) refuse(why);
-    else keep(path, "move a stop of its path");
+    else keep(path, what.move);
   };
   const takeAway = (k) => {
-    const path = withoutStop(v, k);
-    if (!path) return refuse("It needs one stop at least");
+    const path = v.path.length > what.least ? withoutStop(v, k) : null;
+    if (!path) return refuse(what.few);
     setOpen(null);
-    store.set(join(selected, "path"), path, "take a stop away");
+    store.set(join(selected, what.field), path, what.away);
     sfx("erase");
   };
   const at = (p) => plan.toScreen(p[0], p[2], p[1] + up);
-  const legs = drag ? [] : legsOf(plan, v, stops);
+  const legs = drag ? [] : legsOf(plan, v, stops, what);
   const pop = open !== null && stops[open] && !drag ? at(stops[open]) : null;
   return html`<div class=${"wp" + (pop ? " open" : "")} ref=${box} data-path=${stops.length - 1} onPointerMove=${follow} onPointerUp=${letGo}
     onPointerCancel=${drop}>
@@ -248,8 +270,8 @@ function Path({ planRef, room, selected, v }) {
       if (!p) return null;
       const [x, y] = at(p), k = i + 1, on = open === k || (drag && drag.k === k);
       return html`<button type="button" key=${k} class=${"wp-stop" + (on ? " on" : "") + (drag && drag.k === k &&
-        drag.why ? " bad" : "")} data-stop=${k} style=${`left:${x}px;top:${y}px`} aria-label=${"stop " + k}
-        title="Where it goes: drag it, or click it for more" onKeyDown=${(e) => nudge(e, k)}
+        drag.why ? " bad" : "")} data-stop=${k} style=${`left:${x}px;top:${y}px`} aria-label=${`${what.one} ${k}`}
+        title=${what.title} onKeyDown=${(e) => nudge(e, k)}
         onPointerDown=${(e) => press(e, k, false)}>${k}</button>`;
     })}
     ${drag && drag.why ? html`<div class="wp-why" role="status" style=${`left:${at(stops[drag.k])[0]}px;top:${
@@ -261,9 +283,8 @@ function Path({ planRef, room, selected, v }) {
           onClick=${() => keep(stopRaised(v, open, RAISE), "raise a stop")}>Higher</button>
         <button type="button" class="wb-btn" data-stop-down title="This stop a little lower"
           onClick=${() => keep(stopRaised(v, open, -RAISE), "lower a stop")}>Lower</button>` : null}
-      ${v.path.length > 1 ? html`<button type="button" class="wb-btn danger" data-stop-away onClick=${() =>
-        takeAway(open)}>Take it away</button>` : carriesOver(v) ? null : html`<span class="wb-quiet">Drag it where it
-        should go. The + on the line adds another.</span>`}
+      ${v.path.length > what.least ? html`<button type="button" class="wb-btn danger" data-stop-away onClick=${() =>
+        takeAway(open)}>Take it away</button>` : carriesOver(v) ? null : html`<span class="wb-quiet">${what.help}</span>`}
     </div>` : null}
   </div>`;
 }

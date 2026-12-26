@@ -1,13 +1,14 @@
 // Simple mode's own state, shared by the frame's pieces (src/easy/): the dialog that's open (one at a time: the
-// welcome, the project's settings, Build, the game file), Help's drawer, the rooms visited (where "back to the room"
-// goes, and where a room taken away by an undo leaves the maker), whether this visit is the maker's first, and whether
-// it came back to the autosave (then it opens on the room the maker was last in, kept in this browser: keptRoom).
+// welcome, the project's settings, what Link begins with, Build, the game file), Help's drawer, the rooms visited (where
+// "back to the room" goes, and where a room taken away by an undo leaves the maker), whether this visit is the maker's
+// first, and whether it came back to the autosave (then it opens on the room the maker was last in, kept in this
+// browser: keptRoom).
 import { useLayoutEffect, useReducer } from "../lib/html.js";
 import { onRoute } from "../nav.js";
 
 const subs = new Set();
 export const easy = {
-  dialog: null,       // "welcome", "settings", "build", "rom", "controls" (Play's), or null
+  dialog: null,       // "welcome", "settings", "link" (app/link.js's), "build", "rom", "controls" (Play's), or null
   opts: {},           // the dialog's own: {title, lead, temple} for the welcome, {then} for the copies of the games
   help: false,        // Help's panel open
   firstVisit: false,  // no autosave when the editor started (main.js): the welcome shows once

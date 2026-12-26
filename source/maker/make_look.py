@@ -53,7 +53,8 @@ GAMES = {
                 "bottled_fish_icon bottled_bug_icon bottled_poe_icon bottled_big_poe_icon hot_spring_water_icon "
                 "green_potion_icon blue_potion_icon bottled_full_milk_icon "
                 "slingshot_icon fishing_rod_icon light_arrow_icon ice_arrow_icon spring_water_icon magic_arrow_equip_effect "
-                "heart_piece_icon_1 fairy_ocarina_icon giants_mask_icon gibdo_mask_icon mask_of_scents_icon",
+                "heart_piece_icon_1 fairy_ocarina_icon giants_mask_icon gibdo_mask_icon mask_of_scents_icon "
+                "kafeis_mask_icon bottled_mushroom_icon bottled_deku_princess_icon",
             "icon_item_24_static": "heart_container_icon piece_of_heart_icon boss_key_icon compass_icon dungeon_map_icon "
                 "small_key_icon small_magic_jar_icon big_magic_jar_icon gold_skulltula_icon link_human_face_icon",
         },

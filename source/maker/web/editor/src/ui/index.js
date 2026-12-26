@@ -2,6 +2,7 @@
 // its box's size), toast and Toasts, and Badge (a count of problems). The look is ui/theme.css (CSS variables, light
 // and dark).
 import { html, useEffect, useLayoutEffect, useReducer, useRef, useState } from "../lib/html.js";
+import { store } from "../store.js";
 
 // 16-unit line icons, drawn with the text's colour
 const PATHS = {
@@ -192,7 +193,8 @@ export function Canvas({ draw, class: cls = "" }) {
   return html`<canvas ref=${ref} class=${"canvas " + cls} style=${`width:${size[0]}px;height:${size[1]}px`} />`;
 }
 
-// Toasts: a line at the bottom for a while, with an action (Undo)
+// Toasts: a line at the bottom for a while, with an action. One called Undo is of the project's last step (shown once
+// that's made), so the next step takes it down: it would undo that one
 const toasts = [];
 const toastListeners = new Set();
 let toastId = 0;
@@ -202,12 +204,15 @@ export function toast(text, { action = null, ms = 6000, kind = "info" } = {}) {
   toasts.push(t);
   toastListeners.forEach((fn) => fn());
   setTimeout(() => dismiss(t.id), ms);
+  if (action && action.label === "Undo") t.off = store.subscribe(() => dismiss(t.id));
   return t.id;
 }
 
 function dismiss(id) {
   const i = toasts.findIndex((t) => t.id === id);
-  if (i !== -1) toasts.splice(i, 1);
+  if (i === -1) return;
+  const [t] = toasts.splice(i, 1);
+  if (t.off) t.off();
   toastListeners.forEach((fn) => fn());
 }
 
@@ -218,10 +223,12 @@ export function dismissToast(id) {
 
 // Where toasts show: at the foot of the window (above the room strip, or advanced mode's bottom panel), unless the
 // view shown has a home for them, an element marked data-toast-home (the room views' line of words): then they sit
-// on it, from its left, as wide as it is at most, and cover nothing the view keeps outside it. Followed every frame a
-// toast shows (a view changed, the window sized).
+// on it, from its left, as wide as it is at most, and cover nothing the view keeps outside it; with a dialog open, at
+// the window's foot, over it. Followed every frame a toast shows (a view changed, the window sized).
 function placeToasts(el) {
-  const home = [...document.querySelectorAll("[data-toast-home]")].find((h) => h.offsetWidth > 160 && h.offsetHeight);
+  // (not under a dialog, which is over all of the view)
+  const home = document.querySelector(".ez-backdrop:not(.ui-leaving)") ? null :
+    [...document.querySelectorAll("[data-toast-home]")].find((h) => h.offsetWidth > 160 && h.offsetHeight);
   let style = "";
   if (home && el.lastElementChild) {
     const r = home.getBoundingClientRect(), th = el.lastElementChild.offsetHeight;

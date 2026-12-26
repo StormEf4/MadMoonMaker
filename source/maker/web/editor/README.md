@@ -61,7 +61,7 @@ about 20 seconds of it). Chromium is launched with WebGL 2 by SwiftShader (`--us
 | `src/forms/songs.js` | `SongSelect`: a song of Majora's Mask's or, in groups, of Ocarina of Time's (`ootLists.songs`), and a song in words |
 | `src/forms/inputs.js` | the plain inputs and a field's row; `FormContext` |
 | `src/forms/index.js` | `SchemaForm`, and what a part takes from the forms |
-| `src/ui/index.js`, `theme.css`, `ornament.css` | the shared pieces (buttons, icons, panels, tabs, menus, a canvas, toasts, badges) and the look; toasts show on a view's `data-toast-home` where it has one (the room views'), else in the middle of the bottom panel's head (advanced) or above the room strip (simple: the newest alone) |
+| `src/ui/index.js`, `theme.css`, `ornament.css` | the shared pieces (buttons, icons, panels, tabs, menus, a canvas, toasts, badges) and the look; toasts show on a view's `data-toast-home` where it has one (the room views'), else in the middle of the bottom panel's head (advanced) or above the room strip (simple: the newest alone), and over an open dialog at the window's foot; one that offers Undo goes with the project's next step |
 | `src/ui/art.js`, `marks.js`, `sfx.js` | the parts' pictures (`registerArt`, `Art`), the moon mark and the little sounds (`sfx`), for simple mode (EASY.md) |
 | `src/look/` | the editor dressed as the game, from the maker's own ROM (below, "The game's look") |
 | `src/ui/tip.js` | `Tip` and `tipProps(text, where)`: the short tip a picture or a button shows on hover and on the keyboard's focus, for every part (below, "Simple mode: the frame") |
@@ -621,6 +621,45 @@ the text's list, a message typed in its view (one step) with its preview, a line
 by makerkit's check), mended, and renamed with the talks that say it. Each edited project checks clean and builds
 (`kit.build` answers ok).
 
+## The game's own fights
+
+Majora's Mask's own bosses in a room (maker/README.md, "The game's own fights"): a `{"kind": "boss", "fight":
+"odolwa"}` is the game's, and there's nothing of its body, its attacks or its health to choose. What there is, the
+manifest says (`fighters.json`'s `fights`, makerkit's `fights.table()`): its name and words, its picture and size, what
+Link needs and what helps, its kinds, whether it has stands and may send Link away. All of it is in `src/boss/`:
+
+- `fights.js`, its parts of the palette ("The game's big bosses, fought as in the game" and "Its small bosses, the
+  same", over the maker's own; a big one comes with a heart container and a way out as its reward) and what's done with
+  one, each one step of the undo: `makeGame` and `makeOwn` (the game's, or one of the maker's own with the same body,
+  its cards made with it and gone with it), and `bringRoom`: its own room read from the maker's ROM
+  (`kit.call("temple.own_room", fight)`, under half a second), put in as a scene of its own with the boss, his rules and
+  his reward in it; a way out to it where he stood (the nearest square that can have one: `wayFrom`); and what waited for
+  the room he left cut, when nobody's left in it to beat. Its toast's Undo goes back to him;
+- `fight-page.js`, its page: `FightSimple` in simple mode, `FightEditor` in advanced (its inspector and its view, with
+  `WhoseFight`, the list that chooses between the game's twelve and one of the maker's own). What the check says of its
+  room in plain words, and **Bring in its own room**; which of its kinds; its stands; a switch for each thing Link needs
+  or that helps, which has him begin with it (`src/app/link.js`), saying where he'd have it from now; where he's sent;
+- `ends.js`, what the fight refuses and what it leaves, the same for a boss of the maker's own;
+- `stands.js`, a Wizrobe's stands. They're dragged in the room, numbered (`src/wires/path.js`, which draws what goes along
+  a path the same way): four to seven, on floor, never one on another. His bubble (`src/wires/fight-body.js`) adds one.
+
+The test, `tests/fights.js`, by the mouse: every fight's tile; Odolwa put in an arena that's small for him, his own room
+brought in as one step and undone from its toast; Goht's fire arrows switched on with their bow and their magic, and
+taken away; a Wizrobe's stands dragged, added, refused on one another and taken away, a fight of the maker's own made of
+him and given back; a pirate leader's kind and where she sends Link; and whose fight it is in advanced mode.
+
+## What Link begins with
+
+The project's `"link"` (maker/README.md, "What Link begins with") is one page, `src/app/link.js`'s `LinkPick`: a dialog in
+simple mode (from **Your project**, from the start point's bubble and from a fight's page) and a fold of the Project view
+in advanced. His hearts and Rupees on sliders, his sword, shield, things, masks and the project's own items as pictures
+(the game's own menu's, `has:<name>`, look/icons.js), his bottles, his songs, and what's on his C buttons as selects;
+**As in a new file** and **With everything**. It writes only what isn't a new file's (nothing at all for one that is),
+and never what can't be: a thing brings what it's no use without (a fire arrow the bow and a magic meter), the bow takes
+its arrows with it, a button lets go of what he no longer has, and his Rupees fit his wallet. `linkWords` is it in a line,
+`gives(project)` everything he may come to have and how, as makerkit's `link.gives` has it. The menus and ranges are the
+manifest's (`fighters.json`'s `link`). The test is `tests/link.js`.
+
 ## Simple mode: the frame
 
 What a maker sees around the room in simple mode (EASY.md), and the way in. `src/main.js` renders `EasyApp`
@@ -914,7 +953,8 @@ only while `isSimple()` (registered at priority 20); advanced mode's views above
   Charm", or "after Mira gave Link 20 Rupees": what the project already remembers, in words, `story.js`), Remembers
   (what it remembers said as what happened). The words it makes are named from the person and the step, unique
   (`refs.js`'s `freshName`), and never shown. A step moves up or down or is taken out (with Undo).
-- **The boss** (a room's boss, `src/boss/easy.js`): its look as seven picture tiles (a flame, a mask and a sword, a
+- **The boss** (a room's boss of the maker's own, `src/boss/easy.js`; the game's own are "The game's own fights" above):
+  its look as seven picture tiles (a flame, a mask and a sword, a
   frog, a snowflake, a lizard, a cloaked figure, a wolf); Easy, Normal or Hard (its health and its pause between
   attacks, from makerkit's ranges, `parts.boss.tables`' `health` and `pause`; an angrier phase a quarter quicker;
   numbers of its own light Custom, its words the level they're nearest); its attacks as picture cards (charge, slam,

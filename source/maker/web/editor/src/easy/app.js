@@ -12,6 +12,7 @@ import { Toasts, dismissToast, toast } from "../ui/index.js";
 import { viewFor } from "../views.js";
 import { openPicked, save } from "../app/files.js";
 import { formContext, useMarkFocus } from "../app/formview.js";
+import { LinkDialog } from "../app/link.js";
 import "./art.js";
 import { ControlsDialog } from "../play/index.js";
 import { BuildDialog } from "./build.js";
@@ -151,6 +152,7 @@ export function EasyApp() {
     ${e.dialog === "rom" ? html`<${CopyDialog} />` : null}
     ${e.dialog === "build" ? html`<${BuildDialog} />` : null}
     ${e.dialog === "controls" ? html`<${ControlsDialog} onClose=${closeDialog} />` : null}
+    ${e.dialog === "link" ? html`<${LinkDialog} />` : null}
     <${Pickers} onOpen=${(file) => replaceWith(() => openPicked(file))} />
     <${Toasts} />
     <${Datalists} />

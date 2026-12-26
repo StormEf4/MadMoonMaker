@@ -17,7 +17,24 @@ on the other side).
 - **Boss door**: the way to the boss. Only the boss key opens it.
 - **Opening**: an open doorway, with no door.
 - **Passage**: a dark passage; the next room comes in as Link walks through.
-- **Start point**: where Link comes in. A dungeon has one start point; putting it somewhere moves it there.
+- **Start point**: where Link comes in. A dungeon has one start point; putting it somewhere moves it there. Click it to
+  choose what he begins with.
+
+## What Link begins with
+
+Link starts out as in a new game: three hearts, a sword and a shield. To change that, click the start point and press
+**Choose** under *What he begins with* (it's in **Your project**, in the menu, too):
+
+- his hearts, his magic and his Rupees;
+- his sword and his shield, or none;
+- his items and masks, the game's and your own, his bottles and what's in them, and the songs he knows;
+- which three of them are on the C buttons.
+
+**With everything** gives him all there is, handy for trying things out, and **As in a new file** goes back. Whatever he
+doesn't begin with can be in your chests. An elemental arrow brings the bow and the magic it needs along with it.
+
+If your game begins as Majora's Mask does, players come to your dungeon with what they've found by then, and only your
+own test plays have what you choose here.
 
 ## The map
 

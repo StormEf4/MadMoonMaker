@@ -5,9 +5,10 @@ front page, index.html, is make-site.py's), makerkit as one file (makerkit.zip, 
 the page into Pyodide's files, with the kit's modules it imports: kit_modules), runtime.bps and runtime.json from the
 runtime's out folder, oot_models.json (Ocarina of Time's models as makerkit lists them: names and numbers, for the
 editor's picker), oot_lists.json (its songs, floors and walls, and item pictures, the same: names, numbers and mean
-colours) and fighters.json (the ready-made bosses and creatures), the sample projects (samples/, samples.json), and the app's name and version (version.json, its
-one place). Nothing from a ROM goes in: runtime.bps is the patch from the player's own ROM, runtime.json the runtime's
-numbers and names, the kit's modules its source.
+colours) and fighters.json (the ready-made bosses and creatures, the game's own boss fights and what Link can begin
+with), the sample projects (samples/, samples.json), and the app's name and version (version.json, its one place).
+Nothing from a ROM goes in: runtime.bps is the patch from the player's own ROM, runtime.json the runtime's numbers and
+names, the kit's modules its source.
 
 And the editor (maker/web/editor/README.md) beside it, in editor/: the editor's folder as it is (read from the folder,
 never listed by hand), and the project's format (maker/schema/) as editor/schema/. The editor shares the page's
@@ -110,10 +111,12 @@ def main():
     shutil.copyfile(MAKER / "makerkit" / "oot_models.json", dist / "oot_models.json")
     sys.path.insert(0, str(MAKER))
     from makerkit import game_textures, oot_icons, oot_songs  # (what of the games' is in the editor's lists: names, numbers)
-    from makerkit.parts import fight  # (what fights, the same)
+    from makerkit import fights  # (the game's own boss fights, the same)
+    from makerkit.parts import fight, link  # (what fights, and what Link can begin with)
     (dist / "oot_lists.json").write_text(json.dumps({**oot_songs.songs(), "textures": game_textures.textures(None),
                                                       "icons": oot_icons.icons(None)}) + "\n")
-    (dist / "fighters.json").write_text(json.dumps(fight.book()) + "\n")
+    (dist / "fighters.json").write_text(json.dumps({**fight.book(), "fights": fights.table(),
+                                                    "link": link.tables(None)}) + "\n")
     editor(dist / "editor")
     emulator.write(dist / "emulator")  # (the emulator, and the host page: editor/README.md, "Test-play")
     shutil.copytree(HERE / "play", dist / "play", ignore=shutil.ignore_patterns(".*"))  # (the player's page)

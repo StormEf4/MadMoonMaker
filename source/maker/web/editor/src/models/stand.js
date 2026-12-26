@@ -3,7 +3,7 @@
 // crystal, an item of the maker's own).
 import { manifest } from "../manifest.js";
 import { modelList, modelOf } from "./catalog.js";
-import { arr, bodyOf, creatureOf, obj } from "../boss/fighters.js";
+import { arr, bodyOf, bossLook, creatureOf, gameFight, obj } from "../boss/fighters.js";
 import { at, fire, one, placed, rupee as rupeeAt } from "./part.js";
 import { propPace, propParts, propShaded, propSpin } from "../props/looks.js";
 export { one, placed };
@@ -118,10 +118,11 @@ export function fighterParts(look, pose = "stand") {
   return [main, ...beside, ...tail];
 }
 function fighterStand(v) {
-  const c = v.kind === "creature" ? creatureOf(v) : v, walks = c.idle === "patrol";
-  const parts = fighterParts(c.look, walks ? "walk" : "stand");
+  const c = v.kind === "creature" ? creatureOf(v) : { ...v, look: bossLook(v) }, walks = c.idle === "patrol";
+  const parts = fighterParts(c.look, walks ? "walk" : "stand"), own = v.kind === "boss" && gameFight(v);
   if (!parts || parts.some((p) => !modelOf(p.id))) return null;
-  const size = (typeof c.scale === "number" ? c.scale : 1) * (bodyOf(c.look).size || 1);
+  // (one of the game's own fights: as big as its actor is there)
+  const size = own ? own.size : (typeof c.scale === "number" ? c.scale : 1) * (bodyOf(c.look).size || 1);
   // (walks: a guard on its beat, at its speed: the 3D view has it walk along)
   return { parts, scale: [size, size, size], lean: [0, 0], ...(walks ? { walks, speed: c.speed } : {}) };
 }

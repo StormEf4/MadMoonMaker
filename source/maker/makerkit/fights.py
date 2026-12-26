@@ -8,7 +8,8 @@ round one.
   "goht": {"name": what the editor calls it, "about": what it's like and what beats it, in a line,
            "group": "boss" (a big one, with a room of its own in the game: temple.py's own_room brings that in) or
            "small" (a small boss),
-           "look": the body of fighters.py's it's drawn as in the editor,
+           "look": the body of fighters.py's it's drawn as in the editor, "size" how big: its actor's own scale over
+           that model's in the list (1 unsaid),
            "actor": its actor, "params": that actor's own, "objects": what its room loads for it, the first its own,
            "cs": its cutscene entry's differences from scenekit.Cutscene's, or a chain of them,
            "scene": the game's scene it's fought in, whose rules and lights are its room's while it lasts,
@@ -66,7 +67,7 @@ def _corners(line, out):
 
 FIGHTS = {
     "odolwa": {
-        "name": "Odolwa", "group": "boss", "look": "odolwa",
+        "name": "Odolwa", "group": "boss", "look": "odolwa", "size": 0.75,
         "about": "The masked jungle warrior of Woodfall Temple: he dances, slashes, kicks, and calls moths, beetles "
                  "and a ring of fire. Arrows and bombs stun him; the sword does the rest.",
         "actor": "ACTOR_BOSS_01", "objects": ["OBJECT_BOSS01"], "scene": "SCENE_MITURIN_BS",
@@ -99,7 +100,7 @@ FIGHTS = {
                   "a platform 440 over a round pool's bed, and water 430 deep all round it"),
         "helps": ["zora_mask", "bow"]},
     "twinmold": {
-        "name": "Twinmold", "group": "boss", "look": "twinmold",
+        "name": "Twinmold", "group": "boss", "look": "twinmold", "size": 2,
         "about": "The two giant masked insects of Stone Tower Temple, over a desert as wide as they are long. Shoot "
                  "the red one's tail and the blue one's head, or wear the Giant's Mask.",
         "actor": "ACTOR_BOSS_02", "objects": ["OBJECT_BOSS02"], "scene": "SCENE_INISIE_BS",
@@ -110,7 +111,7 @@ FIGHTS = {
                   "open ground 4000 out from its middle every way"),
         "helps": ["giants_mask", "bow"]},
     "majora": {
-        "name": "Majora", "group": "boss", "look": "majoras_mask",
+        "name": "Majora", "group": "boss", "look": "majoras_mask", "size": 10,
         "about": "Majora's Mask, Majora's Incarnation and Majora's Wrath, one after the other, in the room inside "
                  "the Moon.",
         "actor": "ACTOR_BOSS_07", "objects": ["OBJECT_BOSS07"], "scene": "SCENE_LAST_BS",
@@ -118,7 +119,7 @@ FIGHTS = {
         "reach": 850, "tall": 700, "at": (0, 0, 0, 0, 0), "heart": (0, 0, 200), "warp": (0, 0, 0),
         "helps": ["fierce_deity_mask", "bow"]},
     "igos": {
-        "name": "Igos du Ikana", "group": "boss", "look": "igos",
+        "name": "Igos du Ikana", "group": "boss", "look": "igos", "size": 0.94,
         "about": "The King of Ikana and his two knights in their throne room: burn the curtains with fire arrows, "
                  "and turn the light on them with the Mirror Shield.",
         "actor": "ACTOR_EN_KNIGHT", "objects": ["OBJECT_KNIGHT", "OBJECT_MIR_RAY"],
@@ -144,7 +145,7 @@ FIGHTS = {
         "cs": [{}, {"priority": 2001, "hud": 1, "letterbox": 0}], "scene": "SCENE_MITURIN", "end": "gone",
         "own_lights": True, "reach": 400, "tall": 400, "helps": ["bow", "deku_mask", "goron_mask"]},
     "wizrobe": {
-        "name": "Wizrobe", "group": "small", "look": "wizrobe",
+        "name": "Wizrobe", "group": "small", "look": "wizrobe", "size": 1.5,
         "about": "The wizard of ice or fire, who comes up on one of his stands and is gone again. He leads Link "
                  "round his room, then splits into many.",
         "actor": "ACTOR_EN_WIZ", "objects": ["OBJECT_WIZ"],
@@ -166,7 +167,7 @@ FIGHTS = {
         "actor": "ACTOR_BOSS_04", "objects": ["OBJECT_BOSS04"], "seen": ["EVENTINF_INTRO_CS_WATCHED_WART"],
         "end": "gone", "there": True, "reach": 400, "tall": 650, "helps": ["bow", "hookshot", "zora_mask"]},
     "pirate": {
-        "name": "Pirate leader", "group": "small", "look": "pirate",
+        "name": "Pirate leader", "group": "small", "look": "pirate", "size": 1.25,
         "about": "One of the Pirates' Fortress's three swordfighters: she circles, leaps and slashes with two "
                  "scimitars. If she beats Link she throws him out, and he may come back.",
         "actor": "ACTOR_EN_KAIZOKU", "params": 0x1FC0, "objects": ["OBJECT_KZ"], "cs": {"priority": 1900},
@@ -192,8 +193,8 @@ def table():
     """The editor's list of them, in this list's order: what each is called and like, what its room and its Link should
     have, and which of the choices a fight can have are its own"""
     return [{"fight": key, "name": f["name"], "about": f["about"], "group": f["group"], "look": f["look"],
-             "reach": f["reach"], "tall": f["tall"], "shape": f["shape"][1] if "shape" in f else None,
-             "sky": bool(f.get("sky")),
+             "size": f.get("size", 1), "reach": f["reach"], "tall": f["tall"],
+             "shape": f["shape"][1] if "shape" in f else None, "sky": bool(f.get("sky")),
              "fixed": fixed(f), "needs": f.get("needs", []), "helps": f.get("helps", []),
              "variants": [[name, label] for name, (label, _) in f.get("variants", {}).items()],
              "stands": "stands" in f, "loses": bool(f.get("loses"))}

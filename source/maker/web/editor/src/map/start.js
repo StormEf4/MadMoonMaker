@@ -1,12 +1,13 @@
 // The Project view: the project's name and what it is; its start ("start": the project's own way in, most often a spawn
 // of a scene of its own, as any way's: the forms' entrance picker), with what the choice means and the spawn shown on its
-// scene's map; how its game begins and how time goes in it ("begin" and "clock": src/app/begins.js); the project's whole
-// form one click away.
-import { html, useState } from "../lib/html.js";
+// scene's map; what Link begins with ("link": src/app/link.js); how its game begins and how time goes in it ("begin" and
+// "clock": src/app/begins.js); the project's whole form one click away.
+import { html, useEffect, useState } from "../lib/html.js";
 import { useProblems } from "../checks.js";
 import { BeginPick, ClockPick } from "../app/begins.js";
+import { LinkPick, linkWords } from "../app/link.js";
 import { PICKERS, Row, SchemaForm, TextInput } from "../forms/index.js";
-import { navigate, select } from "../nav.js";
+import { navigate, select, useRouteState } from "../nav.js";
 import { store, useProject } from "../store.js";
 import { Button, Icon } from "../ui/index.js";
 
@@ -47,6 +48,25 @@ const START_WORDS = "Play from the start (Play, at the top) begins here, and so 
   "in your dungeon. In one that begins in Clock Town or as the game does, a player comes into your project by its " +
   "doors in the game's rooms (Places).";
 
+// What Link begins with, folded up: said in a few words, and open where a link or a problem leads to it
+function LinkSection() {
+  const words = useProject(linkWords);
+  const problems = useProblems("/link");
+  const route = useRouteState();
+  const wanted = String(route.focus || "").startsWith("/link");
+  const [open, setOpen] = useState(wanted);
+  useEffect(() => wanted && setOpen(true), [wanted, route]);
+  return html`<section class="map-start" data-ptr="/link" aria-label="what Link begins with">
+    <h3>What Link begins with</h3>
+    <p class="map-start-words">${words}</p>
+    ${problems.length ? html`<ul class="f-problems">${problems.map((d, k) => html`<li key=${k} class=${d.level}>
+      <span>${d.message}</span></li>`)}</ul>` : null}
+    <button type="button" class="map-more-toggle" aria-expanded=${open} data-link-toggle onClick=${() => setOpen(!open)}>
+      <${Icon} name="right" size=${12} /> ${open ? "Put it away" : "Choose it"}</button>
+    ${open ? html`<${LinkPick} />` : null}
+  </section>`;
+}
+
 export function ProjectView({ ptr }) {
   const name = useProject((p) => p && p.name);
   const about = useProject((p) => p && p.about);
@@ -59,6 +79,7 @@ export function ProjectView({ ptr }) {
       <${TextInput} multiline value=${about} label="what it is" onChange=${(t) => store.set("/about", t, "edit about")} />
     <//>
     <${StartPicker} />
+    <${LinkSection} />
     <section class="map-start" data-ptr="/begin" aria-label="how its game begins">
       <h3>How its game begins</h3>
       <${BeginPick} />

@@ -70,10 +70,10 @@ to a town square full of people, and *A finished dungeon to play*, a whole dunge
 6. [Models](models.md): everything in the game, to put anywhere and make your own
 7. [Enemies](enemies.md): who fights back, and a room beaten
 8. [Puzzles and connections](puzzles.md): switches, torches, push blocks and rules
-9. [Doors and the map](doors.md): doors, bars, keys, the start point and the way in
+9. [Doors and the map](doors.md): doors, bars, keys, the start point, what Link begins with, and the way in
 10. [People and talk](people.md): people, conversations, their hours and shops
 11. [Cutscenes](cutscenes.md): films on a timeline, ready animations and stop motion puppets
-12. [The boss](boss.md): its look, how hard it is, its attacks and its reward
+12. [The boss](boss.md): the game's own fights, and bosses of your own
 13. [Items](items.md): items of your own
 14. [Words](words.md): everything anyone says, in the game's own box
 15. [Testing your dungeon](testing.md): Play, the controls, and a copy for your emulator

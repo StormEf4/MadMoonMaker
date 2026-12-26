@@ -26,10 +26,12 @@ import { ATTACK_WORDS } from "./art.js";
 import { AttackRow, KINDS, attackWords, kindOf, words3 } from "./attacks.js";
 import { BodyPick, PosesPick, ToughPick, lookArt, lookAs, lookWords, setPose } from "./body.js";
 import { MOVES } from "./creature.js";
-import { FLAME, bodyOf, bosses, creatureOf, creatures, dealers, dealersBody, fightOf, fighter, isOot, likeOf, nameCards }
-  from "./fighters.js";
+import { FLAME, bodyOf, bosses, creatureOf, creatures, dealers, dealersBody, fightOf, fighter, fightsOf, gameFight, isOot,
+  likeOf, nameCards, ownBoss } from "./fighters.js";
 import { asKind, numberOf } from "./cards.js";
 import { readEntry } from "./boss.js";
+import { BossEnds } from "./ends.js";
+import { FightSimple, toGame } from "./fight-page.js";
 import { hearts, plural, seconds, useTables } from "./common.js";
 
 const PUT = /^\/scenes\/\d+\/rooms\/\d+\/put\/\d+$/;
@@ -93,11 +95,6 @@ function dealt(b, cards) {
 const MUSIC = [["fight", undefined, "music:fight", "Fight", "The game's fight music"],
   ["big", "NA_BGM_BOSS", "music:big", "Big fight", "The game's big boss music"],
   ["room", null, "music:room", "The room's own", "No music of its own: the room's music goes on"]];
-const REFUSE = [["heal", "refuse:heal", "No healing", "Potions, fairies and healing items don't work in this fight"],
-  ["magic", "refuse:magic", "No magic refills", "Nothing refills Link's magic in this fight"],
-  ["masks", "refuse:masks", "No masks", "Link can't wear masks or change form in this fight"],
-  ["explosives", "refuse:explosives", "No bombs", "Bombs, bombchus and powder kegs don't work in this fight"]];
-
 export function BossSimple({ ptr }) {
   const project = useProject((p) => p);
   const t = useTables("boss");
@@ -113,7 +110,6 @@ export function BossSimple({ ptr }) {
   const level = levelOf(b, t);
   const angry = phases.length >= 2;
   const attacks = dealt(b, cards);
-  const reward = obj(b.reward);
   const set = (key, value, label) => store.set(join(ptr, key), value, label);
 
   const setLevel = (k) => {
@@ -200,28 +196,7 @@ export function BossSimple({ ptr }) {
     });
   };
   const music = MUSIC.find(([, v]) => v === b.music);
-  const refuse = arr(b.refuse);
-  const toggleRefuse = (k, on) => set("refuse", on ? [...refuse, k] : refuse.filter((r) => r !== k),
-    on ? "refuse it in this fight" : "allow it in this fight");
-  const setHeart = (on) => {
-    if (on) {
-      const flag = freshName("flag", `${reward.flag || "boss"}_heart`);
-      store.batch("leave a heart container", () => {
-        store.set("/flags", [...arr(store.get("/flags")), flag]);
-        set("reward", { ...reward, heart: flag });
-      });
-    } else {
-      const { heart, ...rest } = reward;
-      store.batch("no heart container", () => {
-        set("reward", rest);
-        if (typeof heart === "string") store.set("/flags", arr(store.get("/flags")).filter((f) => f !== heart));
-      });
-    }
-  };
-  const setWarp = (on) => {
-    const { warp, ...rest } = reward;
-    set("reward", on ? { ...rest, warp: "back" } : rest, on ? "leave a blue warp" : "no blue warp");
-  };
+  const asGame = fightsOf(likeOf(look));
 
   // (numbers of its own: a lit Custom, and the level they're nearest)
   const levelHelp = (level ? "It" : `Its own numbers, nearest to ${LEVEL_WORDS.find(([k]) => k ===
@@ -232,6 +207,11 @@ export function BossSimple({ ptr }) {
   return html`<div class="ch ch-boss" data-easy="boss">
     <${EzHead} art=${lookArt(look)} name=${b.name || ""} placeholder="The boss's name"
       onName=${(v) => set("name", v, "name the boss")} say=${say} back=${backToRoom(project, ptr)} />
+    ${asGame.length ? html`<${EzSection} title="Its own fight" name="as-game" help="Its attacks here are yours to choose. It
+        can fight as it does in the game instead, with the game's own cutscenes, music and attacks.">
+        <div class="ch-row">${asGame.map((f) => html`<${EzButton} key=${f.fight} name=${"game-" + f.fight}
+          art=${lookArt(f.look)} title=${f.about} onClick=${() => toGame(ptr, f)}>${f.name} as in the game<//>`)}</div>
+      <//>` : null}
     <${EzSection} title="Its look" name="look">
       <${BodyPick} look=${look} as="boss" onLike=${pickLike} onModel=${(id) => lookAs(ptr, id, "change its look")} />
       <${WordSlider} name="scale" label="Its size" value=${typeof b.scale === "number" ? b.scale : 1} min=${0.25} max=${4}
@@ -294,18 +274,7 @@ export function BossSimple({ ptr }) {
       ${music ? null : html`<${SongSelect} class="ch-song" none=${null} label="Its song" value=${b.music}
         onChange=${(song) => set("music", song, "change its music")} />`}
     <//>
-    <${EzSection} title="What Link can't use in this fight" name="refuse">
-      <div class="ch-row">${REFUSE.map(([k, art, w, tip]) => html`<${Toggle} key=${k} name=${`refuse-${k}`} art=${art}
-        label=${w} tip=${tip} on=${refuse.includes(k)} onChange=${(on) => toggleRefuse(k, on)} />`)}</div>
-    <//>
-    <${EzSection} title="When it's beaten" name="reward">
-      <div class="ch-row">
-        <${Toggle} name="heart" art="reward:heart" label="It leaves a heart container" on=${reward.heart != null}
-          tip="Link gets one more heart" onChange=${setHeart} />
-        <${Toggle} name="warp" art="reward:warp" label="A blue warp takes Link out" on=${!!reward.warp}
-          tip="A blue light appears: stepping in takes Link back to where he came in" onChange=${setWarp} />
-      </div>
-    <//>
+    <${BossEnds} ptr=${ptr} boss=${b} />
   </div>`;
 }
 
@@ -424,7 +393,8 @@ registerView({
     const v = store.get(ptr);
     return v && typeof v === "object" && v.kind === "boss" ? {} : null;
   },
-  component: BossSimple,
+  component: ({ ptr }) => (useProject((p) => gameFight(get(p, ptr))) ? html`<${FightSimple} ptr=${ptr} />` :
+    html`<${BossSimple} ptr=${ptr} />`),
 });
 registerView({
   id: "easy.attack",
@@ -441,6 +411,7 @@ registerView({
 registerPart({
   id: "boss",
   category: "boss",
+  group: "own",
   label: "Boss of your own",
   art: "boss:flame",
   tip: "A boss to beat. Choose its look and its attacks.",
@@ -461,17 +432,14 @@ registerPart({
 
 // The ready-made bosses, each with its own fight, its name on its title card
 onManifest(() => bosses().forEach(([key, f], i) => registerPart({
-  id: "boss:" + key, category: "boss", label: f.name, art: "fighter:" + key, order: (isOot(f) ? 100 : 300) + i,
+  id: "boss:" + key, category: "boss", group: "own", label: f.name, art: "fighter:" + key, order: (isOot(f) ? 100 : 300) + i,
   tip: `${f.name}, with its own attacks: open it to change anything`,
   fits: (ctx) => (arr(obj(ctx.room).put).some((x) => x && x.kind === "boss") ? "This room has its boss already." :
     fitsThing(ctx)),
   place: (ctx) => store.batch("put " + f.name, () => {
     const flag = freshName("flag", key + "_beaten");
-    const title = freshName("message", key + "_title");
     store.set("/flags", [...arr(store.get("/flags")), flag]);
-    store.set("/text", { ...obj(store.get("/text")), [title]: { text: f.name, box: "title" } });
-    return putInRoom(ctx.ptr, { kind: "boss", ...spotOf(ctx), name: f.name, look: key, ...(f.boss_size ? { scale:
-      f.boss_size } : {}), ...fightOf(key), title, reward: { flag } });
+    return putInRoom(ctx.ptr, { kind: "boss", ...spotOf(ctx), ...ownBoss(key), reward: { flag } });
   }),
 })));
 export { attackWords };

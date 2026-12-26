@@ -228,7 +228,10 @@ saved like anything he finds. The project's own items are given by the kit's ite
 
 A part may ask what he can come to have (`link.gives`: from this, and from the project's chests, people and shops): a
 fight of the game's that can't be won without fire arrows says so when nothing gives them ("The game's own fights").
-The games' dungeons each have what he has by then in the game's usual order (`makerkit/temple_links.py`).
+What needs magic with none to begin with is a warning (`link-magic`): the game's own way to a meter, a Great Fairy, isn't
+in a project. The games' dungeons each have what he has by then in the game's usual order (`makerkit/temple_links.py`).
+
+In the editor it's a page of pictures, in simple mode and in advanced (`web/editor/README.md`, "What Link begins with").
 
 `tests/test_link.py` reads the record back for each thing he can have, and what's refused, and where; that he begins
 with it, and with no more, is the first step of the route `maker_fights` ("The game's own fights").
@@ -1476,8 +1479,10 @@ the fight begun with the clock held and the scene's own music going on; a game o
 into the fight; the Wizrobe beaten, his flag set, the hall cleared and its shutters open; then Odolwa's ring with his
 lair's lights and his entrance, a game over and straight back in (Link came in where the fight begins, so there's
 nothing to choose), his defeat, the heart container taken, and the blue warp to where the project says. The other fights
-were each played by hand from the entrance to the reward, in their own dungeon (Majora's three forms, Goht round his
+were each played in the emulator from the entrance to the reward, in their own dungeon (Majora's three forms, Goht round his
 ring, Gyorg under water, Twinmold with the Giant's Mask).
+
+In the editor each has a tile, a page and its own room at a click (`web/editor/README.md`, "The game's own fights").
 
 `tests/test_fights.py` has each line against the runtime's numbers, where each fight is written, what's refused and
 what's said, and a scene moved over and back. `tests/test_lairs.py` has their own rooms, from made-up ones.

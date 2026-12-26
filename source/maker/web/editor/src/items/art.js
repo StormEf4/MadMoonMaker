@@ -52,6 +52,9 @@ const PICTURES = {
   bottle: bottle("#eef6ff"), "potion-red": bottle("#ff5a5a"), "potion-green": bottle("#6fdc7a"),
   "potion-blue": bottle("#4f8fff"), milk: bottle("#ffffff"),
   mask: mask("#ffe68a"),
+  ocarina: svg(`<path d="M5 27c0-7 8-11 18-11 6 0 9-6 14-6 5 0 7 4 6 9-1 11-9 19-22 19C11 38 5 34 5 27z" fill="#6fa8ff"/>
+    <path d="M35 11l4-6" fill="none" stroke-width="4"/><path d="M14 27h.1M21 25h.1M28 23h.1M18 32h.1M25 31h.1" fill="none"
+    stroke-width="4"/>`),
   book: svg(`<path d="M10 6h26v36H10z" fill="#4f8fff"/><path d="M14 6v36M18 14h14" fill="none"/>`),
   hook: svg(`<path d="M8 40l18-18" fill="none" stroke-width="5"/><path d="M26 22 30 8l6 6-6 2 12-2-8 12-2-6z"
     fill="#c9d2df"/>`),
@@ -74,7 +77,8 @@ const BY_NAME = [
   [/^GI_DEKU_NUT/, "nuts"], [/^GI_DEKU_STICK/, "stick"], [/^GI_MAGIC_BEANS$/, "beans"], [/^GI_POWDER_KEG$/, "keg"],
   [/^GI_KEY_BOSS$/, "boss-key"], [/^GI_KEY/, "key"], [/^GI_SWORD/, "sword"], [/^GI_SHIELD/, "shield"],
   [/^GI_(BOMB_BAG|WALLET)/, "bag"], [/^GI_POTION_RED/, "potion-red"], [/^GI_POTION_GREEN/, "potion-green"],
-  [/^GI_POTION_BLUE/, "potion-blue"], [/^GI_(MILK|CHATEAU)/, "milk"], [/^GI_BOTTLE/, "bottle"], [/^GI_MASK/, "mask"],
+  [/^GI_POTION_BLUE/, "potion-blue"], [/^GI_(MILK|CHATEAU)/, "milk"], [/^GI_MASK/, "mask"], [/^GI_OCARINA/, "ocarina"],
+  [/^GI_(BOTTLE|SPRING_WATER|HOT_SPRING_WATER|FAIRY|FISH|BUG|POE|BIG_POE|MUSHROOM)$/, "bottle"],
   [/^GI_BOMBERS_NOTEBOOK$/, "book"], [/^GI_HOOKSHOT$/, "hook"], [/^GI_LENS/, "lens"], [/^GI_PICTOGRAPH/, "box"],
   [/^GI_MOONS_TEAR$/, "tear"],
 ];

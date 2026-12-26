@@ -13,7 +13,7 @@ import { Button } from "../ui/index.js";
 import { IconPainter } from "../items/icon.js";
 import { MessagePreview } from "../text/preview.js";
 import { messageBox } from "../text/layout.js";
-import { REFUSALS } from "./boss.js";
+import { REFUSALS } from "./ends.js";
 import { Choice, Glyph, Section, Slider, UseList, hearts, plural, useTables, whereOf, FormFallback } from "./common.js";
 
 export const USES = {

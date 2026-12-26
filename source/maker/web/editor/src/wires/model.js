@@ -12,13 +12,13 @@
 //   a link: {id, from (cause end), to (effect end), how ("lock" | "appear" | "lit" | "gone" | "appears" | "shown" |
 //     "moves" | "stops" | "key"), key (the flag's key: "s:N", "r:J" a room's clear, "c:N", "p:NAME"), rule (the event's pointer)
 //     or null, all (the rule needs every one of its causes), clears}
-import { creatureName, isFoe } from "../boss/fighters.js";
+import { creatureName, gameFight, isFoe } from "../boss/fighters.js";
 import * as g from "../map/geometry.js";
 import { modelName } from "../models/catalog.js";
 import { flagKey } from "../people/flags.js";
 import { setsFlag, waitsKey } from "../props/table.js";
 import { doneWords, happensWords, propNoun } from "../props/words.js";
-import { pretty } from "../easy/words.js";
+import { bossName, pretty } from "../easy/words.js";
 import { isGate, isPlatform } from "../rooms/movers.js";
 
 export const arr = (v) => (Array.isArray(v) ? v : []);
@@ -313,7 +313,7 @@ export function partName(t) {
     case "crate": return "the crate";
     case "sign": return "the sign";
     case "person": return typeof o.name === "string" && o.name ? o.name : "the person";
-    case "boss": return "the boss";
+    case "boss": return gameFight(o) ? bossName(gameFight(o)) : "the boss";
     case "creature": return "the " + creatureName(o);
     case "prop": return "the " + propNoun(o);
     default: return "the " + (o.kind || "thing");

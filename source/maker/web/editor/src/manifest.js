@@ -5,7 +5,9 @@
 //   manifest              runtime.json as it is
 //   ootModels             Ocarina of Time's models (oot_models.json, beside it: makerkit/oot.py's list): {groups, list}
 //   book                  what fights (fighters.json, beside it: makerkit's parts/fight.py's book()): every ready-made
-//                         body as a boss and as a creature, and what a card, a body and a creature can be
+//                         body as a boss and as a creature, and what a card, a body and a creature can be; with the
+//                         game's own boss fights (fights: fights.py's table()) and what Link can begin with (link:
+//                         parts/link.py's tables())
 //   onManifest(f)         f told once they're all in
 //   lists.actors          the game's and the runtime's actors, ACTOR_ names
 //   lists.objects         objects, OBJECT_ and GAMEPLAY_ names
@@ -17,7 +19,9 @@
 //   lists.boxWidths       each box's widest line, by the box's type number
 export let manifest = null;
 export let ootModels = { groups: [], list: [] };
-export let book = { fighters: {}, kinds: [], limits: {}, poses: [], creature: {}, boss: {} };
+export let book = { fighters: {}, kinds: [], limits: {}, poses: [], creature: {}, boss: {}, fights: [],
+                    link: { things: [], swords: [], shields: [], bottles: [], songs: [], bottles_max: 6, hearts: [3, 1, 20],
+                            quivers: [30], bags: [20], wallets: [99], buttons: 3, bow: [], magic: [] } };
 
 // Ocarina of Time's songs and its floors, walls and ceilings (oot_lists.json: makerkit's oot_songs.py and
 // oot_textures.py): {songs: [{id, name, group}], textures: {groups: [[key, words]], list: [{id, group, use, name,

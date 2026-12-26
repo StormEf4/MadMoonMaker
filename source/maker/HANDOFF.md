@@ -33,10 +33,11 @@ inside the maker's runtime).
 - **The game's own boss fights** (Dec 26): twelve of Majora's Mask's bosses and small bosses fought by their own actors,
   with their own logic, cutscenes, title and music (Odolwa, Goht, Gyorg, Twinmold, Majora, Igos du Ikana, both Gekkos,
   the Wizrobe, Gomess, Wart, a pirate leader), and each of its dungeons has its own back, the big ones in their own
-  rooms. Ocarina of Time's are still the maker's fights with that game's bodies. maker/README.md, "The game's own
+  rooms. In the editor each has a tile and a page, and a big one's own room comes in at a click. Ocarina of Time's are
+  still the maker's fights with that game's bodies. maker/README.md and maker/web/editor/README.md, "The game's own
   fights"; the sample `projects/fights.json`.
 - **What Link begins with** (Dec 26): a project says what he has as its game begins, and each of the games' dungeons
-  gives him what he'd have there. maker/README.md, "What Link begins with".
+  gives him what he'd have there. maker/README.md and maker/web/editor/README.md, "What Link begins with".
 - **The opening** (Dec 26): the maker asks for the ROMs every time it opens; its own drawings are only for Skip.
   maker/web/editor/README.md, "The opening".
 - **The controls** (Dec 26): two keyboard layouts and any key changeable, game pads, and Rosalie's Mupen GUI's own
@@ -119,7 +120,7 @@ exported too, each one that knows Ocarina of Time's models tests them; without i
 | `MAKER_ROM=$ROM python3 -m unittest discover -s maker/tests` | the format, the game's rooms, the meter, cutscenes, previews, test builds, how a game begins, and every dungeon of both games converted | ~5 min |
 | `python3 maker/test_makerkit.py` | makerkit without a ROM | <1 s |
 | `python3 -m makerkit schema --check schema` (from `maker/`) | the format's schema matches makerkit | <1 s |
-| `node maker/web/editor/test-editor.js --rom $ROM --pyodide $PY --out maker/out --work /tmp/ed` | the editor: every sample, its patch byte for byte the command line's, then each `tests/<part>.js` (30) | ~15 min |
+| `node maker/web/editor/test-editor.js --rom $ROM --pyodide $PY --out maker/out --work /tmp/ed` | the editor: every sample, its patch byte for byte the command line's, then each `tests/<part>.js` (32) | ~15 min |
 | `node maker/web/test-page.js --rom $ROM --pyodide $PY --out maker/out` | the build page | ~1 min |
 | `node maker/web/test-play-page.js --rom $ROM --out maker/out` | the player's page | ~1 min |
 | `node maker/web/test-site.js --out maker/out --pyodide $PY` | the site: every page, link and license | ~1 min |

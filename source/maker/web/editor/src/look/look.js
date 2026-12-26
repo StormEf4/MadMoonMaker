@@ -132,7 +132,7 @@ export async function takeOff(games, { forget = true } = {}) {
   for (const game of games) {
     delete kept[game];
     delete heard[game];
-    if (game === "oot") ootAt = null;
+    delete others[game];
   }
   pictures.clear();
   await wear();
@@ -161,11 +161,12 @@ const inkless = (c) => each(c, ([, , , a]) => [255, 255, 255, a]);
 
 // A picture of a game's by its name, coloured, turned and laid over as its row of icons.js says
 function piece(game, spec) {
-  const [name, { tint: colour, low, turn: by, over, slab, row, col, oot } = {}] = Array.isArray(spec) ? spec : [spec];
+  const [name, { tint: colour, low, turn: by, over, slab, row, col, oot, mm } = {}] = Array.isArray(spec) ? spec : [spec];
   if (slab) return ground(dressed[game].at, "slab");
   if (row || col) return beside((row || col).map((one) => piece(game, one)).filter(Boolean), !!row);
   const other = oot && (game === "oot" || kept.oot);
-  let c = other ? atOot(oot) : dressed[game].at(name);
+  let c = other ? picturesIn("oot")(oot) : mm && game === "oot" ? kept.mm && picturesIn("mm")(name) :
+    dressed[game].at(name);
   if (!c) return null;
   if (colour && !other) c = colour === "ink" ? inkless(c) : tint(c, colour, low);
   if (over) {
@@ -182,8 +183,10 @@ function piece(game, spec) {
   g.drawImage(c, -c.width * k / 2, -c.height * k / 2, c.width * k, c.height * k);
   return trim(out);
 }
-let ootAt = null;
-const atOot = (name) => (dressed.oot ? dressed.oot.at : ootAt || (ootAt = picturesOf(kept.oot, GAMES.oot)))(name);
+// The other game's pictures, while it isn't the one worn
+const others = {};
+const picturesIn = (game) => (dressed[game] ? dressed[game].at : others[game] || (others[game] = picturesOf(kept[game],
+  GAMES[game])));
 
 // Several side by side (or one under another), all as high (or as wide)
 function beside(all, across) {

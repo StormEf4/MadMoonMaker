@@ -10,7 +10,9 @@ what he's meant to have by then.
            "bottles": ["empty", "fairy"], "songs": ["sonata"], "buttons": ["bow", "goron_mask", null]}
 
 - hearts: 1 to 20 (3, a new file's); defense: each blow half as hard (the white-edged hearts);
-- magic: 0 (none), 1 (a meter) or 2 (one twice as long);
+- magic: 0 (none), 1 (a meter) or 2 (one twice as long). The fire, ice and light arrows, the Lens of Truth and the
+  project's own items with a cost do nothing without it, and nothing in a project gives a meter but this: a warning
+  where he may come to have one of them and has none (NEEDS_MAGIC);
 - rupees: 0 to what his wallet holds; wallet: 99, 200 or 500;
 - sword: "kokiri" (the default), "razor", "gilded" or "none"; shield: "hero" (the default), "mirror" or "none";
 - has: what's in his menu: the game's things by name (THINGS), and the project's own items by id or name. The fire, ice
@@ -26,7 +28,7 @@ the project, from this and from its chests, its people and its shops.
 
 import struct
 
-from ..base import at, guard, need
+from ..base import at, guard, need, warn
 from . import items as items_part
 
 # The game's things by name: (its name, what the editor calls it, its row, its item: ITEM_ and SLOT_ this, how many of
@@ -62,6 +64,7 @@ THINGS = [
 THING = {t[0]: t for t in THINGS}
 # The arrows of an element, and what's on a button for the bow with one
 ARROWS = {"fire_arrow": "ITEM_BOW_FIRE", "ice_arrow": "ITEM_BOW_ICE", "light_arrow": "ITEM_BOW_LIGHT"}
+NEEDS_MAGIC = [*ARROWS, "lens"]
 # (its name, what the editor calls it, the game's: ITEM_SWORD_ and EQUIP_VALUE_SWORD_ this; none: "")
 SWORDS = [("kokiri", "Kokiri Sword", "KOKIRI"), ("razor", "Razor Sword", "RAZOR"), ("gilded", "Gilded Sword", "GILDED"),
           ("none", "No sword", "")]
@@ -87,15 +90,17 @@ APP_CALLS = ("tables",)
 
 
 def tables(S):
-    """The editor's view of it (what Link begins with): the menus, each [name, what it's called, its icon's ITEM_
-    name] (a thing's its row and how many of it too; a song has no icon), and the numbers' ranges"""
-    def menu(rows, icon):
-        return [[name, label, icon + item if item else None] for name, label, item in rows]
-    return dict(things=[[name, label, "ITEM_" + item, row, count] for name, label, row, item, count, _ in THINGS],
-                swords=menu(SWORDS, "ITEM_SWORD_"), shields=menu(SHIELDS, "ITEM_SHIELD_"),
-                bottles=menu(BOTTLES, "ITEM_"), songs=[[name, label] for name, label, _ in SONGS],
+    """The editor's view of it (what Link begins with): the menus, each [name, what it's called, the get-item it's drawn
+    as (GI_, None for one that's no get-item)], a thing's with all the get-items that give it instead, its row and how
+    many of it; a song's name and words only; and the numbers' ranges"""
+    def menu(rows, icon, none=()):
+        return [[name, label, icon + item if item and item not in none else None] for name, label, item in rows]
+    return dict(things=[[name, label, ["GI_" + gi for gi in by], row, count]
+                        for name, label, row, _, count, by in THINGS],
+                swords=menu(SWORDS, "GI_SWORD_"), shields=menu(SHIELDS, "GI_SHIELD_"),
+                bottles=menu(BOTTLES, "GI_", ("DEKU_PRINCESS",)), songs=[[name, label] for name, label, _ in SONGS],
                 bottles_max=BOTTLES_MAX, hearts=list(HEARTS), quivers=list(QUIVERS), bags=list(BAGS),
-                wallets=list(WALLETS), buttons=BUTTONS)
+                wallets=list(WALLETS), buttons=BUTTONS, bow=list(ARROWS), magic=list(NEEDS_MAGIC))
 
 
 def one_of(rows, value, what, key):
@@ -127,6 +132,8 @@ def listed(link, key):
 
 def prepare(ctx):
     link = ctx.project.get("link")
+    with guard("link", topic="link"):
+        for_magic(ctx, link)
     if not link:
         return
     with guard("link", topic="link"):
@@ -135,6 +142,21 @@ def prepare(ctx):
              code="runtime-old")
         ctx.declare("MOD_MAKER_TABLE_START", "ModMakerStartRec")
         ctx.record("MOD_MAKER_TABLE_START", record(ctx, link))
+
+
+def for_magic(ctx, link):
+    """What he may come to have that uses magic, said when he has none for it: a warning. (A game that begins as the
+    game does brings him in with what he has found there)"""
+    if ctx.project.get("begin", "game") == "game" or (isinstance(link, dict) and link.get("magic")):
+        return
+    has, own = gives(ctx), ctx.project.get("items")
+    names = [THING[name][1] for name in NEEDS_MAGIC if name in has]
+    names += [str(it.get("name") or it.get("id")) for it in (own if isinstance(own, list) else ())
+              if isinstance(it, dict) and it.get("cost")]
+    if names:
+        listed_ = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+        warn(f"what uses magic does nothing here: Link may come to have {listed_}, and he has no magic: have him begin "
+             "with some (\"magic\": 1)", "magic", "link-magic")
 
 
 def record(ctx, link):

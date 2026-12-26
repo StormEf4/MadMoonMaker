@@ -307,10 +307,11 @@ export function resized(room, spawns, index, edge, delta) {
     [Math.max(0, Math.min(cols - 1, cell[0] + shift[0])), Math.max(0, Math.min(rows - 1, cell[1] + shift[1]))] : cell);
   const out = { ...room, cells };
   if (edge === "w" || edge === "n" || Array.isArray(room.at)) out.at = at;
-  const kept = (t) => {  // (its cell, and its path's points that are cells: a platform's or a guard's)
+  const kept = (t) => {  // (its cell, and those of its path's points or a boss's stands that are cells)
     if (!t || typeof t !== "object") return t;
-    const v = Array.isArray(t.cell) ? { ...t, cell: move(t.cell) } : t;
-    return Array.isArray(t.path) ? { ...v, path: t.path.map(move) } : v;
+    const v = Array.isArray(t.cell) ? { ...t, cell: move(t.cell) } : { ...t };
+    for (const key of ["path", "stands"]) if (Array.isArray(t[key])) v[key] = t[key].map(move);
+    return v;
   };
   for (const key of ["pieces", "put"]) if (Array.isArray(room[key])) out[key] = room[key].map(kept);
   const sp = Array.isArray(spawns) ? spawns.map((s) => (spawnHere(s, room, index) && Array.isArray(s.cell) ?

@@ -117,7 +117,7 @@ const GI = {
   "gi_mask21/mask_blast": "MASK_BLAST", "gi_mask22/mask_scents": "MASK_SCENTS", "gi_mask05/mask_kafeis_mask": "MASK_KAFEIS_MASK",
   "gi_mssa/mask_sun": "MASK_SUN", "bsmask/gRemainsOdolwaDL": "REMAINS_ODOLWA", "bsmask/gRemainsGohtDL": "REMAINS_GOHT",
   "bsmask/gRemainsGyorgDL": "REMAINS_GYORG", "bsmask/gRemainsTwinmoldDL": "REMAINS_TWINMOLD",
-  "gi_fish/fish": "FISH", "gi_insect/bug": "BUG", "gi_ghost/big_poe": "BIG_POE", "gi_bottle_15/zora_egg": "ZORA_EGG",
+  "gi_fish/fish": "FISH", "gi_insect/bug": "BUG", "gi_ghost/big_poe": "BIG_POE", "gi_ghost/poe": "POE", "gi_bottle_15/zora_egg": "ZORA_EGG",
   "gi_gold_dust/gold_dust": "GOLD_DUST", "gi_magicmushroom/mushroom": "MUSHROOM", "gi_bottle_16/seahorse": "SEAHORSE",
   "gi_loach/hylian_loach": "HYLIAN_LOACH", "gi_reserve01/deed_land": "DEED_LAND", "gi_reserve01/deed_swamp": "DEED_SWAMP",
   "gi_reserve01/deed_mountain": "DEED_MOUNTAIN", "gi_reserve01/deed_ocean": "DEED_OCEAN",

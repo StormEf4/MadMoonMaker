@@ -5,7 +5,7 @@
 // as the parts a maker connects) and the moving platform. Each is put through the store as one step of the undo, with
 // defaults that check clean (model.js's newThing), and answers the pointer of what it made.
 import { lookArt } from "../boss/body.js";
-import { creatureName, creatureOf } from "../boss/fighters.js";
+import { bossLook, creatureName, creatureOf, gameFight } from "../boss/fighters.js";
 import { join } from "../lib/pointer.js";
 import { hasArt } from "../ui/art.js";
 import { schemaFiles } from "../forms/schema.js";
@@ -35,7 +35,7 @@ export const CATEGORIES = [
     "Link's way: the parts you connect to what they open" },
   { id: "doors", label: "Doors", order: 60, tip: "Doors, bars and where Link starts" },
   { id: "people", label: "People", order: 70, tip: "People to talk to" },
-  { id: "boss", label: "Boss", order: 80, tip: "The dungeon's boss" },
+  { id: "boss", label: "Boss", order: 80, tip: "The game's own bosses, fought as in the game, and bosses of your own" },
   { id: "items", label: "Items", order: 90, tip: "Your own items",
     // (a project with none yet: what an item of its own is, and the button that makes one)
     empty: { when: (p) => !(p && Array.isArray(p.items) && p.items.length), part: "item:new", button: "Make an item",
@@ -296,7 +296,7 @@ export function artOf(v, type) {
   if (type === "spawn") return hasArt("start") ? "start" : "cat:doors";
   const kind = typeof v.kind === "string" ? v.kind : "thing";
   if (v.model && (kind === "thing" || kind === "person")) return modelArt(v.model, v.model_look);
-  if (kind === "boss") return lookArt(v.look);
+  if (kind === "boss") return lookArt(bossLook(v));
   if (kind === "creature") return lookArt(creatureOf(v).look);
   if (kind === "prop") return propArt(v);
   const tries = kind === "enemy" ? [`enemy:${v.enemy}`] : kind === "person" ? [`look:${v.look || "man"}`, "person"] :
@@ -322,6 +322,7 @@ export function wordsOf(v, type) {
   if (struck) return struck[1];
   if (kind === "enemy") return (ENEMY_PARTS[v.enemy] || ["An enemy"])[0];
   if (kind === "creature") return creatureName(v);
+  if (kind === "boss" && gameFight(v)) return gameFight(v).name;
   if (kind === "prop") return propTitle(v);
   const t = [...THING_PARTS, ...PUZZLE_PARTS].find(([k]) => k === kind);
   const name = typeof v.name === "string" && v.name ? ` (${v.name})` : "";
