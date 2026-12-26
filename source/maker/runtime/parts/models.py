@@ -15,13 +15,18 @@ left out):
            (Epona's)
   at       its lists' or its skeleton's segmented addresses
   see      which of its lists are drawn see-through (bits)
+  setup    the game's drawing setup its lists begin from (gfxread.SETUPS), where it isn't the usual one
   limbs    how many limbs its skeleton has
   anims    [[words, address, frames], ...], the first the one it plays unasked; from: the object they're in, if another
            (Ocarina of Time's have them of several files: each from another has its file as a fourth value)
   faces    [[segment, [[words, address], ...]], ...]: the eyes and mouths it can wear, each segment's first the usual
+           (one of Ocarina of Time's in another file has its row as a third value)
+  limb     the limb (1 the first) whose faces they are, where the others' lists take a colour from the same segments
+  with     {segment: a file's row}: a file of Ocarina of Time's its lists read pictures of, at that segment
   empty, still     segments that must hold an empty list, or a matrix that moves nothing (bits)
   paints   [[segment, bits, [red, green, blue]], ...]: its colours to choose, each with the game's own first: a list
-           at the segment sets the primitive's (bit 1) or the environment's (bit 2), or (segment 0) they're set before
+           at the segment sets the primitive's (bit 1) or the environment's (bit 2), or (segment 0) they're set before.
+           One of both that the game gives two colours has the second, its shade, as a fourth value (one for a model)
   tilt     [x, y, z], degrees: how it's turned to stand as it should (a mask kept as a head wears it)
   scale    the size the game draws it at
   box      its size at that size: [x0, y0, z0, x1, y1, z1]
@@ -34,6 +39,7 @@ import re
 import struct
 import sys
 import xml.etree.ElementTree as ElementTree
+from collections import Counter
 from pathlib import Path
 
 GROUPS = [("people", "People"), ("link", "Link and his forms"), ("enemies", "Enemies"), ("bosses", "Bosses"),
@@ -111,8 +117,26 @@ ROOTS = {"link_boy": 1.5, "link_goron": 0.74, "link_zora": 1.0, "link_nuts": 0.3
 # The lists an actor chooses among for a segment, each a material of its own (En_Ik's armours: its plates, their trim, its axe)
 ARMOURS = {("ik", 8 + k): [[said, f"gIronKnuckle{said}ArmorMaterialDL"] for said in choices] for k, choices in enumerate([
     ("Tan", "Black", "White"), ("Bronze", "Brown", "Gold"), ("Silver", "Brown", "Gold")])}
+# A body whose actor gives one limb its pictures at segments the others' lists take a colour from (a Gorman brother's
+# eyes; his clothes' colours, the first of object_in_Matanimheader_001C30's): the limb, and each segment's colour (what
+# of the drawing's it sets, and the colour). What it's given is its names' lines' alone
+LIMBS = {("in", "object_in_Skel_014EA8"): (16, [[8, 3, [250, 190, 50]], [9, 1, [150, 120, 185]]])}
+# The ones whose actor sets how they're mixed by itself, after the usual setup: their number in gfxread.SETUPS
+MIXED = {"gFreezardBodyIntactDL": 128, "gFreezardBodyHornBrokenDL": 128, "gFreezardBodyHeadBrokenDL": 128,
+         "gFreezardIntactDL": 128, "gFreezardTopRightHornChippedDL": 128, "gFreezardHeadChippedDL": 128,  # (Ocarina's)
+         "gBiriSkel": 129}
 LISTS_MAX = 12  # EN_MAKER_THING_LISTS
 NOTHING = re.compile(r"^(object|gameplay)_\w*?_?(Skel|DL|Anim|Tex|KFSkel)_([0-9A-F]{6})$")
+# What the game's sources say of drawing: a setup put on a buffer (by the function's name, by its row, or as a list), the
+# colour set there, a list drawn into one, and a function's end
+DRAWS = re.compile(r"(?:\b(?P<to>\w+) = )?Gfx_SetupDL_?(?P<n>\d*)(?P<said>\w*)\((?:[^;]*?SETUPDL_(?P<row>\d+))?[^;]*;|"
+                   r"gDPSetPrimColor\((?P<on>\w+)\+\+,[^,]*,[^,]*,\s*(?:(?P<r>\d+),\s*(?P<g>\d+),\s*(?P<b>\d+),)?|"
+                   r"gDPSetEnvColor\((?P<under>\w+)\+\+,(?P<shade>[^;]*)\);|"
+                   r"gSPDisplayList\((?P<into>\w+)\+\+,\s*(?:\w+\[SETUPDL_(?P<own>\d+)\]|(?P<list>\w+))\)|^(?P<end>\})",
+                   re.M)
+# ... and one drawn out of a table of them, its place worked out there, and what the game reads a list's address through
+TABLED = re.compile(r"gSPDisplayList\((\w+)\+\+,\s*(\w+)(?:\[[^][;]*(?:\[[^][;]*\][^][;]*)*\])+\)")
+THROUGH = re.compile(r"\b(?:SEGMENTED_TO_\w+|Lib_SegmentedToVirtual)\(([\w\[\]>.+\- ]+)\)")
 IDLE = ("idle", "wait", "stand", "rest", "float", "hover", "fly", "sleep", "sit")
 
 
@@ -148,12 +172,16 @@ def tilted(box, tilt):
 
 class Names:
     """model_names.txt: .objects {object: (group, words)}, .named {(object, symbol): (words, group)}, .sets [(object,
-    words, [symbols], group, id)], .scales, .tilts, .tones {(object, symbol or None): n or [three]}, .anims {object:
-    [(an object, its symbols or none for all)]}, .idles {(object, symbol)}, .moves {(object, an animation's symbol): words}, .rests {objects}"""
+    words, [symbols], group, id)], .scales, .tilts {(object, symbol or None): n or [three]}, .tones {(object, symbol or
+    None): {a segment, or None for the first of its: [a colour, a shade if it's said]}}, .anims {object: [(an object, its
+    symbols or none for all)]}, .idles {(object, symbol)}, .moves {(object, an animation's symbol): words}, .rests
+    {objects}, .faces {(object, symbol or None): {segment: [(a texture, words or None)]}}, .withs {object: {segment: an
+    object}}"""
 
     def __init__(self, path):
         self.objects, self.named, self.sets, self.scales, self.anims, self.idles = {}, {}, [], {}, {}, set()
         self.tilts, self.tones, self.moves, self.rests = {}, {}, {}, set()
+        self.faces, self.withs = {}, {}
         obj = None
         for n, line in enumerate(path.read_text().splitlines(), 1):
             text = line.strip()
@@ -171,10 +199,17 @@ class Names:
             if text.startswith("scale "):
                 bits = text.split()
                 self.scales[obj, bits[3] if len(bits) > 3 else None] = float(bits[1])
-            elif text.startswith(("tilt ", "tone ")):
+            elif text.startswith("tilt "):
                 bits = text.split()
-                (self.tilts if bits[0] == "tilt" else self.tones)[obj, bits[5] if len(bits) > 5 else None] = \
-                    [int(n) for n in bits[1:4]]
+                self.tilts[obj, bits[5] if len(bits) > 5 else None] = [int(n) for n in bits[1:4]]
+            elif text.startswith("tone "):
+                said, _, symbol = text[5:].partition(" of ")
+                said, _, places = said.partition(" at ")
+                its = [[int(n) for n in c.split()] for c in said.split(" / ")]
+                assert len(its) < 3 and [len(c) for c in its] in ([3], [4], [3, 3], [3, 4]), \
+                    f"{path.name}:{n}: a colour is three numbers, and the shade's fourth its alpha"
+                self.tones.setdefault((obj, symbol.strip() or None), {}).update(
+                    (int(p) if p else None, its) for p in places.split() or [None])
             elif text.startswith("anims "):
                 other, *symbols = text.split()[1:]
                 self.anims.setdefault(obj, []).append((other, symbols))
@@ -183,6 +218,13 @@ class Names:
             elif text.startswith("move "):
                 symbol, _, said = text[5:].partition(" = ")
                 self.moves[obj, symbol.strip()] = said.strip()
+            elif text.startswith("face "):
+                where, _, given = text[5:].partition(" : ")
+                segment, _, symbol = where.partition(" of ")
+                self.faces.setdefault((obj, symbol.strip() or None), {})[int(segment)] = [
+                    (name.strip(), said.strip() or None) for name, _, said in (g.partition(" = ") for g in given.split(" + "))]
+            elif text.startswith("with "):
+                self.withs.setdefault(obj, {})[int(text.split()[1])] = text.split()[2]
             elif text.startswith("idle "):
                 self.idles.add((obj, text.split()[1]))
             elif " : " in text:
@@ -240,7 +282,53 @@ class Actors:
                 self.gives.setdefault(obj, []).append(text)
             for skel, anim in re.findall(r"SkelAnime_Init\w*\([^;]*?&(\w*Skel\w*),\s*\(?[^;]*?&(\w*Anim\w*)", text):
                 self.first.setdefault(skel, anim)
-        self.faces_of = {}
+        self.setups, self.colours, self.before = self.drawn(decomp)
+
+    @staticmethod
+    def drawn(decomp):
+        """{a list's symbol: the number of the setup the game draws it after, most often}, {its symbol: [its colour, its
+        shade, that one's alpha] as they're said in numbers just before the first time it is, None where they aren't},
+        and {its symbol: the lists drawn before it there, the last first}"""
+        setups, colours, before = {}, {}, {}
+        shared = (decomp / "src/code/z_effect_soft_sprite_old_init.c").read_text(errors="replace")
+        shared = re.search(r"\nvoid EffectSs_DrawGEffect\(.*?\n\}\n", shared, re.S)[0]
+        for f in sorted((decomp / "src").glob("**/*.c")):
+            text = f.read_text(errors="replace")
+            # (a spark, a splash, a flash: what an effect's own file has as its list, drawn there or by what they share)
+            own = re.findall(r"\bthis->gfx = (?:SEGMENTED_TO_\w+\()?(\w+DL\w*)\)?;", text)
+            if own and "EffectSs_DrawGEffect(" in text:
+                text += shared
+            text = re.sub(r"gSPDisplayList\((\w+)\+\+, this->gfx\)",
+                          lambda m: "; ".join(f"gSPDisplayList({m[1]}++, {o})" for o in own) or m[0], text)
+            tables = {t[1]: re.findall(r"\b\w*DL\w*\b", t[2]) for t in re.finditer(
+                r"\b(?:Gfx|void)\* (\w+)(?:\[\w*\])+ = \{([^;]*)\};", text)}
+            text = TABLED.sub(lambda m: "; ".join(f"gSPDisplayList({m[1]}++, {o})" for o in tables.get(m[2], [])) or m[0],
+                              THROUGH.sub(r"\1", text))
+            now, colour, lists = {}, {}, {}  # (by the buffer, or the variable that's in one)
+            for m in DRAWS.finditer(text):
+                if m["end"]:
+                    now, colour, lists = {}, {}, {}
+                elif m["on"]:
+                    colour[m["on"], 0] = [int(m[k]) for k in "rgb"] if m["r"] else None
+                elif m["under"]:
+                    its = [int(n) if n.strip().isdigit() else None for n in m["shade"].split(",")]
+                    colour[m["under"], 1] = its[:3] if None not in its[:3] else None
+                    colour[m["under"], 2] = its[-1]
+                elif m["list"]:
+                    if m["into"] in now:
+                        setups.setdefault(m["list"], Counter())[now[m["into"]]] += 1
+                    its = colours.setdefault(m["list"], [None, None, None])
+                    for k in (0, 1, 2):
+                        its[k] = colour.get((m["into"], k)) if its[k] is None else its[k]
+                    there, seen = lists.setdefault(m["into"], []), before.setdefault(m["list"], [])
+                    seen += [o for o in reversed(there) if o not in seen]
+                    there.append(m["list"])
+                elif m["own"] or m["n"] or m["row"]:
+                    to = m["into"] or m["to"] or ("POLY_XLU_DISP" if "Xlu" in m["said"] else
+                                                  "POLY_OPA_DISP" if "Opa" in m["said"] else "")
+                    now[to] = int(m["own"] or m["n"] or m["row"])
+                    lists[to] = []  # (it sets all of it again)
+        return {**{symbol: n.most_common(1)[0][0] for symbol, n in setups.items()}, **MIXED}, colours, before
 
     def sizes(self, obj):
         out = []
@@ -251,14 +339,14 @@ class Actors:
         return [n for n in out if n > 0]
 
     def paint(self, obj, segment):
-        """The colour an actor of the object's gives a segment, or (0) all of it: the first said in numbers, or white"""
-        call = rf"0x0?{segment:X},\s*Gfx_(?:Env|Prim)Color\([^,]+,(?:\s*(?:0x)?\w+,(?=(?:\s*\d+,){{3}}\s*\d))?" if segment \
+        """The colour an actor of the object's gives a segment, or (0) all of it: the first said in numbers, or None"""
+        call = rf"0x0?{segment:X},\s*\w*Color\w*\([^,]+,(?:\s*(?:0x)?\w+,(?=(?:\s*\d+,){{3}}\s*\d+\)))?" if segment \
             else r"gDPSetEnvColor\([^,]+,"
-        for text in self.of.get(obj, []):
+        for text in (self.gives if segment else self.of).get(obj, []):
             for m in re.finditer(call + r"\s*(\d+),\s*(\d+),\s*(\d+),", text):
                 if any(int(m[k]) for k in (1, 2, 3)):
                     return [int(m[k]) for k in (1, 2, 3)]
-        return [255, 255, 255]
+        return None
 
     def faces(self, obj, segment):
         """The textures an actor of the object's gives a segment, in the order of its own table"""
@@ -275,6 +363,21 @@ class Actors:
                         return list(dict.fromkeys(names))
         return []
 
+    def given(self, obj, segment):
+        """Every texture there's a word of in what an actor of the object's gives a segment: said there, or in whatever
+        it's read from there"""
+        out = []
+        for text in self.gives.get(obj, []):
+            todo, seen = re.findall(rf"gSPSegment\([^,]+,\s*0x0?{segment:X},([^;]*);", text), set()
+            while todo:
+                for name in re.findall(r"\b[A-Za-z_]\w*", todo.pop(0)):
+                    if name not in seen:
+                        seen.add(name)
+                        todo += re.findall(rf"\b{name}(?:\[\w*\])*\s*=\s*([^;=][^;]*);", text)
+                        if "Tex" in name:
+                            out.append(name)
+        return out
+
     def part(self, obj, segment, last):
         """What a segment's texture is of, by what the object's actor calls it as it gives it: a word of the textures'
         symbols, or None. Where the actor doesn't say, the last of several is the mouth, the others the eyes"""
@@ -287,20 +390,23 @@ class Actors:
         return said or ("Mouth" if last else "Eye")
 
 
-# The order GetItem_DrawX draws its lists in, where it isn't the table's
-ITEM_ORDER = {"Potion": (1, 0, 2, 3, 4, 5), "Rupee": (1, 0, 3, 2), "SmallRupee": (1, 0, 3, 2), "Upgrades": (1, 0, 2, 3),
-              "Wallet": (1, 0, 2, 3, 4, 5, 6, 7), "Poes": (0, 1, 3, 2)}
+def draw_orders(text):
+    """{X: [which of its row's lists, in the order they're drawn]} of z_draw.c's GetItem_DrawX functions: a list a part
+    out of its place takes the colours of the one before it"""
+    return {m[1]: [int(k) for k in re.findall(r"gSPDisplayList\([^;]*?(?:\.|->)\w+\[(\d+)\]\)", m[2])]
+            for m in re.finditer(r"^void GetItem_Draw(\w+)\([^)]*\) \{(.*?)^\}", text, re.S | re.M)}
 
 
 def item_sets(decomp):
     """[(GID, object, [symbols])] of the "you got" screen's things (z_draw.c)"""
     text = (decomp / "src/code/z_draw.c").read_text()
+    orders = draw_orders(text)
     text = text[text.index("sDrawItemTable[] = {"):]
     text = text[:text.index("\n};")]
     out = []
     for m in re.finditer(r"// GID_(\w+), OBJECT_(\w+)[^\n]*\n\s*\{ GetItem_Draw(\w+),\s*\{([^}]*)\}", text):
         lists = [s.strip() for s in m[4].split(",") if not s.strip().startswith("&")]
-        out.append((m[1], "object_" + m[2].lower(), [lists[k] for k in ITEM_ORDER.get(m[3], range(len(lists)))]))
+        out.append((m[1], "object_" + m[2].lower(), [lists[k] for k in orders[m[3]]]))
     return out
 
 
@@ -313,7 +419,7 @@ class Writer:
         from makerkit import gfxread
         self.gfxread = gfxread
         self.actors = Actors(decomp)
-        self.used = set()
+        self.used, self.toned = set(), set()  # The models that names' lines have been asked of, and their colours
         self.out = []
         self.load(decomp)
 
@@ -341,6 +447,7 @@ class Writer:
     def reader(self, obj, bind=None, moves=None):
         keep = self.objects
         segments = {4: keep["gameplay_keep"].data, 5: keep["gameplay_dangeon_keep"].data, obj.segment: obj.data}
+        segments.update((n, keep["object_" + other].data) for n, other in self.names.withs.get(obj.short, {}).items())
         reader = self.gfxread.Reader(segments, bind=bind, pictures=False)
         if moves:
             reader.moves[moves[0]] = [self.gfxread.moved(*v) for v in moves[3]]
@@ -358,9 +465,15 @@ class Writer:
 
     # ------------------------------------------------------------------------------------------------- one model
 
-    def needs(self, obj, model, asks, paints):
+    def needs(self, obj, symbol, model, reader):
         """What its segments need: faces, empty lists and still matrices"""
-        for segment, what in sorted(asks.items()):
+        asks, paints = reader.asks, reader.paints
+        for segment, other in self.names.withs.get(obj.short, {}).items():
+            if any(a >> 24 == segment for a in reader.loaded):
+                model.setdefault("with", {})[str(segment)] = self.move_file(self.objects["object_" + other])
+        own = self.names.faces.get((obj.short, symbol), {})
+        given = {**self.names.faces.get((obj.short, None), {}), **own}
+        for segment, what in sorted({**{s: set() for s in own}, **asks}.items()):
             if not 7 < segment < 14:
                 continue
             table = dict(obj.lists)
@@ -375,16 +488,39 @@ class Writer:
                 model["still"] = model.get("still", 0) | 1 << segment
                 last = max((w[1] if len(w) > 1 else 0) for w in what if w[0] in ("mtx", "vtx"))
                 model["matrices"] = max(model.get("matrices", 1), last // 0x40 + 1)
-            elif "tex" in kinds:
-                want = sorted(w[1:5] for w in what if w[0] == "tex")[0]
-                asked = [s for s, other in asks.items() if 7 < s < 14 and any(w[1:5] == want for w in other)]
-                faces = self.faces(obj, segment, want, asked)
+            elif "tex" in kinds or segment in own:
+                faces = []
+                if "tex" in kinds and (obj.short, symbol) not in LIMBS:
+                    want = sorted(w[1:5] for w in what if w[0] == "tex")[0]
+                    asked = [s for s, other in asks.items() if 7 < s < 14 and any(w[1:5] == want for w in other)]
+                    faces = self.faces(obj, segment, want, asked)
+                faces = self.usual(obj, given.get(segment, []), faces)
                 if faces:
                     model.setdefault("faces", []).append([segment, faces])
                 else:
                     model["empty"] = model.get("empty", 0) | 1 << segment
             elif segment not in paints:
                 model["empty"] = model.get("empty", 0) | 1 << segment
+        if (obj.short, symbol) in LIMBS:
+            model["limb"], model["paints"] = LIMBS[obj.short, symbol]
+
+    def usual(self, obj, given, found):
+        """A place's faces: the ones its names' line gives, the usual first, then the rest found for it (one found keeps
+        its words, which projects have)"""
+        said = {tuple(at): words for words, *at in found}
+        out = []
+        for name, its in given:
+            other, _, symbol = name.rpartition("/")
+            home = self.objects["object_" + other] if other else obj
+            at = {n: a for o in (self.objects["gameplay_keep"], home) for n, a, *_ in o.textures}.get(symbol)
+            if at is None:
+                sys.exit(f"manifest: model_names.txt: {home.name} has no picture {symbol}")
+            at = (at, self.move_file(home)) if other else (at,)
+            its = said.get(at) or its or words(symbol, self.stems(obj))
+            while its in [w for w, *_ in out] or its in said.values() and at not in said:
+                its += "'"
+            out.append([its, *at])
+        return out + [f for f in found if tuple(f[1:]) not in {tuple(o[1:]) for o in out}]
 
     def faces(self, obj, segment, want, asked):
         """[[words, address]] of the textures a segment can be given, the first the one it has unasked (`asked`: every
@@ -401,9 +537,16 @@ class Writer:
         if known and not (parts and all(NOTHING.match(n) for n in known)):
             # (its actor's own first, then the others of the same part: another person's of the same object)
             named = known + [n for n in parts if n not in known and not NOTHING.match(n)]
+        drop = self.stems(obj)
+        if not named:  # (one by itself, or some of the game's own that every scene has)
+            like = {n: a for o in (obj, self.objects["gameplay_keep"]) for n, a, f, tw, th in o.textures
+                    if f[0] == fmt and tw * th << f[1] == w * h << siz}
+            named = [n for n in dict.fromkeys(self.actors.given(obj.name, segment)) if n in like]
+            table.update(like)
+            drop = [*drop, "Eff", "Drop"]
         out, used = [], set()
         for k, n in enumerate(named, 1):
-            said = f"Look {k}" if NOTHING.match(n) else words(n, self.stems(obj))
+            said = f"Look {k}" if NOTHING.match(n) else words(n, drop)
             while said in used:
                 said += "'"
             used.add(said)
@@ -507,16 +650,43 @@ class Writer:
         if piece:
             out["piece"] = True
         out.update(model)
-        if reader.paints:
-            tone = self.names.tones.get((obj.short, symbol)) or self.names.tones.get((obj.short, None))
-            out["paints"] = [[k, bits, tone if tone and k == min(reader.paints) else self.actors.paint(obj.name, k)]
-                             for k, bits in sorted(reader.paints.items())]
+        if reader.paints and "paints" not in model:
+            out["paints"], alpha = self.paints(obj, symbol, reader.paints)
+            if alpha is not None and alpha < 255 and reader.faint & set(reader.paints):
+                out["alpha"] = alpha
         tilt = self.names.tilts.get((obj.short, symbol)) or self.names.tilts.get((obj.short, None))
         if tilt:
             out["tilt"] = tilt
             size = tilted(size, tilt)
         out.update(scale=scale, box=[round(v * scale, 1) for v in size], tris=reader.triangles)
         self.out.append(out)
+
+    def paints(self, obj, symbol, asked):
+        """A model's colours to choose, each the game's own at first: what its names' line says, what its actor gives the
+        segment, what's said just before the game draws it, or white; the shade that goes with one of both; and that
+        shade's alpha, None where the game doesn't say it in numbers"""
+        own, wide = (self.names.tones.get((obj.short, s), {}) for s in (symbol, None))
+        self.toned.add((obj.short, symbol))
+        light, shade, alpha = self.actors.colours.get(symbol, (None, None, None))
+        keep = obj.name.startswith("gameplay_")  # (its things have no actor of their own to ask)
+        out = []
+        for k, bits in sorted(asked.items()):
+            its = next((t[s] for t in (own, wide) for s in (k, *([None] if k == min(asked) else [])) if s in t), None)
+            given = None if its or keep or not k else self.actors.paint(obj.name, k)
+            if given:
+                its = [given]
+            elif not its and bits == 3 and (light or shade):
+                its = [light or [255] * 3, shade] if shade else [light]
+            elif not its:
+                its = [{1: light, 2: shade}.get(bits) or
+                       (self.actors.paint(obj.name, 0) if not k and bits & 2 and not keep else None)]
+            if len(its[-1] or ()) > 3:
+                *its, (*last, alpha) = its
+                its.append(last)
+            out.append([k, bits, its[0] or [255] * 3, *(its[1:] if bits == 3 else [])])
+        shades = {tuple(p[3]) for p in out if len(p) > 3}
+        assert len(shades) < 2, f"{obj.short}/{symbol}: a model has one shade (ModMakerModelRec)"
+        return out, alpha
 
     # ------------------------------------------------------------------------------------------------- an object
 
@@ -548,9 +718,12 @@ class Writer:
                     source = next(o for o in self.objects.values() if self.move_file(o) == anims[0][3])
                 moves = self.gfxread.Reader({4: self.objects["gameplay_keep"].data, source.segment: source.data})
                 joints = moves.frame(anims[0][1], 0, limbs)
+        if symbol in MIXED:
+            model["setup"] = MIXED[symbol]
+            reader.begins(MIXED[symbol])
         reader.skeleton(address, {"player": "lodflex"}.get(kind, kind), joints)
         self.loaded = reader.loaded
-        self.needs(obj, model, reader.asks, reader.paints)
+        self.needs(obj, symbol, model, reader)
         if reader.triangles:
             self.add(obj, symbol, name, group, not named and obj.short in self.names.rests, model, reader)
         return reader
@@ -559,25 +732,60 @@ class Writer:
     def at(address):
         return f"@{address & 0xFFFFFF:X}"
 
-    def lists(self, obj, addresses, symbol=""):
-        """Lists drawn together, one after another: their model's part and what they need"""
-        moves = self.moves(obj, symbol, addresses[-1])
+    def walked(self, obj, addresses, moves, setup, see=0):
+        """Lists walked after a setup, those of `see` in the game's other buffer: the reader, and which of them are seen
+        through. One that only sets a colour goes with the next that draws"""
         reader = self.reader(obj, moves=moves)
-        see = 0
+        reader.begins(setup)
+        drew = []
         for k, a in enumerate(addresses):
             clear, solid = reader.xlu, reader.opa
+            reader.into(see >> k & 1)
             reader.walk(a)
-            if reader.xlu - clear > reader.opa - solid:
-                see |= 1 << k
+            clear, solid = reader.xlu - clear, reader.opa - solid
+            drew.append(clear > solid if clear or solid else None)
+        found, last = 0, False
+        for k in reversed(range(len(addresses))):
+            last = last if drew[k] is None else drew[k]
+            found |= last << k
+        return reader, found
+
+    def lists(self, obj, addresses, symbol="", symbols=()):
+        """Lists drawn together, one after another: their model's part and what they need (`symbols`: theirs)"""
+        moves = self.moves(obj, symbol, addresses[-1])
+        said = {self.actors.setups.get(s) for s in symbols or [symbol]} - {None}
+        setup = said.pop() if len(said) == 1 else self.gfxread.USUAL
+        reader, see = self.walked(obj, addresses, moves, setup)
+        if see:
+            reader, see = self.walked(obj, addresses, moves, setup, see)
+        if setup in self.gfxread.SETUPS and set(self.walked(obj, addresses, moves, self.gfxread.USUAL, see)[0].groups) == \
+                set(reader.groups):
+            setup = self.gfxread.USUAL  # (its lists set all of it themselves)
         self.loaded = reader.loaded
-        # A list that only sets a colour goes with the next that draws
         model = {"kind": "list", "at": list(addresses)}
         if moves:
             model["moves"] = moves
         if see:
             model["see"] = see
-        self.needs(obj, model, reader.asks, reader.paints)
+        if setup in self.gfxread.SETUPS:
+            model["setup"] = setup
+        self.needs(obj, symbol, model, reader)
         return model, reader
+
+    def sets(self, obj, table):
+        """The models its names' lines make of several of its lists: which lists those are"""
+        members = set()
+        for o, name, symbols, to, id in self.names.sets:
+            if o != obj.short:
+                continue
+            missing = [s for s in symbols if s not in table]
+            if missing:
+                sys.exit(f"manifest: maker/runtime/model_names.txt: {o} has no {', '.join(missing)}")
+            assert len(symbols) <= LISTS_MAX, f"{o}: a model has {LISTS_MAX} lists at most (ModMakerThingRec)"
+            model, reader = self.lists(obj, [table[s] for s in symbols], symbols=symbols)
+            self.add(obj, id, name, to, False, model, reader)
+            members.update(symbols)
+        return members
 
     def object(self, obj):
         """Every model of an object's"""
@@ -600,16 +808,7 @@ class Writer:
                 continue  # (its lid and base are lists its actor swaps)
             reached |= self.skeleton(obj, symbol, kind, address, len(obj.skeletons) == 1).reached
             bodies += 1
-        for o, name, symbols, to, id in self.names.sets:
-            if o != obj.short:
-                continue
-            missing = [s for s in symbols if s not in table]
-            if missing:
-                sys.exit(f"manifest: maker/runtime/model_names.txt: {o} has no {', '.join(missing)}")
-            assert len(symbols) <= LISTS_MAX, f"{o}: a model has {LISTS_MAX} lists at most (ModMakerThingRec)"
-            model, reader = self.lists(obj, [table[s] for s in symbols])
-            self.add(obj, id, name, to, False, model, reader)
-        members = {s for o, _, symbols, *_ in self.names.sets if o == obj.short for s in symbols}
+        members = self.sets(obj, table)
         led = any(o == obj.short for o, _ in self.names.named) or bool(members)  # (named: the rest are its bits)
         drawn = {}
         called = set()
@@ -617,6 +816,13 @@ class Writer:
             before = [table[s] for s in {symbol.replace("ModelDL", "MaterialDL"), re.sub(r"Wings.*|Body.*", "SetupDL",
                                                                                          symbol)} - {symbol} if s in table]
             model, reader = self.lists(obj, before + [address], symbol)
+            for other in self.actors.before.get(symbol, ()) if reader.unset and not before else ():
+                if other in table and not self.lists(obj, [table[other]])[1].triangles:
+                    # (it draws with what another's set: the last the game has before it that only sets something)
+                    with_, read = self.lists(obj, [table[other], address], symbol)
+                    if read.unset < reader.unset:
+                        model, reader = with_, read
+                    break
             drawn[symbol] = (model, reader)
             called |= reader.reached - {address, *before}
         alone = [s for s, a in obj.lists if a not in reached and a not in called and drawn[s][1].triangles]
@@ -654,12 +860,13 @@ class Writer:
             model, reader = self.lists(obj, [table[s] for s in symbols])
             if reader.triangles:
                 self.add(obj, gid.lower(), said, "masks" if "MASK_" in gid else "items", False, model, reader)
+        members = self.sets(obj, table)
         for symbol, address in obj.lists:
             if symbol in done:
                 continue
             model, reader = self.lists(obj, [address])
             if reader.triangles:
-                self.add(obj, symbol, words(symbol, ("Gi",)), "items", bool(mine), model, reader)
+                self.add(obj, symbol, words(symbol, ("Gi",)), "items", bool(mine) or symbol in members, model, reader)
 
     def write(self, link):
         self.link_idle = next(a["addr"] for a in link if a["symbol"] == "gPlayerAnim_link_normal_wait_free")
@@ -667,6 +874,7 @@ class Writer:
             self.object(obj)
         unknown = [f"{o} {s}" for o, s in self.names.named if (o, s) not in self.used] + \
             [f"{o} {s}" for o, s in self.names.scales if s and (o, s) not in self.used] + \
+            [f"{o} {s}'s tone" for o, s in self.names.tones if s and (o, s) not in self.toned] + \
             [o for o in self.names.objects if f"object_{o}" not in self.objects and o not in self.objects]
         if unknown:
             sys.exit("manifest: maker/runtime/model_names.txt names what the game hasn't: " + ", ".join(unknown))

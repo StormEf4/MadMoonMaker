@@ -7,9 +7,14 @@
 #   scale n [of symbol]           the size the game draws it at, where the size it guesses isn't it
 #   anims object                  animations it can play, kept in another object
 #   tilt x y z [of symbol]        how it's turned to stand as it should, in degrees
-#   tone r g b [of symbol]        the colour it's painted, where the game's actor doesn't say it in numbers
+#   tone r g b [/ r g b [a]] [at n] [of symbol]   the colour it's painted, and its shade's (and that one's alpha, where its
+#                                 lists read it: 255 unsaid), where the game's actor doesn't say them in numbers or says
+#                                 another's first (at segment n; without one, the first of them)
 #   idle symbol                   the animation it plays at first (its first otherwise)
 #   move symbol = words           an animation of the object's named
+#   face n [of symbol] : a + b    the pictures its actor gives segment n, the usual first, where what's found for it isn't
+#                                 that ("a = words" names one; Ocarina of Time's "object/a", one in another object)
+#   with n object                 (Ocarina of Time's) an object its lists read pictures of, at segment n
 #   rest                          what this object's lines don't name is a loose piece
 # What no line names is named from its symbol, and is a loose piece where its object has a body or it's a fragment
 # (parts/models.py). Groups: parts/models.py's GROUPS.
@@ -17,6 +22,28 @@
 gameplay_keep | props | Game keep
   tone 255 255 255 of gameplay_keep_Skel_02F028
   tone 255 255 255 of bottle_held
+  tone 9 9 35 of gBombchuDL
+  tone 0 0 40 of gBombBodyDL
+  tone 255 230 180 of gSunDL
+  tone 255 255 255 of gLensFlareCircleDL
+  tone 255 255 0 of gLockOnArrowDL
+  tone 255 255 0 of gLockOnReticleTriangleDL
+  tone 255 255 200 of gEffBombExplosion1DL
+  tone 255 255 200 of gEffBombExplosion3DL
+  tone 255 200 0 of gEffFireFootprintDL
+  tone 255 255 255 / 0 0 255 of gEffEnemyDeathFlameDL
+  tone 28 28 28 / 255 255 255 of gSongOfTimeClockDL
+  face 8 of gEffEnemyDeathFlameDL : gEffEnemyDeathFlame5Tex
+  tone 255 255 0 / 255 0 0 of gEffFire1DL
+  tone 255 255 0 / 255 0 0 of gEffFire2DL
+  tone 255 200 0 / 255 0 0 of @1ACF0
+  tone 255 220 0 / 255 0 0 of @2E510
+  tone 255 255 255 of gEffSparklesDL
+  tone 255 50 100 of gameplay_keep_Skel_02AF58
+  scale 0.01 of gameplay_keep_Skel_02AF58
+  scale 0.01 of gPinkDekuFlowerSkel
+  scale 0.01 of gPinkDekuFlowerIdleDL
+  face 8 of gItemDropDL : gDropRecoveryHeartTex = Recovery heart + gDropBombTex = Bomb + gDropArrows1Tex = Arrows (10) + gDropArrows2Tex = Arrows (30) + gDropArrows3Tex = Arrows (50) + gDropDekuNutTex = Deku nut + gDropDekuStickTex = Deku stick + gDropMagicSmallTex = Magic jar + gDropMagicLargeTex = Big magic jar + gDropKeySmallTex = Small key
   tilt 270 0 270 of gZoraMaskDL
   tilt 270 0 270 of gDekuMaskDL
   tilt 270 0 270 of gGoronMaskDL
@@ -37,6 +64,7 @@ gameplay_keep | props | Game keep
   gKokiriSwordDL = Kokiri Sword | items
   gRazorSwordDL = Razor Sword | items
   gDekuStickDL = Deku stick | items
+  gItemDropDL = Dropped item, as a picture | items
   gZoraMaskDL = Zora mask, held | masks
   gDekuMaskDL = Deku mask, held | masks
   gGoronMaskDL = Goron mask, held | masks
@@ -59,7 +87,9 @@ gameplay_dangeon_keep | machines | Dungeon keep
   gDoorLockDL = Door lock | doors
   gDoorChainDL = Door chain | doors
 ah | people | Anju's mother
+  face 9 : object_ah_Tex_008D70 + object_ah_Tex_009570
 ahg | people | Townsman
+  tone 0 180 110 of gAhgSkel
   gAhgRedHeadDL = Townsman's red-haired head
   anims os_anime
 al | people | Madame Aroma
@@ -89,23 +119,26 @@ bat | enemies | Bad Bat
 bb | enemies | Bubble
 bba | people | Bomb Shop lady
 bdoor | doors | Boss door
+  face 8 : gBossDoorDefaultTex
   gBossDoorDL = Boss door
   gBossDoorLockDL = Boss door's lock
 bee | enemies | Giant bee
   scale 0.01
 bg | people | Receptionist
+  face 8 of object_bg_Skel_011B60 : object_bg_Tex_00F8F0 = Eyes open + object_bg_Tex_00FCF0 = Eyes half open + object_bg_Tex_0100F0 = Eyes shut
   gTreasureChestShopGalSkel = Treasure Chest Shop lady
   object_bg_Skel_011B60 = Mayor's receptionist
 bh | animals | Bird
   scale 0.01
 big_fwall | effects | Ring of fire
-  tone 255 120 0
+  tone 255 200 0 / 255 0 0
 bigicicle | plants | Large icicle
   @1D10 = Large icicle
   @9B0 = Large icicle's chunk
 bigokuta | enemies | Big Octo
   scale 0.033
 bigpo | enemies | Big Poe
+  tone 255 255 210
   gBigPoeCrispyBodyDL = Big Poe, burnt
 bigslime | bosses | Gekko
   tone 60 200 80 of gMinislimeNormalDL
@@ -129,6 +162,8 @@ boj | people | Skinny townsman
 bombf | plants | Bomb flower
   Bomb flower : gBombFlowerBaseLeavesDL + gBombFlowerLeavesDL + gBombFlowerBombAndSparkDL
 bombiwa | plants | Boulder
+  scale 0.067 of @2F60
+  scale 0.1 of @4560
   @9E0 = Boulder, cracked
   @1700 = Boulder, rough
   @2F60 = Huge boulder
@@ -146,6 +181,14 @@ boss02 | bosses | Twinmold
   gTwinmoldRuinPyramidDL = Small ruined pyramid | buildings
   gTwinmoldRuinPillarDL = Small ruined pillar | buildings
 boss03 | bosses | Gyorg
+  scale 0.02 of gGyorgSmallFishSkel
+  scale 0.2 of gGyorgSeaweedTopDL
+  scale 0.2 of gGyorgSeaweedPiece1DL
+  scale 0.2 of gGyorgSeaweedPiece2DL
+  scale 0.2 of gGyorgSeaweedPiece3DL
+  scale 0.2 of gGyorgSeaweedPiece4DL
+  scale 0.2 of gGyorgSeaweedPiece5DL
+  scale 0.2 of gGyorgUnusedMajorasWrathWhipDL3
   scale 0.2 of gGyorgSkel
   gGyorgSmallFishSkel = Gyorg's small fish | enemies
 boss04 | bosses | Wart
@@ -193,6 +236,7 @@ cow | animals | Cow
 crace_object | doors | Deku Shrine door
 crow | enemies | Guay
 cs | people | Bomber
+  face 9 : gBomberNumber1Tex + gBomberNumber2Tex + gBomberNumber3Tex + gBomberNumber4Tex + gBomberNumber5Tex + gBomberWhiteShirtBackTex = No number
 ctower_rot | buildings | Clock tower works
   gClockTowerCeilingCogDL = Clock tower's ceiling cog | machines
   gClockTowerCorridorDL = Twisted corridor
@@ -220,6 +264,7 @@ danpei_object | machines | Dampe's house platform
   @2110 = Spiral stairs up | doors
 dblue_object | machines | Great Bay Temple
 death | bosses | Gomess
+  tone 30 30 0 of gGomessSkel
 dekubaba | enemies | Deku Baba
   scale 0.01
   gDekuBabaStickDropDL = Deku stick, dropped | items
@@ -232,6 +277,7 @@ dhouse | buildings | Stone bridge
   @4928 = Stone bridge
   @5A78 = Stone bridge, broken
 dinofos | enemies | Dinolfos
+  tone 20 40 40 of gDinolfosSkel
 dkjail_obj | plants | Palace ivy
 dmask | masks | Mask vision
   object_dmask_Skel_001D0 = Gibdo mask, in a vision
@@ -249,6 +295,7 @@ dnt | people | Business Scrub
 dodongo | enemies | Dodongo
   scale 0.01875
 dog | animals | Dog
+  tone 255 255 200
   scale 0.0075
 dor01 | doors | Observatory door
   tilt 0 0 90
@@ -270,14 +317,16 @@ ds2 | people | Merchant
 ds2n | people | Merchant, standing
 dt | people | Mayor Dotour
 dy_obj | people | Great Fairy
-  tone 255 200 255 of gGreatFairySpiralBeamDL
+  tone 255 170 255 / 255 0 100 of gGreatFairySpiralBeamDL
+  face 9 : gGreatFairyMouthClosedTex
   idle gGreatFairyArmsFoldedAnim
   gGreatFairySpiralBeamDL = Great Fairy's beam | effects
 efc_star_field | effects | Falling star
   @DE0 = Burning rock | plants
 efc_tw | effects | Time warp
-  tone 160 200 255
+  tone 170 255 255 / 0 100 255
 eg | enemies | Eyegore
+  tone 255 115 155 of gEyegoreSkel
   gEyegoreStoneDL = Mossy rock | plants
   gEyegoreBlockDL = Mossy stone block | plants
 ending_obj | plants | Ending
@@ -297,8 +346,8 @@ f53_obj | buildings | Clock Town
   gBankShutterDL = Bank's shutter | doors
   @2658 = Old clock tower light
 fall | buildings | The Moon
-  tone 255 200 90 of gMoonFireRingDL
-  tone 255 200 90 of gMoonFireballDL
+  tone 255 255 255 of gMoonFireRingDL
+  tone 255 255 0 / 200 0 0 at 9 10 of gMoonFireballDL
   tone 255 255 255 of gMoonDL
   scale 0.02 of gMoonDL
   gMoonDL = The Moon
@@ -319,6 +368,7 @@ fish | animals | Fish
 flowerpot | props | Flower pot
   Flower pot : @12E0 + @1408
 fr | animals | Frog
+  tone 200 170 0
   scale 0.01
 fsn | people | Curiosity Shop's owner
 fu | people | Guru-Guru
@@ -332,14 +382,18 @@ funen | effects | Stone Tower smoke
 fusen | props | Majora balloon
   Majora balloon : gMajoraBalloonDL + gMajoraBalloonKnotDL
 fwall | effects | Wall of fire
-  tone 255 120 0
+  tone 255 255 0 / 255 0 0
 fz | enemies | Freezard
+  tone 155 255 255 / 200 200 200 of gFreezardBodyIntactDL
+  tone 155 255 255 / 200 200 200 of gFreezardBodyHornBrokenDL
+  tone 155 255 255 / 200 200 200 of gFreezardBodyHeadBrokenDL
   gFreezardBodyIntactDL = Freezard
   gFreezardBodyHornBrokenDL = Freezard, horn broken
   gFreezardBodyHeadBrokenDL = Freezard, head broken
 ge1 | people | Pirate guard
   gGerudoWhiteSkel = Pirate guard, bald
 geldb | enemies | Pirate fighter
+  tone 140 0 0 of gGerudoRedSkel
 gg | people | Darmani's ghost
 ghaka | buildings | Darmani's gravestone
   @1A20 = Darmani's gravestone
@@ -425,6 +479,7 @@ ikn_demo | bosses | Ikana's floating heads
   object_ikn_demo_Skel_007B48 = Igos's servant's head, wide
   object_ikn_demo_Skel_00B490 = Igos's servant's head, thin
 ikninside_obj | buildings | Ikana Castle
+  scale 1 of @4440
   @CC78 = Ikana Castle's rolling door, painted | doors
   @4440 = Ikana Castle's rolling door | doors
   @A748 = Hot floor switch | machines
@@ -435,7 +490,10 @@ iknv_obj | buildings | Ikana Canyon
   gIkanaCaveCursedDL = Spring's cave, cursed
   gIkanaCavePurifiedDL = Spring's cave
 in | people | Gorman brother
+  face 8 of object_in_Skel_014EA8 : object_in_Tex_0035E0 = Look 1 + object_in_Tex_004820 = Look 2 + object_in_Tex_004C20 = Look 3 + object_in_Tex_0043E0 = Look 4
+  face 9 of object_in_Skel_014EA8 : object_in_Tex_003520 = Look 1
 in2 | people | Gorman, the troupe's leader
+  face 8 : object_in2_Tex_0054A8 + object_in2_Tex_005028 + object_in2_Tex_006828 + object_in2_Tex_005CE8
 inibs_object | buildings | Twinmold's desert
 ishi | plants | Small rock
   gSmallRockDL = Small stone
@@ -494,6 +552,7 @@ kusa | plants | Sprout
   gKusaSproutDL = Bush
   gKusaStumpDL = Bush, cut
 kz | enemies | Fighter pirate
+  tone 255 130 10 of gFighterPirateSkel
 kzsaku | props | Underwater grate
 ladder | props | Ladder
   gWoodenLadder12RungDL = Ladder, 12 rungs
@@ -507,16 +566,19 @@ lastday | effects | Moon's crash
 lbfshot | machines | Rainbow hookshot pillar
 lightblock | machines | Sun block
 lightswitch | machines | Sun switch
+  tone 155 125 255
   Sun switch : @260 + @398
 link_boy | link | Fierce Deity Link
   gLinkFierceDeityLeftHandHoldingSwordDL = Fierce Deity's sword and hand
 link_child | link | Link
+  face 9 : gLinkHumanMouthClosedTex
 link_goron | link | Goron Link
   gLinkGoronSkel = Goron Link
   gLinkGoronShieldingSkel = Goron Link, curled up
   gLinkGoronRollingSpikesAndEffectDL = Goron Link, rolling with spikes
 link_nuts | link | Deku Link
 link_zora | link | Zora Link
+  face 9 : gLinkZoraMouthClosedTex
 lodmoon | buildings | The far Moon
   tone 110 90 85 of the_moon_from_far_away
   The Moon, from far away : gLodmoonEyesDL + gLodmoonMoonDL
@@ -526,6 +588,7 @@ ma1 | people | Romani
   gRomaniWoodenBoxDL = Romani's wooden box | props
   gRomaniBowDL = Romani's bow | items
 ma2 | people | Cremia
+  face 9 : gCremiaMouthNormalTex
   gCremiaWoodenBoxDL = Cremia's milk crate | props
 mamenoki | plants | Bean plant
   @90 = Soft soil
@@ -591,7 +654,7 @@ milkbar | props | Milk Bar
   @7918 = Milk Bar's stage, set up
   @10D68 = Milk Bar's dishes
 mir_ray | effects | Light ray
-  tone 255 255 190
+  tone 255 255 255 / 218 225 205
   @168 = Mirror shield's light
 mk | people | Marine researcher
 mkk | enemies | Boe
@@ -599,6 +662,7 @@ mkk | enemies | Boe
   Black Boe : gBlackBoeBodyMaterialDL + gBlackBoeBodyModelDL + gBlackBoeEndDL + gBlackBoeEyesDL
   White Boe : gWhiteBoeBodyMaterialDL + gWhiteBoeBodyModelDL + gWhiteBoeEndDL + gWhiteBoeEyesDL
 mm | people | Postman
+  face 8 : object_mm_Tex_002950
   @85C8 = Postman's hat | masks
 mnk | animals | Monkey
   scale 0.012 of gMonkeySkel
@@ -651,6 +715,7 @@ omoya_obj | props | Ranch house
 open_obj | buildings | Opening dungeon
   @3E8 = Wooden slab
 osn | people | Happy Mask Salesman
+  face 8 : gHappyMaskSalesmanEyeClosedHappyTex
   gDekuMaskSkel = Deku mask, crying | masks
   Majora's Mask, prop : gHappyMaskSalesmanMajorasMaskDL + gHappyMaskSalesmanMajorasMaskEyesDL | masks
 ot | animals | Seahorse
@@ -660,11 +725,16 @@ owl | animals | Kaepora Gaebora
   gOwlPerchingSkel = Kaepora Gaebora, perched
 oyu | effects | Hot spring water
 pamera | people | Pamela
+  face 10 : object_pamera_Tex_0074E8 + object_pamera_Tex_0078E8
 ph | enemies | Peahat
   scale 0.036
 po | enemies | Poe
+  tone 80 255 225 of gPoeSkel
   gPoeBurnDL = Poe, burnt
 po_composer | people | Composer ghost Flat
+  tone 80 110 90 at 10 of gPoeComposerSkel
+  tone 100 90 100 at 11 of gPoeComposerSkel
+  tone 255 255 210 at 12
 po_fusen | props | Poe balloon
 po_sisters | enemies | Poe sister
   scale 0.007
@@ -701,6 +771,7 @@ rr | enemies | Like Like
 rsn | people | Bomb Shop's owner
   gBombShopkeeperBombDL = Bomb Shop's bomb | props
 ru2 | people | Lady in the Zora's hall
+  face 8 : gAdultRutoEyeOpenTex
   gAdultRutoSkel = Princess Ruto
 rz | people | Rosa sister
 sb | enemies | Shellblade
@@ -734,6 +805,7 @@ snowman | enemies | Eeno
   gEenoLargeSnowballDL = Eeno's snowball, large | plants
   gEenoSmallSnowballDL = Eeno's snowball, small | plants
 snowwd | plants | Snowy fir tree
+  face 8 : gSnowTreeSnowLeavesTex
 spdweb | props | Spider's web
   @60 = Spider's web, across
   @12F0 = Spider's web, upright
@@ -742,16 +814,19 @@ spidertent | props | Spider's web, tent
   @1250 = Spider's web, tent, golden
 spinyroll | machines | Spiked log
 spot11_obj | doors | Goron door
+  scale 1 of gGoronDoorDL
   gGoronDoorDL = Goron door
   gWoodStepDL = Wooden step | props
 ssh | people | Cursed man
 st | enemies | Skulltula
+  tone 0 0 0 of object_st_Skel_005298
   scale 0.04 of object_st_Skel_005298
   scale 0.02 of @3FB0
   scale 0.25
   Skulltula token : gSkulltulaTokenDL + gSkulltulaTokenFlameDL | items
   @3FB0 = Gold Skulltula
 sth | people | Man looking at the Moon, headless
+  tone 0 180 110 of gSthSkel
   anims os_anime
 stk | people | Skull Kid
   anims stk2
@@ -818,13 +893,18 @@ vm | enemies | Beamos
 wallmaster | enemies | Wallmaster
   scale 0.03 of gWallmasterSkel
 warp1 | effects | Boss warp
-  tone 80 160 255
+  tone 0 255 255 / 0 0 255
+  tone 200 255 255 / 0 100 255 of gWarpCrystalSkel
   gWarpCrystalSkel = Warp crystal
   gWarpPortalDL = Blue warp portal
   gWarpBossWarpPlatformDL = Boss warp's platform | machines
   gWarpBossWarpLightShaftsDL = Boss warp's light
 warp_uzu | props | Pirates' telescope
 water_effect | effects | Water splash
+  tone 255 255 255 / 165 235 255 128 of @420
+  tone 255 255 255 / 165 235 255 128 of @730
+  tone 255 255 255 / 165 235 255 128 of @A48
+  tone 255 255 255 / 165 235 255 128 of @CD8
 wdhand | enemies | Dexihand
 wdor01 | doors | Lottery shop door
   tilt 0 0 90
@@ -843,10 +923,19 @@ wf | enemies | Wolfos
   gWolfosWhiteSkel = White Wolfos
   gWolfosNormalSkel = Wolfos
 wiz | bosses | Wizrobe
+  tone 255 255 255 / 50 0 255 of gWizrobePlatformCenterDL
   gWizrobeSkel = Wizrobe
   gWizrobePlatformDL = Wizrobe's platform | machines
 wood02 | plants | Tree
+  tone 50 170 70 of round_tree
+  tone 50 170 70 of @7D38
+  tone 50 170 70 of @7E20
+  scale 1
   Cone tree : @8160 + @80D0
+  Pine tree : @78D0 + @7968
+  Round tree : @7CA0 + @7D38
+  @90 = Green bush
+  @340 = Dark bush
   @7E20 = Tree's leaf
 yabusame_point | effects | Archery score
 yado_obj | props | Inn's window
@@ -858,17 +947,24 @@ yukiyama | buildings | Snowy mountain
 zg | doors | Iron bars
   gTowerCollapseBarsDL = Iron bars
 zl1 | people | Young Zelda
+  face 8 : gChildZelda1EyeOpenLookingUpRightTex
+  face 9 : gChildZelda1EyeOpenLookingUpRightTex
+  face 10 : gChildZelda1MouthNeutralTex
 zl4 | people | Young Zelda, in a memory
 zm | people | Toto, the band's manager
 zo | people | Zora
 zob | people | Japas, the bassist
 zod | people | Tijo, the drummer
+  face 9 : gTijoMouthClosedTex
   gTijoDrumFrameDL = Drum kit's frame | props
 zog | people | Mikau
+  scale 0.1 of gMikauGraveDL
   scale 0.01
+  face 9 : object_zog_Tex_025F50 + object_zog_Tex_026750
   gMikauGraveDL = Mikau's grave | props
   @280A8 = Mikau's guitar | props
 zoraband | effects | Indigo-Go's vision
+  tone 255 255 100 / 255 200 0
 zoraegg | animals | Zora baby
   gZoraEggDL = Zora egg
 zos | people | Evan, the keyboardist

@@ -76,8 +76,9 @@ same project format, makerkit and checks: simple mode is a new face, and advance
 - **Top bar.** The menu ([=], in four groups, each line a picture, its name and a few words, the keys on the right:
   New, Open, Save, Save as, Save as a ROM; Examples, The games' dungeons, Take the tour; Your project, Your copies of the
   games, Controls; Advanced mode, Light or dark, The menus' look, Sound), the project's name, Undo and Redo, Map, the hints light, the speaker, Help, Play, Build.
-- **The palette.** Categories as pictures; the chosen one's parts as tiles (picture and name), recent parts first.
-  Choose a part, then click (or drag) on the room to put it; Shift keeps putting; Escape stops.
+- **The palette.** Categories as pictures; the chosen one's parts as tiles (picture and name), recent parts first; Find a
+  part (or the / key) finds one of any category by its name. Choose a part, then click (or drag) on the room to put it;
+  Shift keeps putting; Escape stops.
 - **Ground tools.** Floor (at a height: steps up and down), Raise, Lower, Pit, Water, Stairs, Slope, Wall, Exit (a way
   out, leading back where Link came in or where the maker picks), Eraser.
   The editor makes and reuses the room's letters; the maker never sees one.
@@ -153,9 +154,10 @@ same project format, makerkit and checks: simple mode is a new face, and advance
   `.ez-drawer`; a wait shimmers by `ui-shimmer`.
 - **`src/rooms/palette.js`.** `registerCategory` and `registerPart({id, category, label, art, tip, order,
   place(ctx), fits(ctx), shown(project, room)})`: every lane registers the parts it owns (make: ground, scenery,
-  things, enemies; connect: doors, bars, the start point; characters: people, the boss, the project's items), and
-  the make lane's palette shows them. Categories: `ground`, `scenery`, `things`, `enemies`, `puzzles`, `doors`,
-  `models`, `people`, `boss`, `items`. A category with a `panel` (a component given `{project, room, armed,
+  things, enemies; connect: doors, bars, the start point; characters: people, the boss, the project's items; the
+  game's own things: platforms, traps, nature and more of the others), and the make lane's palette shows them.
+  Categories: `ground`, `scenery`, `nature`, `things`, `platforms`, `traps`, `enemies`, `puzzles`, `doors`, `models`,
+  `people`, `boss`, `items`. A category with a `panel` (a component given `{project, room, armed,
   onArm}`) shows it before its tiles, for more parts than tiles can show; `registerParts(prefix, make)` makes a
   part when an id with that prefix is asked for (`model:ID`).
 - **`src/rooms/overlays.js`.** `registerRoomOverlay({id, order, component})`: drawn over the room's plan by the room

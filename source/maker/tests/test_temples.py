@@ -3,18 +3,21 @@ The game's temples built again of the maker's own parts (maker/README.md, "The g
 Without a ROM: a made-up floor walked, cut, flooded, given pits and slopes. With your ROM (MAKER_ROM: Majora's Mask US
 1.0) and a runtime's manifest (MAKER_RUNTIME, or maker/out/runtime.json): every temple made, checked by makerkit with
 nothing to warn of, held to the schema, and walked on the kit's own grid by this file's rules, not temple.py's: every
-door, stair, chest and switch reached from every way in, nowhere to fall and never come back from, every guard's beat
-walked, every gate opened by one Link, and the whole of it played to its end with the keys and switches it finds,
-whatever door the small keys are spent on. With MOD_OOT_ROM (Ocarina of Time US 1.0) too, that game's as well.
+door, stair, chest and switch reached from every way in past all that stands there, nowhere to fall and never come back
+from, every guard's beat walked, every boulder and lift given a clear way, every gate opened by one Link, and the whole
+of it played to its end with the keys and switches it finds, whatever door the small keys are spent on. With MOD_OOT_ROM
+(Ocarina of Time US 1.0) too, that game's as well.
 
     python3 -m unittest discover -s maker/tests      (from the kit's root; standard library only)
 """
 
+import itertools
 import json
 import math
 import os
 import sys
 import unittest
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -23,7 +26,9 @@ sys.path.insert(0, str(MAKER))
 
 import makerkit  # noqa: E402
 from makerkit import temple as T  # noqa: E402
+from makerkit import temple_props as P  # noqa: E402
 from makerkit import oot, rooms  # noqa: E402
+from makerkit.parts import props, puzzles  # noqa: E402
 from makerkit.base import MakerError  # noqa: E402
 from makerkit.runtime import Runtime  # noqa: E402
 
@@ -34,6 +39,28 @@ MS = 8000        # A temple's making, in CPython (about 1 to 3 s)
 # What the meter may say of a temple as big as a project can be: near what there's room for, and still in it
 NEAR = ("meter.rooms", "meter.spawns", "meter.exits", "meter.scenes", "meter.objects", "meter.collision_nodes")
 FOES = ("enemy", "creature", "boss")
+# The game's own things Link doesn't walk through, and what each takes of the floor: its square, the four beside it too
+# (1), or all those round it (2)
+STAND = {"fire_ring": 1, "goron_switch": 2, "web_tent": 2, "great_snowball": 2, "sun_block": 1, "ice_block": 0,
+         "brown_boulder": 1, "hookshot_post": 0, "cow": 1, "tree": 0, "shrub": 0, "flag": 0, "ice_spike": 0,
+         "flame_jet": 0, "snowball": 0, "barrel": 0}
+WIDER = {("fire_ring", "large"): 2, ("sun_block", "large"): 2, ("ice_block", "medium"): 1, ("ice_block", "large"): 2}
+HANG = {"great_icicle": 225, "icicle": 120, "beehive": 40, "hanging_mine": 0, "falling_rocks": 0, "dripping_water": 0}
+HURT = ("fire_ring", "ice_spike", "flame_jet", "flying_pot", "boulder", "blade_trap", "spiked_log", "spiked_post",
+        "great_icicle", "icicle", "hanging_mine", "falling_rocks", "sea_mine")
+UNDER = 75       # What passes or hangs over Link's head is this far over the floor
+# Some of what the game has in each, and must be there again: at least so many
+AGAIN = {
+    "woodfall": {"deku_flower": 15, "grass": 25, "flower_lift": 1}, "snowhead": {"snowball": 15, "ice_block": 10,
+    "great_icicle": 3, "goron_switch": 4}, "greatbay": {"water_jet": 3, "barrel": 8}, "stonetower": {"sun_block": 6,
+    "hanging_mine": 4, "fire_ring": 1}, "well": {"spiked_log": 4, "spiked_post": 3, "blade_trap": 4, "cow": 1},
+    "dekushrine": {"deku_lift": 2, "flame_jet": 10}, "dekupalace": {"water_lily": 12}, "pirates": {"boat": 1, "barrel": 8},
+    "swampspiders": {"beehive": 8, "dog": 1}, "oceanspiders": {"web_tent": 3}, "moon": {"spinning_flowers": 1},
+    "ikanacastle": {"lens_platform": 1, "sun_block": 3}, "icecavern": {"ice_spike": 35, "ice_block": 7},
+    "fire": {"boulder": 6, "flame_jet": 20, "fire_ring": 1}, "dodongos": {"bomb_flower": 20, "blade_trap": 3},
+    "spirit": {"boulder": 3, "blade_trap": 5}, "shadow": {"blade_trap": 6}, "gerudotraining": {"hookshot_target": 8},
+    "dekutree": {"web": 3, "spiked_log": 1}, "bottomwell": {"brown_boulder": 3}, "forest": {"glow": 5},
+    "ganons": {"glow": 12, "blade_trap": 4}, "escape": {"rock": 25, "falling_rocks": 8}, "hideout": {"flag": 1}}
 
 
 def floor(rows, heights, start=(0, 0)):
@@ -81,6 +108,70 @@ class Floors(unittest.TestCase):
         self.assertLessEqual(len(set(f.h.values())), T.LEVELS)
 
 
+class Props(unittest.TestCase):
+    """The game's own things put back (temple_props.py), on a made-up floor"""
+
+    def space(self, rows, loads=lambda got: {}):
+        f = floor(rows, {"a": 0, "b": -200}, next((i, 0) for i, ch in enumerate(rows[0]) if ch != "."))
+        f.seen = f.reached()
+        dungeon = SimpleNamespace(ways=[], lair=None, flags={}, shifted=lambda f, c: c)
+        return f, P.Space(SimpleNamespace(d=dungeon, top=lambda f: 240, loads=loads, set=set()), f)
+
+    def test_whatever_an_actor_of_the_games_says_it_is_can_be_placed(self):
+        table, seen = props.table(), set()
+        for actor, params, rot in itertools.product(P.READ, [*range(256), *range(256, 0x10000, 37)],
+                                                    ((0, 0, 0), (0x7F, 0, 1), (9, 90, 30))):
+            got = P.read({"actor": actor, "params": params, "rot": rot})
+            if got is None or "flame" in got:
+                self.assertIn((got or {}).get("flame", "orange"), table["glow"]["variant"])
+                continue
+            row, said = table[got["prop"]], (actor, hex(params), rot, got)
+            seen.add(got["prop"])
+            for k, v in got.items():
+                if k in ("variant", "size", "speed", "colour"):
+                    self.assertIn(v, row[k], said)
+                elif k in props.FLAGS:
+                    self.assertTrue(k in row["flags"] and 0 <= v < P.NONE, said)
+                elif k == "drop":
+                    self.assertIn(v, puzzles.DROPS, said)
+                elif k != "prop":
+                    self.assertIn({"along": "path"}.get(k, k), row, said)
+        self.assertEqual(seen - P.PUT.keys(), set())
+        self.assertEqual(P.PUT.keys() - seen, {"flame"})
+
+    def test_nothing_solid_is_put_in_the_only_way(self):
+        hall = ["aaaaaaaaa"] * 2
+        for rows, cells in ((hall + ["aaaaaaaaa"] + hall, {(4, 2)}), (hall + ["....a...."] + hall, {(3, 1), (5, 1)}),
+                            (["....a....", "aaaaaaaaa", "....a...."], {(4, 0), (4, 2)}), (["a" * 9] * 1, {None})):
+            f, space = self.space(rows)
+            space.calm = set()
+            space.put({"pos": (4.5 * 60, 0, (len(rows) // 2 + 0.5) * 60), "yaw": 0}, P.prop("ice_block"))
+            self.assertIn(f.puts[0][0] if f.puts else None, cells, rows)
+
+    def test_a_room_has_so_much_room_for_them(self):
+        f, space = self.space(["a" * 12] * 12, lambda got: {got["prop"]: P.BYTES if got["prop"] == "rock" else 1})
+        for name in ("rock", "grass", "rock"):
+            space.put({"pos": (400, 0, 400), "yaw": 0}, P.prop(name))
+        self.assertEqual([p["prop"] for _, p in f.puts], ["rock", "rock"])
+
+    def test_a_path_is_cut_where_it_cant_go(self):
+        points = [((0, 0), 0), ((6, 0), 0), ((6, 3), 0)]
+        self.assertEqual(P.Space.stretch(points, lambda p, q: q[0][0] < 5), [((0, 0), 0), ((4, 0), 0)])
+        self.assertEqual(P.Space.stretch(points, lambda p, q: True), points)
+        self.assertEqual(P.Space.stretch(points, lambda p, q: False), [])
+
+    def test_what_hangs_leaves_room_to_walk(self):
+        self.assertEqual(P.roof(P.prop("great_icicle")), P.HANGS["great_icicle"] + P.LINK_UNDER)
+        for rows, tall in ((["aaaa"] * 4, False), (["aaaa"] * 2 + ["bbbb"] * 2, True)):
+            f, space = self.space(rows)
+            f.pit = {c for c, y in f.h.items() if y < 0}
+            space.calm = set()
+            space.put({"pos": (90, 0, 150), "yaw": 0}, P.prop("great_icicle"))
+            self.assertEqual(bool(f.puts), False, "a ceiling 240 over the floor is too low for it, over a pit too")
+            space.put({"pos": (90, 0, 150), "yaw": 0}, P.prop("beehive"))
+            self.assertEqual("pos" in f.puts[0][1], tall)
+
+
 class Storeys(unittest.TestCase):
     def rooms(self, height):
         """Two rooms side by side with no way between them, the second's floor at a height"""
@@ -93,6 +184,35 @@ class Storeys(unittest.TestCase):
         with self.assertRaisesRegex(Exception, "touch along the wall"):
             self.rooms(100)
         self.rooms(400)
+
+
+class ComesIn(unittest.TestCase):
+    """The game walks Link in by himself, with no look for a wall: where he'd go through one, he stands instead"""
+
+    def mode(self, cells, mode="walk", yaw=0, pieces=(), **legend):
+        """How Link comes in, in the middle of the room's first cell, facing down its cells"""
+        room = {"name": "a", "at": [0, 0], "cell": 60, "cells": cells, "legend": {"a": 0, **legend}, "height": 300,
+                "pieces": list(pieces)}
+        tr = rooms.Translation({"name": "s", "kind": "dungeon", "rooms": [room], "doors": [],
+                                "spawns": [{"room": "a", "cell": [0, 0], "yaw": yaw, "mode": mode}]}, {},
+                               rooms.exit_to)
+        tr.make(check=False)
+        return {v: k for k, v in rooms.SPAWN_MODES.items()}[tr.spawns[0].mode]
+
+    def test_he_walks_in_on_a_clear_floor(self):
+        self.assertEqual(self.mode(["aa", "aa"]), "walk")
+        self.assertEqual(self.mode(["aa", "ba"], b=30), "walk")
+        self.assertEqual(self.mode(["aa", "ba"], b=-120), "walk")
+        self.assertEqual(self.mode(["a", "a", "a"], "run"), "run")
+
+    def test_he_stands_before_anything_he_would_go_through_or_leave_by(self):
+        self.assertEqual(self.mode(["aa", ".a"]), "stand")
+        self.assertEqual(self.mode(["aa", "aa"], yaw=270), "stand")
+        self.assertEqual(self.mode(["aa", "ba"], b=60), "stand")
+        self.assertEqual(self.mode(["aa", "ba"], b={"pit": True}), "stand")
+        self.assertEqual(self.mode(["aa", "ba"], b={"floor": 0, "exit": "back"}), "stand")
+        self.assertEqual(self.mode(["a", "a"], "run"), "stand")
+        self.assertEqual(self.mode(["aa", "aa"], pieces=[{"piece": "column", "at": [45, 80]}]), "stand")
 
 
 def _rom():
@@ -116,13 +236,36 @@ class Walk:
         self.rooms = {r["name"]: r for r in scene["rooms"]}
         self.grids = {r.name: r.grid for r in self.tr.rooms}
 
-    def blocked(self, name):
-        """The cells with something solid on them for good (not a gate, that a switch opens, nor a block that's pushed)"""
-        return {tuple(p["cell"]) for p in self.rooms[name].get("put", []) if p["kind"] in SOLID and not
-                (p["kind"] == "block" and self.gates(name)) or p.get("solid") and "moves_on" not in p}
+    def blocked(self, name, rings=True):
+        """The cells with something solid on them for good (not a gate, that a switch opens, nor a block that's pushed),
+        with the rings of fire that a switch puts out burning, or out"""
+        puts, gates = self.rooms[name].get("put", []), self.gates(name)
+        out = {tuple(p["cell"]) for p in puts if p["kind"] in SOLID and not (p["kind"] == "block" and gates) or
+               p.get("solid") and "moves_on" not in p}
+        for p in puts:
+            if p.get("prop") in STAND and (rings or "gone_on" not in p):
+                out |= self.takes(p)
+        return out
+
+    @staticmethod
+    def takes(p):
+        (i, j), wide = p["cell"], WIDER.get((p["prop"], p.get("size")), STAND[p["prop"]])
+        return {(i + m, j + n) for m in (-1, 0, 1) for n in (-1, 0, 1) if abs(m) + abs(n) <= wide}
+
+    def cell(self, name, p):
+        """The cell something put, or a point of its path, is over"""
+        if isinstance(p, dict):
+            return tuple(p["cell"]) if "cell" in p else self.cell(name, p["pos"])
+        return tuple(p) if len(p) == 2 else tuple((p[k] - self.rooms[name]["at"][k // 2]) // 60 for k in (0, 2))
+
+    def top(self, name, c):
+        """The highest a cell's floor is"""
+        x0, z0, x1, z1 = self.grids[name].box(*c)
+        return max(self.grids[name].cells[c].height(x, z) for x in (x0, x1) for z in (z0, z1))
 
     def gates(self, name):
-        return {tuple(p["cell"]): p["moves_on"]["switch"] for p in self.rooms[name].get("put", []) if "moves_on" in p}
+        return {tuple(p["cell"]): p["moves_on"]["switch"] for p in self.rooms[name].get("put", [])
+                if "moves_on" in p and p["kind"] != "prop"}
 
     def exits(self, name):
         r = self.rooms[name]
@@ -142,10 +285,10 @@ class Walk:
         yb = cb.water if cb.water is not None else cb.height(x, z)
         return yb - ya <= (OUT_OF_WATER if ca.water is not None and cb.water is None else HOP)
 
-    def reach(self, name, start, back=False, shut=()):
-        """The cells Link gets to from one (`back`: gets to it from; `shut`: past none of these); the last cell may be
-        an exit's"""
-        blocked, exits = self.blocked(name) | set(shut), self.exits(name)
+    def reach(self, name, start, back=False, shut=(), rings=True):
+        """The cells Link gets to from one (`back`: gets to it from; `shut`: past none of these; `rings`: the rings of
+        fire burn); the last cell may be an exit's"""
+        blocked, exits = self.blocked(name, rings) | set(shut), self.exits(name)
         seen, todo = {start}, [start]
         while todo:
             c = todo.pop()
@@ -212,6 +355,18 @@ class Temples(unittest.TestCase):
             self.assertEqual(json.dumps(again["project"]), json.dumps(a["project"]))
             self.assertLess(a["ms"], MS)
 
+    def test_link_comes_in_on_a_floor(self):
+        """What a temple says of how he comes in is so: never a walk the kit makes him stand for (a wall before him)"""
+        for a in self.made.values():
+            for scene in a["project"]["scenes"]:
+                tr = Walk(scene).tr
+                tr.read_spawns()
+                for r in tr.rooms:
+                    walls = tr.faces(r)[1]
+                    for k, s in enumerate(tr.spawns):
+                        if s.room == r.index:
+                            self.assertTrue(tr.walks_in(s, walls), f"{a['id']} {scene['name']}, spawn {k}")
+
     def test_every_room_is_walked_and_none_is_a_trap(self):
         for a in self.made.values():
             for scene in a["project"]["scenes"]:
@@ -243,13 +398,22 @@ class Temples(unittest.TestCase):
         lost = [c for c in starts if c not in all_]
         self.assertEqual(lost, [], f"{a['id']} {scene['name']} {r}: ways not reached from {starts[0]}")
         self.assertEqual([c for c in exits if c not in all_], [], f"{r}: exits not reached")
-        for p in w.rooms[r].get("put", []):
-            c = tuple(p["cell"])
+        puts = w.rooms[r].get("put", [])
+        ringed = set().union(*(w.takes(p) for p in puts if "gone_on" in p)) if any("gone_on" in p for p in puts) else ()
+        put_out = set().union(*(w.reach(r, s, rings=False) for s in starts)) if ringed else all_
+        for p in puts:
+            c, what = w.cell(r, p), f"{r}: a {p.get('prop', p['kind'])}"
+            if "pos" in p or "raise" in p or p.get("prop") in HANG or p.get("on") == "wall":
+                self.assertIn(c, w.grids[r].cells, what)
+                continue
+            got = put_out if c in ringed else all_
             if p["kind"] in SOLID or p.get("solid"):
-                beside = [(c[0] + i, c[1] + j) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))]
-                self.assertTrue(any(n in all_ for n in beside), f"{r}: a {p['kind']} at {c} not reached")
-            else:
-                self.assertIn(c, all_, f"{r}: a {p['kind']} not reached")
+                beside = {(c[0] + i, c[1] + j) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))}
+                self.assertTrue(p.get("lit") == "lit" or beside & got, f"{what} at {c} not reached")
+            elif p.get("prop") not in STAND:
+                self.assertIn(c, got, f"{what} not reached")
+            if p.get("prop") in HURT:
+                self.assertGreater(min(max(abs(c[0] - i), abs(c[1] - j)) for i, j in starts), 2, f"{what} by a way in")
         out = set()
         for c in starts:
             out |= w.reach(r, c, back=True)
@@ -271,7 +435,7 @@ class Temples(unittest.TestCase):
                 w = Walk(scene)
                 for name, r in w.rooms.items():
                     for p in r.get("put", []):
-                        if "path" in p:
+                        if "path" in p and p.get("prop", "dog") == "dog":
                             beats += 1
                             points = [p["cell"], *p["path"], *([p["cell"]] if p.get("round") else [])]
                             for m, n in zip(points, points[1:]):
@@ -289,6 +453,58 @@ class Temples(unittest.TestCase):
                 self.assertIn(c, w.grids[name].cells)
                 self.assertTrue(w.step(name, was, c) and w.step(name, c, was), f"{was} to {c}")
                 was = c
+
+    def test_what_rolls_has_a_floor_and_what_carries_link_has_none_in_its_way(self):
+        seen = Counter()
+        for a in self.made.values():
+            for scene in a["project"]["scenes"]:
+                w = Walk(scene)
+                for name, r in w.rooms.items():
+                    for p in r.get("put", []):
+                        if p["kind"] == "prop" and "path" in p and p["prop"] != "dog":
+                            seen[p["prop"]] += 1
+                            with self.subTest(temple=a["id"], room=name, prop=p["prop"], at=p.get("cell") or p["pos"]):
+                                self.along(w, name, p)
+        self.assertGreater(seen["boulder"] + seen["blade_trap"], 3)
+
+    def along(self, w, name, p):
+        """A way over the squares of one floor, or through the air: over a pit or a pool, or Link's head"""
+        points = [p.get("cell") or p["pos"], *p["path"]] + ([p.get("cell") or p["pos"]] if p.get("round") else [])
+        grid = w.grids[name].cells
+        first = grid[w.cell(name, points[0])]
+        for m, n in zip(points, points[1:]):
+            self.assertNotEqual(m, n)
+            a, b = w.cell(name, m), w.cell(name, n)
+            for k in range(steps := 8 * max(abs(b[0] - a[0]), abs(b[1] - a[1]), 1) + 1):
+                c = tuple(math.floor(a[i] + 0.5 + (b[i] - a[i]) * k / steps) for i in (0, 1))
+                g = grid[c]
+                if p["prop"] in ("boulder", "blade_trap"):
+                    self.assertEqual((g.kind, g.y, g.water), ("floor", first.y, None))
+                elif p["prop"] == "boat":
+                    self.assertIsNotNone(g.water)
+                elif p["prop"] in ("spiked_log", "spiked_post"):
+                    self.assertNotEqual(g.kind, "pit")
+                    self.assertGreaterEqual(min(m[1], n[1]), w.top(name, c) - 15)
+                elif g.kind != "pit":
+                    self.assertGreaterEqual(min(m[1], n[1]), g.water if g.water is not None else w.top(name, c) + UNDER)
+
+    def test_what_hangs_is_over_links_head(self):
+        for a in self.made.values():
+            for scene in a["project"]["scenes"]:
+                w = Walk(scene)
+                for name, r in w.rooms.items():
+                    top = r.get("floor", 0) + r["height"]
+                    for p in r.get("put", []):
+                        if HANG.get(p.get("prop")) and w.grids[name].cells[w.cell(name, p)].kind != "pit":
+                            self.assertGreaterEqual(top - HANG[p["prop"]] - w.top(name, w.cell(name, p)), UNDER,
+                                                    (a["id"], name, p))
+
+    def test_the_games_own_things_are_there_again(self):
+        for id, a in self.made.items():
+            got = Counter(p["prop"] for s in a["project"]["scenes"] for r in s["rooms"] for p in r.get("put", [])
+                          if p["kind"] == "prop")
+            with self.subTest(temple=id):
+                self.assertEqual({k: n for k, n in AGAIN.get(id, {}).items() if got[k] < n}, {}, dict(got))
 
     def test_every_gate_is_opened_by_one_link(self):
         for a in self.made.values():
@@ -348,10 +564,12 @@ class Temples(unittest.TestCase):
                 for at in list(seen):
                     scene, puts = at[0], rooms_[at].get("put", [])
                     beaten = any(p["kind"] in FOES for p in puts)
+                    rings = {tuple(p["cell"]): (scene, p["gone_on"]["switch"]) for p in puts if "gone_on" in p}
                     for p in puts:
                         there = p.get("appear")
-                        if p["kind"] == "chest" and (there is None or there == "cleared" and beaten or
-                                                     isinstance(there, dict) and (scene, there["switch"]) in flags):
+                        if p["kind"] == "chest" and rings.get(tuple(p["cell"])) in {None, *flags} and (
+                                there is None or there == "cleared" and beaten or
+                                isinstance(there, dict) and (scene, there["switch"]) in flags):
                             keys[scene] = keys.get(scene, 0) + (p["item"] == "GI_KEY_SMALL")
                             if p["item"] == "GI_KEY_BOSS":
                                 boss.add(scene)
@@ -393,6 +611,8 @@ class Temples(unittest.TestCase):
                     for p in rooms_[at].get("put", []):
                         if p["kind"] == "chest" and isinstance(p.get("appear"), dict):
                             self.assertIn((at[0], p["appear"]["switch"]), flags, f"{at}: a chest that never appears")
+                        if "gone_on" in p:
+                            self.assertIn((at[0], p["gone_on"]["switch"]), flags, f"{at}: a ring of fire never put out")
         lairs = [r for (_, name), r in rooms_.items() if name == "lair"]
         self.assertTrue(all(any(p["kind"] == "boss" for p in r["put"]) for r in lairs))
 

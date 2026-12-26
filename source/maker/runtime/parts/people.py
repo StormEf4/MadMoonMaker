@@ -49,9 +49,10 @@ GIVES = GETS
 
 
 # Its overlay's size budget (tools/check_sizes.py: new-actor's line is a starting budget), raised on purpose with any of
-# the game's models as a person's look: 27,792 bytes, about 7 KB of it the model kit (maker_model.inc.c, as the thing's:
-# parts/things.py), set about 10% above that. Looked at: loaded once however many people a room has
-BUDGET = ("    \"ovl_En_Maker_Person\": 30720,          # 27792 (27.1 KB): a person, any of the game's models with it;\n"
+# the game's models as a person's look: 31,216 bytes, about 7.5 KB of it the model kit (maker_model.inc.c, as the
+# thing's: parts/things.py), set about 10% above that. The last 500 of them are a face that's one limb's alone and a
+# body's parts each in their own object. Looked at: loaded once however many people a room has
+BUDGET = ("    \"ovl_En_Maker_Person\": 34304,          # 31216 (30.5 KB): a person, any of the game's models with it;\n"
           "                                            # set by the maker's people part\n")
 
 

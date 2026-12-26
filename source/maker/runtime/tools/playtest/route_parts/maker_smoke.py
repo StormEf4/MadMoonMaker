@@ -11,7 +11,8 @@ Each room is a step of its own, in the plan's order, named "smoke: SCENE/ROOM". 
   - the room arrived: the live block (mod_maker.h's ModMakerLive) says the room's scene, room and entrance;
   - the frames go on: the live block counts SMOKE_RUN_FRAMES more with the game running (a crash or a hang stops them,
     and the harness's own watchdog says which);
-  - Link stands on a floor, near the spawn he came in at;
+  - Link stands on a floor, near the spawn he came in at, and hasn't fallen out of the room on the way there (the game
+    puts one who does back at his spawn, where he stands as if nothing had been);
   - the actors' heap keeps the kit's margin (tools/mod_memory.py's MARGIN: its largest free block, the play test's
     memory numbers), looked at each SMOKE_LOOK_EVERY frames there.
 and notes its line in words ("smoke"), which maker/smoke.sh prints.
@@ -35,6 +36,7 @@ SMOKE_CLOCK = 0x4800  # (the first day, a little after dawn: CLOCK_TIME)
 SMOKE_FIGHT_LEVEL = 60  # Link stands level with it within this
 SMOKE_FIGHT_BEATEN = 1500  # Beaten within this of its health set to nothing
 SMOKE_FLOOR_FRAMES = 300  # Link on a floor within this, once there
+SMOKE_FELL = 60  # Link this far under the room's lowest floor has fallen out of it (or into a pit of it)
 
 
 def smoke_plan():
@@ -157,8 +159,15 @@ def smoke_room_step(entry, first):
             g.set_clock(1, SMOKE_CLOCK)
             yield from r.warp(entrance, scene_id, label, frames=SMOKE_ARRIVE_FRAMES, recovery=True)
 
+        low, fell = scene.rooms[room].lowest() - SMOKE_FELL, []
+
+        def fallen():
+            if not fell and in_play(g, scene_id) and g.room() == room and g.link_pos()[1] < low:
+                fell.append(tuple(round(v) for v in g.link_pos()))
+
         def there():
             live = maker_live(r)
+            fallen()
             return (in_play(g, scene_id) and g.transition() == (0, L["TRANS_MODE_OFF"]) and live is not None and
                     live["entrance"] == entrance and live["scene"] == scene_id and live["room"] == room and
                     live["maker_scene"] == ctx.scene_numbers[entry["scene"]])
@@ -171,6 +180,7 @@ def smoke_room_step(entry, first):
         largest = []
 
         def ran():
+            fallen()
             done = maker_live(r)["frames"] - start
             if g.kind() == "play" and done >= SMOKE_LOOK_EVERY * len(largest):
                 largest.append(g.arena("sZeldaArena")["largest"])
@@ -189,6 +199,9 @@ def smoke_room_step(entry, first):
         least = min(largest + [g.arena("sZeldaArena")["largest"]])
         r.checkpoint(f"smoke: {label}")
         problems = []
+        if fell:
+            problems.append(f"Link fell out of the room as he came in by spawn {entry['spawn']} (at {fell[0]}), and the "
+                            "game put him back")
         if math.hypot(lx - sx, lz - sz) > MAKER_SPAWN_NEAR:
             problems.append(f"Link is at ({lx:.0f}, {ly:.0f}, {lz:.0f}), {math.hypot(lx - sx, lz - sz):.0f} from the "
                             f"spawn he came in at ({sx}, {sy}, {sz})")

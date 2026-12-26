@@ -42,6 +42,8 @@ spec = importlib.util.spec_from_file_location("maker_cutscene_anims", MAKER / "r
 names = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(names)
 
+mm.MIXED["gFireTempleFireballDL"] = 20  # (its actors hand their buffer to a function of their own, set up already)
+
 VERSION = "ntsc-1.0"
 IDLE = "gPlayerAnim_link_normal_wait_free"  # How Link stands unasked
 # Link's animations a maker chooses from: [symbol, words]
@@ -270,6 +272,7 @@ class Writer(mm.Writer):
     def item_sets(self, decomp):
         """[(GID, object, [symbols])] of the "you got" screen's things (z_draw.c), each in the object that has it"""
         text = (decomp / "src/code/z_draw.c").read_text()
+        orders = mm.draw_orders(text)
         text = text[text.index("sDrawItemTable[] = {"):]
         text = text[:text.index("\n};")]
         home = {n: o.name for o in self.objects.values() if o.short.startswith("gi_") for n, _ in o.lists}
@@ -277,8 +280,7 @@ class Writer(mm.Writer):
         for m in re.finditer(r"// GID_(\w+)\s*\n\s*\{\s*GetItem_Draw(\w+),\s*\{([^}]*)\}", text):
             lists = [s.strip() for s in m[3].split(",") if s.strip()]
             if lists[0] in home:
-                order = mm.ITEM_ORDER.get(m[2], range(len(lists)))
-                out.append((m[1], home[lists[0]], [lists[k] for k in order if k < len(lists)]))
+                out.append((m[1], home[lists[0]], [lists[k] for k in orders[m[2]]]))
         return out
 
     def said_item(self, gid):

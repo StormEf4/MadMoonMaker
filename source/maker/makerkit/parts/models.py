@@ -20,7 +20,7 @@ Mask's Link's animations where it has the same one, and by Ocarina's own, packed
 
 import struct
 
-from .. import oot
+from .. import gfxread, oot
 from ..base import at, need
 
 KINDS = {"list": 0, "skel": 1, "flex": 2, "lod": 3, "player": 4, "skin": 5}
@@ -130,8 +130,8 @@ def pack(ctx, entry, look, where, obj, moved=None):
     where each address went)"""
     rt = ctx.runtime
 
-    def went(address):
-        return moved.at(address) if moved is not None and address else address
+    def went(address, file=None):
+        return moved.at(address, file) if moved is not None and address else address
     other = "from" in entry  # (its animations are in another object)
     lists, segments = rt.value("MAKER_MODEL_LISTS_MAX"), rt.value("MAKER_MODEL_SEGMENTS")
     play = look.get("play", "loop")
@@ -153,15 +153,17 @@ def pack(ctx, entry, look, where, obj, moved=None):
         got = faces[0] if name is None else next((f for f in faces if f[0] == name), None)
         need(got is not None, f"{where}: {entry['name']} has no face called {name!r} there", ["faces", k],
              "face-unknown")
-        face[segment - FIRST_SEGMENT] = went(got[1])
-    paint = [bytes(4)] * (1 + segments)
+        face[segment - FIRST_SEGMENT] = went(*got[1:])
+    paint, shade = [bytes(4)] * (1 + segments), bytes(4)
     given = look.get("paints") or []
     need(isinstance(given, list), f"{where}: its colours are a list", "paints")
-    for k, (segment, bits, own) in enumerate(entry.get("paints") or []):
-        c = given[k] if k < len(given) and given[k] is not None else own
+    for k, (segment, bits, own, *its) in enumerate(entry.get("paints") or []):
+        c = given[k] if k < len(given) and given[k] is not None else None
         place = 0 if segment == 0 else 1 + segment - FIRST_SEGMENT
         if 0 <= place <= segments:
-            paint[place] = bytes(colour(c, where, ["paints", k]) + [bits])
+            paint[place] = bytes(colour(own if c is None else c, where, ["paints", k]) + [bits])
+            if its and c is None:  # (its own colour, and the shade the game has with it: one for all it has it with)
+                shade = bytes([*its[0], shade[3] | 1 << place])
     tint = colour(look.get("tint", [255, 255, 255]), where, "tint")
     wash = float(look.get("wash", 0.5 if "tint" in look else 0))
     need(0 <= wash <= 1, f"{where}: how much it's washed with its colour is 0 (none) to 1 (all)", "wash")
@@ -175,8 +177,8 @@ def pack(ctx, entry, look, where, obj, moved=None):
                       entry.get("see", 0), PLAYS[play], round(wash * 255))
     rec += struct.pack(f">{lists}I", *ats, *[0] * (lists - len(ats)))
     rec += struct.pack(">IIhh", acted(entry, moved, anim, file), talk, speed, frame if frames <= 0 else min(frame, frames - 1))
-    rec += struct.pack(f">{segments}I", *face) + b"".join(paint) + bytes(tint + [255])
-    segment, limb, over, moves = entry.get("moves") or (0, 0, 0, ())
+    rec += struct.pack(f">{segments}I", *face) + b"".join(paint) + bytes(tint + [entry.get("setup", gfxread.USUAL)])
+    segment, limb, over, moves = entry.get("moves") or (0, entry.get("limb", 0), 0, ())
     given = 0
     if moves:  # (ModMakerModelMoves: once in the pool, whoever has it)
         said = struct.pack(">4B", len(moves), segment, over, 0) + b"".join(
@@ -184,5 +186,5 @@ def pack(ctx, entry, look, where, obj, moved=None):
         given = ctx.models.get(said) or ctx.pool.add(said)
         ctx.models[said] = given
     rec += struct.pack(">ff3H6h", entry["scale"], entry.get("root", 1.0), *turn, *box)
-    rec += struct.pack(">BBI", entry.get("matrices", 0), limb, given)
+    rec += struct.pack(">BBI", entry.get("matrices", 0), limb, given) + shade + bytes([entry.get("alpha", 255), 0, 0, 0])
     return rec

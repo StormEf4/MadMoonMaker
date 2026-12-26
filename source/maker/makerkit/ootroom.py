@@ -8,9 +8,12 @@ rooms, so that temple.py builds them again the same way (maker/README.md, "The g
   room(S, rt, scene, i)   one of its rooms, as gameroom.room answers it, in Majora's Mask's words: the two games keep a
                           scene's files alike (its header, collision, doors, actors), but number their actors, items and
                           flags their own ways, so each door, chest, switch and creature is given here as the actor of
-                          Majora's Mask it's like, with that one's params (ACTORS, DOORS, ITEMS); one with no like is
-                          left out. Two keys more: an actor's "stand", the maker's creature that stands for it, by name;
-                          and "way_on", where the room leads on to the dungeon's boss's scene, or None
+                          Majora's Mask it's like, with that one's params (ACTORS, DOORS, ITEMS, and LIKE for a trap,
+                          a plant or a lift); one with no like is left out. Four keys more: an actor's "stand", the
+                          maker's creature that stands for it, by name; its "extra", for what its room can do without
+                          (temple_props.py puts it back where there's space for it); its "slides", what a blade or a
+                          boulder goes along that this game keeps no path for (_thing); and "way_on", where the room
+                          leads on to the dungeon's boss's scene, or None
 
 Nothing of a dungeon is here: DUNGEONS has each scene's row of the ROM's file table, checked against its own room list
 as it's read, and its name. No picture, model or sound of Ocarina of Time's is used: a dungeon made from it is of the
@@ -71,7 +74,20 @@ HOLL_DOWN = (1, 2, 5)             # En_Holl's that are a hole or a shaft (z_en_h
 
 # What's in a room, by its actor's number: what it's like, and how its params read
 BOX, ITEM00, SWITCH, TORCH, BLOCK, TIMER, LIGHT, RUPEES = 0x0A, 0x15, 0x12A, 0x5E, 0xFF, 0x187, 0x150, 0x117
-POTS = {0x111: "ACTOR_OBJ_TSUBO", 0x11D: "ACTOR_OBJ_TSUBO", 0x110: "ACTOR_OBJ_KIBAKO", 0x1A0: "ACTOR_OBJ_KIBAKO2"}
+POTS = {0x111: "ACTOR_OBJ_TSUBO", 0x110: "ACTOR_OBJ_KIBAKO", 0x1A0: "ACTOR_OBJ_KIBAKO2"}
+# What temple_props.py puts back: those Majora's Mask has too, and reads the same way, or has one like of any params
+LIKE = {
+    0x125: ("ACTOR_EN_KUSA", None), 0x94: ("ACTOR_OBJ_MURE", None), 0x11C: ("ACTOR_EN_HONOTRAP", None),
+    0x1C7: ("ACTOR_BG_ICICLE", None), 0x12C: ("ACTOR_OBJ_LIFT", None),
+    0x4C: ("ACTOR_EN_BOMBF", 0), 0x0C: ("ACTOR_BG_SPOUT_FIRE", 0), 0x11D: ("ACTOR_EN_TUBO_TRAP", 0),
+    0x15F: ("ACTOR_OBJ_HUNSUI", 0), 0x26: ("ACTOR_EN_HATA", 0), 0xF0: ("ACTOR_EN_LIGHT", 2),
+}
+FLAME, HOOKSHOT, BLADES, RING, BOULDER, ICE, WEB, ROCK, LOG, FIRE_ROCK, MIRROR_BOULDER, POE_TORCH = (
+    0x08, 0x12D, 0x80, 0x49, 0x130, 0xEF, 0x0F, 0x127, 0x51, 0xB5, 0xF9, 0x105)
+POE_FLAMES = (13, 8, 2, 3)        # Its four sisters' torches' colours, as En_Light numbers them
+ICE_SIZES = {1: 60}               # Bg_Ice_Shelter's small one, as Obj_Ice_Poly is sized (the others: 100)
+BIG_RINGS = (0, 1, 3, 5, 6)       # Bg_Hidan_Curtain's types that burn round something wide
+BLADE_FAR, BLADE_ON = 40, 1200    # En_Trap: a step of how far it goes, and how far one goes that only a wall stops
 
 # Its chests' items (GetItemID there) by Majora's Mask's names; one it hasn't got by one that does what it did there
 ITEMS = {
@@ -233,7 +249,11 @@ def _room(read, rom, rt, scene, i):
             if off + 16 * (k + 1) > len(data):
                 break
             id, x, y, z, _rx, ry, rz, params = struct.unpack_from(">H3h4H", data, off + 16 * k)
-            got = _actor(rt, id & 0x1FFF, params, rz)
+            id &= 0x1FFF
+            got = _actor(rt, id, params, rz)
+            if not got:
+                got = _thing(id, params, _yaw(ry))
+                got = got and dict(got, extra=True)
             if got:
                 if "walks" in got:
                     far, yaw = got.pop("walks"), math.radians(_yaw(ry))
@@ -270,6 +290,49 @@ def _door(rt, d):
     elif id == DOOR and (p >> 7) & 7 == DOOR_LOCKED:
         actor, kind = "ACTOR_DOOR_SHUTTER", SHUTTERS[0xB]
     return dict(d, actor=actor, id=rt.actor(actor), params=kind << 7 | _flag(p))
+
+
+def _thing(id, p, yaw):
+    """The same for what a room can do without ("extra": temple_props.py's), or None. "slides": what a blade or a boulder
+    goes along that the game keeps no path for: [(the way it goes, how far, how far back from its place)], any one of
+    them"""
+    if id in LIKE:
+        actor, params = LIKE[id]
+        return {"actor": actor, "params": p if params is None else params}
+    if id == FLAME:
+        return {"actor": "ACTOR_EN_LIGHT", "params": p & 0xF}
+    if id == POE_TORCH:
+        return {"actor": "ACTOR_EN_LIGHT", "params": POE_FLAMES[(p >> 8) & 3]}
+    if id == HOOKSHOT:
+        return {"actor": "ACTOR_OBJ_HSBLOCK", "params": p & 3 | _flag(p >> 8) << 8}
+    if id == RING:
+        return {"actor": "ACTOR_OBJ_FIRESHIELD", "params": (2 if p >> 12 in BIG_RINGS else 1) << 14 | _flag(p)}
+    if id == BOULDER:
+        return {"actor": "ACTOR_EN_GOROIWA", "params": p & 0x3FF, "rot": [2, 0, 0]}
+    if id == MIRROR_BOULDER:
+        return {"actor": "ACTOR_EN_GOROIWA", "params": 0x3FF, "rot": [2, 0, 0], "slides": [(90, 176, 176)]}
+    if id == ICE:
+        return {"actor": "ACTOR_OBJ_ICE_POLY", "params": ICE_SIZES.get((p >> 8) & 7, 100) |
+                (0xFF if p & 0x40 or p & 0x3F == NO_FLAG else p & 0x3F) << 8}
+    if id == WEB:
+        return {"actor": "ACTOR_BG_SPDWEB", "params": min(p >> 12, 1) | _flag(p) << 8}
+    if id == ROCK:
+        return {"actor": "ACTOR_OBJ_BOMBIWA", "params": _flag(p)}
+    if id == LOG:  # (its other kind's a ladder that falls)
+        return None if p >> 8 else {"actor": "ACTOR_OBJ_SPINYROLL", "params": 1 << 14 | NO_FLAG_MM}
+    if id == FIRE_ROCK:  # (what falls from the ceiling, and what has fallen)
+        return {5: {"actor": "ACTOR_EN_WATER_EFFECT", "params": 1}, 6: {"actor": "ACTOR_EN_ISHI", "params": 0}}.get(p)
+    if id == BLADES:
+        far, pace = (p >> 12) * BLADE_FAR, (p >> 8) & 0xF
+        if p & 0x10:    # (straight on, from wall to wall)
+            ways = [(yaw, BLADE_ON, BLADE_ON)]
+        elif p & 0x20:  # (round a middle: across it, here)
+            ways, pace = [(90, pace * BLADE_FAR, pace * BLADE_FAR), (0, pace * BLADE_FAR, pace * BLADE_FAR)], 4
+        else:           # (out at Link, the ways it may)
+            ways = [((yaw + turn) % 360, far, 0) for bit, turn in ((1, 0), (2, 180), (4, 90), (8, 270)) if p & bit]
+        return {"actor": "ACTOR_OBJ_TOGE", "params": min(pace, 7) << 8 | 0xFF, "rot": [0, 0, 0 if p & 0x30 else 20],
+                "slides": ways} if ways else None
+    return None
 
 
 def _actor(rt, id, p, rz):

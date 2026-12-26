@@ -75,13 +75,18 @@ class List(unittest.TestCase):
                 self.assertEqual(len({a[0] for a in m["anims"]}), len(m["anims"]), m["id"])
             for segment, faces in m.get("faces") or ():
                 self.assertTrue(7 < segment < 14 and faces, m["id"])
-                self.assertEqual(len({n for n, _ in faces}), len(faces), m["id"])
+                self.assertEqual(len({f[0] for f in faces}), len(faces), m["id"])
+                self.assertTrue(all(0 < row < oot.FILES for f in faces for row in f[2:]), m["id"])  # (in another file)
+            for segment, row in (m.get("with") or {}).items():
+                self.assertTrue(7 < int(segment) < 14 and 0 < row < oot.FILES, m["id"])
             if "moves" in m:
                 self.assertTrue(0 < len(m["moves"][3]) <= 8, m["id"])  # (the runtime's MAKER_MODEL_MOVES)
 
     def test_eyes_and_mouths_begin_as_themselves(self):
-        first = [faces[0][0] for _, faces in oot.entry("oot:zl2/gZelda2Skel")["faces"]]
-        self.assertEqual(first, ["Eye open", "Eye open", "Mouth serious"])
+        for id, usual in (("zl2/gZelda2Skel", ["Eye open", "Eye open", "Mouth serious"]), ("md/gMidoSkel", ["Eye open"]),
+                          ("link_boy/gLinkAdultSkel", ["Eyes open", "Mouth closed"]), ("ta/gTalonSkel", ["Eye open", "Skin"]),
+                          ("door_killer/object_door_killer_Skel_001BC8", ["Wooden door"]), ("mjin/gWarpPadBaseDL", ["Light"])):
+            self.assertEqual([faces[0][0] for _, faces in oot.entry("oot:" + id)["faces"]], usual, id)
 
 
 @unittest.skipUnless(MANIFEST.exists(), "no runtime (maker/build-runtime.sh)")
@@ -235,6 +240,16 @@ class WithTheRom(unittest.TestCase):
             made = ootpack.piece(self.rom, m["id"], (None,), [(k, None) for k in range(len(m.get("faces") or ()))])
             self.assertTrue(0 < made.size < 0x20000 and made.size % 16 == 0, m["id"])
             self.assertEqual(made.at(m["at"][0]) >> 24, 6, m["id"])
+
+    def test_a_picture_in_another_file_comes_with_it(self):
+        files = oot.files({"oot": self.rom})
+        pad = oot.entry("oot:mjin/gWarpPadBaseDL")
+        got = ootpack.piece(self.rom, pad["id"], (None,), [(0, "Fire"), (0, "Water")])
+        for said, address, row in [f for f in pad["faces"][0][1] if f[0] in ("Fire", "Water")]:
+            at = got.at(address, row) & 0xFFFFFF
+            self.assertEqual(got.image[at:at + 64 * 64], files(row)[:64 * 64], said)
+        hall = oot.entry("oot:mori_hineri1/@24E0")
+        self.assertIn(hall["with"]["8"], ootpack.piece(self.rom, hall["id"]).rows.values())
 
     def test_a_name_it_hasnt_is_refused(self):
         with self.assertRaises(MakerError):

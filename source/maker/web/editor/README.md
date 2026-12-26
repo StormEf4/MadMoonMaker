@@ -77,6 +77,7 @@ about 20 seconds of it). Chromium is launched with WebGL 2 by SwiftShader (`--us
 | `src/rooms/` | the rooms part: a room's view (its plan, its tools, its brushes, its look, its 3D view) and the pieces' inspector (below, "Rooms"); `room3d.js`, `Room3D` (maker/README.md, "The 3D view"); where a thing stands (`spots.js`) and what moves (`movers.js`, `paths.js`: below, "Simple mode: the parts that move") |
 | `src/map/` | the map part: a scene's map, its ways, keys, spawns and 3D view, the places in the game's rooms and the project's start (below) |
 | `src/models/` | the game's models: the picker, their pictures and bodies from the maker's ROM, a model's settings (below, "The game's models"); `first.js`, the few pictures kept for the next visit's first screen (below, "The opening") |
+| `src/props/` | the game's own things: their parts of the palette, their words, looks and settings (below, "Simple mode: the game's own things") |
 | `src/wires/` | simple mode's bubbles and connections (below, "Simple mode: connections, bubbles and the map"), and the path of what goes along one (`path.js`, `mover-body.js`: "Simple mode: the parts that move") |
 | `src/places/` | `GameRoomPicker`, a game room from above (maker/README.md, "The game's rooms") |
 | `src/play/` | test-play: the Play button and menu, the check and the test build, the play view over the editor with the game in the emulator's host page and what the live block says (below, "Test-play"); its controls (`input.js`, `controls.js`, `pad.js`: "The controls") |
@@ -870,6 +871,27 @@ Advanced mode draws the same paths on its plan, and its inspectors have every fi
 this by the mouse in a room of its own, two halls joined by a way two squares wide, and a pit: the gate fitted and
 connected to a crystal switch, an eye switch on the wall, the platform's path drawn over the pit, the guard's beat, a
 rule for the foes round its spot, and a gate turned, moved, copied and widened. The room checks with no error, and builds.
+
+## Simple mode: the game's own things
+
+The 92 things of `kind: "prop"` (maker/README.md, "The game's own things"), each a part of the palette with its own look
+and the choices it has. What there is and what each has is the format's own table, carried by its schema
+(`schema/props.schema.json`, read by `src/props/table.js`), so a new row there is a part here by itself: its words are
+`words.js`'s (what it's called and does, where the palette keeps it, what its choices are called), its look `looks.js`'s
+(the models its actor draws, or `art.js`'s mark for what's only in the air).
+
+- **In the palette** they brought three kinds, Platforms, Traps and Nature, and headings in Things, Scenery and Puzzles
+  (`words.js`'s `GROUPS`). **Find a part** (the box over the tiles, or the / key) finds any part of any kind by its name.
+- **Putting one** (`parts.js`) puts it where it works: what hangs on a wall on the wall the pointer's nearest, a web or a
+  wooden panel across the way it shuts, what floats on water only, a lift over the pit it's put on from edge to edge, a
+  blade trap to slide straight; with a first path and a switch flag of its own where it can't do without one.
+- **Its bubble** (`bubble.js`) has only what it has, in one order for all: which of its kinds, its size and colour; how it
+  goes along its path, or how far it's pushed; what's in it; how high; what makes it come, go or start; what it sets off.
+  Both of these last are connections, as a switch's or a gate's are. A copy has flags of its own.
+- **In the 3D view** each goes along its path as it does in the game: at its pace, resting at its ends, turning or rolling.
+- Advanced mode's inspector (`inspector.js`) says what it is in a sentence and has every field.
+
+The test, `tests/props.js`, puts every one there is by its part and checks it, then does a room by the mouse.
 
 ## Simple mode: characters
 

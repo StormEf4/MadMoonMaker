@@ -129,7 +129,7 @@ FIGHTERS = {
                   speed=4, pause=18, move="circle")]}},
     "volvagia": {
         "name": "Volvagia", "group": "boss", "model": "oot:fd/gVolvagiaHeadSkel", "voice": "big_dodongo",
-        "poses": "stand=Emerge; walk=Emerge; windup=Emerge (3); attack=Emerge (3); roar=Emerge (3)",
+        "poses": "stand=Emerge; walk=Emerge",  # (its others are its arms')
         "radius": 40, "height": 70, "lift": 90, "dips": True, "bobs": True,
         "tail": ["oot:fd/gVolvagiaBodySkel", 10, 34], "boss_size": 1.2,
         "tough": {"armour": "opening", "stuns": ["bomb", "goron"]},
@@ -516,7 +516,6 @@ FIGHTERS = {
                   speed=5, pause=14, move="circle")]}},
     "iron_knuckle": {
         "name": "Iron Knuckle", "group": "both", "model": "oot:ik/gIronKnuckleSkel", "voice": "knight",
-        "look": {"paints": [[245, 255, 205], [185, 135, 25], [255, 255, 255]]},
         "poses": "stand=Block; walk=Walk; windup=Block; attack=Horizontal attack; jump=Vertical attack; "
                  "roar=Stand up; hurt=Front hit; down=Axe stuck; die=Death; rest=Recover from horizontal attack",
         "radius": 35, "height": 75, "boss_size": 1.2, "tough": {"stuns": []},

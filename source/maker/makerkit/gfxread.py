@@ -35,7 +35,35 @@ COMBINE = (0xFC127E03, 0xFFFFFDF8)
 FLAT = {"combine": (0xFCFFFFFF, 0xFFFCF279), "mode_l": 0x1000, "geometry": G_ZBUFFER | G_SHADE}
 # ... and as SETUPDL_20 does, for a flame's: seen through, unlit, from both its sides, in one pass (G_RM_ZB_CLD_SURF)
 CLOUD = {"mode_l": 0x00504B50, "mode_h": 0, "geometry": G_ZBUFFER | G_SHADE}
+# The other setups (gSetupDLs' rows, by number) that a list which leaves its drawing to them is drawn after: most a puff's,
+# a ripple's or a spark's, its colours its actor's and its texture how much of it's there. Each its combiner's two words,
+# its other modes' two and its geometry
+USUAL = 25
+SETUPS = {
+    0: (0xFC30B3FF, 0x5FFEFE38, 0x182CA0, 0xC8104B50, 0x210405),
+    7: (0xFC119623, 0xFF2FFFFF, 0x082C00, 0x005041C8, 0x220004),
+    20: (0xFC119623, 0xFF2FFFFF, 0x082C00, 0x00504B51, 0x200005),
+    26: (0xFC127E03, 0xFF0FF3FF, 0x182C00, 0x0C192078, 0x220405),
+    41: (0xFC121824, 0xFF33FFFF, 0x082C00, 0x00504A50, 0x200005),
+    44: (0xFC1197FF, 0xFFFFFE38, 0x182C00, 0xC8104F50, 0x210405),
+    47: (0xFC11FE23, 0xFFFFF7FB, 0x082C00, 0x00504A50, 0x200005),
+    51: (0xFC119623, 0xFF2FFFFF, 0x082C00, 0x00504240, 0x000400),
+    54: (0xFC262A60, 0x150C937F, 0x102C30, 0x0C184241, 0x000400),
+    60: (0xFC30B261, 0x5566FF7F, 0x082C00, 0x00504B50, 0x200405),
+    61: (0xFC30B261, 0x5566FF7F, 0x082CA0, 0x00504B50, 0x200405),
+    65: (0xFC119623, 0xFF2FFFFF, 0x082C00, 0x00504341, 0x200004),
+    66: (0xFCFFFFFF, 0xFFFCF279, 0x082C00, 0x0F0A3231, 0x200005),
+    71: (0xFC127E03, 0xFF0FF3FF, 0x182C40, 0xC81049D8, 0x230405),
+    72: (0xFC127E03, 0xFF0FF3FF, 0x182C40, 0xC8104B50, 0x230005),
+    # (past the game's own: the usual one, with a combiner an actor of the game's sets by itself after it, in the order
+    # of kit/maker_model.inc.c's sMakerModelCombiners: a Freezard's ice, the core in a Biri's hood)
+    128: (0xFC272660, 0x3514937F, 1 << 20, 0x00552078, GEOMETRY),
+    129: (0xFC121603, 0xFF5BFFF8, 1 << 20, 0x00552078, GEOMETRY),
+}
 IDENTITY = (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+# What a list leaves for the next in its buffer (Reader.reset)
+RUNNING = ("vertices", "geometry", "combine", "mode_l", "mode_h", "prim", "env", "prim_from", "env_from", "lod", "timg",
+           "tiles", "tmem", "tlut", "tex_on", "tex_scale", "tex_tile", "matrix", "stack", "said", "_material")
 
 FMT = ("RGBA", "YUV", "CI", "IA", "I")
 BITS = (4, 8, 16, 32)
@@ -147,6 +175,9 @@ class Group:
 class Reader:
     def __init__(self, segments, bind=None, prim=(255, 255, 255, 255), env=(255, 255, 255, 255), pictures=True):
         self.segments = segments
+        self.start = {}  # What's set before its lists that isn't as SETUPDL_25 leaves it (begins())
+        self.clear, self.kept = False, {}  # Which of the game's two buffers it's in, and how the other was left (into())
+        self.settled = set()  # The colours (paints' places) that the other's lists read: what of each they do stays so
         self.bind = bind or {}
         self.prim0, self.env0 = tuple(prim), tuple(env)
         self.pictures = pictures  # Its textures' texels read too (the build only counts)
@@ -156,9 +187,11 @@ class Reader:
         self.reached = set()  # Every display list walked, by its address
         self.loaded = set()  # Every texture's address
         self.xlu = self.opa = 0
+        self.unset = 0  # Its materials whose mix none of its lists set: the setup's own, or another list's before them
         self.paints = {}  # {segment, or 0: the bits (1 prim, 2 env) of the colour its materials read of it}: a colour
         #                   no list of the file sets, given by the game's actor: in a list of its own at the segment, or (0)
         #                   before it draws
+        self.faint = set()  # Those of them whose shade's alpha they read too
         self.lo, self.hi = [1e9] * 3, [-1e9] * 3
         self.limbs = []         # A skeleton's, once it's walked (skeleton())
         self.limb_matrices = []
@@ -166,7 +199,8 @@ class Reader:
         self.bone = 255         # The limb the matrix is of
         self.dress = {}         # What its actor does to a limb as it draws it, by the limb's number (1 the first): {"prim",
         #                         "env": a colour set before it, "draw": another list (0: none), "after": [(a list, its
-        #                         matrix on the limb or None)], "size": its scale}
+        #                         matrix on the limb or None)], "size": its scale, "bind": what's given at a segment for it
+        #                         alone}
         self.moves = {}         # What its actor would give a segment of matrices: {segment: [matrix, ...]} (moved())
         self.base = IDENTITY    # Where the list being walked begins: the model's place, or its limb's
         self.reset()
@@ -187,7 +221,28 @@ class Reader:
         self.tex_on, self.tex_scale, self.tex_tile = True, (1.0, 1.0), 0  # (as the game's setup leaves it)
         self.matrix = IDENTITY
         self.stack = []
+        self.said = False  # Whether one of its lists has set how it's mixed
         self._material = None
+        vars(self).update(self.start)
+
+    def begins(self, setup=USUAL, **more):
+        """What's set before its lists: the game's setup, by its number, and what its actor sets after that"""
+        if setup in SETUPS:
+            c0, c1, high, low, geometry = SETUPS[setup]
+            self.start.update(combine=(c0, c1), mode_h=high, mode_l=low, geometry=geometry)
+        self.start.update(more)
+        self.reset()
+
+    def into(self, see):
+        """The next list goes into the game's buffer of what's solid, or (`see`) of what's seen through, which is drawn
+        once all the solid is: each begins as the setup leaves it, and goes on from its own last list"""
+        if bool(see) != self.clear:
+            self.kept[self.clear] = {k: getattr(self, k) for k in RUNNING}
+            self.clear, self.settled = bool(see), set(self.paints)
+            if self.clear in self.kept:
+                vars(self).update(self.kept[self.clear])
+            else:
+                self.reset()
 
     # ------------------------------------------------------------------------------------------------------ memory
 
@@ -202,6 +257,12 @@ class Reader:
 
     # ------------------------------------------------------------------------------------------------ display lists
 
+    def is_material(self, address):
+        """Whether a face is a list, a material to choose (an Iron Knuckle's armour), and no picture: one begins by
+        setting its colour"""
+        spot = self.at(address, 8)
+        return spot is not None and spot[0][spot[1]:spot[1] + 4] == b"\xfa\0\0\0"
+
     def walk(self, address, depth=0):
         if depth > 18:
             return
@@ -210,7 +271,7 @@ class Reader:
             if seg not in self.segments:
                 how = self.bind.get(seg)
                 self.ask(address, ("dl",))
-                if how and how[0] in ("dl", "tex") and how[1]:  # (a face may be a list too: a material to choose)
+                if how and how[1] and (how[0] == "dl" or how[0] == "tex" and self.is_material(how[1])):
                     address = how[1]
                     continue
                 if how and how[0] == "paint":
@@ -282,7 +343,7 @@ class Reader:
         elif op == 0xEF:
             self.mode_h, self.mode_l = w0 & 0xFFFFFF, w1
         elif op == 0xFC:
-            self.combine = (w0, w1)
+            self.combine, self.said = (w0, w1), True
         elif op == 0xFA:
             self.prim, self.prim_from = tuple(w1.to_bytes(4, "big")), None
             self.lod = (w0 & 0xFF) / 255.0
@@ -322,7 +383,7 @@ class Reader:
             m = self.limb_matrices[n] if n < len(self.limb_matrices) else None
             bone = self.limb_bones[n] if m is not None else bone
             if m is None:
-                self.ask(0x0D000000, ("mtx",))
+                self.ask(w1, ("mtx",))
                 m = self.matrix
         elif seg == 0x01:
             return  # (the billboard's: it faces the camera; here the front)
@@ -408,6 +469,7 @@ class Reader:
             group.uvs.extend((v[3] * uv[0], v[4] * uv[1]) if uv else (0.0, 0.0))
 
     def material(self):
+        self.unset += not self.said
         uses = self.combiner()
         z = self.mode_l & 0xC00
         # (the render mode's bits: CVG_X_ALPHA 0x1000, the texture's own edges; FORCE_BL 0x4000, blended; ALPHA_CVG_SEL
@@ -475,8 +537,10 @@ class Reader:
                 used.add("t2")
         used.discard(None)
         for name, bit, at in (("p", 1, self.prim_from), ("e", 2, self.env_from)):
-            if at is not None and name in used:
+            if at is not None and name in used and at not in self.settled:
                 self.paints[at] = self.paints.get(at, 0) | bit
+        if self.env_from is not None and any(5 in alpha or colour[2] == 12 for colour, alpha in zip(cyc, acyc)):
+            self.faint.add(self.env_from)
         return used
 
     # ----------------------------------------------------------------------------------------------------- textures
@@ -673,11 +737,16 @@ class Reader:
                     self._material = None
             if its.get("size"):
                 m = multiply(m, scaled(its["size"]))
+            bind = self.bind
+            if its.get("bind"):
+                self.bind, self._material = {**bind, **its["bind"]}, None
             for what, where in [(its.get("draw", dl), None), *(its.get("after") or [])]:
                 if what:
                     self.matrix = self.base = multiply(m, where) if where else m
                     self.stack = []
                     self.walk(what)
+            if self.bind is not bind:
+                self.bind, self._material = bind, None
         for i, (m, (what, seg)) in skins.items():
             self.matrix, self.stack, self.bone = m, [], i
             if what == 11 and seg:

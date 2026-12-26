@@ -530,12 +530,9 @@
     "few",
     "many"
    ],
-   "keep": "field",
    "water": true
   },
-  "bugs": {
-   "keep": "field"
-  },
+  "bugs": {},
   "butterflies": {
    "keep": "field"
   },

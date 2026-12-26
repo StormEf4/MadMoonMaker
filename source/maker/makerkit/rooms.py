@@ -98,7 +98,8 @@ A way between rooms:
   side and above.
 
 A spawn: {"room": "a", "cell": [column, row] (or "pos": [x, y, z]: y is the floor's), "yaw": deg,
-          "mode": "walk" | "stand" | "run", "name": "UPPER_CASE"}.
+          "mode": "walk" | "stand" | "run", "name": "UPPER_CASE"}. Walking in or running, Link goes on ahead by himself
+          (WALK_IN), through any wall: with no clear floor that far before him he stands instead.
 TO (an exit's): "back" (out the way Link came in), a game entrance's name ("SOUTH_CLOCK_TOWN"), {"game": NAME,
 "spawn": n}, or what the caller's exits hook takes (makerkit's: {"scene": name, "spawn": n}, a project's scene).
 A THING put in a room: {"kind": ..., "pos": [x, y, z] or "cell": [column, row], "yaw": deg, ...}: the caller's put
@@ -172,6 +173,12 @@ TEXTURE_SURFACE = {"planks": "wood", "grass": "grass", "mire": "dirt"}
 KINDS = {"dungeon": "ROOM_TYPE_DUNGEON", "normal": "ROOM_TYPE_NORMAL", "indoors": "ROOM_TYPE_INDOORS"}
 SPAWN_MODES = {"walk": "PLAYER_START_MODE_E", "stand": "PLAYER_START_MODE_B", "run": "PLAYER_START_MODE_F"}
 SPAWN_MARGIN = 30
+# How far ahead of where he comes in the floor must be clear for Link to walk in, or run: the game has him go about 50 on
+# (120 at most, running) before he's his maker's, with no look for a wall (Player_Action_35: through one and out of the
+# room, he falls out of the scene), and his own width past that
+WALK_IN = {"PLAYER_START_MODE_E": 60, "PLAYER_START_MODE_F": 140}
+WALK_STEP = 10  # Looked at every this far
+WALK_RISE = 30  # The floor there at most this much over the last (about Player's own look for walls: 26.8 over his feet)
 TEXTURE_SIZE = 192
 LOOKS = {"floor": (110, 110, 100), "wall": (120, 110, 100), "ceiling": (60, 54, 48)}
 UNTINTED = (255, 255, 255)  # One of the games' own textures has its own colours: this tints it
@@ -519,6 +526,11 @@ class GridRoom:
         c = self.grid.cells.get(at) if at else None
         return None if c is None or c.kind == "pit" else c.height(x, z)
 
+    def lowest(self):
+        """Its lowest floor's height (its pits' floor is PIT_DEPTH under it)"""
+        return min((c.y if c.flat() else min(c.rise[4], c.rise[5]) for c in self.grid.cells.values() if c.kind != "pit"),
+                   default=self.y)
+
     def placed(self, item, where):
         """A thing as one at a pos: its cell's middle on the floor there, or on the wall ("on"), "raise" over it (a
         "thing"'s or a "prop"'s own is left to it)"""
@@ -640,6 +652,31 @@ def _face(points, normal):
     else:
         return None
     return modelkit.wound(pts, normal)
+
+
+def _crossed(face, way, over):
+    """Whether a way (points on the floor, each a little on from the last) goes through an upright face, a wall's or a
+    piece's side, `over` its floor"""
+    (xa, _, za), (xb, _, zb) = way[0], way[-1]
+    if all(p[0] < min(xa, xb) for p in face) or all(p[0] > max(xa, xb) for p in face) or \
+            all(p[2] < min(za, zb) for p in face) or all(p[2] > max(za, zb) for p in face):
+        return False
+    n = modelkit.face_normal_f(face)
+    if abs(n[1]) >= 0.5:
+        return False
+    for p, q in zip(way, way[1:]):
+        y = max(p[1], q[1]) + over  # (a step's side isn't in the way: up it he steps, and down it he walks off)
+        p, q = (p[0], y, p[2]), (q[0], y, q[2])
+        a, b = (sum(n[k] * (o[k] - face[0][k]) for k in range(3)) for o in (p, q))
+        if (a > 0) == (b > 0):
+            continue
+        at = [p[k] + (q[k] - p[k]) * a / (a - b) for k in range(3)]
+        turns = [sum(n[k] * v for k, v in enumerate(modelkit.cross([w[m] - u[m] for m in range(3)],
+                                                                   [at[m] - u[m] for m in range(3)])))
+                 for u, w in zip(face, face[1:] + face[:1])]
+        if all(v >= 0 for v in turns) or all(v <= 0 for v in turns):
+            return True
+    return False
 
 
 def _rects(grid, key):
@@ -1149,10 +1186,7 @@ class Translation:
     def faces(self, r):
         """Room r's faces: (model parts, collision parts, water boxes)"""
         g, f = r.grid, Faces()
-        pit_y = min((c.y if c.flat() else min(c.rise[4], c.rise[5])) for c in g.cells.values() if c.kind != "pit") \
-            if any(c.kind != "pit" for c in g.cells.values()) else r.y
-        pit_y -= PIT_DEPTH
-        r.pit_y = pit_y
+        pit_y = r.pit_y = r.lowest() - PIT_DEPTH
 
         def bottom(c, x, z):
             return pit_y if c.kind == "pit" else c.height(x, z)
@@ -1423,6 +1457,21 @@ class Translation:
         return scenekit.Spawn((x, y, z), yaw=int(_num(s.get("yaw", 0), where, -360, 360, "yaw")), room=r.index,
                               mode=SPAWN_MODES[mode], name=name)
 
+    def walks_in(self, s, collision):
+        """Whether Link can come in by spawn `s` as it says: a floor all the way he goes on by himself (WALK_IN), no pit,
+        no way out, no wall and no piece of its room's (`collision`: its faces) across it"""
+        far, r = WALK_IN.get(s.mode, 0), self.rooms[s.room]
+        ax, az = math.sin(math.radians(s.yaw)), math.cos(math.radians(s.yaw))
+        way, y = [], s.pos[1]
+        for d in range(0, far + 1, WALK_STEP):
+            x, z = s.pos[0] + ax * d, s.pos[2] + az * d
+            c = r.grid.cells.get(r.grid.find(x, z)) if r.inside(x, z) else None
+            if c is None or getattr(c, "exit_n", 0) or c.height(x, z) > y + WALK_RISE:
+                return False
+            y = c.height(x, z)
+            way.append((x, y, z))
+        return not any(_crossed(face, way, WALK_RISE + 1) for part in (collision if far else ()) for face in part[1])
+
     def read_things(self):
         for r in self.rooms:
             things = r.desc.get("put") or []
@@ -1477,6 +1526,9 @@ class Translation:
                 faces[r.index] = self.faces(r)
         if self.bad or (rep is not None and len(rep.errors) > errors):
             raise Quiet(f"scene {self.name!r}: it has problems, said where they are")
+        for s in self.spawns:
+            if not self.walks_in(s, faces[s.room][1]):
+                s.mode = SPAWN_MODES["stand"]
         rooms = []
         for r in self.rooms:
             model, collision, water = faces[r.index]

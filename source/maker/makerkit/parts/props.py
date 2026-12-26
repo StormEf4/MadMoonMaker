@@ -156,8 +156,8 @@ PROPS = {
     "chicks": P("ACTOR_EN_NWC", 0x0FFF, objects=["OBJECT_NIW"]),
     "dog": P("ACTOR_EN_DG", {"runs": 20 << 5, "walks": 21 << 5}, path={"at": 10, "most": 62, "loops": True}),
     "cow": P("ACTOR_EN_COW"),
-    "fish": P("ACTOR_OBJ_MURE", {"few": 0x2322, "many": 0x6322}, keep="field", water=True),
-    "bugs": P("ACTOR_OBJ_MURE", 0x2323, keep="field"),
+    "fish": P("ACTOR_OBJ_MURE", {"few": 0x2322, "many": 0x6322}, water=True),
+    "bugs": P("ACTOR_OBJ_MURE", 0x2323),
     "butterflies": P("ACTOR_OBJ_MURE", 0x2324, keep="field"),
     "gulls": P("ACTOR_EN_TANRON4", {"few": 5, "many": 9}),
     # Towns, treasure, and what's in the air

@@ -22,7 +22,7 @@ import { propA, propAbout, propLabel, propNames, propPlace } from "./words.js";
 
 const sceneOf = (project, room) => ((project && project.scenes) || []).find((s) => s && (s.rooms || []).includes(room)) || null;
 registerCategory({ id: "nature", label: "Nature", note: (project, room) => (fitsHere("bush", sceneOf(project, room)) ? null :
-  "Bushes, bugs, fish and butterflies live outdoors: they're here in a town or a field under the sky.") });
+  "Bushes and butterflies live outdoors: they're here in a town or a field under the sky.") });
 
 // Those that hang on a wall and nowhere else (the format's own, and the ones that look out of a wall in the game), and
 // the flat ones, put across the way they shut or against the wall they're beside

@@ -2,6 +2,22 @@
 # (maker/runtime/model_names.txt says how each line reads).
 
 gameplay_keep | props | Game keep
+  tone 9 9 35 of gBombchuDL
+  tone 0 0 40 of gBombBodyDL
+  tone 255 230 180 of gSunDL
+  tone 255 255 255 of gLensFlareCircleDL
+  tone 255 255 0 of gLockOnArrowDL
+  tone 255 255 0 of gLockOnReticleTriangleDL
+  tone 255 255 200 of gEffBombExplosion1DL
+  tone 255 255 200 of gEffBombExplosion3DL
+  tone 255 200 0 of gEffFireFootprintDL
+  face 8 of gEffEnemyDeathFlameDL : gEffEnemyDeathFlame5Tex
+  tone 255 255 255 of gEffSparklesDL
+  tone 255 255 150 of gEffSparkDL
+  tone 255 120 0 of gEffMagmaBubbleDL
+  tone 255 50 100 of gFairySkel
+  tone 255 220 0 / 255 0 0 of gEffFireCircleDL
+  face 8 of gItemDropDL : gDropRecoveryHeartTex + gDropBombTex + gDropArrows1Tex + gDropArrows2Tex + gDropArrows3Tex + gDropDekuNutTex + gDropDekuStickTex + gDropDekuSeedsTex + gDropMagicSmallTex + gDropMagicLargeTex + gDropKeySmallTex
   scale 0.008 of gFairySkel
   scale 0.01 of gFishSkel
   scale 0.01 of gBugSkel
@@ -13,6 +29,7 @@ gameplay_keep | props | Game keep
   scale 0.02 of gGrassBladesDL
   scale 0.04 of gTreeStumpDL
   gArrowSkel = Arrow in flight | items
+  gItemDropDL = Dropped item, as a picture | items
   gDoorSkel = Wooden door | doors
   gFairySkel = Fairy | animals
   gFishSkel = Fish | animals
@@ -33,6 +50,8 @@ gameplay_keep | props | Game keep
   gBombchuDL = Bombchu on the ground | items
   gRupeeDL = Rupee on the ground | items
 gameplay_dangeon_keep | props | Dungeon keep
+  tone 255 255 255 128 at 8 of crystal_switch
+  tone 255 255 255 128 at 8 of crystal_switch_eyed
   scale 0.01 of gDoorLockDL
   rest
   gPotDL = Pot, dungeon | props
@@ -71,6 +90,7 @@ gameplay_field_keep | plants | Field keep
 
 Bb | enemies | Bubble
 ahg | people | Hylian man
+  tone 255 255 255 at 8 9
   anims ec gDemoEcOldManAnim
   anims os_anime
   idle gObjOsAnim_092C
@@ -105,6 +125,7 @@ bg | people | Bombchu Bowling girl
 bigokuta | bosses | Big Octo
 bird | animals | Bird
 bji | people | Old Hylian man
+  tone 0 50 160 at 8
   anims ec gDemoEcOldManAnim
   anims os_anime
   idle gObjOsAnim_4E90
@@ -118,6 +139,8 @@ bob | people | Hylian woman with a basket
   anims os_anime
   idle gObjOsAnim_265C
 boj | people | Hylian man with a mustache
+  tone 220 0 80 at 8
+  tone 255 255 255 at 9
   anims os_anime
   idle gObjOsAnim_0228
 bombf | plants | Bomb flower
@@ -138,11 +161,14 @@ bv | bosses | Barinade
   gBarinadeBodySkel = Barinade
   gBarinadeBariSkel = Barinade's Bari
 bw | enemies | Torch Slug
+  tone 255 0 0 / 255 0 0
 bwall | buildings | Wall that bombs break
 bxa | machines | Jabu-Jabu's tentacle
+  tone 255 125 100 of @1D80
   rest
   @1D80 = Jabu-Jabu's tentacle
 cne | people | Young Hylian woman
+  tone 160 180 255 at 8 9 10
   anims os_anime
   idle gObjOsAnim_28DC
 cob | people | Hylian woman, dressed up
@@ -193,21 +219,26 @@ dns | people | King of the Deku Scrubs
 dodojr | enemies | Baby Dodongo
 dodongo | enemies | Dodongo
 dog | animals | Dog
+  tone 255 255 200
 door_gerudo | doors | Gerudo cell door
   gGerudoCellDoorDL = Gerudo cell door
 door_killer | doors | False door
+  face 8 : gWoodenDoorTex = Wooden + hidan_objects/gFireTempleDoorKillerTex = Fire Temple's + mizu_objects/object_mizu_objects_Tex_0035C0 = Water Temple's + haka_door/object_haka_door_Tex_000000 = Shadow Temple's
   rest
 ds | people | Granny of the potion shop
 ds2 | people | Potion shop keeper
   anims ec gDemoEcPotionShopOwnerAnim
 du | people | Darunia
+  face 10 : gDaruniaNoseSeriousTex + gDaruniaNoseHappyTex
 dy_obj | people | Great Fairy
+  face 10 : gGreatFairyMouthClosedTex
   gGreatFairyBetaDL = Great Fairy, early
 efc_crystal_light | effects | Crystal light
 efc_doughnut | effects | Death Mountain's cloud
   rest
   gDeathMountainCloudCircleFieryDL = Death Mountain's cloud, fiery
 efc_erupc | effects | Eruption
+  tone 255 255 200 / 150 0 0 0 of @27D8
   rest
 efc_fire_ball | effects | Creation's ball of fire
 efc_lgt_shower | effects | Enlivening light
@@ -215,10 +246,13 @@ efc_star_field | effects | Field of stars
   rest
   @80 = Falling star
 efc_tw | effects | Time warp
+  tone 170 255 255 / 0 100 255
 ei | enemies | Stinger
 fa | people | Kokiri girl's head
+  face 10 : gFaEyeOpenTex
   rest
 fd | bosses | Volvagia
+  tone 255 255 255 of gVolvagiaHeadSkel
   rest
   gVolvagiaHeadSkel = Volvagia's head
   gVolvagiaRibsDL = Volvagia's bones
@@ -239,12 +273,18 @@ fish | animals | Fishing pond
   gFishingWoodPostModelDL = Wooden post | props
   gFishingLureFloatDL = Fishing lure | items
 fr | animals | Zora's River frog
+  tone 200 170 0
 fu | people | Windmill man
   anims ec gDemoEcWindmillManAnim
 fw | enemies | Flare Dancer
+  tone 255 255 0 / 255 0 0 at 8 9 of gFlareDancerSkel
+  tone 255 10 0 of gFlareDancerTriangleParticleDL
   gFlareDancerSkel = Flare Dancer
   gFlareDancerCoreSkel = Flare Dancer's core
 fz | enemies | Freezard
+  tone 155 255 255 / 200 200 200 of gFreezardIntactDL
+  tone 155 255 255 / 200 200 200 of gFreezardTopRightHornChippedDL
+  tone 155 255 255 / 200 200 200 of gFreezardHeadChippedDL
   rest
   gFreezardIntactDL = Freezard
   gFreezardTopRightHornChippedDL = Freezard, chipped
@@ -260,6 +300,7 @@ ge1 | people | Gerudo in white
   anims ec gDemoEcGerudoAnim
 geff | plants | Ganon's rubble
 geldb | enemies | Gerudo Thief
+  tone 140 0 0 of gGerudoRedSkel
 gj | plants | Ganon's castle rubble
   gGanonsCastleRubble2DL = Castle rubble, an arch
   gGanonsCastleRubble3DL = Castle rubble, a wall
@@ -274,12 +315,17 @@ gla | people | Gerudo in purple
 gnd | bosses | Phantom Ganon
   gPhantomGanonBarsDL = Phantom Ganon's bars | doors
 gnd_magic | effects | Phantom Ganon's lightning
+  tone 150 150 50 / 150 50 0 128
 gndd | people | Young Ganondorf
+  face 8 : gYoungGanondorfEyeOpenTex
 god_lgt | effects | Golden goddess
+  tone 255 170 255 / 255 0 255 at 8 9 of gGoldenGoddessAuraDL
   gGoldenGoddessBodyDL = Golden goddess
   gGoldenGoddessAuraDL = Golden goddess's trail
 gol | enemies | Gohma Larva
+  tone 255 17 0 of gObjectGolSkel
 goma | bosses | Queen Gohma
+  tone 255 17 0 of gGohmaSkel
   gGohmaDoorDL = Queen Gohma's door | doors
 goroiwa | machines | Rolling boulder
 gr | people | Cucco girl
@@ -335,6 +381,8 @@ heavy_object | props | Heavy pillar
   gHeavyBlockEntirePillarDL = Heavy pillar
   gHeavyBlockBigPieceDL = Broken pillar
 hidan_objects | machines | Fire Temple
+  face 9 of gFireTempleBigFireWallDL : gEffUnknown4Tex = Flames
+  face 10 of gFireTempleBigFireWallDL : gEffUnknown5Tex = Flames
   rest
   gFireTempleBombableWallDL = Fire Temple wall that bombs break
   gFireTempleLargeBombableWallDL = Fire Temple wall that bombs break, wide
@@ -380,6 +428,9 @@ ice_objects | plants | Ice Cavern
   @23D0 = Icicle
   @2740 = Ice bars | doors
 ik | enemies | Iron Knuckle
+  tone 245 255 205 / 30 35 0 at 8
+  tone 185 135 25 / 30 35 0 at 9
+  tone 255 255 255 at 10
   rest
   gIronKnuckleSkel = Iron Knuckle
   gIronKnuckleDefeatSkel = Iron Knuckle, beaten
@@ -387,6 +438,7 @@ im | people | Impa
   anims opening_demo1 object_opening_demo1_Anim_002574 object_opening_demo1_Anim_0029CC
 in | people | Ingo
   anims ec gDemoEcIngoAnim
+  face 9 : gIngoHeadGradient2Tex = Skin
 ingate | doors | Ingo's gate
 jj | animals | Lord Jabu-Jabu
 js | people | Carpet merchant
@@ -415,6 +467,7 @@ kanban | props | Signpost
 kibako2 | props | Large crate
 kingdodongo | bosses | King Dodongo
 km1 | people | Kokiri boy
+  tone 0 130 70 at 12
   anims ec gDemoEcKokiriAnim gDemoEcDancingKokiriAnim
   anims masterkokiri
   anims os_anime
@@ -423,6 +476,8 @@ kusa | plants | Bush
   @140 = Bush
   @2E0 = Bush, cut
 kw1 | people | Kokiri girl
+  tone 70 190 60 at 8 12
+  tone 100 30 0 at 9
   anims ec gDemoEcKokiriAnim gDemoEcDancingKokiriAnim
   anims masterkokiri
   anims os_anime
@@ -436,10 +491,25 @@ lightbox | props | Block of light
   @7A0 = Block of light, tall
   @B70 = Block of light, tallest
 lightswitch | machines | Sun switch
+  tone 155 125 255
   rest
   Sun switch : @260 + @398
 link_boy | link | Adult Link
+  tone 30 105 27 at 0 12
+  tone 255 255 255 of gLinkAdultLeftGauntletPlate1DL
+  tone 255 255 255 of gLinkAdultLeftGauntletPlate2DL
+  tone 255 255 255 of gLinkAdultLeftGauntletPlate3DL
+  tone 255 255 255 of gLinkAdultRightGauntletPlate1DL
+  tone 255 255 255 of gLinkAdultRightGauntletPlate2DL
+  tone 255 255 255 of gLinkAdultRightGauntletPlate3DL
+  tone 255 255 255 at 12 of gLinkAdultBottleDL
+  tone 255 255 255 at 12 of gLinkAdultHandHoldingBottleDL
+  face 9 : gLinkAdultMouthClosedTex
 link_child | link | Child Link
+  tone 30 105 27 at 0 12
+  tone 255 255 255 at 0 of gLinkChildBottleDL
+  tone 255 255 255 at 0 of gLinkChildBottle2DL
+  face 9 : gLinkChildMouthClosedTex
 ma1 | people | Malon, a child
 ma2 | people | Malon, grown
 mamenoki | plants | Magic bean
@@ -454,6 +524,7 @@ mb | enemies | Moblin
   gEnMbSpearSkel = Moblin with a spear
 md | people | Mido
   anims ec gDemoEcMidoAnim gDemoEcAnim_008D1C gDemoEcAnim_009234
+  face 8 : gMidoEyeOpenTex
 medal | items | Medallion
   @360 = Shadow Medallion's seal | props
   @840 = Fire Medallion's seal | props
@@ -484,6 +555,7 @@ mizu_objects | machines | Water Temple
   gWaterTempleFloatingPlatformWestDL = Water Temple float, thick
   gWaterTempleHookshotPlatformDL = Water Temple float, with a target
 mjin | machines | Warp pad
+  face 8 of gWarpPadBaseDL : mjin_flash/gLightMedallionPlatformTex = Light + mjin_wind/gForestMedallionPlatformTex = Forest + mjin_flame/gFireMedallionPlatformTex = Fire + mjin_ice/gWaterMedallionPlatformTex = Water + mjin_soul/gSpiritMedallionPlatformTex = Spirit + mjin_dark/gShadowMedallionPlatformTex = Shadow
 mjin_oka | machines | Warp pad on a hill
 mk | people | Lakeside professor
 mm | people | Running man
@@ -491,10 +563,15 @@ mo | bosses | Morpha
   rest
   gMorphaCoreNucleusDL = Morpha's core
 mori_hineri1 | buildings | Twisted corridor
+  with 8 mori_tex
 mori_hineri1a | buildings | Straight corridor
+  with 8 mori_tex
 mori_hineri2 | buildings | Twisted corridor, painted
+  with 8 mori_tex
 mori_hineri2a | buildings | Straight corridor, painted
+  with 8 mori_tex
 mori_objects | machines | Forest Temple
+  with 8 mori_tex
   rest
   gMoriBigstDL = Forest Temple stone
   gMoriElevatorDL = Forest Temple lift
@@ -503,10 +580,15 @@ mori_objects | machines | Forest Temple
   gMoriRakkatenjoDL = Forest Temple falling ceiling
 ms | people | Bean seller
 mu | people | Haggling townspeople
+  tone 100 130 235 at 8 of object_mu_Skel_004F70
+  tone 160 250 60 at 9 of object_mu_Skel_004F70
+  tone 90 60 20 at 10 of object_mu_Skel_004F70
+  tone 30 240 200 at 11 of object_mu_Skel_004F70
 nb | people | Nabooru
 niw | animals | Cucco
   anims ec gDemoEcJumpingCuccoAnim gDemoEcJumpingCucco2Anim gDemoEcWalkingCuccoAnim
 nwc | animals | Cucco chick
+  tone 0 0 0 of gCuccoChickShadowDL
 ny | enemies | Spike
   gEnNyMetalBodyDL = Spike, metal
   gEnNyRockBodyDL = Spike, rock
@@ -575,12 +657,17 @@ oF1s | people | Early Goron
   anims oF1d_map
 okuta | enemies | Octorok
 os | people | Happy Mask Salesman
+  face 8 : gHappyMaskSalesmanEyeClosedTex
 ossan | people | Shopkeeper
 ouke_haka | buildings | Royal tomb's cover
 owl | people | Kaepora Gaebora
 peehat | enemies | Peahat
 po_composer | enemies | Composer brother
+  tone 75 20 25 at 10
+  tone 90 85 50 at 11
+  tone 255 255 210 at 12
 po_field | enemies | Big Poe
+  tone 160 0 255 at 12
 po_sisters | bosses | Poe Sister
   rest
   gPoeSistersSkel = Poe Sister
@@ -590,7 +677,9 @@ po_sisters | bosses | Poe Sister
   gPoSistersAmyBlockDL = Painted block, Amy | props
   gPoSistersAmyBethBlockDL = Painted block, Amy and Beth | props
 poh | enemies | Poe
+  tone 80 255 225 of gPoeSkel
 ps | people | Poe collector
+  tone 240 205 175 of gPoeSellerSkel
 pu_box | machines | Block to push
   gBlockSmallDL = Block to push, low
   gBlockMediumDL = Block to push
@@ -603,6 +692,7 @@ relay_objects | buildings | Windmill
   gDampeRaceDoorDL = Dampé's race door | doors
   gWindmillRotatingPlatformDL = Windmill's turning platform
 rl | people | Rauru
+  face 8 : object_rl_Tex_003620 = Eyes open
 rr | enemies | Like Like
 rs | people | Bombchu shopkeeper
 ru1 | people | Ruto, a child
@@ -617,6 +707,7 @@ shop_dungen | props | Shop shelves
 shopnuts | people | Business Scrub
 siofuki | effects | Waterspout
 sk2 | enemies | Stalfos
+  tone 200 0 0 of gStalfosSkel
 skb | enemies | Stalchild
 skj | people | Skull Kid
 spot00_break | buildings | Hyrule Field, broken
@@ -641,6 +732,7 @@ spot01_objects | buildings | Kakariko
   gKakarikoWellArchDL = Well's arch
   gKakarikoWindmillSailsDL = Windmill sails
 spot02_objects | buildings | Graveyard
+  tone 255 255 170 / 150 120 0 128 of @13F0
   rest
   @127C0 = Royal grave's grass
   @12A50 = Royal grave's wall
@@ -702,6 +794,7 @@ sst | bosses | Bongo Bongo
   gBongoRightHandSkel = Bongo Bongo's right hand
   gBongoDrumDL = Bongo Bongo's drum
 st | enemies | Skulltula
+  tone 0 0 0 of object_st_Skel_005298
 stream | effects | Whirlpool
 syokudai | props | Torch
   gGoldenTorchDL = Golden torch
@@ -709,15 +802,19 @@ syokudai | props | Torch
   gWoodenTorchDL = Wooden torch
 ta | people | Talon
   anims ec gDemoEcTalonAnim
+  face 9 : gTalonHeadSkinTex = Skin
 timeblock | machines | Song of Time block
+  tone 100 120 140
 tite | enemies | Tektite
 tk | people | Dampé
 toki_objects | buildings | Temple of Time
+  tone 255 255 255 / 255 255 0 128 of @880
   rest
   @1BD0 = Master Sword in the ground | items
   @7440 = Door of Time, left | doors
   @7578 = Door of Time, right | doors
 torch2 | bosses | Dark Link
+  tone 255 0 0
 toryo | people | Boss of the carpenters
   anims ec gDemoEcCarpenterAnim
 tp | enemies | Tailpasaran
@@ -734,6 +831,8 @@ tsubo | props | Pot
   rest
   @17C0 = Pot
 tw | bosses | Twinrova
+  face 8 of gTwinrovaSkel : gTwinrovaEyeOpenTex
+  face 9 of gTwinrovaSkel : gTwinrovaEyeOpenTex
   rest
   gTwinrovaSkel = Twinrova
   gTwinrovaKotakeSkel = Kotake, Twinrova's half
@@ -745,15 +844,19 @@ vase | props | Unused vase
 vm | enemies | Beamos
 wallmaster | enemies | Wallmaster
 warp1 | effects | Warp
+  tone 0 255 255 / 0 0 255
+  tone 200 255 255 / 0 100 255 of gWarpCrystalSkel
   gWarpCrystalSkel = Warp crystal
 wf | enemies | Wolfos
+  face 8 of gWolfosGraySkel : gWolfosGrayEyeOpenTex
   gWolfosGraySkel = Wolfos
   gWolfosWhiteSkel = White Wolfos
 wood02 | plants | Tree or bush
   scale 1
   rest
   tone 50 170 70 of round_tree
-  tone 50 170 70 of leaf
+  tone 50 170 70 of @7D38
+  tone 50 170 70 of @7E20
   Pine tree : @78D0 + @7968
   Round tree : @7CA0 + @7D38
   Tall village tree : @80D0 + @81A8
@@ -772,10 +875,14 @@ ydan_objects | machines | Great Deku Tree
   gDTWebFloorDL = Web over a hole
   gDTWebWallDL = Web on a wall
 yukabyun | enemies | Flying floor tile
+  face 8 : gFloorTileEnemyTopTex
   gFloorTileEnemyDL = Flying floor tile
 zf | enemies | Lizalfos
 zg | buildings | Tower's bars
 zl1 | people | Zelda, a child, cutscene
+  face 8 : gChildZelda1EyeOpenLookingUpRightTex
+  face 9 : gChildZelda1EyeOpenLookingUpRightTex
+  face 10 : gChildZelda1MouthNeutralTex
 zl2 | people | Zelda, grown
   anims zl2_anime1
   anims zl2_anime2
@@ -785,9 +892,21 @@ zo | people | Zora
   anims ec gDemoEcDancingZoraAnim
   anims masterzoora
 gi_jewel | items | Spiritual Stone
-  tone 0 255 0 of kokiri_emerald
-  tone 255 0 0 of goron_ruby
-  tone 0 60 255 of zora_sapphire
+  tone 255 255 160 / 0 255 0 of gGiKokiriEmeraldGemDL
+  tone 255 170 255 / 255 0 100 of gGiGoronRubyGemDL
+  tone 50 255 255 / 50 0 150 of gGiZoraSapphireGemDL
+  tone 255 255 170 / 150 120 0 of gGiKokiriEmeraldSettingDL
+  tone 255 255 170 / 150 120 0 of gGiGoronRubySettingDL
+  tone 255 255 170 / 150 120 0 of gGiZoraSapphireSettingDL
+  tone 255 240 60 at 8 of kokiri_s_emerald
+  tone 255 255 160 / 0 255 0 at 9 of kokiri_s_emerald
+  tone 255 240 60 at 8 of goron_s_ruby
+  tone 255 170 255 / 255 0 100 at 9 of goron_s_ruby
+  tone 255 240 60 at 8 of zora_s_sapphire
+  tone 50 255 255 / 50 0 150 at 9 of zora_s_sapphire
+  Kokiri's Emerald : gGiKokiriEmeraldSettingDL + gGiKokiriEmeraldGemDL
+  Goron's Ruby : gGiGoronRubySettingDL + gGiGoronRubyGemDL
+  Zora's Sapphire : gGiZoraSapphireSettingDL + gGiZoraSapphireGemDL
 os_anime | people | Townsfolk's moves
   move gObjOsAnim_092C = Stand
   move gObjOsAnim_00B4 = Stand, a foot forward

@@ -447,6 +447,9 @@ PROJECT.json` runs it from the command line and prints each room's numbers. The 
 - A scene's `spawns` are `{"room": "entry", "cell": [3, 3], "yaw": 180, "mode": "walk", "name": "POOL"}`, and a room's
   `put` list is the parts' things, made by a hook the caller gives (`translate(desc, put=...)`); without one, only
   `{"kind": "actor", ...}` is taken.
+- Walking in, Link goes on about 50 by himself, and running up to 120, with no look for a wall: through one, he'd fall out
+  of the scene. So with no clear floor that far ahead of a spawn (`WALK_IN`: a wall, a pit, a way out, a piece, a step up
+  of more than 30), he stands there instead.
 
 A box room (`"box": [x0, z0, x1, z1]`) translates as it is, so today's projects do too.
 
@@ -774,6 +777,18 @@ welcome asks for both copies. Besides the above, in them:
 - the bosses and the small bosses are the ready-made ones with their own bodies (`TEMPLES`' `boss`), Ganondorf at the
   top of Ganon's Castle.
 
+**What else the games have in them** is put back last (`makerkit/temple_props.py`): lifts, boats, lily pads, boulders,
+traps, flames, webs, ice, barrels, grass, trees, animals, drips and sounds, each a thing like any other of "The game's own
+things" below, to be moved and changed or taken out. What an actor of the game's is comes from its params (`READ`; one of
+Ocarina of Time's by the one of Majora's Mask's it's like, `ootroom.LIKE`), a lift's or a boulder's path is moved onto the
+room's cells and cut where it can't go, and a chest the game has in a ring of fire has one. Each takes the free place
+nearest its own, never in the only way on, by a door or a stair, where a boss is fought, or past the memory a room has for
+them; what has no place left near its own is left out (what stands on an upper floor or a deep pool's bed, which a maker's
+room hasn't got). That's 1,045 of 1,366.
+
+Link comes in facing a clear floor (`Writer.face`): the game walks him in by himself, through a wall if there's one ("Rooms
+on a grid").
+
 A floor longer than a room can be (a boat's river) is cut in two, joined by stair pads; and where a dungeon comes to
 more than 32 rooms its storeys that hide the least of each other are made one again (`Dungeon.narrow`, `.fold`). A
 scene may have 6144 collision polygons (`scenekit.STATIC_POLYS_MAX`), for the Fire Temple comes to 5900: the game's own
@@ -902,8 +917,9 @@ line byte for byte, saved and opened exactly, autosaved, and each part's test (w
 
 puts Link in every room of every scene of each project, in the emulator, and lets the game run a little. For each room
 it checks that the room arrived (the live block says its scene, room and entrance), that the frames go on (60 of the
-game's: no crash, no hang), that Link stands on a floor near the spawn he came in at, and that the actors' heap keeps
-the kit's margin (its largest free block at least `tools/mod_memory.py`'s `MARGIN`, looked at every 20 frames there).
+game's: no crash, no hang), that Link stands on a floor near the spawn he came in at and never fell out of the room on
+the way there (the game puts him back, and all looks well after), and that the actors' heap keeps the kit's margin (its
+largest free block at least `tools/mod_memory.py`'s `MARGIN`, looked at every 20 frames there).
 With `--fights`, every boss and creature of the maker's in the room is fought as well: its body drawn, its attacks dealt
 for 1500 frames with Link put near it and then further off, and then beaten.
 It prints one line a room, in words, and exits 1 if any failed:
@@ -950,6 +966,17 @@ the ROM. Left out: nine glow effects whose skeletons only their own actor can dr
 - **In the game** it's drawn by `runtime/src/kit/maker_model.inc.c` from a record of `MOD_MAKER_TABLE_MODELS`, its object
   put in the room's object list: each different object takes some of the room's space (the meter), however many stand in
   it, so a room holds about six to ten different big ones.
+  It begins as the game's own draw does: after the same setup list (its line's `"setup"`, `Gfx_SetupDL`'s number, where it
+  isn't the usual 25), each of its lists in the solid or the see-through buffer (`"see"`), and the pictures and colours a
+  limb is given as it's drawn (`"faces"`, `"paints"`, `"limb"`, one of another file's with it by `"with"`): a dust cloud is
+  a cloud, not a black square, and a face has its own eyes. A setup past the game's own (128 on, `gfxread.SETUPS` and
+  `maker_model.inc.c`'s `sMakerModelCombiners`, in one order) is an actor's own material: a Freezard's ice, a Biri's core.
+  A colour of both kinds has its light and, after it, the shade the game has with it (a flame's yellow and red); one a
+  person picks has a shade half as bright. The shade's `"alpha"`, where it isn't 255, is what cuts a splash or a flame out
+  of its square. An item's lists come in the order its `GetItem_Draw...` draws them.
+- **What the lists can't say** is a line of `runtime/model_names.txt` (its head says how each reads): a better name, the
+  size (`scale`) or colours (`tone`) an actor gives in a way the reader can't follow, the pictures of a face, several
+  lists as one model. A line naming what no model has stops the build.
 - **In the editor** it's read from the maker's own ROM (`makerkit/models.py`, `gfxread.py`: the display lists walked, the
   materials' colours worked out, the textures decoded) and drawn as the game draws it, in the picker, on the plan and in
   the 3D view (web/editor/README.md, "The game's models").
@@ -964,7 +991,7 @@ in rings, barrels that break, a platform to ride up to a heart, a moon over it a
 
 ### Ocarina of Time's models
 
-The same picker, things and people, with Ocarina of Time's 1,360 models beside Majora's Mask's, for a maker who chooses
+The same picker, things and people, with Ocarina of Time's 1,363 models beside Majora's Mask's, for a maker who chooses
 their own ROM of it too (US 1.0). An id of its is `"oot:sa/gSariaSkel"`; the rest of a thing or a person is as above.
 
 - **The list** is `makerkit/oot_models.json`: names, addresses and sizes only, written by hand from the public decomp and

@@ -29,6 +29,8 @@ How a scene is built again (Dungeon):
    none in the only way through.
 6. It's played on paper (Dungeon.solve): every lock and hidden chest must be openable with what's found before it, in
    any order the small keys are used; one that isn't is opened, and the notes say so. So every temple can be finished.
+7. What else the game has there, its grass, its flames, its traps, its lifts, goes back in last, nearest its own places
+   and out of the way of all that (temple_props.py).
 """
 
 import hashlib
@@ -36,18 +38,16 @@ import heapq
 import math
 import time
 
-from . import game_textures, gameroom, ootroom, skins
+from . import game_textures, gameroom, ootroom, skins, temple_props
 from .base import need
 from .fighters import FIGHTERS
+from .lattice import CELL, HOP, SIDES, STEP, around, between, cell_of, near, snap
 from .parts import puzzles
-from .rooms import PATH_POINTS
+from .rooms import PATH_POINTS, SPAWN_MODES, WALK_IN, WALK_RISE
 from .runtime import Runtime
 
 APP_CALLS = ("temples", "temple")
 
-CELL = 60           # A cell's side: the game's temples are laid out in 30s
-STEP = 15           # Heights are multiples of this
-HOP = 45            # Link hops up this much without stopping (and down): two cells this far apart are joined
 RISE = 30           # What a way cut for him rises a cell (slopes: Floor.slopes)
 BUILT, DUG = 2.2, 4.2  # What a cell raised or lowered for a way costs it (one that's walked as it is: 1), and a new one
 BESIDE = 8          # How many cells outside a room a way is looked for
@@ -71,7 +71,6 @@ STOREY = 450        # Two parts of a room with ways on them, further than this a
 HUNG = 120          # A door this far over the floor on both its sides, at most, is on it
 LEVELS = 9          # Heights a room has, at most, before its ways are cut
 LAID = 200          # Cells across the space they're laid out in
-SIDES = ((1, 0), (-1, 0), (0, 1), (0, -1))
 FLOORS_MOST, FLOOR_LEAST = 4, 5  # Floors a room has of the game's own at most, and the cells one's worth having for
 PATCHES_TO = 40     # Kinds of floor a room has before its patches are left out
 LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -315,7 +314,10 @@ HOLL_DOWN = 1                                              # En_Holl's vertical 
 UPSIDE_DOWN = 180
 # Where each actor that's built again has its switch flag: its params' lowest bit of it, or its z rotation
 FLAG_AT = {"ACTOR_OBJ_SWITCH": 8, "ACTOR_OBJ_LIGHTSWITCH": 8, "ACTOR_OBJ_SYOKUDAI": 0, "ACTOR_OBJ_ROOMTIMER": 9,
-           "ACTOR_EN_BOX": "z"}
+           "ACTOR_EN_BOX": "z", "ACTOR_OBJ_FIRESHIELD": 0, "ACTOR_OBJ_BIGICICLE": 0, "ACTOR_OBJ_ICE_POLY": 8,
+           "ACTOR_OBJ_BOMBIWA": 0, "ACTOR_OBJ_HAMISHI": 0, "ACTOR_EN_ISHI": 9, "ACTOR_OBJ_LIGHTBLOCK": 8,
+           "ACTOR_BG_SPDWEB": 8, "ACTOR_OBJ_SPIDERTENT": 8, "ACTOR_BG_DKJAIL_IVY": 0, "ACTOR_BG_HAKUGIN_SWITCH": 8,
+           "ACTOR_OBJ_MURE3": 0}
 SWITCH_KEPT = 0x40  # The switch flags kept for the cycle are under this (scenekit.SWITCH_RANGES): a stair loads the
 #                     scene again, and what's past it is lost
 EYE_MODEL = "gameplay_dangeon_keep/gEyeSwitchGoldDL"
@@ -436,23 +438,6 @@ class Papers:
                 if self.known[key] and not use.over:
                     out.append((self.known[key], use))
         return self.rooms[files]
-
-
-def snap(y):
-    return int(round(y / STEP)) * STEP
-
-
-def cell_of(x, z):
-    return int(math.floor(x / CELL)), int(math.floor(z / CELL))
-
-
-def around(c, n):
-    """The cells n steps from one"""
-    return {(c[0] + i, c[1] + j) for i in range(-n, n + 1) for j in (n - abs(i), abs(i) - n)}
-
-
-def near(c):
-    return [(c[0] + dx, c[1] + dz) for dx, dz in SIDES]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -744,6 +729,7 @@ class Floor:
         self.hole, self.walls = set(), {}  # Cells of the game's pits, and of its walls inside the room (Room.walls)
         self.stood = set()        # Those of the two that are in it (Dungeon.stand_in)
         self.gates = {}           # {a gate's cell: the switch flag it's up by}
+        self.roof = ROOF          # How high its walls go over its highest floor: more where something long hangs there
 
     def low(self):
         return min(self.h.values()) if self.h else 0
@@ -1152,9 +1138,9 @@ class Floor:
                         self.pit.add(c)
             self.seen = self.reached()
 
-    def whole_without(self, cell):
-        """Whether he still gets everywhere in it with something solid on a cell"""
-        blocked = self.solid | {cell}
+    def whole_without(self, *cells):
+        """Whether he still gets everywhere in it with something solid on a cell, or on several"""
+        blocked = self.solid.union(cells)
         if self.start in blocked:
             return False
         seen, todo = {self.start}, [self.start]
@@ -1268,6 +1254,11 @@ class Way:
         a = int(math.floor(self.u / CELL))
         return (t, a) if self.axis == 0 else (a, t)
 
+    def steps(self, side):
+        """The same, and the one beside it where its middle is between two"""
+        i, j = self.step(side)
+        return {(i, j), (i, j) if self.u % CELL else (i, j - 1) if self.axis == 0 else (i - 1, j)}
+
     def at(self):
         return [self.line * CELL, self.u] if self.axis == 0 else [self.u, self.line * CELL]
 
@@ -1336,7 +1327,7 @@ class Dungeon:
                 for r in self.rooms[first:]:
                     r.heights = {c: ys for c, ys in r.heights.items()
                                  if math.hypot(c[0] + 0.5 - far // CELL, c[1] + 0.5) <= within}
-        self.flags = {}  # A switch flag of the game's past SWITCH_KEPT -> one that's kept
+        self.flags = {}  # {a switch flag of the game's past SWITCH_KEPT: one that's kept}
         self.events = []
         self.ways, self.links, self.lair = [], [], None
         self.read_ways()
@@ -1452,7 +1443,8 @@ class Dungeon:
 
         for r in self.rooms:
             for a in r.read["actors"]:
-                begin(r.index, cell_of(a["pos"][0], a["pos"][2]), a["pos"][1])
+                if "extra" not in a:
+                    begin(r.index, cell_of(a["pos"][0], a["pos"][2]), a["pos"][1])
         for (a, b), pos, yaw, *_ in self.doors:
             dx, dz = math.sin(math.radians(yaw)) * 1.5 * CELL, math.cos(math.radians(yaw)) * 1.5 * CELL
             begin(a, cell_of(pos[0] - dx, pos[2] - dz), pos[1])
@@ -2101,6 +2093,7 @@ class Furnish:
         self.drops = {v: k for k, v in puzzles.DROPS.items()}
         self.pickups = {rt.value(v): k for k, v in puzzles.PICKUPS.items() if rt.has(v)}
         self.minis, self.later = [], []
+        self.left = []  # [(floor, actor, what it is)]: what temple_props.py puts back, once the rest is in
         self.chests, self.collected = set(), set()
 
     def run(self):
@@ -2115,8 +2108,12 @@ class Furnish:
             for a in sorted(actors, key=lambda a: order.get(a["actor"], 3)):
                 f = d.floor_near(r.index, a["pos"])
                 call = getattr(self, "do_" + (a["actor"] or "ACTOR_")[len("ACTOR_"):].lower(), None)
+                thing = temple_props.read(a)
                 if call is not None:
                     call(f, a, a["params"])
+                elif thing:
+                    self.left.append((f, a, thing))
+                    f.roof = max(f.roof, temple_props.roof(thing))
                 else:
                     self.creature(f, a)
         for f, a, put in self.later:
@@ -2192,7 +2189,12 @@ class Furnish:
         while flag in self.chests:
             flag = (flag + 1) % 32
         self.chests.add(flag)
+        ring = temple_props.ringed(self.d, f, cell, a)
         put = {"kind": "chest", "yaw": self.facing(f, cell, a["yaw"] or 0), "item": name, "flag": flag}
+        if ring:
+            put["_ring"], cells, f.face[cell] = ring
+            f.used |= cells
+            f.solid |= cells
         if kind == CHEST_ORNATE:
             put["size"] = "ornate"
         elif kind in CHEST_BIG:
@@ -2300,12 +2302,8 @@ class Furnish:
     def do_obj_tsubo(self, f, a, p):
         self.pots(f, a, dict(kind="pot", **self.drop(p, 0)))
 
-    do_en_tubo_trap = do_obj_tsubo
-
     def do_obj_kibako(self, f, a, p):
         self.pots(f, a, dict(kind="crate", **self.drop(p, 0)), solid=True)
-
-    do_obj_taru = do_obj_kibako
 
     def do_obj_kibako2(self, f, a, p):
         self.pots(f, a, dict(kind="crate", **self.drop(p, 0)), solid=True)
@@ -2315,6 +2313,15 @@ class Furnish:
         cell = self.spot(f, a, solid=False, reach=6)
         if name and cell is not None and name not in puzzles.KEY_PICKUPS + ("heart_piece",):
             self.put(f, cell, {"kind": "pickup", "item": name})
+
+    def do_en_dg(self, f, a, p):
+        """A dog, on its way about the room"""
+        n = (p >> 10) & 0x3F
+        cell = self.spot(f, a, solid=False, reach=6)
+        if cell is not None and n < len(f.room.read["paths"]):
+            way = {k: v for k, v in self.beat(f, dict(a, beat=f.room.read["paths"][n]), cell).items() if k in ("path", "round")}
+            if way:
+                self.put(f, cell, dict(way, kind="prop", prop="dog"))
 
     def do_obj_oshihiki(self, f, a, p):
         cell = self.spot(f, a, reach=4)
@@ -2436,20 +2443,13 @@ class Furnish:
                 k = n
                 cells.append(walk[k])
         for p, q in zip(cells, cells[1:]):
-            f.flat |= {c for c in self.between(p, q) if c in f.h}
+            f.flat |= {c for c in between(p, q) if c in f.h}
         round_ = len(cells) > 3 and self.straight(f, cells[-1], cells[0])
         if round_ and cells[-1] == cells[0]:
             cells.pop()
         if len(cells) < 2 or len(cells) - 1 > PATH_POINTS:
             return {"yaw": int(a["yaw"] or 0), "idle": "stand"}
         return dict({"yaw": int(a["yaw"] or 0), "idle": "patrol", "path": cells[1:]}, **({"round": True} if round_ else {}))
-
-    @staticmethod
-    def between(a, b):
-        """The cells the straight walk from one cell's middle to another's goes over"""
-        n = 4 * max(abs(b[0] - a[0]), abs(b[1] - a[1]))
-        return {(math.floor(a[0] + 0.5 + (b[0] - a[0]) * k / n), math.floor(a[1] + 0.5 + (b[1] - a[1]) * k / n))
-                for k in range(n + 1)} if n else {a}
 
     def straight(self, f, a, b):
         """Whether a creature walks straight from one cell to another: floor all the way, with no more than a step"""
@@ -2596,6 +2596,9 @@ class Solver:
                 return rooms, flags, keys, boss, locked
 
     def there(self, f, t, flags):
+        """Whether a chest can be opened: it has appeared, and the ring of fire round it is out"""
+        if "_ring" in t and (f.home.number, t["_ring"]["flag"]) not in flags:
+            return False
         appear = t.get("appear")
         if appear is None:
             return True
@@ -2613,6 +2616,8 @@ class Solver:
                 if t["kind"] == "chest" and isinstance(t.get("appear"), dict) and \
                         (f.home.number, t["appear"]["switch"]) not in set_:
                     self.instead(t, "appear", f, f"A chest of {f.name}")
+                if "_ring" in t and (f.home.number, t["_ring"]["flag"]) not in set_:
+                    self.unring(t, f)
         for w in self.ways:
             if w.kind != "boss" and isinstance(w.lock, dict) and "switch" in w.lock and \
                     (w.floors[0].home.number, w.lock["switch"]) not in set_:
@@ -2637,8 +2642,11 @@ class Solver:
             hidden = [(f, t) for f in rooms for _, t in f.puts if t["kind"] == "chest" and not self.there(f, t, flags)]
             if hidden:
                 for f, t in hidden:
-                    del t["appear"]
-                    self.notes.append(f"A chest of {f.name} is there from the start")
+                    if "_ring" in t:
+                        self.unring(t, f)
+                    else:
+                        del t["appear"]
+                        self.notes.append(f"A chest of {f.name} is there from the start")
                 continue
             if not shut:
                 break
@@ -2648,6 +2656,10 @@ class Solver:
             self.notes.append(f"The boss key is in {f.name}")
             self.key(f, "GI_KEY_BOSS")
         return self
+
+    def unring(self, t, f):
+        del t["_ring"]
+        self.notes.append(f"A chest of {f.name} has no ring of fire round it")
 
     def ways_from_entry(self):
         """{Floor: how many doors and stairs it is from where Link comes in}"""
@@ -2739,11 +2751,13 @@ class Builder:
             d.build()
             if lair and n == plan.get("lair_in", len(parts) - 1):
                 self.lair(d, lair, out["cards"])
+        left = []
         for n, d in enumerate(parts):
             d.reach()
             d.halls()
             f = Furnish(d, rt, self.notes)
             f.run()
+            left.append(f.left)
             mini = "oot:mini_boss" if self.plan.get("game") == "oot" else "NA_BGM_MINI_BOSS"
             for floor, cell, key in f.minis:
                 flag = f"beaten_{floor.name}" + (f"_{n + 1}" if n else "")
@@ -2763,6 +2777,10 @@ class Builder:
         writers = [Writer(d, plan, n, parts, papers) for n, d in enumerate(parts)]
         for w in writers:
             w.number()
+        for w in writers:
+            w.lead()
+        for d, w, things in zip(parts, writers, left):
+            temple_props.Rest(d, rt, w.height).run(things)
         for n, d in enumerate(parts):
             title_key = "title" if n == 0 else f"title_{n + 1}"
             name = title if n == 0 else scene_name(rt, plan, d.scene)
@@ -3019,9 +3037,10 @@ class Writer:
         need(len(spawns) <= SPAWNS_MAX, f"this temple comes to {len(spawns)} stairs' ends, past {SPAWNS_MAX}",
              code="temple-spawns")
 
-    def scene(self, title):
-        d, spawns = self.d, self.spawns
-        self.exits = {}  # {Floor: {cell: where it leads}}
+    def lead(self):
+        """Its exits: {Floor: {cell: where it leads}}"""
+        d = self.d
+        self.exits = {}
         for link in d.links:
             for k in (0, 1):
                 f, to = link.ends[k][0], link.ends[1 - k][0].home
@@ -3030,7 +3049,10 @@ class Writer:
         for f, pad in filter(None, d.outs):
             if f in d.floors:
                 self.exits.setdefault(f, {})[pad] = "back"
-        self.way_out(spawns[0])
+        self.way_out(self.spawns[0])
+
+    def scene(self, title):
+        d, spawns = self.d, self.spawns
         rooms, origin = [], {}
         for f in d.floors:
             if not f.h or f.start is None:
@@ -3058,6 +3080,7 @@ class Writer:
         yaw = d.entry_yaw
         if self.place and self.plan.get("joined"):
             spawn["yaw"] = int(round(yaw / 90.0)) % 4 * 90
+            self.face(spawn)
             return
         behind = {0: (0, -1), 90: (-1, 0), 180: (0, 1), 270: (1, 0)}[int(round(yaw / 90.0)) % 4 * 90]
         sides = sorted(SIDES, key=lambda s: -(s[0] * behind[0] + s[1] * behind[1]))
@@ -3081,6 +3104,7 @@ class Writer:
         spawn["yaw"] = {(1, 0): 270, (-1, 0): 90, (0, 1): 180, (0, -1): 0}[way]
         to = "back" if self.place == 0 else {"scene": self.parts[0].name, "spawn": 0}
         self.exits.setdefault(f, {})[pad] = to
+        self.face(spawn)
         if self.place + 1 < len(self.parts) and not self.plan.get("joined"):
             goal = self.last_room()
             cells = [c for c in goal.seen if c not in goal.used and c not in goal.flat and c not in goal.water and
@@ -3089,6 +3113,34 @@ class Writer:
             cell = max(sorted(cells), key=lambda c: abs(c[0] - goal.start[0]) + abs(c[1] - goal.start[1]))
             goal.flat.add(cell)
             self.exits.setdefault(goal, {})[cell] = {"scene": self.parts[self.place + 1].name, "spawn": 0}
+
+    def face(self, spawn):
+        """Link comes in facing the way his spawn says, walking in on the floor ahead of him (WALK_IN: he goes on
+        through a wall). With none there he's turned to the side with the most of it; before a step up or a drop he
+        stands"""
+        f, at, yaw = self.d.entry, self.d.entry_cell, spawn["yaw"]
+        least = math.ceil((WALK_IN[SPAWN_MODES["walk"]] - CELL / 2) / CELL)
+
+        def ahead(yaw):
+            """(the floor's cells ahead, up to four, how many of them he can walk in on)"""
+            step, cells, on = {0: (0, 1), 90: (1, 0), 180: (0, -1), 270: (-1, 0)}[yaw % 360], [], True
+            walk = 0
+            for n in range(1, 5):
+                c, last = (at[0] + step[0] * n, at[1] + step[1] * n), (cells or [at])[-1]
+                if c not in f.h or c in f.pit or c in f.pads or c in self.exits.get(f, ()):
+                    break
+                cells.append(c)
+                on = on and abs(f.h[c] - f.h[last]) <= WALK_RISE
+                walk += on
+            return cells, walk
+
+        if not ahead(yaw)[0]:
+            yaw = max((yaw + 90, yaw + 270, yaw + 180), key=lambda y: (ahead(y)[1], len(ahead(y)[0]))) % 360
+        cells, walk = ahead(yaw)
+        spawn["yaw"] = yaw
+        if walk < least:
+            spawn["mode"] = "stand"
+        f.fixed.update(cells[:least])
 
     def last_room(self):
         """The room the game goes on from, or the one with the temple's big item in it: where its first half ends"""
@@ -3181,18 +3233,19 @@ class Writer:
                 "height": self.height(f) - base, "cells": rows, "legend": legend,
                 "look": {part: _look(v) for part, v in (("floor", floor), ("wall", wall), ("ceiling", ceiling))}}
         if f.puts:
-            room["put"] = [dict({"kind": t["kind"], "cell": [c[0] - x0, c[1] - z0]},
+            # (a thing is at its cell, or at a spot of its own; its path's points are either too)
+            room["put"] = [dict({"kind": t["kind"]}, **({} if "pos" in t else {"cell": [c[0] - x0, c[1] - z0]}),
                                 **{k: v for k, v in t.items() if k != "kind"}) for c, t in f.puts]
             for t in room["put"]:
                 if "path" in t:
-                    t["path"] = [[i - x0, j - z0] for i, j in t["path"]]
+                    t["path"] = [[p[0] - x0, p[1] - z0] if len(p) == 2 else p for p in t["path"]]
         return room
 
     def height(self, f):
         """Its walls' top: over its highest floor and its ways, under the room over it"""
         d = self.d
         need_ = [f.high() + 75] + [w.y + ROOF_MIN[w.kind] for w in d.ways if f in w.floors]
-        want = max([f.high() + ROOF] + need_)
+        want = max([f.high() + f.roof] + need_)
         for g in d.floors:
             if g is not f and g.h and g.low() >= f.high() and g.low() - UNDER < want and \
                     any(n in g.h for c in f.h for n in [c] + near(c)):

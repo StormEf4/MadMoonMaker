@@ -38,6 +38,7 @@
 #define MAKER_MODEL_SEGMENTS 6  // The segments a model's lists read what its actor gives it from: 8 to 13
 #define MAKER_MODEL_ANIMS 2     // Its animations: its own, and a second (a person's while they talk)
 #define MAKER_MODEL_ACTING 0xFF // (`playing`: one a cutscene gave it, ModMakerModel_Act)
+#define MAKER_MODEL_COMBINERS 128 // (`setup`: past the game's own, kit/maker_model.inc.c's sMakerModelCombiners from here)
 
 // How it plays an animation (its record's `play`)
 #define MAKER_MODEL_PLAY_LOOP 0
@@ -62,18 +63,25 @@ typedef struct ModMakerModelRec {
     /* 0x3C */ u32 anim[MAKER_MODEL_ANIMS];   // Its animations, segmented (0: none, it stands as it's made)
     /* 0x44 */ s16 animSpeed;     // Hundredths of its own
     /* 0x46 */ s16 frame;         // The frame it starts at (HOLD: stays at)
-    /* 0x48 */ u32 face[MAKER_MODEL_SEGMENTS]; // The texture given at each segment, segmented (0: none)
+    /* 0x48 */ u32 face[MAKER_MODEL_SEGMENTS]; // The texture given at each segment, segmented (0: none; with a colour
+                                  // there too, it's `limb`'s alone, and the other limbs' lists get the colour)
     /* 0x60 */ u8 paint[1 + MAKER_MODEL_SEGMENTS][4]; // The colour given before it's drawn, then at each segment: red,
                                   // green, blue and what it colours (MAKER_MODEL_PAINT_*, 0: none given)
-    /* 0x7C */ u8 color[4];       // What it's washed with
+    /* 0x7C */ u8 color[3];       // What it's washed with
+    /* 0x7F */ u8 setup;          // The game's drawing setup its lists begin from (SETUPDL_*: a puff's leaves them to it),
+                                  // or, from MAKER_MODEL_COMBINERS on, the usual one with a combiner of its actor's
     /* 0x80 */ f32 scale;         // World units to one of the model's
     /* 0x84 */ f32 root;          // Link's bodies: his animations' height times this
     /* 0x88 */ s16 tilt[3];       // The turn that stands it up (binary angles, turned about y, x, then z)
     /* 0x8E */ s16 box[6];        // Its box as it stands, world units at its own size: x, y, z from, then to
     /* 0x9A */ u8 matrices;       // How many matrices a list of its reads of a segment that has `still`'s
-    /* 0x9B */ u8 movesLimb;      // The limb whose list reads `moves` (0: its own list)
+    /* 0x9B */ u8 limb;           // The limb whose list reads `moves`, or a face no other limb's does (0: its own list)
     /* 0x9C */ u32 moves;         // Where in the pool its ModMakerModelMoves are (0: none)
-} ModMakerModelRec; // size = 0xA0
+    /* 0xA0 */ u8 shade[4];       // The shade that goes with a colour of both (red, green, blue), and a bit for each of
+                                  // `paint`'s that has it (another's: the colour, half as bright)
+    /* 0xA4 */ u8 alpha;          // Every shade's alpha: a flame's edge and a splash's are made with it (255 for most)
+    /* 0xA5 */ u8 pad[3];
+} ModMakerModelRec; // size = 0xA8
 
 // The matrices its lists read of a segment where they aren't all its own place (Zelda's hair, a hood's ears): each a
 // place and a turn from where the list began
@@ -89,13 +97,13 @@ typedef struct ModMakerModelMoves {
 
 typedef struct ModMakerModel {
     /* 0x00 */ ModMakerModelRec rec;
-    /* 0xA0 */ Skin skin;       // Its skeleton (its skelAnime; the rest a skinned one's)
-    /* 0x130 */ s8 slot;        // Its object's slot
-    /* 0x131 */ s8 animSlot;    // Its animations' object's
-    /* 0x132 */ u8 ready;       // Its object's in and its skeleton set up: drawn from then on
-    /* 0x133 */ u8 playing;     // Which of its animations is on
-    /* 0x134 */ ModMakerModelMoves* moves; // Its moves, read once (NULL: it has none)
-    /* 0x138 */ u8* frames;     // A Link's: the frames of the animation in his own object he's on (NULL: the game's)
+    /* 0xA8 */ Skin skin;       // Its skeleton (its skelAnime; the rest a skinned one's)
+    /* 0x138 */ s8 slot;        // Its object's slot
+    /* 0x139 */ s8 animSlot;    // Its animations' object's
+    /* 0x13A */ u8 ready;       // Its object's in and its skeleton set up: drawn from then on
+    /* 0x13B */ u8 playing;     // Which of its animations is on
+    /* 0x13C */ ModMakerModelMoves* moves; // Its moves, read once (NULL: it has none)
+    /* 0x140 */ u8* frames;     // A Link's: the frames of the animation in his own object he's on (NULL: the game's)
 } ModMakerModel;
 
 #endif

@@ -27,11 +27,12 @@ from .base import MakerError, error, need, warn
 
 SEGMENT = 6  # An object's own
 SCENE_SEGMENT = 2
-FROM = (15, 14, 3, 2)  # Animations from other files, each read as a segment nothing else has, so that they never mix
+FROM = (15, 14, 3, 2)  # Animations and faces of other files, each read as a segment nothing else has: they never mix
 MOVES_ROW = "link_animetion"  # Link's animations' frames, in the catalog's keeps: a header's pointer is into it
 JOINTS = 22  # Link's limbs and his place: a frame's turns, then two bytes of his face
 DRAWN = (1, 7, 8, 9, 10, 11, 12, 13)  # What the game sets as it draws: the billboard's matrix, and what the record gives
 UNSET = 7    # The one of them the runtime never sets: a list that calls it is made to call an empty one
+CALL = 0xDE  # A list's command that calls another (gSPDisplayList)
 ANIMATION_HEADER, SKIN_LIMB, SKIN_DATA, SKIN_MODIF = 0x10, 0x10, 0xC, 0x10
 SKIN_VERTEX, SKIN_TRANSFORM = 0xA, 0xA
 TEXTURE_MAX = 0x1000  # As much as the console's texture memory holds
@@ -197,9 +198,11 @@ def _face(packer, entry, place, address):
     packer._range(seg, at, at + min(most, left), "face")
 
 
-def _unset(packer):
-    """Calls into a segment the runtime never sets made to call an empty list: the end of one of the model's own"""
-    calls = [s for s in packer.walk.sites if s.target >> 24 == UNSET]
+def _unset(packer, faces):
+    """Calls into a segment the runtime never sets, or sets to a face's texture (Twinrova's hair calls the ones her eyes
+    are in), made to call an empty list: the end of one of the model's own"""
+    calls = [s for s in packer.walk.sites
+             if s.target >> 24 == UNSET or s.op == CALL and s.target >> 24 in {segment for segment, _ in faces}]
     if calls:
         end = next(r for r in packer.walk.reads if r.kind == "dl" and packer.data_of(r.seg)[r.end - 8] == 0xDF)
         for s in calls:
@@ -227,8 +230,8 @@ def piece(rom, id, anims=(None,), faces=()):
     for k, (_segment, options) in enumerate(entry.get("faces") or []):
         for place, name in list(faces) or [(k, None)]:
             got = next((f for f in options if name is None or f[0] == name), None) if place == k else None
-            if got is not None and (k, got[1]) not in places:
-                places.append((k, got[1]))
+            if got is not None and (k, *got[1:]) not in places:
+                places.append((k, *got[1:]))
     if _PIECES["rom"] is not rom:
         _PIECES.update(rom=rom, kept={})
     kept, key = _PIECES["kept"], (id, tuple(sorted(chosen)), tuple(sorted(places)))
@@ -242,16 +245,18 @@ def piece(rom, id, anims=(None,), faces=()):
         rows[4] = keeps["gameplay_keep"]
     if own != 5:
         rows[5] = keeps["gameplay_dangeon_keep"]
+    rows.update((int(seg), row) for seg, row in (entry.get("with") or {}).items())
     away = {}
-    for row in (row for _address, row in chosen if row):
+    for row in [row for _address, row in chosen if row] + [place[2] for place in places if len(place) > 2]:
         if row not in away:
-            need(len(away) < len(FROM), f"internal: {entry['name']}'s animations are in more than {len(FROM)} files")
+            need(len(away) < len(FROM), f"{entry['name']} has animations and faces of more than {len(FROM)} files of "
+                 "Ocarina of Time's: choose fewer", code="oot-pack")
             away[row] = FROM[len(away)]
     rows.update({seg: row for row, seg in away.items()})
     sources = {seg: pack.Source(f"oot:{row}", "oot", ("dma", row), files(row)) for seg, row in rows.items()}
     name = _name(id)
     try:
-        packer = pack.Packer(name, sources, seg=own, out_seg=SEGMENT, draw=DRAWN)
+        packer = pack.Packer(name, sources, seg=own, out_seg=SEGMENT, draw=tuple(s for s in DRAWN if s not in rows))
         kind = entry["kind"]
         if kind == "list":
             for n, address in enumerate(entry["at"]):
@@ -266,9 +271,9 @@ def piece(rom, id, anims=(None,), faces=()):
                 _link_animation(packer, address, away[row])
             else:
                 _animation(packer, address, away.get(row), entry["limbs"])
-        for k, address in places:
-            _face(packer, entry, k, address)
-        _unset(packer)
+        for k, address, *row in places:
+            _face(packer, entry, k, away[row[0]] << 24 | address & 0xFFFFFF if row else address)
+        _unset(packer, entry.get("faces") or ())
         packed = packer.pack()
     except (ValueError, struct.error, IndexError, fillkit.FillError) as e:
         raise MakerError(f"{entry['name']} (Ocarina of Time's) can't be put into a game: {e}", code="oot-pack") from e

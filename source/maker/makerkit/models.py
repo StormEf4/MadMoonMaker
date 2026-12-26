@@ -41,6 +41,7 @@ APP_CALLS = ("model",)
 FILES_KEPT = 24  # Objects' files kept read, the last used (one object has several models)
 _CACHE = {"plain": None, "files": {}}
 KEEPS = {4: "GAMEPLAY_KEEP", 5: "GAMEPLAY_DANGEON_KEEP"}
+LENT = 0x20  # Another file's picture, given at a segment: read as a segment this many on, past any of the console's
 
 
 def _files(S, rt):
@@ -80,6 +81,14 @@ class _Segments(dict):
 def model(S, id, look=None):
     """One model as the game draws it (this module's notes)"""
     t0 = time.perf_counter()
+    r = read(S, id, look)
+    out = answer(r)
+    out.update(id=id, scale=r.scale, ms=round((time.perf_counter() - t0) * 1000, 1))
+    return out
+
+
+def read(S, id, look=None):
+    """One model walked (gfxread.Reader), the size the game draws it at its `scale`"""
     rt = S.manifest if hasattr(S, "manifest") else S["manifest"]
     if not isinstance(rt, Runtime):
         rt = Runtime(rt)
@@ -100,25 +109,31 @@ def model(S, id, look=None):
         rows = rt.models["files"]
         r = reader(m, lambda name: files(rows[name]), lambda: files(rt.models["keep"]),
                    lambda: files(rt.models["link"]), look, rt.animations_of("link"))
-    out = answer(r)
-    out.update(id=id, scale=m["scale"], ms=round((time.perf_counter() - t0) * 1000, 1))
-    return out
+    r.scale = m["scale"]
+    return r
 
 
 def reader(m, file, keep, moves, look, link=()):
     """A model walked (gfxread.Reader): `file(object)` an object's bytes (one of Ocarina's by its row of that ROM's
     files), `keep()` gameplay_keep's, `moves()` Link's animations' frames"""
     own = m["at"][0] >> 24
-    bind = {}
+    bind, worn, lent = {}, {}, {}
     chosen = look.get("faces") or []
     for k, (segment, faces) in enumerate(m.get("faces") or []):
         n = chosen[k] if k < len(chosen) and isinstance(chosen[k], int) else 0
-        bind[segment] = ("tex", faces[n if 0 <= n < len(faces) else 0][1])
+        _, address, *row = faces[n if 0 <= n < len(faces) else 0]
+        if row:  # (another file's: read as a segment of its own)
+            lent[LENT + segment] = file(row[0])
+            address = LENT + segment << 24 | address & 0xFFFFFF
+        (worn if m.get("limb") else bind)[segment] = ("tex", address)
     prim = env = (255, 255, 255, 255)
     given = look.get("paints") or []
-    for k, (segment, bits, own_colour) in enumerate(m.get("paints") or []):
-        colour = tuple((given[k] if k < len(given) else None) or own_colour)[:3] + (255,)
-        shade = tuple(c >> 1 for c in colour[:3]) + (255,) if bits == 3 else colour  # (both: the shade half as bright)
+    for k, (segment, bits, own_colour, *its) in enumerate(m.get("paints") or []):
+        mine = given[k] if k < len(given) else None
+        colour = tuple(mine or own_colour)[:3] + (255,)
+        # (both: the shade is the one the game has with its own colour, or half as bright as another)
+        shade = colour[:3] if bits != 3 else tuple(its[0]) if its and not mine else tuple(c >> 1 for c in colour[:3])
+        shade += (m.get("alpha", 255),)
         if segment:
             bind[segment] = ("paint", bits, colour, shade)
         else:
@@ -129,24 +144,26 @@ def reader(m, file, keep, moves, look, link=()):
     if look.get("prim") or look.get("env"):
         bind = {k: v for k, v in bind.items() if v[0] != "paint"}
     prim, env = (tuple(look.get(k) or was) for k, was in (("prim", prim), ("env", env)))
-    segments = _Segments({own: file(m.get("file", m["object"]))}, {4: keep, 5: lambda: file(KEEPS[5])})
+    lent.update((int(segment), file(row)) for segment, row in (m.get("with") or {}).items())
+    segments = _Segments({own: file(m.get("file", m["object"])), **lent}, {4: keep, 5: lambda: file(KEEPS[5])})
     r = gfxread.Reader(segments, bind=bind, prim=prim, env=env)
+    if worn:
+        r.dress[m["limb"]] = {"bind": worn}
     for number, how in (look.get("limbs") or {}).items():
         after = [(a, gfxread.multiply(gfxread.moved(*(where or [0, 0, 0])), gfxread.scaled(size)))
                  for a, where, size in how.get("after") or []]
-        r.dress[int(number)] = dict(how, after=after)
+        r.dress[int(number)] = dict(r.dress.get(int(number)) or {}, **dict(how, after=after))
+    first = dict(gfxread.FLAT if look.get("flat") else gfxread.CLOUD if look.get("cloud") else {})
     if look.get("combine"):
-        r.combine = tuple(look["combine"])
+        first.setdefault("combine", tuple(look["combine"]))
     if look.get("lod") is not None:
-        r.lod = look["lod"]
-    for way, state in (("flat", gfxread.FLAT), ("cloud", gfxread.CLOUD)):
-        if look.get(way):
-            for k, v in state.items():
-                setattr(r, k, v)
+        first["lod"] = look["lod"]
+    r.begins(m.get("setup", gfxread.USUAL), **first)
     if m.get("moves"):
         r.moves[m["moves"][0]] = [gfxread.moved(*v) for v in m["moves"][3]]
     if m["kind"] == "list":
-        for a in m["at"]:
+        for k, a in enumerate(m["at"]):
+            r.into(m.get("see", 0) >> k & 1)
             r.matrix, r.stack = gfxread.IDENTITY, []
             r.walk(a)
         return r

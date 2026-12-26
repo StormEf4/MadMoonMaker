@@ -20,7 +20,7 @@
 #include "zelda_arena.h"
 #include "assets/objects/gameplay_keep/gameplay_keep.h"
 
-static_assert(sizeof(ModMakerModelRec) == 0xA0, "ModMakerModelRec's size is makerkit's");
+static_assert(sizeof(ModMakerModelRec) == 0xA8, "ModMakerModelRec's size is makerkit's");
 
 #define MAKER_MODEL_SEGMENT(address) ((address) >> 24)
 #define MAKER_MODEL_FIRST_SEGMENT 8
@@ -51,8 +51,20 @@ static Gfx sMakerModelStandInDL[] = {
     gsSPEndDisplayList(),
 };
 
-// The model whose limbs are being drawn, for its limbs' callbacks
+// The combiners an actor of either game's sets by itself, after the usual setup and before its lists, which have none:
+// a record's `setup` from MAKER_MODEL_COMBINERS on (makerkit/gfxread.py's SETUPS has them in the same order)
+static Gfx sMakerModelCombiners[] = {
+    // A Freezard's ice
+    gsDPSetCombineLERP(TEXEL1, PRIMITIVE, PRIM_LOD_FRAC, TEXEL0, TEXEL1, TEXEL0, PRIMITIVE, TEXEL0, PRIMITIVE,
+                       ENVIRONMENT, COMBINED, ENVIRONMENT, COMBINED, 0, ENVIRONMENT, 0),
+    // The core in a Biri's hood
+    gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, TEXEL0, 0, PRIMITIVE, 0, COMBINED, 0, PRIMITIVE, 0, TEXEL1, 0,
+                       PRIM_LOD_FRAC, COMBINED),
+};
+
+// The model whose limbs are being drawn, for its limbs' callbacks, and what its segments were given
 static ModMakerModel* sMakerModelDrawn;
+static void* sMakerModelGiven[MAKER_MODEL_SEGMENTS];
 
 // The segments its object can be at, as they were before its skeleton's code was run, put back after
 static uintptr_t sMakerModelKept[3];
@@ -100,6 +112,7 @@ static void ModMakerModel_StandIn(ModMakerModelRec* rec) {
     rec->kind = MAKER_MODEL_LISTS;
     rec->count = 1;
     rec->see = 0;
+    rec->setup = SETUPDL_25;
     rec->still = rec->matrices = 0;
     rec->moves = 0;
     rec->at[0] = (u32)sMakerModelStandInDL;
@@ -110,10 +123,19 @@ static void ModMakerModel_StandIn(ModMakerModelRec* rec) {
     bzero(rec->paint, sizeof(rec->paint));
 }
 
+/**
+ * Whether a record's setup is one there is
+ */
+static s32 ModMakerModel_HasSetup(s32 setup) {
+    return (setup < SETUPDL_MAX) || ((setup >= MAKER_MODEL_COMBINERS) &&
+                                     (setup < MAKER_MODEL_COMBINERS + ARRAY_COUNT(sMakerModelCombiners)));
+}
+
 static s32 ModMakerModel_Init(ModMakerModel* model, PlayState* play, s32 index) {
     bzero(model, sizeof(ModMakerModel));
     if (!ModMaker_Record(MOD_MAKER_TABLE_MODELS, index, &model->rec, sizeof(ModMakerModelRec)) ||
-        (model->rec.at[0] == 0) || (model->rec.count > MAKER_MODEL_LISTS_MAX)) {
+        (model->rec.at[0] == 0) || (model->rec.count > MAKER_MODEL_LISTS_MAX) ||
+        !ModMakerModel_HasSetup(model->rec.setup)) {
         return false;
     }
     if (ModMakerModel_Hollow(model->rec.objectId)) {
@@ -321,35 +343,73 @@ static void ModMakerModel_Destroy(ModMakerModel* model, PlayState* play) {
 }
 
 /**
- * What it's drawn with, put on `gfx`: its colour, and each segment's texture, colour, matrices or empty list
+ * Where a face's texture is: in its own object, or one of the game's kept ones
+ */
+static void* ModMakerModel_Face(ModMakerModel* model, PlayState* play, s32 i) {
+    u32 face = model->rec.face[i];
+
+    if (MAKER_MODEL_SEGMENT(face) != MAKER_MODEL_SEGMENT(model->rec.at[0])) {
+        return Lib_SegmentedToVirtual((void*)face);
+    }
+    return (void*)((uintptr_t)play->objectCtx.slots[model->slot].segment + SEGMENT_OFFSET(face));
+}
+
+/**
+ * What its lists begin from, put on `gfx`: the game's setup, or the usual one and the combiner that goes with it
+ */
+static Gfx* ModMakerModel_Begin(s32 setup, Gfx* gfx) {
+    s32 combiner = setup - MAKER_MODEL_COMBINERS;
+
+    gSPDisplayList(gfx++, gSetupDLs[(combiner < 0) ? setup : SETUPDL_25]);
+    if (combiner >= 0) {
+        *gfx++ = sMakerModelCombiners[combiner];
+    }
+    return gfx;
+}
+
+/**
+ * One of its colours, put on `gfx` (`place`: which of `paint`): its light, its shade or both
+ */
+static Gfx* ModMakerModel_Paint(ModMakerModelRec* rec, s32 place, Gfx* gfx) {
+    u8* paint = rec->paint[place];
+    u8* shade = paint;
+    s32 k = 0;
+
+    if (paint[3] & MAKER_MODEL_PAINT_PRIM) {
+        gDPSetPrimColor(gfx++, 0, 0x80, paint[0], paint[1], paint[2], 255);
+    }
+    if (paint[3] & MAKER_MODEL_PAINT_ENV) {
+        if (rec->shade[3] & (1 << place)) {
+            shade = rec->shade;
+        } else if (paint[3] & MAKER_MODEL_PAINT_PRIM) {
+            k = 1; // (both, and no shade of its own: half as bright)
+        }
+        gDPSetEnvColor(gfx++, shade[0] >> k, shade[1] >> k, shade[2] >> k, rec->alpha);
+    }
+    return gfx;
+}
+
+/**
+ * What it's drawn with, put on `gfx`: its object, its colour, and each segment's texture, colour, matrices or empty
+ * list
  */
 static Gfx* ModMakerModel_Bind(ModMakerModel* model, PlayState* play, Gfx* gfx) {
     ModMakerModelRec* rec = &model->rec;
     s32 own = MAKER_MODEL_SEGMENT(rec->at[0]);
-    void* object = play->objectCtx.slots[model->slot].segment;
     void* given;
     Gfx* list;
     Mtx* mtx;
-    u8* paint;
     s32 seg;
     s32 i;
     s32 k;
 
     gDPPipeSync(gfx++);
-    paint = rec->paint[0];
-    if (paint[3] & MAKER_MODEL_PAINT_PRIM) {
-        gDPSetPrimColor(gfx++, 0, 0x80, paint[0], paint[1], paint[2], 255);
-    } else {
-        gDPSetPrimColor(gfx++, 0, 0x80, 255, 255, 255, 255);
-    }
-    k = (paint[3] == (MAKER_MODEL_PAINT_PRIM | MAKER_MODEL_PAINT_ENV)) ? 1 : 0; // (both: the shade is half as bright)
-    if (paint[3] & MAKER_MODEL_PAINT_ENV) {
-        gDPSetEnvColor(gfx++, paint[0] >> k, paint[1] >> k, paint[2] >> k, 255);
-    } else {
-        gDPSetEnvColor(gfx++, 255, 255, 255, 255);
-    }
-    if ((own == 5) || (own == 10)) {
-        gSPSegment(gfx++, own, object);
+    gDPSetPrimColor(gfx++, 0, 0x80, 255, 255, 255, 255);
+    gDPSetEnvColor(gfx++, 255, 255, 255, 255);
+    gfx = ModMakerModel_Paint(rec, 0, gfx);
+    if ((own == 5) || (own == 6) || (own == 10)) {
+        // (6 too: the game points it at its actor's one object, and a body's parts and tail are each in their own)
+        gSPSegment(gfx++, own, play->objectCtx.slots[model->slot].segment);
     }
     for (i = 0; i < MAKER_MODEL_SEGMENTS; i++) {
         seg = MAKER_MODEL_FIRST_SEGMENT + i;
@@ -357,11 +417,8 @@ static Gfx* ModMakerModel_Bind(ModMakerModel* model, PlayState* play, Gfx* gfx) 
             continue;
         }
         given = sMakerModelEmptyDL;
-        paint = rec->paint[1 + i];
-        if (rec->face[i] != 0) {
-            given = (MAKER_MODEL_SEGMENT(rec->face[i]) == own)
-                        ? (void*)((uintptr_t)object + SEGMENT_OFFSET(rec->face[i]))
-                        : Lib_SegmentedToVirtual((void*)rec->face[i]);
+        if ((rec->face[i] != 0) && (rec->paint[1 + i][3] == 0)) {
+            given = ModMakerModel_Face(model, play, i);
         } else if (rec->still & (1 << i)) {
             // (each stands where the model does: a list that loads one goes on from there)
             mtx = GRAPH_ALLOC(play->state.gfxCtx, rec->matrices * sizeof(Mtx));
@@ -369,19 +426,14 @@ static Gfx* ModMakerModel_Bind(ModMakerModel* model, PlayState* play, Gfx* gfx) 
             for (k = 0; k < rec->matrices; k++) {
                 Matrix_ToMtx(&mtx[k]);
             }
-        } else if (paint[3] != 0) {
+        } else if (rec->paint[1 + i][3] != 0) {
             list = GRAPH_ALLOC(play->state.gfxCtx, 4 * sizeof(Gfx));
             given = list;
             gDPPipeSync(list++);
-            k = (paint[3] == (MAKER_MODEL_PAINT_PRIM | MAKER_MODEL_PAINT_ENV)) ? 1 : 0;
-            if (paint[3] & MAKER_MODEL_PAINT_PRIM) {
-                gDPSetPrimColor(list++, 0, 0x80, paint[0], paint[1], paint[2], 255);
-            }
-            if (paint[3] & MAKER_MODEL_PAINT_ENV) {
-                gDPSetEnvColor(list++, paint[0] >> k, paint[1] >> k, paint[2] >> k, 255);
-            }
+            list = ModMakerModel_Paint(rec, 1 + i, list);
             gSPEndDisplayList(list++);
         }
+        sMakerModelGiven[i] = given;
         gSPSegment(gfx++, seg, given);
     }
     if (rec->tint != 0) {
@@ -431,17 +483,41 @@ static Gfx* ModMakerModel_Moves(ModMakerModel* model, PlayState* play, Gfx* gfx)
 }
 
 /**
- * A skeleton one of whose limbs' lists reads moves: made from where that limb is about to be drawn
+ * The faces that are one limb's alone (their segments have a colour too, the other limbs' lists') given as it's about
+ * to be drawn, and the colours again once it is
+ */
+static Gfx* ModMakerModel_LimbFaces(PlayState* play, Gfx* gfx, s32 on) {
+    ModMakerModelRec* rec = &sMakerModelDrawn->rec;
+    s32 i;
+
+    for (i = 0; i < MAKER_MODEL_SEGMENTS; i++) {
+        if ((rec->face[i] != 0) && (rec->paint[1 + i][3] != 0)) {
+            gSPSegment(gfx++, MAKER_MODEL_FIRST_SEGMENT + i,
+                       on ? ModMakerModel_Face(sMakerModelDrawn, play, i) : sMakerModelGiven[i]);
+        }
+    }
+    return gfx;
+}
+
+/**
+ * A skeleton one of whose limbs' lists reads moves, or has faces of its own: made from where that limb is about to be
+ * drawn
  */
 static s32 ModMakerModel_Limb(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx,
                               Gfx** gfx) {
-    if (limbIndex == sMakerModelDrawn->rec.movesLimb) {
+    if (limbIndex == sMakerModelDrawn->rec.limb) {
         Matrix_Push();
         Matrix_TranslateRotateZYX(pos, rot);
-        *gfx = ModMakerModel_Moves(sMakerModelDrawn, play, *gfx);
+        *gfx = ModMakerModel_LimbFaces(play, ModMakerModel_Moves(sMakerModelDrawn, play, *gfx), true);
         Matrix_Pop();
     }
     return false;
+}
+
+static void ModMakerModel_LimbDrawn(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx, Gfx** gfx) {
+    if (limbIndex == sMakerModelDrawn->rec.limb) {
+        *gfx = ModMakerModel_LimbFaces(play, *gfx, false);
+    }
 }
 
 /**
@@ -483,12 +559,10 @@ static void ModMakerModel_Draw(ModMakerModel* model, PlayState* play, Actor* act
         xlu = false;
     }
     if (opa) {
-        Gfx_SetupDL25_Opa(play->state.gfxCtx);
-        POLY_OPA_DISP = ModMakerModel_Bind(model, play, POLY_OPA_DISP);
+        POLY_OPA_DISP = ModMakerModel_Bind(model, play, ModMakerModel_Begin(rec->setup, POLY_OPA_DISP));
     }
     if (xlu) {
-        Gfx_SetupDL25_Xlu(play->state.gfxCtx);
-        POLY_XLU_DISP = ModMakerModel_Bind(model, play, POLY_XLU_DISP);
+        POLY_XLU_DISP = ModMakerModel_Bind(model, play, ModMakerModel_Begin(rec->setup, POLY_XLU_DISP));
     }
     sMakerModelDrawn = model;
     switch (rec->kind) {
@@ -513,22 +587,22 @@ static void ModMakerModel_Draw(ModMakerModel* model, PlayState* play, Actor* act
         case MAKER_MODEL_SKEL:
             if (opa) {
                 POLY_OPA_DISP = SkelAnime_Draw(play, skelAnime->skeleton, skelAnime->jointTable, ModMakerModel_Limb,
-                                               NULL, actor, POLY_OPA_DISP);
+                                               ModMakerModel_LimbDrawn, actor, POLY_OPA_DISP);
             } else {
                 POLY_XLU_DISP = SkelAnime_Draw(play, skelAnime->skeleton, skelAnime->jointTable, ModMakerModel_Limb,
-                                               NULL, actor, POLY_XLU_DISP);
+                                               ModMakerModel_LimbDrawn, actor, POLY_XLU_DISP);
             }
             break;
 
         case MAKER_MODEL_FLEX:
             if (opa) {
                 POLY_OPA_DISP = SkelAnime_DrawFlex(play, skelAnime->skeleton, skelAnime->jointTable,
-                                                   skelAnime->dListCount, ModMakerModel_Limb, NULL, actor,
-                                                   POLY_OPA_DISP);
+                                                   skelAnime->dListCount, ModMakerModel_Limb,
+                                                   ModMakerModel_LimbDrawn, actor, POLY_OPA_DISP);
             } else {
                 POLY_XLU_DISP = SkelAnime_DrawFlex(play, skelAnime->skeleton, skelAnime->jointTable,
-                                                   skelAnime->dListCount, ModMakerModel_Limb, NULL, actor,
-                                                   POLY_XLU_DISP);
+                                                   skelAnime->dListCount, ModMakerModel_Limb,
+                                                   ModMakerModel_LimbDrawn, actor, POLY_XLU_DISP);
             }
             break;
 

@@ -26,6 +26,10 @@ inside the maker's runtime).
   switches, guards that walk a beat and send him back, and rules that wait for the foes of one part of a room.
   maker/README.md, "Things that move"; maker/web/editor/README.md, "Simple mode: the parts that move"; the sample
   `projects/moves.json`.
+- **The games' own things** (Dec 26): 92 parts that are the game's own actors with their own logic (lifts, boats, boulders,
+  traps, ice, webs, plants, animals, treasure, town things), found by a search, each with its kinds, sizes and
+  connections; and the dungeons have theirs back, where the games put them. maker/README.md, "The game's own things" and
+  "The game's temples"; maker/web/editor/README.md, "Simple mode: the game's own things".
 - **The opening** (Dec 26): the maker asks for the ROMs every time it opens; its own drawings are only for Skip.
   maker/web/editor/README.md, "The opening".
 - **The controls** (Dec 26): two keyboard layouts and any key changeable, game pads, and Rosalie's Mupen GUI's own
@@ -42,10 +46,10 @@ inside the maker's runtime).
   animations** of the maker's own, from ways to stand about to epic flights, beams and power-ups with their flashes and
   sounds. Auras and beams of light aren't drawn in the game yet: that would be new drawing in the runtime.
   maker/README.md, "Cutscenes"; maker/web/editor/README.md, "Cutscenes"; the sample `projects/cutscenes.json`.
-- **The game's models** (Dec 22): every model placeable as a thing or a person's look (1,724, about 780 whole ones and
+- **The game's models** (Dec 22): every model placeable as a thing or a person's look (1,726, about 790 whole ones and
   their pieces), drawn from the maker's own ROM in the picker, on the plan and in 3D; 45 enemies in place of six; the
   sample `projects/models.json`. maker/README.md, "The game's models"; maker/web/editor/README.md, the same.
-- **Ocarina of Time's models** (Dec 22): its 1,360 beside Majora's Mask's, read from the maker's own Ocarina ROM, and in
+- **Ocarina of Time's models** (Dec 22): its 1,363 beside Majora's Mask's, read from the maker's own Ocarina ROM, and in
   the built game filled in from each player's own (a violet crystal in each one's place without it). maker/README.md,
   "Ocarina of Time's models"; the test project `tests/ocarina.json`.
 - **The Zelda look** (Dec 22): the whole app, the site and the player's page as "The temple and the map", and every tool,
@@ -150,7 +154,7 @@ A version bump is `maker/web/version.json`, the release notes `maker/site/RELEAS
 - `maker/FINISH.md`: phases 5 and 6 (test-play, the sample, the site), and the names the maker uses.
 - `maker/web/editor/README.md`: every file of the editor and how to add a part; `DESIGN.md`: the editor's contract;
   `EASY.md`: simple mode (its rules, screen, words and CSS prefixes).
-- `maker/site/`: the site's front page, the 18-page manual, the licenses page, `RELEASE.md`.
+- `maker/site/`: the site's front page, the 19-page manual, the licenses page, `RELEASE.md`.
 - `maker/schema/`: the project format. `maker/projects/`: the samples (`lantern.json`, The Lantern Keep, is the
   finished one players meet first).
 - `docs/`: the kit (adding things, the boss kit, how it works, CI).
@@ -235,6 +239,11 @@ Each is standing until he says otherwise.
   there: the meter counts them (`"kept"`). The manifest writes every value as a u32: a negative define (a cutscene's
   Link, -1) reads back as 4294967295 unless the reader signs it.
 - `modSave` is full (2 bytes left): anything new the runtime saves needs a `MOD_SAVE_VERSION` migration and a plan.
+- The game walks Link in by himself, through any wall and out of the room, and puts him back where he came in, standing: a
+  picture or a longer wait there was all that said so. Now the kit has him stand before a wall, and the smoke test says it
+  when he falls out (maker/README.md, "Rooms on a grid").
+- The play and smoke tests see numbers, not pictures: what's drawn wrong (an effect in a black square, a face without its
+  eyes) only shows in a run with the frames on, looked at.
 - The machine has 4 cores: run the emulator tests alone, and the editor suite with nothing else heavy.
 
 ## What's left
