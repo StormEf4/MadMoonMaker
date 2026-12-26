@@ -74,10 +74,18 @@ def place(ctx, k, line, doors, per_scene):
         need(isinstance(item.get("pos"), list) and len(item["pos"]) == 3, f"{where}: its pos is [x, y, z]",
              ["put", "pos"], "pos-form")
         with at("put", topic=kind):
-            actor, params, obj = ctx.kinds[kind](ctx, item, where)
-        if obj in ctx.keeps():
+            actor, params, obj, *more = ctx.kinds[kind](ctx, item, where)
+            params -= 0x10000 if 0x8000 <= params <= 0xFFFF else 0  # (its line's are signed)
+            entry = more[0] if more else {}
+            keeps = ctx.keeps()
+            need(not any(entry.get("plain", {}).values()) and "turn" not in entry and
+                 all(rt.object(o) in keeps for o in entry.get("objects", ())),
+                 f"{where}: set up like this it can be put only in a room of the project's own scenes",
+                 code="maker-scene-only")
+        if obj in keeps:
             obj = 0
-        pos = tuple(int(v) for v in item["pos"])
+        x, y, z = item["pos"]
+        pos = (int(x), int(y + entry.get("up", 0)), int(z))
         rot = (0, int(item.get("yaw", 0)) % 360, 0)
         if line.get("all_rooms"):
             flags |= rt.value("MODPLACE_ALL_ROOMS")

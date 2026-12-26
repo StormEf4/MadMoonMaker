@@ -23,7 +23,7 @@ sys.path.insert(0, str(MAKER))
 
 import makerkit  # noqa: E402
 from makerkit import base, formats, rooms, schema  # noqa: E402
-from makerkit.parts import creatures, cutscenes, fight, people  # noqa: E402
+from makerkit.parts import creatures, cutscenes, fight, people, props  # noqa: E402
 
 import scenekit  # noqa: E402 (the kit's tools/, which makerkit puts on the path)
 
@@ -48,12 +48,12 @@ READ_ELSEWHERE = {"playtest": "maker/test.sh (its route)", "about": "the app (a 
 # What a reader reads from something besides the project (the manifest's keys, makerkit's own tables), by its receiver
 NOT_PROJECT = ("rt.m", "runtime.m", "self.m", "manifest", "__dict__", ".tables", "messages", "CARD_LIMITS", "LOOKS",
                "KINDS", "ctx.people", "item_about", "names", "found", "seen", "values", "first", "entry",
-               "more", "fighter", "extra")
+               "more", "fighter", "extra", "row", "way", "flagged", "plain", "PROPS")
 # Keys read through a part's own table of them (a talk node's kinds, its actions, a shop's boxes, a pose's joints,
-# a body's poses, a creature's flags, how far off a card's played)
+# a body's poses, a creature's flags, how far off a card's played, a prop's choices and flags)
 TABLE_READS = set(people.NODE_KINDS) | set(people.ACTIONS) | {k for k, _ in people.SHOP_TEXTS} | \
     {k for sizes in rooms.PIECE_SIZES.values() for k in sizes} | set(rooms.LOOKS) | set(cutscenes.JOINTS) | \
-    set(fight.POSES) | set(creatures.KEYS) | {"near", "far", "grip", "rally"}
+    set(fight.POSES) | set(creatures.KEYS) | set(props.CHOICES) | set(props.FLAGS) | {"near", "far", "grip", "rally"}
 
 
 def runtime():

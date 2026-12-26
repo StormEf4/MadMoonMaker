@@ -36,7 +36,7 @@ from .text import TextBank
 
 FORMAT = formats.FORMAT
 # The parts, in order (makerkit/parts/<part>.py); a part that isn't there yet is skipped
-PARTS = ["models", "things", "places", "puzzles", "people", "creatures", "fight", "boss", "items", "cutscenes"]
+PARTS = ["models", "things", "places", "puzzles", "props", "people", "creatures", "fight", "boss", "items", "cutscenes"]
 WAY_BACK = 0xFFFF
 # How a new file of the project's game begins ("begin"): the runtime's own number for it (mod_maker.h)
 BEGINS = {"game": "MOD_MAKER_BEGIN_GAME", "dungeon": "MOD_MAKER_BEGIN_HERE", "town": "MOD_MAKER_BEGIN_TOWN"}

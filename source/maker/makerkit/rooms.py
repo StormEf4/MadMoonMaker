@@ -103,10 +103,11 @@ TO (an exit's): "back" (out the way Link came in), a game entrance's name ("SOUT
 "spawn": n}, or what the caller's exits hook takes (makerkit's: {"scene": name, "spawn": n}, a project's scene).
 A THING put in a room: {"kind": ..., "pos": [x, y, z] or "cell": [column, row], "yaw": deg, ...}: the caller's put
 hook makes it (a part's kind); without one, only {"kind": "actor", "actor": "ACTOR_X", "params": n, "object":
-"OBJECT_X"} is taken. A cell's spot is its middle, on its floor; by its pos, a "thing" may be over a pit too. "raise": n
-has it that high over it, and "on": "wall" hangs it on the wall its back is to beside its cell (with no yaw, the first
-there is), "raise" over the floor (60 unless it says). "path": where one that goes along a path goes from its place,
-point after point, each a cell or a [x, y, z]: a path of the scene's own (scenekit.ScenePath), its place the first point.
+"OBJECT_X"} is taken. A cell's spot is its middle, on its floor; by its pos, a "thing" or a "prop" may be over a pit
+too. "raise": n has it that high over it, and "on": "wall" hangs it on the wall its back is to beside its cell (with no
+yaw, the first there is), "raise" over the floor (60 unless it says). "path": where one that goes along a path goes from
+its place, point after point, each a cell or a [x, y, z]: a path of the scene's own (scenekit.ScenePath), its place the
+first point.
 
 What scenekit's checks would refuse is caught first and said as the project's error, naming the scene, the room and
 the cell (MakerError): never a traceback of the kit's.
@@ -161,8 +162,10 @@ MERGE_MAX = 1600  # A face spans at most this (its texture's coordinates: scenek
 DIRS = {"n": (2, -1), "s": (2, 1), "e": (0, 1), "w": (0, -1)}  # (axis: 0 x, 2 z; the way it rises along it)
 PLACES = ("floor", "wall")  # Where a thing put in a room is ("on")
 BACKS = ((0, -1, 0), (-1, 0, 90), (0, 1, 180), (1, 0, 270))  # The wall a hung thing's back is to: (x, z, its yaw)
-HANG = {"creature": (20, 18), "enemy": (20, 18)}  # What hangs on a wall: how high over its floor unless its "raise"
-HANG_FLAT = (60, 1)                              # says, and how far out of it (these a body's; the rest flat on it)
+# What hangs on a wall: how high over its floor unless its "raise" says, and how far out of it (a body's, a prop's by its
+# name; the rest flat on it)
+HANG = {"creature": (20, 18), "enemy": (20, 18), "gong": (100, 4)}
+HANG_FLAT = (60, 1)
 PATH_POINTS = 31  # The points a path goes to, at most, after the place it starts from
 SURFACES = ("stone", "wood", "plank", "grass", "dirt", "sand", "snow", "ice", "hot")
 TEXTURE_SURFACE = {"planks": "wood", "grass": "grass", "mire": "dirt"}
@@ -518,7 +521,7 @@ class GridRoom:
 
     def placed(self, item, where):
         """A thing as one at a pos: its cell's middle on the floor there, or on the wall ("on"), "raise" over it (a
-        "thing"'s own raise is left to it)"""
+        "thing"'s or a "prop"'s own is left to it)"""
         if "on" in item:
             item = self.hung(item, where)
         item = dict(item)
@@ -528,7 +531,7 @@ class GridRoom:
         need(isinstance(pos, (list, tuple)) and len(pos) == 3 and all(isinstance(v, (int, float)) and
                                                                       not isinstance(v, bool) for v in pos),
              f"{where}: its pos is [x, y, z] (or its cell)", "pos", "pos-form")
-        if "raise" in item and item.get("kind") != "thing":
+        if "raise" in item and item.get("kind") not in ("thing", "prop"):
             up = _num(item.pop("raise"), f"{where}: how high it's raised", -2000, 2000, key="raise")
             item["pos"] = [pos[0], pos[1] + up, pos[2]]
         if "path" in item:
@@ -562,7 +565,7 @@ class GridRoom:
         need("cell" in item, f"{where}: a thing on the wall says its cell, the wall its back is to beside it", "cell",
              "wall-cell")
         x, y, z = self.spot(item["cell"], where)
-        up, off = HANG.get(item.get("kind"), HANG_FLAT)
+        up, off = HANG.get(item.get("prop" if item.get("kind") == "prop" else "kind"), HANG_FLAT)
         up, half = item.get("raise", up), self.cell_size / 2
         need(isinstance(up, (int, float)) and not isinstance(up, bool) and 0 <= up <= 2000,
              f"{where}: how high it hangs is 0 to 2000", "raise")
@@ -1440,9 +1443,10 @@ class Translation:
             actor, place_pos, rot, params, obj = got[:5]
             entry = got[5] if len(got) > 5 else {}
             x, _, z = place_pos
-            # (a "thing" may hang over a pit, by its pos: a platform that carries Link across, a crystal)
-            need(r.inside(x, z, pits=item.get("kind") == "thing"), f"{where}: at ({x:g}, {z:g}) it's outside room "
-                                                                   f"{r.name!r}'s floor", "pos", "pos-outside")
+            # (a "thing" or a "prop" may hang over a pit, by its pos: a platform that carries Link across, a crystal)
+            over = item.get("kind") in ("thing", "prop")
+            need(r.inside(x, z, pits=over), f"{where}: at ({x:g}, {z:g}) it's outside room {r.name!r}'s floor", "pos",
+                 "pos-outside")
             r.places.append(scenekit.Place(actor, tuple(int(round(v)) for v in place_pos),
                                            tuple(int(round(v)) for v in rot), params,
                                            half_days=entry.get("half_days", 0), raw=entry.get("raw", "")))

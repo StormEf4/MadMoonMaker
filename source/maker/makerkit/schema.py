@@ -20,7 +20,8 @@ import re
 
 from . import formats, oot_songs, project, rooms, setpieces, text
 from .base import at, warn
-from .parts import boss, creatures, cutscenes, fight, items as items_part, models, people, places, puzzles, things
+from .parts import (boss, creatures, cutscenes, fight, items as items_part, models, people, places, props, puzzles,
+                    things)
 
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
@@ -438,6 +439,38 @@ PUZZLES = {"description": "The puzzles part (makerkit/parts/puzzles.py)", "$defs
                        single("A collectible flag", "collectible", 1, 0x7F))}),
 })}
 
+
+
+def of_any(key):
+    """Every value a prop of the game's may have of a choice (each its own: "props")"""
+    return sorted({v for e in PROPS_TABLE.values() for v in e.get(key, [])})
+
+
+PROPS_TABLE = props.table()
+PROPS = {
+    "description": "The props part (makerkit/parts/props.py): the game's own things by name. \"props\" says what each has: "
+                   "its choices (the first is what it is unless it says), whether it needs a path or a switch flag, and "
+                   "what it needs round it",
+    "props": PROPS_TABLE,
+    "$defs": kinds("props.schema.json", {
+        "prop": put_kind("One of the game's own things, by name (its fields: \"props\" above)", dict(PATH, **{
+            "prop": enum("Which", PROPS_TABLE),
+            "variant": enum("Which of its kinds", of_any("variant")),
+            "size": enum("Its size", of_any("size")),
+            "speed": enum("How fast it goes", of_any("speed"), "normal"),
+            "colour": enum("Its colour", of_any("colour")),
+            "wait": number("How long it rests at each end of its path, in seconds", 0, 3.5, 1),
+            "breaks": boolean("It breaks at its path's end and comes again from its place (a boulder)"),
+            "cells": integer("How many squares of 60 it's pushed, the way it's turned", 0, 15, 1),
+            "chain": integer("How many links a mine hangs or floats on", 0, 40),
+            "drop": enum("What's in it", puzzles.DROPS, "nothing"),
+            "flag": integer("Its collectible flag, that keeps what was in it taken (1 to 127)", 1, 0x7F),
+            "sets": switch("The switch flag it sets for good as it's broken, melted, burned, struck or pushed home"),
+            "appears_on": switch("There only once this switch flag is set"),
+            "gone_on": switch("Out while this switch flag is set"),
+            "moves_on": switch("It goes only once this switch flag is set"),
+            "stops_on": switch("It stops while this switch flag is set")}), ["prop"])})}
+
 NEXT = {"description": "Another node, by its name or its place in the talk (\"end\" or none: the talk ends)",
         "type": ["string", "integer", "null"]}
 HEAL = {"description": "Health given: 16 a heart, or \"full\"",
@@ -814,7 +847,7 @@ PUT = {"description": "Something put in a room: its kind says which part's it is
                   "then": ref(f"{file}#/$defs/{kind}")} for kind, file in sorted(PUT_KINDS.items())]}
 
 FILES = {"project.schema.json": PROJECT, "common.schema.json": COMMON, "room.schema.json": ROOM,
-         "put.schema.json": PUT, "things.schema.json": THINGS, "puzzles.schema.json": PUZZLES,
+         "put.schema.json": PUT, "things.schema.json": THINGS, "puzzles.schema.json": PUZZLES, "props.schema.json": PROPS,
          "people.schema.json": PEOPLE, "boss.schema.json": BOSS, "items.schema.json": ITEMS,
          "places.schema.json": PLACES, "cutscenes.schema.json": CUTSCENES}
 for _name, _doc in FILES.items():

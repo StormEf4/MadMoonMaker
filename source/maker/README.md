@@ -1161,6 +1161,46 @@ the rule) and the gate down with the other still about; the mask his; the guard 
 him, and Link back at the spawn he came in by, and left alone there. `tests/test_moves.py` holds every key and every
 mistake to its own place in the project.
 
+### The game's own things
+
+`{"kind": "prop", "prop": NAME, ...}`: the things the game's dungeons, woods and towns are made of, by name, each the
+game's own actor with its logic, its model and its sounds, its params built from plain fields. `makerkit/parts/props.py`
+is one table of them, `PROPS`: a row a thing, with the fields it has and no others (one it hasn't is an error at the
+field); `python3 -m makerkit schema` writes the same table into `schema/props.schema.json` (`"props"`), which the editor
+builds its palette and its bubbles from. What there is:
+
+- **To stand on and climb**: a Deku lift, a wooden lift, a lift with a Deku flower on it, a flying bean plant, a tower's
+  great block, a boat and an ice floe (each along a path), a platform that falls and one that rises under Link, a lily
+  pad, arms that turn with flowers or spikes, a jet of water, a platform only the Lens shows, a ladder; a hookshot post
+  and target, a stump, a Deku flower.
+- **Traps**: a boulder (stone, wood or snow), a spiked log and post, a blade trap, a mine that rolls, hangs or floats on
+  its chain, flames that leap up, a ring of fire, a pot that flies, an eye that breathes fire, icicles, a bumper, a
+  whirlpool, rocks that fall, a wind.
+- **To break, burn or melt**: a barrel, a wooden panel, a beehive, a flowerpot, snowballs, an ice block, a rock, five
+  boulders, a bomb flower, a sun block, webs, ivy.
+- **To work**: a sun switch, a Goron's switch, a stone switch, a statue and stone blocks that are pushed, a block that
+  slides on ice.
+- **What grows and lives**: bushes, grass, trees, shrubs, a palm, flowers; a cucco and chicks, a dog, a cow, fish, bugs,
+  butterflies, gulls.
+- **Towns, treasure and the air**: Rupees in a ring, a row or a column, a flag, a milk can, a postbox, a clock,
+  gravestones, a gong, a glow of any of nine colours, snow, sparkles, drips, smoke, the sounds of a place, a spring.
+
+The fields: `variant`, `size`, `speed` and `colour`, the first of each what it is unless it says; `path` (as "Things that
+move" has it: there and back, or `round`), with `wait` at its ends and a boulder that `breaks` at its own; what's in it
+(`drop`, and the collectible `flag` that keeps it taken); the switch flags it `sets` as it's broken, burned, melted, worked
+or pushed home, and the one that has it there (`appears_on`), gone (`gone_on`), going (`moves_on`) or still (`stops_on`);
+how many squares a statue is pushed (`cells`), how many links a mine's `chain` has. What it needs round it is said where
+it's missing: water, the dungeon keep (a scene whose kind is `"dungeon"`) or the field keep (an outdoor scene), a wall.
+How high it is comes from its row (what hangs is at the room's ceiling, what floats at its water's top, a lift as high as
+it is deep) unless `raise` says. A path of its actor's is one of the first so many of the scene's (a boat's 31, a lift's
+127): past them it's an error at the path.
+
+A row's params, its rotations read as plain numbers and its paths' numbers are what its actor reads (the decomp's
+`z_*.c`): each was put in a room of its own in every kind, size and colour, played in the emulator and looked at.
+`props_zoo.py` writes those rooms as projects, for the smoke test after a row is changed or added:
+
+    python3 maker/props_zoo.py DIR && maker/smoke.sh DIR/*.json
+
 ### People
 
 Two kinds, `person` and `sign`, both `En_Maker_Person` (a sign is its signpost look): its record a

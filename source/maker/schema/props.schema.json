@@ -1,0 +1,998 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "props.schema.json",
+ "description": "The props part (makerkit/parts/props.py): the game's own things by name. \"props\" says what each has: its choices (the first is what it is unless it says), whether it needs a path or a switch flag, and what it needs round it",
+ "props": {
+  "water_lily": {
+   "water": "top"
+  },
+  "deku_lift": {
+   "speed": [
+    "normal",
+    "slow",
+    "fast"
+   ],
+   "path": "free",
+   "round": true,
+   "up": 40
+  },
+  "wooden_lift": {
+   "speed": [
+    "normal",
+    "slow",
+    "fast"
+   ],
+   "path": "free",
+   "round": true,
+   "flags": {
+    "moves_on": "free"
+   },
+   "up": 42
+  },
+  "flower_lift": {
+   "speed": [
+    "normal",
+    "slow",
+    "fast"
+   ],
+   "variant": [
+    "wood",
+    "painted"
+   ],
+   "path": "free",
+   "round": true,
+   "flags": {
+    "moves_on": "free"
+   },
+   "up": 20
+  },
+  "bean_lift": {
+   "speed": [
+    "normal",
+    "fast",
+    "fastest"
+   ],
+   "path": "needed",
+   "round": true,
+   "up": 3
+  },
+  "falling_lift": {
+   "size": [
+    "large",
+    "small"
+   ],
+   "flags": {
+    "sets": "free"
+   },
+   "up": 10
+  },
+  "pirate_lift": {
+   "up": 20
+  },
+  "tower_block": {
+   "path": "needed",
+   "flags": {
+    "moves_on": "needed"
+   },
+   "up": 80
+  },
+  "boat": {
+   "path": "needed",
+   "round": true,
+   "water": "top"
+  },
+  "ice_floe": {
+   "size": [
+    "small",
+    "medium",
+    "large"
+   ],
+   "speed": [
+    "normal",
+    "slow",
+    "fast"
+   ],
+   "path": "free",
+   "round": true,
+   "water": "top"
+  },
+  "spinning_flowers": {
+   "variant": [
+    "flowers",
+    "gold",
+    "spikes"
+   ]
+  },
+  "water_jet": {
+   "variant": [
+    "steady",
+    "bobs"
+   ]
+  },
+  "lens_platform": {
+   "up": 20
+  },
+  "ladder": {
+   "size": [
+    "short",
+    "medium",
+    "tall",
+    "tallest"
+   ],
+   "flags": {
+    "appears_on": "needed"
+   }
+  },
+  "hookshot_post": {
+   "colour": [
+    "blue",
+    "sand",
+    "green",
+    "white"
+   ],
+   "variant": [
+    "still",
+    "rises"
+   ],
+   "flags": {
+    "moves_on": [
+     "needed",
+     "rises"
+    ]
+   }
+  },
+  "hookshot_target": {
+   "colour": [
+    "blue",
+    "sand",
+    "green",
+    "white"
+   ]
+  },
+  "tree_stump": {
+   "flags": {
+    "appears_on": "free"
+   }
+  },
+  "deku_flower": {
+   "variant": [
+    "pink",
+    "gold"
+   ]
+  },
+  "boulder": {
+   "size": [
+    "big",
+    "small"
+   ],
+   "speed": [
+    "normal",
+    "slow",
+    "fast"
+   ],
+   "variant": [
+    "stone",
+    "wood",
+    "snow"
+   ],
+   "path": "needed",
+   "breaks": true,
+   "round": true
+  },
+  "spiked_log": {
+   "size": [
+    "short",
+    "long",
+    "longest"
+   ],
+   "speed": [
+    "normal",
+    "slow",
+    "fast"
+   ],
+   "path": "free",
+   "straight": true,
+   "wait": true
+  },
+  "spiked_post": {
+   "size": [
+    "short",
+    "tall"
+   ],
+   "speed": [
+    "normal",
+    "slow",
+    "fast"
+   ],
+   "path": "free",
+   "straight": true,
+   "wait": true
+  },
+  "blade_trap": {
+   "size": [
+    "small",
+    "big"
+   ],
+   "speed": [
+    "normal",
+    "slow",
+    "fast"
+   ],
+   "variant": [
+    "always",
+    "springs"
+   ],
+   "path": "needed",
+   "straight": true,
+   "wait": true
+  },
+  "mine": {
+   "speed": [
+    "normal",
+    "slow",
+    "fast"
+   ],
+   "path": "free",
+   "round": true
+  },
+  "hanging_mine": {
+   "chain": [
+    0,
+    40,
+    10
+   ],
+   "hangs": 0
+  },
+  "sea_mine": {
+   "chain": [
+    0,
+    40,
+    6
+   ],
+   "water": true
+  },
+  "flame_jet": {},
+  "fire_ring": {
+   "size": [
+    "small",
+    "medium",
+    "large"
+   ],
+   "flags": {
+    "gone_on": "free"
+   }
+  },
+  "flying_pot": {
+   "drop": true,
+   "flag": true,
+   "keep": "dungeon"
+  },
+  "fire_eye": {
+   "variant": [
+    "one",
+    "three"
+   ],
+   "keep": "dungeon",
+   "wall": true
+  },
+  "icicle": {
+   "variant": [
+    "falls",
+    "grows_again"
+   ],
+   "hangs": 120
+  },
+  "ice_spike": {},
+  "great_icicle": {
+   "flags": {
+    "sets": "free"
+   },
+   "hangs": 0
+  },
+  "bumper": {},
+  "vortex": {
+   "size": [
+    "large",
+    "small"
+   ],
+   "water": true
+  },
+  "falling_rocks": {
+   "hangs": 0
+  },
+  "wind": {
+   "variant": [
+    "gust",
+    "gale"
+   ],
+   "flags": {
+    "stops_on": "free"
+   }
+  },
+  "barrel": {
+   "drop": true,
+   "flag": true
+  },
+  "wooden_panel": {
+   "size": [
+    "narrow",
+    "wide"
+   ],
+   "flags": {
+    "sets": "needed"
+   }
+  },
+  "beehive": {
+   "variant": [
+    "drops",
+    "bees"
+   ],
+   "drop": true,
+   "flag": true,
+   "hangs": 12
+  },
+  "flowerpot": {
+   "drop": true,
+   "flag": true
+  },
+  "snowball": {
+   "drop": true,
+   "flag": true
+  },
+  "great_snowball": {
+   "drop": true,
+   "flag": true
+  },
+  "ice_block": {
+   "size": [
+    "small",
+    "medium",
+    "large"
+   ],
+   "flags": {
+    "sets": "free"
+   }
+  },
+  "rock": {
+   "variant": [
+    "plain",
+    "bugs",
+    "drops"
+   ]
+  },
+  "silver_boulder": {
+   "flags": {
+    "sets": "needed"
+   },
+   "keep": "field"
+  },
+  "brown_boulder": {
+   "variant": [
+    "rounded",
+    "flat"
+   ],
+   "flags": {
+    "sets": "needed"
+   }
+  },
+  "bronze_boulder": {
+   "flags": {
+    "sets": "needed"
+   },
+   "keep": "field"
+  },
+  "great_boulder": {
+   "variant": [
+    "tall",
+    "wide"
+   ],
+   "flags": {
+    "sets": "needed"
+   }
+  },
+  "bomb_flower": {},
+  "sun_block": {
+   "size": [
+    "small",
+    "large"
+   ],
+   "flags": {
+    "sets": "needed"
+   }
+  },
+  "web": {
+   "variant": [
+    "wall",
+    "floor"
+   ],
+   "flags": {
+    "sets": "needed"
+   }
+  },
+  "web_tent": {
+   "variant": [
+    "wide",
+    "narrow"
+   ],
+   "flags": {
+    "sets": "needed"
+   }
+  },
+  "ivy": {
+   "flags": {
+    "sets": "needed"
+   }
+  },
+  "sun_switch": {
+   "variant": [
+    "stays",
+    "flips"
+   ],
+   "flags": {
+    "sets": "needed"
+   }
+  },
+  "goron_switch": {
+   "flags": {
+    "sets": "needed"
+   }
+  },
+  "stone_switch": {
+   "flags": {
+    "sets": "needed"
+   }
+  },
+  "armos_statue": {
+   "cells": true,
+   "flags": {
+    "sets": "cells"
+   }
+  },
+  "stone_block": {
+   "variant": [
+    "carved",
+    "faces"
+   ],
+   "cells": true,
+   "flags": {
+    "sets": "cells"
+   },
+   "keep": {
+    "faces": "dungeon"
+   }
+  },
+  "ice_slider": {
+   "keep": "dungeon"
+  },
+  "bush": {
+   "keep": "field"
+  },
+  "bushes": {
+   "variant": [
+    "patch",
+    "ring"
+   ],
+   "keep": "field"
+  },
+  "rock_ring": {
+   "keep": "field"
+  },
+  "grass": {
+   "variant": [
+    "tall",
+    "regrows"
+   ]
+  },
+  "tree": {
+   "variant": [
+    "small",
+    "medium",
+    "large",
+    "leafy",
+    "village"
+   ]
+  },
+  "shrub": {
+   "variant": [
+    "small",
+    "large",
+    "dark",
+    "dark_large"
+   ]
+  },
+  "great_tree": {
+   "variant": [
+    "large",
+    "small"
+   ]
+  },
+  "palm": {
+   "variant": [
+    "plain",
+    "nuts"
+   ]
+  },
+  "snowy_tree": {},
+  "flowers": {},
+  "cucco": {},
+  "chicks": {},
+  "dog": {
+   "variant": [
+    "runs",
+    "walks"
+   ],
+   "path": "needed",
+   "round": true
+  },
+  "cow": {},
+  "fish": {
+   "variant": [
+    "few",
+    "many"
+   ],
+   "keep": "field",
+   "water": true
+  },
+  "bugs": {
+   "keep": "field"
+  },
+  "butterflies": {
+   "keep": "field"
+  },
+  "gulls": {
+   "variant": [
+    "few",
+    "many"
+   ]
+  },
+  "rupees": {
+   "variant": [
+    "ring",
+    "row",
+    "column"
+   ],
+   "flags": {
+    "sets": "needed"
+   }
+  },
+  "flag": {},
+  "milk_can": {},
+  "postbox": {},
+  "wall_clock": {
+   "variant": [
+    "small",
+    "large"
+   ],
+   "wall": true
+  },
+  "gravestone": {
+   "variant": [
+    "plain",
+    "carved",
+    "round"
+   ]
+  },
+  "gong": {
+   "wall": true
+  },
+  "straw_cow": {
+   "up": 6
+  },
+  "glow": {
+   "variant": [
+    "orange",
+    "gold",
+    "yellow",
+    "lime",
+    "green",
+    "cyan",
+    "blue",
+    "violet",
+    "pink"
+   ]
+  },
+  "weather": {
+   "variant": [
+    "snow",
+    "light_snow",
+    "bubbles"
+   ]
+  },
+  "sparkles": {},
+  "dripping_water": {
+   "hangs": 0
+  },
+  "smoke": {
+   "size": [
+    "large",
+    "small"
+   ]
+  },
+  "sound": {
+   "variant": [
+    "waterfall",
+    "great_waterfall",
+    "river",
+    "waves",
+    "small_waves",
+    "fountain",
+    "drain",
+    "bubbles",
+    "boiling",
+    "lava",
+    "fire",
+    "crowd",
+    "cows"
+   ]
+  },
+  "spring": {
+   "variant": [
+    "cold",
+    "hot"
+   ],
+   "water": true
+  }
+ },
+ "$defs": {
+  "prop": {
+   "type": "object",
+   "description": "One of the game's own things, by name (its fields: \"props\" above)",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "path": {
+     "type": "array",
+     "description": "Where it goes from its place, point after point: each a cell of its room, [column, row], or a spot, [x, y, z]",
+     "items": {
+      "type": "array",
+      "description": "A cell or a spot",
+      "items": {
+       "type": "number",
+       "description": "A number"
+      },
+      "minItems": 2,
+      "maxItems": 3
+     },
+     "minItems": 1,
+     "maxItems": 31
+    },
+    "round": {
+     "type": "boolean",
+     "description": "From its path's last point on to its place, round and round (else back the way it came)",
+     "default": false
+    },
+    "prop": {
+     "description": "Which",
+     "enum": [
+      "water_lily",
+      "deku_lift",
+      "wooden_lift",
+      "flower_lift",
+      "bean_lift",
+      "falling_lift",
+      "pirate_lift",
+      "tower_block",
+      "boat",
+      "ice_floe",
+      "spinning_flowers",
+      "water_jet",
+      "lens_platform",
+      "ladder",
+      "hookshot_post",
+      "hookshot_target",
+      "tree_stump",
+      "deku_flower",
+      "boulder",
+      "spiked_log",
+      "spiked_post",
+      "blade_trap",
+      "mine",
+      "hanging_mine",
+      "sea_mine",
+      "flame_jet",
+      "fire_ring",
+      "flying_pot",
+      "fire_eye",
+      "icicle",
+      "ice_spike",
+      "great_icicle",
+      "bumper",
+      "vortex",
+      "falling_rocks",
+      "wind",
+      "barrel",
+      "wooden_panel",
+      "beehive",
+      "flowerpot",
+      "snowball",
+      "great_snowball",
+      "ice_block",
+      "rock",
+      "silver_boulder",
+      "brown_boulder",
+      "bronze_boulder",
+      "great_boulder",
+      "bomb_flower",
+      "sun_block",
+      "web",
+      "web_tent",
+      "ivy",
+      "sun_switch",
+      "goron_switch",
+      "stone_switch",
+      "armos_statue",
+      "stone_block",
+      "ice_slider",
+      "bush",
+      "bushes",
+      "rock_ring",
+      "grass",
+      "tree",
+      "shrub",
+      "great_tree",
+      "palm",
+      "snowy_tree",
+      "flowers",
+      "cucco",
+      "chicks",
+      "dog",
+      "cow",
+      "fish",
+      "bugs",
+      "butterflies",
+      "gulls",
+      "rupees",
+      "flag",
+      "milk_can",
+      "postbox",
+      "wall_clock",
+      "gravestone",
+      "gong",
+      "straw_cow",
+      "glow",
+      "weather",
+      "sparkles",
+      "dripping_water",
+      "smoke",
+      "sound",
+      "spring"
+     ]
+    },
+    "variant": {
+     "description": "Which of its kinds",
+     "enum": [
+      "always",
+      "bees",
+      "blue",
+      "bobs",
+      "boiling",
+      "bubbles",
+      "bugs",
+      "carved",
+      "cold",
+      "column",
+      "cows",
+      "crowd",
+      "cyan",
+      "dark",
+      "dark_large",
+      "drain",
+      "drops",
+      "faces",
+      "falls",
+      "few",
+      "fire",
+      "flat",
+      "flips",
+      "floor",
+      "flowers",
+      "fountain",
+      "gale",
+      "gold",
+      "great_waterfall",
+      "green",
+      "grows_again",
+      "gust",
+      "hot",
+      "large",
+      "lava",
+      "leafy",
+      "light_snow",
+      "lime",
+      "many",
+      "medium",
+      "narrow",
+      "nuts",
+      "one",
+      "orange",
+      "painted",
+      "patch",
+      "pink",
+      "plain",
+      "regrows",
+      "ring",
+      "rises",
+      "river",
+      "round",
+      "rounded",
+      "row",
+      "runs",
+      "small",
+      "small_waves",
+      "snow",
+      "spikes",
+      "springs",
+      "stays",
+      "steady",
+      "still",
+      "stone",
+      "tall",
+      "three",
+      "village",
+      "violet",
+      "walks",
+      "wall",
+      "waterfall",
+      "waves",
+      "wide",
+      "wood",
+      "yellow"
+     ]
+    },
+    "size": {
+     "description": "Its size",
+     "enum": [
+      "big",
+      "large",
+      "long",
+      "longest",
+      "medium",
+      "narrow",
+      "short",
+      "small",
+      "tall",
+      "tallest",
+      "wide"
+     ]
+    },
+    "speed": {
+     "description": "How fast it goes",
+     "enum": [
+      "fast",
+      "fastest",
+      "normal",
+      "slow"
+     ],
+     "default": "normal"
+    },
+    "colour": {
+     "description": "Its colour",
+     "enum": [
+      "blue",
+      "green",
+      "sand",
+      "white"
+     ]
+    },
+    "wait": {
+     "type": "number",
+     "description": "How long it rests at each end of its path, in seconds",
+     "minimum": 0,
+     "maximum": 3.5,
+     "default": 1
+    },
+    "breaks": {
+     "type": "boolean",
+     "description": "It breaks at its path's end and comes again from its place (a boulder)",
+     "default": false
+    },
+    "cells": {
+     "type": "integer",
+     "description": "How many squares of 60 it's pushed, the way it's turned",
+     "minimum": 0,
+     "maximum": 15,
+     "default": 1
+    },
+    "chain": {
+     "type": "integer",
+     "description": "How many links a mine hangs or floats on",
+     "minimum": 0,
+     "maximum": 40
+    },
+    "drop": {
+     "description": "What's in it",
+     "enum": [
+      "nothing",
+      "rupee_green",
+      "rupee_blue",
+      "rupee_red",
+      "rupee_purple",
+      "rupee_huge",
+      "heart",
+      "hearts_3",
+      "heart_piece",
+      "magic_small",
+      "magic_big",
+      "fairy",
+      "deku_nuts",
+      "bombs",
+      "deku_stick",
+      "arrows_10",
+      "arrows_30"
+     ],
+     "default": "nothing"
+    },
+    "flag": {
+     "type": "integer",
+     "description": "Its collectible flag, that keeps what was in it taken (1 to 127)",
+     "minimum": 1,
+     "maximum": 127
+    },
+    "sets": {
+     "$ref": "common.schema.json#/$defs/switchFlag",
+     "description": "The switch flag it sets for good as it's broken, melted, burned, struck or pushed home"
+    },
+    "appears_on": {
+     "$ref": "common.schema.json#/$defs/switchFlag",
+     "description": "There only once this switch flag is set"
+    },
+    "gone_on": {
+     "$ref": "common.schema.json#/$defs/switchFlag",
+     "description": "Out while this switch flag is set"
+    },
+    "moves_on": {
+     "$ref": "common.schema.json#/$defs/switchFlag",
+     "description": "It goes only once this switch flag is set"
+    },
+    "stops_on": {
+     "$ref": "common.schema.json#/$defs/switchFlag",
+     "description": "It stops while this switch flag is set"
+    }
+   },
+   "required": [
+    "kind",
+    "prop"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

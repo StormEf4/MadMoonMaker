@@ -76,7 +76,7 @@ import time
 
 from . import game_textures, rooms
 from .base import BACK, Report, checking, guard, need, pointer, warn
-from .parts import things
+from .parts import props, things
 
 import modelkit  # noqa: E402 (the kit's tools/, which rooms.py puts on the path in a checkout)
 import scenekit  # noqa: E402
@@ -451,6 +451,8 @@ def _markers(tr, desc, n, room, out):
                         off = _up(tr.runtime, item, things.depth_of)
                         mark["pos"][0] -= spot[BACK][0] * off
                         mark["pos"][2] -= spot[BACK][1] * off
+                if item.get("kind") == "prop":
+                    mark["pos"][1] += props.rise(r, spot)
                 if isinstance(spot.get("path"), list):  # (where it goes, from its own place: the view moves it along)
                     first = spot["path"][0]
                     mark["path"] = [[v - f for v, f in zip(p, first)] for p in spot["path"]]

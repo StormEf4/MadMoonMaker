@@ -34,6 +34,7 @@
     "person",
     "pickup",
     "pot",
+    "prop",
     "sign",
     "switch",
     "thing",
@@ -220,6 +221,21 @@
    },
    "then": {
     "$ref": "puzzles.schema.json#/$defs/pot"
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "prop"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "$ref": "props.schema.json#/$defs/prop"
    }
   },
   {
