@@ -869,6 +869,7 @@ class Runner:
             if audio["notes"] and (lo.get(key) is None or value < lo[key]):
                 lo[key] = value
                 lo[key + "_at"] = self.place()
+        lo["audio_permanent_used"] = max(lo.get("audio_permanent_used", 0), audio.get("permanent_used", 1))
         lo["audio_mod_font"] = audio["mod_font"]
         lo["audio_body_font"] = audio.get("body_font")
         # Its longest stretch out in play (BODY_FONT_OUT_MAX), and where it began
@@ -1445,6 +1446,12 @@ class Runner:
                         f"end of {ceiling}: past it the game drops a collider with no word")
             self.failure = {"kind": "memory", "step": "(the route)",
                             "message": f"{what} (CEILINGS, tools/mod_memory.py)"}
+        # The game's own sound effects: sequence 0 and its soundfonts, in the permanent pool, which isn't there at all when
+        # the init pool is short of it (session_init.c's sizes: more soundfonts in the table than they count)
+        if mem.get("audio_notes") and mem.get("audio_permanent_used") == 0 and self.failure is None:
+            self.failure = {"kind": "sound", "step": "(the route)",
+                            "message": "the audio heap has nothing in its permanent pool: no sound effect plays, only "
+                                       "music (the init pool's size, src/audio/session_init.c, doesn't hold it)"}
         # The mod's soundfont, once it has an instrument, must have loaded with sequence 0 (its permanent pool's room)
         if (mem.get("audio_notes") and seqkit.mod_instruments() and not mem.get("audio_mod_font") and
                 self.failure is None):

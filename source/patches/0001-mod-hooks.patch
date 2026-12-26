@@ -435,6 +435,27 @@ index ab477a0..e1c1951 100644
      AudioLoad_InitSampleDmaBuffers(gAudioCtx.numNotes);
  
      // Initialize Loads
+diff --git a/src/audio/session_init.c b/src/audio/session_init.c
+index 24649b5..290ddc0 100644
+--- a/src/audio/session_init.c
++++ b/src/audio/session_init.c
+@@ -2,6 +2,7 @@
+ #include "buffers.h"
+ #include "assets/audio/sequence_sizes.h"
+ #include "assets/audio/soundfont_sizes.h"
++#include "mod_font_slots.h" // Mod: the empty rows after the game's soundfonts, each a SoundFont of the init pool's too
+ 
+ #define SFX_SEQ_SIZE Sequence_0_SIZE
+ #define AMBIENCE_SEQ_SIZE Sequence_1_SIZE
+@@ -14,7 +15,7 @@ s16 gAudioTatumInit[] = {
+ 
+ // Sizes of everything on the init pool
+ #define AI_BUFFERS_SIZE (AIBUF_SIZE * ARRAY_COUNT(gAudioCtx.aiBuffers))
+-#define SOUNDFONT_LIST_SIZE (NUM_SOUNDFONTS * sizeof(SoundFont))
++#define SOUNDFONT_LIST_SIZE ((NUM_SOUNDFONTS + MOD_FONT_SLOTS) * sizeof(SoundFont)) // Mod: MOD_FONT_SLOTS
+ 
+ // 0x19BD0
+ #define PERMANENT_POOL_SIZE (SFX_SEQ_SIZE + AMBIENCE_SEQ_SIZE + SFX_SOUNDFONTS_SIZE + 0x430)
 diff --git a/src/audio/tables/samplebank_table.c b/src/audio/tables/samplebank_table.c
 index 58ebf06..d1b1912 100644
 --- a/src/audio/tables/samplebank_table.c
