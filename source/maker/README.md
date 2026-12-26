@@ -218,9 +218,9 @@ The test (`api.build`'s `test`, the command line's `--test`; `makerkit/testplay.
 - `{"scene": S, "room": R}` (`--test S/R`, each a name or its place in its list from 0; `--test S` the scene's first
   room): Link in that room, at the first of the scene's spawns in it. A room with none gets one for the test build
   only (`testplay.room_spawn`): on its free floor nearest its middle (flat and dry, off its pits and exit pads, clear of
-  its things, its pieces and its doorways), standing, facing its first door. A scene that has all its spawns
-  (`MOD_MAKER_SPAWNS`, 32) and none
-  in the room, or a room with no free floor, is an error at `/test`, as is a scene or a room the project hasn't;
+  its things, its pieces and its doorways, and where it can be well off a boss), standing, facing its first door. A scene
+  that has all its spawns (`MOD_MAKER_SPAWNS`, 32) and none in the room, or a room with no free floor, is an error at
+  `/test`, as is a scene or a room the project hasn't;
 - `{"start": true}` (`--test start`): the project's own start (`"start"`), else its first scene's first spawn.
 
 The answer's `"test"` (and `ctx.test`) is `{"scene", "room", "spawn", "entrance", "added"}`: `"added"` the spawn added
@@ -784,7 +784,7 @@ Ocarina of Time's by the one of Majora's Mask's it's like, `ootroom.LIKE`), a li
 room's cells and cut where it can't go, and a chest the game has in a ring of fire has one. Each takes the free place
 nearest its own, never in the only way on, by a door or a stair, where a boss is fought, or past the memory a room has for
 them; what has no place left near its own is left out (what stands on an upper floor or a deep pool's bed, which a maker's
-room hasn't got). That's 1,045 of 1,366.
+room hasn't got). That's 1,042 of 1,366.
 
 Link comes in facing a clear floor (`Writer.face`): the game walks him in by himself, through a wall if there's one ("Rooms
 on a grid").

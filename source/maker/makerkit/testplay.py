@@ -30,6 +30,7 @@ CLEAR_WAY = 90
 CLEAR_EXIT = 40
 HALL_WORKS = 230  # An open way changes rooms by where Link is, this near it on both axes (z_en_holl.c: 200, and a little)
 CLEAR_PIECE = 40  # (past a piece's own half size)
+BOSS_OFF = 300  # Where the room has it, this far from a boss: his fight begins as Link comes in, and some are huge
 BOX_STEP = 50  # A box room's spots tried: a lattice this fine over its floor
 
 
@@ -79,11 +80,11 @@ def _translated(desc):
 
 def room_spawn(scene, room_index):
     """A spawn for Link in room `room_index` of a project's scene (its dict): on the room's free floor cell nearest its
-    middle (flat, dry, no pit or exit pad, clear of its things, pieces, doorways and pads, and where it can be of its
-    open ways, which would take him for one just come through and give him the room behind), standing, facing its first
-    door (the first of the scene's doors that it's a side of; its middle with none). A grid room's spawn is a cell of
-    it, a box room's a pos. None when the room has no such floor (Quiet when the scene can't be read: the build says
-    why, where it is)"""
+    middle (flat, dry, no pit or exit pad, clear of its things, pieces, doorways and pads; where it can be, well off a
+    boss, and clear of its open ways, which would take him for one just come through and give him the room behind),
+    standing, facing its first door (the first of the scene's doors that it's a side of; its middle with none). A grid
+    room's spawn is a cell of it, a box room's a pos. None when the room has no such floor (Quiet when the scene can't
+    be read: the build says why, where it is)"""
     tr = _translated(scene)
     if tr is None:
         raise Quiet("the scene can't be read: its own problems say why")
@@ -99,13 +100,15 @@ def room_spawn(scene, room_index):
         x0, z0 = room.origin
         x1, z1 = x0 + room.cell_size * len(rows[0]), z0 + room.cell_size * len(rows)
     mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
-    keep = []  # (x, z, how far)
+    keep, bosses = [], []  # (x, z, how far), (x, z)
     for item in room.desc.get("put") or []:
         if not isinstance(item, dict):
             continue
         try:
             x, _, z = room.spot(item["cell"], "a thing") if "cell" in item else item["pos"]
             keep.append((float(x), float(z), CLEAR_THING))
+            if item.get("kind") == "boss":
+                bosses.append((float(x), float(z)))
         except (MakerError, KeyError, TypeError, ValueError):
             continue
     for p in room.desc.get("pieces") or []:
@@ -152,7 +155,11 @@ def room_spawn(scene, room_index):
     def by_hall(x, z):
         return any(max(abs(x - hx), abs(z - hz)) < HALL_WORKS for hx, _, hz in halls)
 
-    x, z, cell = min(spots, key=lambda s: (by_hall(s[0], s[1]), math.hypot(s[0] - mx, s[1] - mz), s[1], s[0]))
+    def by_boss(x, z):
+        return max([0] + [BOSS_OFF - math.hypot(x - bx, z - bz) for bx, bz in bosses])
+
+    x, z, cell = min(spots, key=lambda s: (by_hall(s[0], s[1]), by_boss(s[0], s[1]), math.hypot(s[0] - mx, s[1] - mz),
+                                           s[1], s[0]))
     if ways:
         fx, _, fz = ways[0].pos()
     else:

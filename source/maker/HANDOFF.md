@@ -117,7 +117,7 @@ exported too, each one that knows Ocarina of Time's models tests them; without i
 | `node maker/web/test-play-page.js --rom $ROM --out maker/out` | the player's page | ~1 min |
 | `node maker/web/test-site.js --out maker/out --pyodide $PY` | the site: every page, link and license | ~1 min |
 | `maker/test.sh` | every sample played in the desktop emulator, step by step, and the core sample as a test build and as a game that begins in it and in town | ~5 min |
-| `maker/smoke.sh` | Link put in every room of every sample and template (47 rooms), or of the projects named (`tests/ocarina.json`); the games' dungeons when their files are named (506 rooms: maker/README.md, "The game's temples") | ~50 s, ~80 s, ~9 min |
+| `maker/smoke.sh` | Link put in every room of every sample and template (53 rooms), or of the projects named (`tests/ocarina.json`); the games' dungeons when their files are named (506 rooms: maker/README.md, "The game's temples") | ~50 s, ~80 s, ~9 min |
 
 `maker/test.sh` and `maker/smoke.sh` run alone: under another test's load the play test's timing slips (a walk misses
 by a frame). Nothing runs in CI: the kit's workflows are in
@@ -130,11 +130,13 @@ Screenshots are kept outside the repository.
 **Known flakes, each passing alone:** `tests/play.js` once waited past 120 s for the game's start in a full run;
 `maker/test.sh`'s items route once missed a chuchu strike by a frame at the vault door. Its lantern route twice stopped
 short walking round the Warden's blue warp (Dec 22: 28 units, and 50 at the arena's wall, where the fight had ended by
-it and the way round went into it: `maker_boss_round`), the same ROM passing on the next runs. On a slower cloud
-container (Dec 21), `test_format`'s `test_samples_are_fine_and_quick` checks `lantern.json` in 607 to 636 ms against its
-600 ms budget, even alone; the owner chose to leave the budget as it is. A flake in the play test is replayed frame for
-frame with `scripts/playtest.sh --route R --seed N --rom ROM --out DIR`, run in the scratch runtime
-(`/tmp/maker-runtime`) with `MAKER_PROJECT`, `MAKER_RUNTIME` and `MAKER_KIT` set as `maker/test.sh` sets them.
+it and the way round went into it: `maker_boss_round`), the same ROM passing on the next runs. Its gear route misses its
+hopping Chuchu with all six seeds in about one run in four (`GEAR_STUN`; three seeds of `--seed` in twelve on Dec 26, on
+the newest build and on the one before it alike), and passes with another seed. On a slower cloud container (Dec 21),
+`test_format`'s `test_samples_are_fine_and_quick` checks `lantern.json` in 607 to 636 ms against its 600 ms budget, even
+alone; the owner chose to leave the budget as it is. A flake in the play test is replayed frame for frame with
+`scripts/playtest.sh --route R --seed N --rom ROM --out DIR`, run in the scratch runtime (`/tmp/maker-runtime`) with
+`MAKER_PROJECT`, `MAKER_RUNTIME` and `MAKER_KIT` set as `maker/test.sh` sets them.
 
 ## Putting out the site
 

@@ -53,7 +53,7 @@ UNDER = 75       # What passes or hangs over Link's head is this far over the fl
 AGAIN = {
     "woodfall": {"deku_flower": 15, "grass": 25, "flower_lift": 1}, "snowhead": {"snowball": 15, "ice_block": 10,
     "great_icicle": 3, "goron_switch": 4}, "greatbay": {"water_jet": 3, "barrel": 8}, "stonetower": {"sun_block": 6,
-    "hanging_mine": 4, "fire_ring": 1}, "well": {"spiked_log": 4, "spiked_post": 3, "blade_trap": 4, "cow": 1},
+    "hanging_mine": 2, "fire_ring": 1}, "well": {"spiked_log": 4, "spiked_post": 3, "blade_trap": 4, "cow": 1},
     "dekushrine": {"deku_lift": 2, "flame_jet": 10}, "dekupalace": {"water_lily": 12}, "pirates": {"boat": 1, "barrel": 8},
     "swampspiders": {"beehive": 8, "dog": 1}, "oceanspiders": {"web_tent": 3}, "moon": {"spinning_flowers": 1},
     "ikanacastle": {"lens_platform": 1, "sun_block": 3}, "icecavern": {"ice_spike": 35, "ice_block": 7},
@@ -166,9 +166,11 @@ class Props(unittest.TestCase):
             f, space = self.space(rows)
             f.pit = {c for c, y in f.h.items() if y < 0}
             space.calm = set()
-            space.put({"pos": (90, 0, 150), "yaw": 0}, P.prop("great_icicle"))
+            space.put({"pos": (90, 240, 150), "yaw": 0}, P.prop("great_icicle"))
             self.assertEqual(bool(f.puts), False, "a ceiling 240 over the floor is too low for it, over a pit too")
-            space.put({"pos": (90, 0, 150), "yaw": 0}, P.prop("beehive"))
+            space.put({"pos": (90, -60, 150), "yaw": 0}, P.prop("beehive"))
+            self.assertEqual(bool(f.puts), False, "what hangs under a bridge isn't put over it")
+            space.put({"pos": (90, 240, 150), "yaw": 0}, P.prop("beehive"))
             self.assertEqual("pos" in f.puts[0][1], tall)
 
 

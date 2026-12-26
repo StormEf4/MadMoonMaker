@@ -490,7 +490,7 @@ class Space:
             if c in self.hung or row.hurts and c in self.calm or c in f.pads:
                 continue
             floor = self.shore(c) if c in f.pit else f.h[c]
-            if self.top - floor < roof(got):
+            if a["pos"][1] <= floor or self.top - floor < roof(got):  # (under a bridge: not over it)
                 continue
             got = dict(got)
             if "chain" in got:  # (as high over the floor as it is there: its chain is as long as the ceiling's high)

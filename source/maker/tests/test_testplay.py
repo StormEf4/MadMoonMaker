@@ -124,6 +124,17 @@ class TestBuilds(unittest.TestCase):
         self.assertLess(abs((added["yaw"] - want + 180) % 360 - 180), 1.0, (added, want))
         self.assertEqual(added["mode"], "stand")
 
+    def test_link_starts_well_off_a_boss(self):
+        def off(size):
+            boss = [size // 2, size // 2]
+            scene = {"name": "s", "kind": "dungeon", "spawns": [{"room": "r", "cell": [1, 1], "yaw": 0}],
+                     "rooms": [{"name": "r", "at": [0, 0], "cell": 60, "cells": ["a" * size] * size, "legend": {"a": 0},
+                                "height": 300, "put": [{"kind": "boss", "cell": boss}]}]}
+            return 60 * math.dist(testplay.room_spawn(scene, 0)["cell"], boss)
+        self.assertGreaterEqual(off(16), testplay.BOSS_OFF)
+        self.assertLess(off(16), testplay.BOSS_OFF + 60, "no farther than it need be")
+        self.assertGreater(off(5), 100, "in a small room, as far as it goes")
+
     def test_every_room_of_the_samples_has_a_spot(self):
         for path in PROJECTS:
             project = json.loads(path.read_text())
