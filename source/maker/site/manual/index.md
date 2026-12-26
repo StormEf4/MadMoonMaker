@@ -66,17 +66,18 @@ to a town square full of people, and *A finished dungeon to play*, a whole dunge
 2. [Around the maker](around.md): the screen, Undo, saving and the menu
 3. [Rooms and the ground](rooms.md): floors, heights, pits, water, stairs and walls
 4. [Things](things.md): chests, pots, crates, signs, pickups, crystals and scenery
-5. [Models](models.md): everything in the game, to put anywhere and make your own
-6. [Enemies](enemies.md): who fights back, and a room beaten
-7. [Puzzles and connections](puzzles.md): switches, torches, push blocks and rules
-8. [Doors and the map](doors.md): doors, bars, keys, the start point and the way in
-9. [People and talk](people.md): people, conversations, their hours and shops
-10. [Cutscenes](cutscenes.md): films on a timeline, ready animations and stop motion puppets
-11. [The boss](boss.md): its look, how hard it is, its attacks and its reward
-12. [Items](items.md): items of your own
-13. [Words](words.md): everything anyone says, in the game's own box
-14. [Testing your dungeon](testing.md): Play, the controls, and a copy for your emulator
-15. [Sharing](sharing.md): your game file, the player's page, and what never to share
-16. [Limits](limits.md): how big a project can be, and what a full room means
-17. [When something goes wrong](trouble.md): hints, Fix it, and a game that stops
-18. [Credits](credits.md)
+5. [The game's own things](own-things.md): lifts, boulders, traps, webs, trees and animals that do what they do in the game
+6. [Models](models.md): everything in the game, to put anywhere and make your own
+7. [Enemies](enemies.md): who fights back, and a room beaten
+8. [Puzzles and connections](puzzles.md): switches, torches, push blocks and rules
+9. [Doors and the map](doors.md): doors, bars, keys, the start point and the way in
+10. [People and talk](people.md): people, conversations, their hours and shops
+11. [Cutscenes](cutscenes.md): films on a timeline, ready animations and stop motion puppets
+12. [The boss](boss.md): its look, how hard it is, its attacks and its reward
+13. [Items](items.md): items of your own
+14. [Words](words.md): everything anyone says, in the game's own box
+15. [Testing your dungeon](testing.md): Play, the controls, and a copy for your emulator
+16. [Sharing](sharing.md): your game file, the player's page, and what never to share
+17. [Limits](limits.md): how big a project can be, and what a full room means
+18. [When something goes wrong](trouble.md): hints, Fix it, and a game that stops
+19. [Credits](credits.md)

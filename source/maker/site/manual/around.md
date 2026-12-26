@@ -10,9 +10,10 @@ Here's what's where.
 - **The top bar.** From the left: the menu ([[☰]]), your project's name (click it to change it), **Undo** and
   **Redo**, **Map** (your whole dungeon from above), the hints light (*All good*, or how many hints there are), the
   speaker (the maker's little sounds on or off), **Help**, **Play** and **Build**.
-- **The palette**, down the left: the kinds of parts as pictures (Ground, Scenery, Things, Models, Enemies, Puzzles,
-  Doors, People, Boss, Items). Choose one and its parts show as tiles, the ones you used last first. Hover over a
-  tile for a one-line tip.
+- **The palette**, down the left: the kinds of parts as pictures (Ground, Scenery, Nature, Things, Models, Enemies,
+  Fighters, Traps, Platforms, Puzzles, Doors, People, Boss, Items). Choose one and its parts show as tiles, the ones you
+  used last first. Hover over a tile for a one-line tip. **Find a part**, over the tiles, finds one of any kind by its
+  name.
 - **The room**, in the middle, from above. The parts you put are drawn as their pictures.
 - **The 3D view**, in the corner: the room as the game will show it. **In 3D**, under the room, makes it big, and you
   can build in it just as you do from above; **From above** goes back.

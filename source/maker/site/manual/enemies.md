@@ -50,6 +50,11 @@ Click the badge and press **Connect**, then click what it opens. More in [Puzzle
 > **Tip.** Each different kind of enemy in a room needs its own drawings and moves loaded, so two kinds in a room
 > fill it faster than four of one kind. The room's fullness bar shows it: see [Limits](limits.md).
 
+## Traps
+
+What hurts Link without being a creature, such as a rolling boulder, a blade trap or falling icicles, is in **Traps**: see
+[The game's own things](own-things.md).
+
 ## The boss
 
 The dungeon's boss isn't one of these: it has a category of its own, **Boss**. See [The boss](boss.md).

@@ -49,9 +49,14 @@ A glowing crystal that does something when Link touches it.
 Crystals make good rewards (a healing crystal after a hard fight) and good hazards (a few hurting ones circling a
 narrow path).
 
+## More to break open, and treasure
+
+Under these are the game's own: barrels, flowerpots, beehives, rocks and snowballs to break, Bomb Flowers to pick, and
+Rupees in a ring, a row or a column. See [The game's own things](own-things.md).
+
 ## Anything else
 
-Everything else in the game, from a barrel to the moon, is in the palette's **Models**: see [Models](models.md).
+Everything else in the game, from a hat to the moon, is in the palette's **Models**: see [Models](models.md).
 
 ## Scenery
 

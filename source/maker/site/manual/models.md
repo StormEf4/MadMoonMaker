@@ -43,7 +43,8 @@ colours, where the game has more than one. **More it can do** has what happens w
 something behind), how high it hangs, and when it's there.
 
 > **Tip.** A model only looks like what it is. A model of an enemy won't fight: for that, use
-> [Enemies](enemies.md). A model of a chest won't open: for that, use [Things](things.md).
+> [Enemies](enemies.md). A model of a chest won't open: for that, use [Things](things.md). A model of a boulder won't
+> roll: for that, use [the game's own things](own-things.md).
 
 ## Someone to talk to
 

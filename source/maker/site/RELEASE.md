@@ -34,6 +34,8 @@ it, right in their browser. For yourself, save the whole game as a ROM and play 
   emulator.
 - **Every dungeon of both games**, thirty-two of them, read from your own copies and built again of the maker's own parts:
   open one, play it, change anything in it.
+- **The game's own things to place**, more than ninety: lifts, boats, boulders, blade traps, ice, webs, trees, animals and
+  more, each doing what it does in the game, and connected like any switch.
 - **Save as a ROM**: a whole game that begins in your dungeon, in Clock Town or as Majora's Mask does, for an N64 emulator.
 - **Your own controls**: two keyboard layouts and any key changeable, game pads, or the ones you've set in Rosalie's Mupen
   GUI.

@@ -63,6 +63,12 @@ A **Rule** is a "When... then...": when Link stands on its spot, or when every e
 connected to happens. Its bubble is a little sentence you build: *when* (Link standing on the spot, and how big the
 spot is; every enemy beaten, or only the foes round it), *then* (what it opens, a chime), and *once* or *every time*.
 
+### The game's own
+
+Under these are the game's own switches and blocks (a switch that wants light, one that wants a Goron, a statue Link
+pushes home), and what's in his way until he clears it: a boulder, a web, ivy, ice. They connect just the same. See
+[The game's own things](own-things.md).
+
 ## Making a connection
 
 1. Click the part that makes it happen (the switch, say). Its bubble opens.
@@ -81,6 +87,7 @@ What can make something happen, and what it can change:
 | A switch, of any kind | Bars, a gate opening, a platform starting, a chest appearing, a push block appearing or going away, a torch lit, a crystal showing up |
 | A torch, lit | The same |
 | The room's enemies all beaten (the *All beaten* badge) | Bars opening, a chest appearing |
+| A web burned, a boulder blown up, a statue pushed home... ([the game's own things](own-things.md#connecting-them)) | The same |
 | A chest opened | The same, through a rule the maker makes for you |
 | A rule (Link on a spot) | The same |
 
