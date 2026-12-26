@@ -1,0 +1,40 @@
+"""
+The piece @NAME@ (src/mod_foreign.def): @ABOUT@. Ocarina of Time's @OBJECT@, read from the user's own ROM.
+
+A description, written by tools/kit.py new-foreign from tools/templates/foreign.py.in, and read by tools/foreign.py
+(write and verify, with the user's own ROM: its program, tools/fills/@NAME@.fill, and header,
+src/foreign/@NAME@.h) through the OoT reader (tools/romio/oot.py's ObjectPiece). It holds names and offsets in the
+object only (the public decomp's XML's, or what tools/kit.py oot object @OBJECT@ and oot dl show): never a byte of it.
+
+Its roots are what the packer walks from, and what it keeps of the object: each display list the code draws (dls), each
+collision header (collisions), each skeleton with its limb type (skeletons: lod or standard), each plain range (data:
+a texture the code points a segment at). They become the header's #defines, offsets in the piece, which the code uses
+only where it has asked ModForeign_Has(MOD_FOREIGN_@UPPER@) (tools/check_foreign.py). A list that reads another
+object of OoT's through a segment (its keep through segment 4) packs that object's part in (reads); a segment its
+drawing actor sets is a draw-time one (draw), and goes into the piece's segment map with its own (6), the segment audit
+refusing any other. Every list root must open as a list does (romio.oot.LIST_OPENERS: an offset that isn't a list's
+start is refused when it's packed); root_draw=(0xC,) limits the draw-time segments a root may read (a hand's list for a
+skeleton's limb reads only the cull list). A piece drawn through another segment than 6 says so (out_seg=0x0E: a body,
+so the game's segment 6 stays its form's object), and a skeleton a body is drawn on says its limb and flex counts
+(limbs=, flex=: checked against the ROM when it's packed, and by tools/check_bodies.py without it). Then:
+tools/foreign.py write @NAME@ (with your OoT ROM), tools/foreign.py table, scripts/check.sh.
+
+A run of the object it keeps can be reshaped as it's filled (xforms=[(transform, offset in the object, length,
+(params...))]: tools/fillkit.py's TRANSFORMS, each pure and integer-only, its params the mod's own numbers: a blade made
+sleeker, vtx_taper), never by bytes of it written by hand. MODEL names the modelkit generator of the mod's own data
+beside the hole in its object (new-foreign --model: <segment>_model.c, linked after the hole); SAME_ROOTS_AS another
+piece whose roots and size its own must equal (a reshaped twin, drawn by the same code: tools/check_foreign.py).
+"""
+
+from romio import oot
+
+GAME = "oot"
+@MODEL_LINE@
+PIECE = oot.ObjectPiece(
+    "@NAME@", "@OBJECT@", reads={@READS@}, draw=(@DRAW@),
+    # (name, offset in the object): fill these in from the object's XML or tools/kit.py oot object @OBJECT@
+    dls=[],
+    collisions=[],
+    skeletons=[],
+    data=[],
+    about="@ABOUT@")

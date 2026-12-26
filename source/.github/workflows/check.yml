@@ -1,0 +1,92 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    name: ROM-free checks
+    # Pinned: ubuntu-latest is Ubuntu 26.04 now, which no longer has the MIPS binutils (binutils-mips-linux-gnu)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        id: deps
+        # The MIPS binutils: check.sh's scene link and music, and the self-test program's assembly; libxml2-dev: the
+        # decomp's audio tools, which build the trial's soundfont of the mod's own in check.sh (6.8)
+        run: sudo apt-get update && sudo apt-get install -y gcc-multilib binutils-mips-linux-gnu libxml2-dev
+
+      - name: Build script syntax
+        run: |
+          for f in scripts/*.sh scripts/windows/*.sh tools/*.sh; do bash -n "$f"; done
+          python3 -m py_compile tools/*.py tools/kit_parts/*.py tools/playtest/*.py tools/playtest/route_parts/*.py \
+            tools/playtest/test_parts/*.py
+          for f in tools/*.js; do node --check "$f"; done
+          pwsh -NoProfile -Command '
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/windows/build.ps1", [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { $errors | ForEach-Object { Write-Error $_.ToString() }; exit 1 }'
+
+      - name: "Every pushed change the player meets is in the player's manual"
+        # tools/check_manual.py --commits (docs/adding-things.md, "The player's manual"): each commit of the push that
+        # changes the game, its lists, models or sounds, or the README changes docs/guide/ too, or says why the player
+        # meets nothing new in a "Manual: ..." line of its message. check.sh checks the manual's contents; this, that
+        # no change went past it. The checkout is one commit deep: the push's history is fetched first (about 20 MB)
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git fetch --no-tags --quiet --unshallow origin "$GITHUB_SHA"
+          python3 tools/check_manual.py --commits "$BEFORE" "$GITHUB_SHA"
+
+      - name: "The play test's harness, on its own test program (no ROM)"
+        # scripts/playtest.sh --selftest (docs/github-build.md, "The play test"): the emulator's pinned packages, the three
+        # plugins built, the core started, and on a test program of the mod's own: input through the PIF, a square wave
+        # measured by the audio plugin, RAM read by the ELF's symbols, a crash seen and named, a hang seen, and a game drawing nothing told apart from one. Before
+        # check.sh, which it doesn't need and which runs whatever this step does (each result shows on every push)
+        env:
+          M64P_CORE_VERSION: 2.5.9+341+gf82b37bf-1build3
+          M64P_RSP_VERSION: 2.5.9+32+gca917ce-2
+        run: |
+          sudo apt-get install -y --no-install-recommends \
+            libmupen64plus2="$M64P_CORE_VERSION" libmupen64plus-dev="$M64P_CORE_VERSION" \
+            mupen64plus-rsp-hle="$M64P_RSP_VERSION"
+          scripts/playtest.sh --selftest --out "$RUNNER_TEMP/selftest"
+          # And under the core's pure interpreter (--cpu pure: what an emulator-only failure is told apart with)
+          scripts/playtest.sh --selftest --cpu pure --out "$RUNNER_TEMP/selftest-pure"
+
+      - name: "The play test's rendered pass, on the same program (a warning only: the build's pass is opt-in)"
+        # The same, with a real video plugin (Rice's) under xvfb-run and the screen read back: what the build's
+        # play_test_frames input uses. Its packages are installed here, so a problem with them is only this warning
+        continue-on-error: true
+        env:
+          M64P_RICE_VERSION: 2.5.9+30+g97e0acf-2build2
+        run: |
+          sudo apt-get install -y --no-install-recommends mupen64plus-video-rice="$M64P_RICE_VERSION" xvfb \
+            libgl1-mesa-dri
+          scripts/playtest.sh --selftest --render --out "$RUNNER_TEMP/selftest-render"
+
+      - name: Patches apply, GCC check, IDO 7.1 compile, overlay relocations
+        # Whatever the play test's steps did (not only after their success): only the dependencies it needs
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: scripts/check.sh
+
+      - name: "The patcher on Python 3.9, the oldest it supports"
+        # tools/test_fill.py (docs/how-it-works.md, "Checking changes without a ROM") on a real Python 3.9 in its
+        # official container, the checkout read-only: check.sh's syntax check can't see a library call newer than the
+        # floor. Its CIC-6105 test uses its recorded number there (no decomp venv)
+        if: ${{ !cancelled() }}
+        run: docker run --rm -v "$PWD:/w:ro" -w /w python:3.9-slim python3 -I -B tools/test_fill.py /nonexistent
+
+      - name: "The browser patcher under Pyodide, against the command line"
+        # The page players open (tools/templates/patcher/mm-mod-patcher.html, the patcher's text built in by
+        # tools/test_fill.py --write-case as the build does) run by node with the npm package of the very Pyodide
+        # version the page pins, on made-up ROMs: its game's sha1 must be the command line's
+        if: ${{ !cancelled() }}
+        run: |
+          ver="$(sed -n 's/^const PYODIDE_VERSION = "\([^"]*\)";$/\1/p' tools/templates/patcher/mm-mod-patcher.html)"
+          npm install --prefix "$RUNNER_TEMP/pyodide" --no-audit --no-fund "pyodide@$ver"
+          python3 tools/test_fill.py --write-case "$RUNNER_TEMP/fill-page"
+          node tools/test_fill_page.js "$RUNNER_TEMP/fill-page" "$RUNNER_TEMP/pyodide/node_modules/pyodide"

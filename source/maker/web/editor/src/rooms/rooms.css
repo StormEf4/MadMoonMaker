@@ -1,0 +1,430 @@
+/* The room view (src/rooms/): a toolbar, the stage (the plan and the 3D view, dark in both themes as the 3D view and
+   the game-room picker are: the map's own colours are the canvas's, rooms/plan.js's MAP) and the side panel. Every
+   other colour is ui/theme.css's. */
+
+.view-body[data-view="rooms"] { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.rv { flex: 1; min-height: 0; display: flex; flex-direction: column; container: rv / inline-size; }
+
+/* The toolbar */
+.rv-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; padding: 5px 10px; flex: none;
+  background: var(--panel); border-bottom: 1px solid var(--line-2); }
+.rv-bar .menu > .btn { height: 28px; }
+.rv-bar .btn > span:has(> svg) { display: inline-flex; align-items: center; gap: 6px; }
+.rv-brush-words { display: inline-block; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  vertical-align: bottom; }
+.rv-tools { display: inline-flex; gap: 1px; padding: 2px; border-radius: 6px; background: var(--sunk);
+  border: 1px solid var(--line-2); }
+.rv-tool { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border: 0;
+  border-radius: 4px; background: none; color: var(--ink-2); cursor: pointer; }
+.rv-tool:hover { color: var(--ink); background: var(--surface); }
+.rv-tool.on { background: var(--surface); color: var(--accent); box-shadow: 0 0 0 1px var(--accent-line); font-weight: 600; }
+.rv-sep { width: 1px; height: 20px; background: var(--line); margin: 0 2px; }
+.rv-grow { flex: 1; }
+#rv-add-spawn.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+.rv-placing { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; height: 24px; border-radius: 12px;
+  font-size: var(--fs-s); color: var(--accent); background: var(--accent-soft); }
+.rv-key { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px;
+  padding: 0 3px; font: 600 11px/1 var(--mono); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; }
+#rv-brush-menu .rv-key { margin-right: 2px; }
+.rv-seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+  background: var(--surface); }
+.rv-seg button { height: 24px; padding: 0 9px; border: 0; border-left: 1px solid var(--line-2); background: none;
+  color: var(--ink-2); font-size: var(--fs-s); cursor: pointer; }
+.rv-seg button:first-child { border-left: 0; }
+.rv-seg button:hover { color: var(--ink); background: var(--sunk); }
+.rv-seg button.on { background: var(--accent); color: var(--accent-ink); }
+@container rv (max-width: 880px) {
+  .rv-brush-words { display: none; }
+  .rv-bar .rv-label { display: none; }
+  .rv-main { grid-template-columns: minmax(0, 1fr) 252px; }
+}
+
+/* The stage: the plan and the 3D view, side by side where there's room, one over the other where there isn't */
+.rv-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 292px; }
+.rv.no-side .rv-main { grid-template-columns: minmax(0, 1fr); }
+.rv-stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); grid-auto-rows: minmax(0, 1fr);
+  gap: 1px; min-width: 0; min-height: 0; background: var(--night); overflow: hidden; }
+.rv-stage > * { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.rv-stage[data-layout="plan"] > .rv-3d, .rv-stage[data-layout="3d"] > .rv-plan { display: none; }
+.rv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.rv-canvas:focus { outline: none; }
+.rv-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rv-mapctl { position: absolute; right: 8px; bottom: 34px; display: flex; flex-direction: column; gap: 1px;
+  border-radius: var(--r-fine); overflow: hidden; box-shadow: 0 0 0 1px var(--glass-line), var(--shadow); }
+.rv-mapctl button { display: grid; place-items: center; width: 28px; height: 26px; padding: 0; border: 0;
+  background: var(--glass); color: var(--glass-ink); cursor: pointer; transition: background var(--dur-quick); }
+.rv-mapctl button:hover { background: var(--glass-hover); color: var(--night-ink); }
+.rv-mapctl button:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.rv-status { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 14px;
+  padding: 4px 10px; font-size: var(--fs-s); color: var(--glass-ink); background: var(--glass); pointer-events: none;
+  white-space: nowrap; }
+.rv-where { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.rv-hint { flex: 1 1 0; color: var(--glass-ink-2); overflow: hidden; text-overflow: ellipsis; min-width: 0; text-align: right; }
+.rv-problems { position: absolute; top: 8px; left: 8px; right: 8px; margin: 0; padding: 0; list-style: none;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
+.rv-problems li { pointer-events: auto; max-width: 100%; }
+.rv-problems button { max-width: 100%; padding: 3px 8px; border: 0; border-left: 3px solid #ff6b61; border-radius: 4px;
+  background: rgba(24, 12, 12, 0.88); color: #ffc1bb; font-size: var(--fs-s); text-align: left; cursor: pointer; }
+.rv-problems li.warning button { border-left-color: #f2b84b; background: rgba(24, 19, 9, 0.88); color: #f6dfae; }
+.rv-3d-state { position: absolute; top: 8px; left: 10px; right: 10px; font-size: var(--fs-xs); color: var(--glass-ink-2);
+  pointer-events: none; }
+/* making the 3D view: the words with a calm light passing over them */
+.rv-3d-state.busy, .rc-peek-state.busy {
+  background: linear-gradient(100deg, var(--glass-ink-2) 40%, var(--gold) 50%, var(--glass-ink-2) 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: ui-shimmer 1.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .rv-3d-state.busy, .rc-peek-state.busy { animation: none; } }
+.rv-3d-state.stuck { width: fit-content; max-width: calc(100% - 20px); padding: 3px 8px; border-left: 3px solid #f2b84b;
+  border-radius: 4px; background: rgba(24, 19, 9, 0.88); color: #f6dfae; }
+
+/* The side panel */
+.rv-side { min-height: 0; overflow: auto; padding: 4px 8px 48px; background: var(--panel); border-left: 1px solid var(--line); }
+.rv-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px 6px;
+  font-size: var(--fs-s); color: var(--ink-3); }
+.rv-side .f-row, .rv-insp .f-row { grid-template-columns: 92px minmax(0, 1fr) auto; gap: 2px 6px; }
+.rv-side input.num { width: 72px; }
+.rv-side input.in:not(.num):not(.key):not(.rv-letter-in) { width: 100%; }
+.rv-side .f-sec { background: var(--surface); }
+.rv-side > .f-sec, .rv-side > .f-link { margin: 6px 0; }
+.rv-side-form .form { max-width: none; }
+.rv-help { margin: 4px 4px 8px; color: var(--ink-3); font-size: var(--fs-s); line-height: 1.4; }
+.rv-empty { margin: 10px 4px; }
+.rv-dim { color: var(--ink-3); font-size: var(--fs-xs); }
+.rv-oot { margin-top: 6px; }
+.rv-oot > select { width: 100%; min-height: 30px; margin: 5px 0; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-s); }
+.rv-oot > .rv-swatches { max-height: 190px; overflow-y: auto; padding: 3px; }
+.rv-oot-open { padding: 3px 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--fs-s);
+  font-weight: 600; cursor: pointer; }
+.rv-oot-open::before { content: "\25B8"; display: inline-block; width: 1.1em; }
+.rv-oot-open[aria-expanded="true"]::before { content: "\25BE"; }
+.rv-quiet { color: var(--ink-3); font-size: var(--fs-xs); align-self: center; }
+
+/* The brushes */
+.rv-palette { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.rv-palette li { display: flex; align-items: center; gap: 2px; }
+.rv-brush { flex: 1; min-width: 0; display: grid; grid-template-columns: 18px auto minmax(0, 1fr) auto; align-items: center;
+  gap: 7px; height: 28px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--radius); background: none;
+  color: var(--ink); text-align: left; cursor: pointer; }
+.rv-brush:hover { background: var(--sunk); }
+.rv-brush.on { background: var(--accent-soft); border-color: var(--accent-line); }
+.rv-brush.on .rv-key { border-color: var(--accent); }
+.rv-chip { position: relative; width: 18px; height: 18px; border-radius: 3px; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.rv-hatch { position: absolute; inset: 0;
+  background: repeating-linear-gradient(135deg, transparent 0 3px, rgba(255, 255, 255, 0.18) 3px 4px); }
+.rv-bname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-brush.missing .rv-bname { color: var(--error); }
+.rv-count { color: var(--ink-3); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.rv-row-actions { padding: 6px 0 2px; }
+.rv-bedit { margin-top: 8px; padding: 8px 2px 2px; border-top: 1px solid var(--line-2); }
+.rv-bedit-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.rv-letter { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+.rv-letter input.rv-letter-in { width: 34px; flex: none; text-align: center; font-weight: 600; }
+.rv-bedit-count { white-space: nowrap; }
+.rv-bedit-count { flex: 1; color: var(--ink-3); font-size: var(--fs-s); }
+.rv-bedit > .rv-seg { display: flex; flex-wrap: wrap; width: 100%; margin-bottom: 6px; }
+.rv-bedit > .rv-seg button { flex: 1 1 30%; border-top: 1px solid var(--line-2); margin-top: -1px; }
+.rv-compass { display: grid; grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(3, 20px); gap: 2px; }
+.rv-compass button { padding: 0; border: 1px solid var(--line); border-radius: 3px; background: var(--surface);
+  color: var(--ink-2); font: 600 10px/1 var(--mono); cursor: pointer; }
+.rv-compass button:hover { border-color: var(--accent-line); color: var(--accent); }
+.rv-compass .d-n { grid-area: 1 / 2; }
+.rv-compass .d-w { grid-area: 2 / 1; }
+.rv-compass .d-e { grid-area: 2 / 3; }
+.rv-compass .d-s { grid-area: 3 / 2; }
+.rv-compass button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+/* Looks */
+.rv-look { padding: 6px 4px 8px; border-radius: var(--radius); }
+.rv-look + .rv-look { border-top: 1px solid var(--line-2); }
+.rv-look-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.rv-look-label { min-width: 58px; color: var(--ink-2); }
+.rv-look-what { flex: 1; min-width: 0; color: var(--ink-3); font-size: var(--fs-s); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.rv-colour input { display: block; width: 30px; height: 22px; padding: 1px; border: 1px solid var(--line);
+  border-radius: 3px; background: var(--surface); cursor: pointer; }
+.rv-swatches { display: grid; grid-template-columns: repeat(auto-fill, 24px); gap: 4px; }
+.rv-sw { width: 24px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background-size: cover;
+  image-rendering: pixelated; cursor: pointer; }
+.rv-sw:hover { border-color: var(--ink-3); }
+.rv-sw.on { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.rv-sw[data-texture="inherit"] { display: grid; place-items: center; background: var(--sunk); color: var(--ink-3);
+  font-weight: 600; }
+
+/* The room's size, edge by edge */
+.rv-size { display: flex; flex-direction: column; gap: 4px; }
+.rv-edge-grid { display: grid; grid-template-columns: auto 100px auto; grid-template-rows: auto 68px auto;
+  align-items: center; justify-items: center; gap: 3px; width: max-content; }
+.rv-edge { display: flex; gap: 2px; }
+.rv-edge.n { grid-area: 1 / 2; }
+.rv-edge.s { grid-area: 3 / 2; }
+.rv-edge.w { grid-area: 2 / 1; flex-direction: column; }
+.rv-edge.e { grid-area: 2 / 3; flex-direction: column; }
+.rv-edge-room { grid-area: 2 / 2; width: 100px; height: 68px; display: grid; place-items: center; }
+.rv-edge-room span { display: block; background: var(--fill); border: 1px solid var(--accent); border-radius: 2px; }
+.rv-edge-btn { display: inline-grid; place-items: center; width: 20px; height: 18px; padding: 0; border: 1px solid var(--line);
+  border-radius: 3px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.rv-edge-btn:hover:not(:disabled) { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+.rv-edge-btn:disabled { opacity: 0.35; cursor: default; }
+.rv-size-words { margin: 0; color: var(--ink-2); font-size: var(--fs-s); }
+
+/* What's in it */
+.rv-rows { list-style: none; margin: 0; padding: 0; }
+.rv-rowbtn { display: flex; align-items: center; gap: 7px; width: 100%; height: 26px; padding: 0 6px; border: 0;
+  border-radius: 3px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.rv-rowbtn:hover { background: var(--sunk); }
+.rv-rowbtn.on { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.rv-spawn-mark { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent;
+  border-top: 9px solid #2fb86c; }
+
+/* The piece inspector */
+.rv-colour-row { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+.rv-size-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rv-size-row input[type="range"] { flex: 1; min-width: 50px; accent-color: var(--accent); }
+.rv-insp .rv-look { padding-left: 4px; }
+
+@media (prefers-reduced-motion: reduce) { .rv * { transition: none !important; } }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Simple mode's room (rooms/easy.js, rooms/palette-view.js; EASY.md): the palette down the left, the stage (the plan as
+   big as it fits, the 3D peek in its corner), what the maker holds at the plan's top, and the Room button's popover.
+   ui/theme.css's variables, light and dark; the stage keeps the plan's own dark, as in advanced mode. */
+
+.view-body[data-view="rooms-easy"] { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.rc { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.rc-gone { margin: 24px; color: var(--ink-3); }
+
+/* The palette: the categories' rail, and the chosen one's tiles */
+.rc-palette { display: grid; grid-template-columns: 70px 224px; min-height: 0; background: var(--panel);
+  border-right: 1px solid var(--line); }
+/* the categories: the night frame's left side, each picture on a paper plate, the chosen one lit gold */
+.rc-rail { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; overflow-y: auto;
+  background: var(--night); border-right: 1px solid var(--night-line); scrollbar-width: thin;
+  scrollbar-color: var(--night-3) transparent; }
+/* (as tall as the rail lets them: they close up on a short window, so every kind shows) */
+.rc-cat { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  flex: 0 1 58px; width: 60px; min-height: 42px; padding: 2px 2px 1px; border: 1px solid transparent; border-radius: var(--r-control);
+  background: none; color: var(--night-ink-2); font: 500 var(--type-label)/1.15 var(--display); cursor: pointer;
+  transition: background var(--dur-quick), color var(--dur-quick), transform var(--dur-press) var(--ease-out); }
+.rc-cat > .art { box-sizing: content-box; padding: 2px; border-radius: var(--r-fine); background: var(--plate);
+  box-shadow: 0 0 0 1px var(--plate-edge); transition: box-shadow var(--dur-quick); }
+@media (max-height: 720px) {
+  .rc-cat { gap: 0; }
+  .rc-cat > .art { width: 22px !important; height: 22px !important; padding: 1px; }
+}
+.rc-cat:hover { background: var(--night-2); color: var(--night-ink); }
+.rc-cat:active { transform: scale(0.96); }
+.rc-cat.on { background: var(--night-3); color: var(--gold); border-color: var(--night-line); }
+/* the chosen kind's parts: vellum, three across */
+.rc-parts { min-height: 0; overflow-y: auto; padding: 10px 10px 18px; }
+.rc-parts-head { margin: 0 2px 9px; font: 700 21px/1.2 var(--title); color: var(--ink); }
+.rc-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rc-tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
+  min-height: 70px; padding: 7px 2px 6px; border: 1.5px solid var(--line-2); border-radius: var(--r-control);
+  background: var(--surface); color: var(--ink); font: 500 var(--type-label)/1.15 var(--display); text-align: center;
+  cursor: pointer; animation: rc-tile-in var(--dur-pop) var(--ease-out) backwards;
+  transition: border-color var(--dur-quick), background var(--dur-quick), transform var(--dur-press) var(--ease-out),
+    box-shadow var(--dur-quick); }
+.rc-tile:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+.rc-tile:active { transform: scale(0.95); }
+.rc-tile.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); }
+.rc-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rc-tile-name { max-width: 100%; overflow-wrap: anywhere; }
+.rc-tile-name.long { margin: 0 -5px; font-size: 0.92em; letter-spacing: -0.02em; }  /* (one word as wide as its tile) */
+@keyframes rc-tile-in { from { opacity: 0; transform: translateY(4px); } }
+.rc-note { margin: 12px 2px; color: var(--ink-3); font-size: var(--fs-s); line-height: 1.4; }
+.rc-tip { position: fixed; z-index: 60; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px;
+  max-width: 250px; padding: 8px 11px; border-radius: var(--r-control); background: var(--night); color: var(--night-ink);
+  border: 1px solid var(--night-line); box-shadow: var(--shadow); font-size: 12px; line-height: 1.35;
+  pointer-events: none; animation: ez-fade var(--dur-quick) var(--ease-out); }
+.rc-tip strong { font: 700 16px/1.2 var(--title); }
+
+/* The stage: the plan, and the 3D peek in its corner (or the two swapped, or the peek hidden) */
+.rc-stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--stage); }
+.rc-plan, .rc-peek { position: absolute; overflow: hidden; }
+/* what stands over the big one of the two: the Room button, the held part, the foot, the overlays */
+.rc-over { position: absolute; inset: 0; z-index: 1; overflow: hidden; container-type: size; pointer-events: none; }
+.rc-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rc-top, .rc-hand, .rc-invite { pointer-events: auto; }
+/* (something in the maker's hand goes on the room, never on a mark that lies over it) */
+.rc-stage.armed :is(.wr-knob, .wr-badge, .wh-mark) { pointer-events: none; }
+.rc-stage.armed :is(.wr-knob, .wr-badge) { opacity: .45; }
+.rc-why { position: absolute; z-index: 5; max-width: 260px; padding: 6px 10px; border-radius: var(--r-control);
+  background: var(--night); color: var(--night-bad); border: 1px solid var(--night-line);
+  box-shadow: var(--shadow); font-size: 12.5px; line-height: 1.35; }
+.rc-why.left { transform: translateX(-100%); }
+.peek-corner .rc-plan, .peek-hidden .rc-plan, .peek-swap .rc-peek { inset: 0; }
+.peek-corner .rc-peek, .peek-swap .rc-plan { right: 14px; bottom: calc(var(--rc-foot-h) + 8px); z-index: 8;
+  width: min(360px, 36%); height: min(250px, 40%); border: 1.5px solid var(--glass-line); border-radius: var(--r-card);
+  box-shadow: 0 0 0 1px var(--night), var(--shadow); background: var(--stage);
+  animation: rc-peek-in var(--dur-panel) var(--ease-out); }
+@keyframes rc-peek-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+.peek-swap .rc-plan { width: min(280px, 32%); height: min(210px, 34%); }
+/* (every setting of a part, open where the peek is) */
+.peek-corner:has(.wb-drawer) .rc-peek { visibility: hidden; }
+.rc-peek .room3d { position: absolute !important; inset: 0; min-height: 0 !important; }
+.rc-peek-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 2px;
+  height: 32px; padding: 0 4px 0 11px; background: var(--glass); color: var(--glass-ink);
+  font: 500 13px var(--display); border-bottom: 1px solid var(--glass-line); backdrop-filter: blur(6px); }
+.rc-peek-bar span { flex: 1; }
+.rc-peek-btn { display: grid; place-items: center; width: 32px; height: 28px; padding: 0; border: 0;
+  border-radius: var(--r-fine); background: none; color: var(--glass-ink); cursor: pointer;
+  transition: background var(--dur-quick), transform var(--dur-press) var(--ease-out); }
+.rc-peek-btn:hover { background: var(--glass-hover); color: var(--night-ink); }
+.rc-peek-btn:active { transform: scale(0.92); }
+.rc-peek-btn:focus-visible, .rc-zoom button:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.rc-peek-state { position: absolute; left: 10px; right: 10px; bottom: 8px; color: var(--glass-ink-2); font-size: 12px;
+  pointer-events: none; }
+
+/* The Room button and its popover */
+.rc-top { position: absolute; top: 12px; left: 12px; z-index: 9; }
+.rc-room-btn { display: inline-flex; align-items: center; gap: 8px; max-width: 260px; height: 38px; padding: 0 12px;
+  border: 1px solid var(--glass-line); border-radius: var(--r-control); background: var(--glass); color: var(--glass-ink);
+  font: 500 15px var(--display); cursor: pointer; box-shadow: var(--shadow); backdrop-filter: blur(6px);
+  transition: background var(--dur-quick), border-color var(--dur-quick), transform var(--dur-press) var(--ease-out); }
+.rc-room-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-room-btn:hover { background: var(--glass-hover); color: var(--night-ink); }
+.rc-room-btn.on { border-color: var(--gold); color: var(--gold); }
+.rc-room-btn:active { transform: translateY(1px); }
+.rc-room-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.rc-pop { position: absolute; top: 46px; left: 0; width: 352px; overflow-y: auto;
+  animation: ez-pop var(--dur-pop) var(--ease-out); transform-origin: top left;
+  max-height: calc(100cqh - var(--rc-foot-h) - 66px);  /* (above the foot: 12px down, its button, 8px to spare) */
+  display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--panel); color: var(--ink); box-shadow: var(--easy-pop-shadow); }
+.rc-field { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: start; gap: 8px; }
+.rc-field > span:first-child { padding-top: 8px; color: var(--ink-2); font-size: var(--fs-s); font-weight: 650; }
+.rc-field input.in { width: 100%; height: 34px; border-radius: var(--r-control); font-size: 14px; }
+.rc-pop .rv-look { padding: 2px 0 0; }
+.rc-pop .rv-look + .rv-look { border-top: 0; }
+.rc-pop .rv-look-label { min-width: 58px; color: var(--ink-2); font-size: var(--fs-s); font-weight: 650; }
+.rc-pop .rv-swatches { grid-template-columns: repeat(auto-fill, 32px); gap: 6px; }
+.rc-pop .rv-sw { width: 32px; height: 32px; border-radius: 7px; }
+.rc-pop .rv-colour input { width: 36px; height: 28px; }
+.rc-size-grid { display: grid; grid-template-columns: auto 108px auto; grid-template-rows: auto 72px auto;
+  align-items: center; justify-items: center; gap: 4px; width: max-content; }
+.rc-edge { display: flex; gap: 3px; }
+.rc-edge.n { grid-area: 1 / 2; }
+.rc-edge.s { grid-area: 3 / 2; }
+.rc-edge.w { grid-area: 2 / 1; flex-direction: column; }
+.rc-edge.e { grid-area: 2 / 3; flex-direction: column; }
+.rc-size-room { grid-area: 2 / 2; display: grid; place-items: center; width: 108px; height: 72px; }
+.rc-size-room span { display: block; border: 2px solid var(--accent); border-radius: 3px; background: var(--fill); }
+.rc-edge-btn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 18px; font-weight: 700; line-height: 1;
+  cursor: pointer; }
+.rc-edge.w .rc-edge-btn, .rc-edge.e .rc-edge-btn { width: 32px; height: 30px; }
+.rc-edge-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.rc-size-words { margin: 6px 0 0; color: var(--ink-3); font-size: var(--fs-s); line-height: 1.4; }
+
+/* The ready styles: each its walls over its floor, its name under them */
+.rc-styles { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.rc-styles .rc-seg { max-width: 100%; }
+.rc-styles .rc-seg button { height: 30px; padding: 0 9px; font-size: 12.5px; white-space: nowrap; }
+.rc-style-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; width: 100%; max-height: 208px;
+  overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.rc-style { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 3px; border: 2px solid transparent;
+  border-radius: var(--r-control); background: none; color: var(--ink-2); cursor: pointer; }
+.rc-style:hover { background: var(--sunk); color: var(--ink); }
+.rc-style.on { border-color: var(--accent); color: var(--accent); }
+.rc-style:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rc-style-pic { display: block; overflow: hidden; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); }
+.rc-style-pic span { display: block; height: 27px; background-size: 28px auto; }
+.rc-style-pic span + span { height: 15px; transform: perspective(40px) rotateX(24deg); transform-origin: top;
+  filter: brightness(1.12); }
+.rc-style-name { display: -webkit-box; overflow: hidden; min-height: 2.4em; font: 600 11.5px/1.2 var(--font);
+  text-align: center; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rc-style-all { align-self: stretch; }
+
+/* A choice of two or three, as one row of buttons */
+.rc-seg { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: var(--r-control); overflow: hidden;
+  background: var(--surface); }
+.rc-seg button { height: 34px; padding: 0 14px; border: 0; border-left: 1px solid var(--line-2); background: none;
+  color: var(--ink-2); font: 500 14px var(--display); cursor: pointer; transition: background var(--dur-quick); }
+.rc-seg button:first-child { border-left: 0; }
+.rc-seg button:hover { background: var(--sunk); color: var(--ink); }
+.rc-seg button.on { background: var(--accent); color: var(--accent-ink); }
+
+/* What the maker holds, at the plan's top: its picture, what to do, its choices, and Stop */
+.rc-hand { position: absolute; top: 12px; left: 50%; z-index: 7; transform: translateX(-50%); display: flex;
+  align-items: center; gap: 12px; max-width: calc(100% - 300px); padding: 6px 6px 6px 10px; border: 1px solid var(--line);
+  border-radius: var(--r-card); background: var(--panel); color: var(--ink); box-shadow: var(--easy-pop-shadow);
+  animation: rc-hand-in var(--dur-pop) var(--ease-out); }
+@keyframes rc-hand-in { from { opacity: 0; margin-top: -6px; } }
+@container (max-width: 760px) { .rc-hand { left: auto; right: 12px; transform: none; max-width: calc(100% - 24px);
+  top: 60px; } }
+.rc-hand-words { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.rc-hand-words strong { font: 700 18px/1.15 var(--title); }
+.rc-hand-words span { overflow: hidden; color: var(--ink-2); font-size: var(--fs-s); white-space: nowrap;
+  text-overflow: ellipsis; }
+.rc-hand-opt { display: flex; flex: none; align-items: center; gap: 8px; }
+.rc-opt-words { min-width: 84px; color: var(--ink-2); font: 500 13px var(--display); }
+.rc-opt-words.rc-leads { min-width: 0; }
+.rc-select { height: 34px; max-width: 230px; padding: 0 8px; border-radius: var(--r-control); font-size: 13px; }
+.rc-stair { display: flex; align-items: flex-end; gap: 2px; height: 42px; padding: 3px 4px; border-radius: var(--r-control);
+  background: var(--sunk); }
+.rc-step { display: flex; align-items: flex-end; justify-content: center; width: 26px; height: 36px; padding: 0 0 2px;
+  border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.rc-step span { display: block; width: 18px; border-radius: 3px 3px 1px 1px; box-shadow: inset 0 0 0 1px var(--plate-edge); }
+.rc-step:hover { background: var(--surface); }
+.rc-step.on { background: var(--surface); box-shadow: 0 0 0 2px var(--accent); }
+.rc-arrow { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft);
+  color: var(--accent); font-size: 19px; font-weight: 700; }
+.rc-btn { height: 34px; padding: 0 13px; border: 1px solid var(--line); border-radius: var(--r-control);
+  background: var(--surface); color: var(--ink); font: 500 14px var(--display); cursor: pointer;
+  transition: border-color var(--dur-quick), color var(--dur-quick), transform var(--dur-press) var(--ease-out); }
+.rc-btn:active { transform: translateY(1px); }
+.rc-btn:hover { border-color: var(--accent); color: var(--accent); }
+.rc-stop { display: grid; flex: none; place-items: center; width: 36px; height: 36px; padding: 0; border: 0;
+  border-radius: var(--r-control); background: var(--sunk); color: var(--ink-2); cursor: pointer;
+  transition: background var(--dur-quick), color var(--dur-quick); }
+.rc-stop:hover { background: var(--error-soft); color: var(--error); }
+
+/* The foot: a band at the plan's bottom that the room is fitted above (plan.keepOff): the zoom at its left, then
+   the line of words (what's under the pointer, where the toasts show: data-toast-home) and the hint at its right */
+.rc { --rc-foot-h: 48px; }
+.rc-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; align-items: center;
+  gap: 12px; height: var(--rc-foot-h); padding: 0 12px 0 10px; background: var(--glass);
+  border-top: 1px solid var(--glass-line); pointer-events: none; backdrop-filter: blur(6px); }
+.rc-zoom { display: flex; flex: none; gap: 1px; overflow: hidden; border-radius: var(--r-control); pointer-events: auto;
+  box-shadow: 0 0 0 1px var(--glass-line); background: var(--glass-line); }
+.rc-zoom button { display: grid; place-items: center; min-width: 36px; height: 34px; padding: 0; border: 0;
+  background: var(--night-2); color: var(--glass-ink); font: 500 14px var(--display); cursor: pointer;
+  transition: background var(--dur-quick), color var(--dur-quick); }
+.rc-zoom button:hover { background: var(--night-3); color: var(--night-ink); }
+.rc-zoom button:active { background: var(--night); }
+.rc-views button { padding: 0 12px; white-space: nowrap; }
+.rc-views button[aria-pressed="true"] { background: var(--gold); color: var(--night); }
+.rc-zoom .rc-show3d { padding: 0 12px; }
+.rc-foot .rc-status { position: static; flex: 1; min-width: 0; align-self: stretch; align-items: center; padding: 0;
+  background: none; font-size: 13px; }
+.rc-foot .rv-where { flex: 1 1 0; align-self: stretch; min-width: 0; line-height: var(--rc-foot-h); }
+.rc-foot .rv-hint { flex: 0 1 auto; max-width: 62%; }
+.rc-foot [data-toasted] + .rv-hint { display: none; }  /* (a toast has the whole line) */
+/* In the dark, the held part's picture on a light plate (as on the plan, and in the palette's slots): its ink outlines
+   need a light ground to read */
+:root[data-theme="dark"] .rc-hand > .art {
+  box-sizing: content-box; padding: 3px; border-radius: var(--r-fine); background: var(--plate);
+  box-shadow: 0 0 0 1px var(--plate-edge);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] .rc-hand > .art {
+    box-sizing: content-box; padding: 3px; border-radius: var(--r-fine); background: var(--plate);
+    box-shadow: 0 0 0 1px var(--plate-edge);
+  }
+}
+@media (prefers-reduced-motion: reduce) { .rc-tile, .rc-tip, .rc-pop, .rc-hand, .peek-corner .rc-peek { animation: none; } }
+
+/* The flow: an empty room's invitation, where the held part's bar goes (gone once a part is held), and an empty
+   category's line with its button. Only the theme's variables */
+.rc-invite { display: flex; flex: 0 1 auto; align-items: center; gap: 10px; min-width: 0; }
+.rc-invite .art { flex: none; }
+.rc-invite-words { min-width: 0; color: var(--glass-ink); font-size: 13px; line-height: 1.3; }
+.rc-invite-go { flex: none; border-color: var(--accent-line); color: var(--accent); font-weight: 700; }
+.rc-invite-go:hover { background: var(--accent-soft); }
+@container (max-width: 760px) { .rc-invite > :not(.rc-invite-go) { display: none; } }
+.rc-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.rc-empty-go { border-color: var(--accent-line); color: var(--accent); font-weight: 700; }

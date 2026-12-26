@@ -1,0 +1,16 @@
+/*
+ * Mod: the mod's minigames, one line each (see mod_game.h). Each file that needs a column defines MOD_GAME to pick it
+ * out and includes this file.
+ *
+ * Append only. A line's place is its minigame's slot in the save (its best score, SaveInfo.modSave.gameBest,
+ * MOD_GAME_MAX of them), which every file keeps: a line is never moved or taken out, and a new minigame goes at the end
+ * (tools/kit.py new-actor --kind minigame writes its line with its actor).
+ *
+ * MOD_GAME(game, best)
+ * - game: its name (MOD_GAME_*), its actor's (MOD_GAME_EN_FOO for En_Foo).
+ * - best: which score is the best kept: MODGAME_BEST_HIGH (the most points), MODGAME_BEST_LOW (the least, a time: 0
+ *         never counts) or MODGAME_BEST_NONE (none kept).
+ */
+// clang-format off
+
+// clang-format on

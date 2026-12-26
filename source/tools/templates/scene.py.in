@@ -1,0 +1,118 @@
+"""
+The scene @NAME@: @ABOUT@. Its description, read by tools/gen_scenes.py (tools/kit.py new-scene started it from
+tools/templates/scene.py.in): @ROOMS@ room(s) in a row, each a stone hall 400 wide, 500 deep and 240 tall, the first
+with a doorway in its front wall into a short dark passage whose far floor is the scene's exit 1, the way back out
+through the door Link came in by, and each one after it behind the one before, through a @JOIN@ in the wall between
+them.
+
+Kept from the template (docs/adding-things.md, "A new room"; each rule is the commit's that wrote it, 5.4a or 5.4b):
+- Units are world units. Every face is a convex polygon, wound counter-clockwise seen from where it faces (inward, for
+  a room's walls: rect(axis, at, a, b, facing) faces the way it's told), and the collision is the model's own faces
+  (or a simpler hull), each part with a surface preset (modelkit.SURFACES).
+- The exit's floor is a part of its own with {"exit": 1} (the scene's exits count from 1), deep enough in the passage
+  that Link, walking in from his spawn (start mode E: 120 units), never steps on it: the generator refuses a spawn on
+  an exit's floor.
+- Its exit is WAY_BACK (0xFFFF): back out through the door Link came in by, which is a place line with
+  MODPLACE_WAY_BACK (tools/check_scenes.py refuses a door into this scene without it). A scene that's also reached
+  some other way leads out to a fixed entrance instead: entrance("SOUTH_CLOCK_TOWN", 0).
+- A room is only its own faces: the scene's collision is every room's in one, but a room's model is drawn only while
+  it's loaded, and each room's floors name its own camera (scenekit.Room's camera). Rooms meet at a way between them
+  (scenekit.Door: a door, a shutter, a dark hall, an opening), which stands on the line between their floors, each
+  side's floor its own room's (the generator checks it), with the doorway (scenekit.DOORWAYS, the door's model's size:
+  60 by 100 for a door, 80 by 110 for a shutter) left open in both rooms' walls, on the door's plane: the generator
+  walls a door's and a shutter's itself (the game's closed door: Link goes through it while he opens the door). Every room is reached from a spawn's through them (checked).
+- Two rooms' walls meet back to back only on a way's plane, written there as here: the generator stands them apart
+  (each scenekit.WAY_WALL / 2 back into its own room, the doorway walled round between, its other ends closed), since
+  the game pushes Link off a wall within his radius from either side and would push him through. Anywhere else two walls facing away from
+  each other stand scenekit.LINK_PUSH apart or more (tools/check_scenes.py fails them, with where they are).
+- The clock (En_Test4) is first in every room's list, written by the generator: the day turns in here, and no list is
+  empty (an empty one leaves the game's half-day at 0: a dark hall would kill itself, a door read shut). In a dungeon
+  (ROOM_TYPE_DUNGEON) the game spawns its own as the scene starts (the list's goes at once), and its sub-keep is
+  GAMEPLAY_DANGEON_KEEP.
+- Nothing here needs the minimap or the pause map: a scene of the mod's has neither (no map data), nor a dungeon's map,
+  compass or small keys; a lock is a switch flag (a shutter's lock, or a gate of 5.3's on its flag), and a fight's door
+  is a shutter barred until its room is cleared (lock="clear"). Its region (REGION, scenekit.REGIONS or None) is where
+  the pause map's world map puts Link's face while he's in it, and that region is marked visited as he comes in.
+- Outdoors (OUTDOOR, new-scene --outdoor: 5.4c), the halls have no ceiling: the game's sky over them (SKY, a sky
+  config), their light the game's through the day (scenekit.DayLight: dawn, day, dusk, night, the sun moving with the
+  clock), their models lit by it rather than baked, and the sub-keep GAMEPLAY_FIELD_KEEP. A part's colour may be an
+  animated material instead (scenekit.Scroll, a texture that flows: water, lava, mist; scenekit.Pulse, a colour that
+  changes), and its line's draw config is then SCENE_DRAW_CFG_MAT_ANIM (tools/kit.py scene-files sets it).
+- Its paths (scenekit.ScenePath: 6.4) are its path list, in order: path n is the walk a person of the mod's names with
+  MODPATH_SCENE(n) in its hours (src/mod_schedule.h), each point on a floor (the person walks straight from one to the
+  next, its height its own). The stand-in is a walk down the middle of the first hall and back to its side.
+"""
+
+from modelkit import rect
+from scenekit import DOORWAY, DOORWAYS, WAY_BACK, DayLight, Door, Light, Room, Scene, ScenePath, Spawn
+
+ROOMS = @ROOMS@
+KIND = "@KIND@"  # ROOM_TYPE_NORMAL, ROOM_TYPE_DUNGEON (the clock spawned by the game) or ROOM_TYPE_INDOORS
+JOIN = "@JOIN@"  # The way from one room to the next: "door", "shutter", "hall" or "opening" (scenekit.DOOR_KINDS)
+OUTDOOR = @OUTDOOR@  # Under the sky, its light the game's through the day (no ceiling over the halls)
+SKY = 0  # The sky's config (scenekit.SKY_CONFIGS): 0, clear the first two days and clouded the third
+REGION = @REGION@  # The world map's region Link's face is shown in (scenekit.REGIONS), or None
+
+# Colours (light baked in by the scene's Light)
+FLOOR = (128, 118, 104)
+WALL = (150, 142, 130)
+CEILING = (96, 90, 84)
+DARK = (14, 12, 12)
+
+# A hall: x from -200 to 200, z from its front (FRONT, then 500 further back for each room) to 500 behind it, y from 0
+# to 240. The first's doorway in its front 100 wide and 150 tall, the passage behind it 80 deep, its last 40 the exit;
+# the way to the next room in the middle of its back wall
+W, DEPTH, FRONT, H = 200, 500, 200, 240
+DOOR, DOOR_H, PASSAGE, EXIT_AT = 50, 150, 280, 240
+GAP_W, GAP_H = DOORWAYS.get(JOIN, DOORWAY)[0] // 2, DOORWAYS.get(JOIN, DOORWAY)[1]
+
+
+def wall_with_gap(at, facing, half, top):
+    """A wall across z at `at`, facing `facing` along z, with a gap `half` either side of x = 0 and `top` tall"""
+    return [rect("z", at, (-W, -half), (0, H), facing), rect("z", at, (half, W), (0, H), facing),
+            rect("z", at, (-half, half), (top, H), facing)]
+
+
+def hall(i):
+    """Room i: its model and collision"""
+    front, back = FRONT - DEPTH * i, FRONT - DEPTH * (i + 1)
+    floor = [rect("y", 0, (-W, W), (back, front), 1)]
+    sides = [rect("x", -W, (0, H), (back, front), 1), rect("x", W, (0, H), (back, front), -1)]
+    # Its front: the doorway out (the first room) or the way from the room before; its back: the way on, or a wall
+    walls = sides + (wall_with_gap(front, -1, DOOR, DOOR_H) if i == 0 else wall_with_gap(front, -1, GAP_W, GAP_H))
+    walls += wall_with_gap(back, 1, GAP_W, GAP_H) if i < ROOMS - 1 else [rect("z", back, (-W, W), (0, H), 1)]
+    ceiling = [] if OUTDOOR else [rect("y", H, (-W, W), (back, front), -1)]
+    model = [(FLOOR, floor), (WALL, walls)] + ([(CEILING, ceiling)] if ceiling else [])
+    collision = [("stone", floor + walls + ceiling)]
+    if i == 0:
+        passage = [rect("y", 0, (-DOOR, DOOR), (FRONT, EXIT_AT), 1),        # its floor
+                   rect("x", -DOOR, (0, DOOR_H), (FRONT, PASSAGE), 1),      # its sides
+                   rect("x", DOOR, (0, DOOR_H), (FRONT, PASSAGE), -1),
+                   rect("y", DOOR_H, (-DOOR, DOOR), (FRONT, PASSAGE), -1)]  # its ceiling
+        way_out = [rect("y", 0, (-DOOR, DOOR), (EXIT_AT, PASSAGE), 1)]      # the exit's floor
+        dark = [rect("z", PASSAGE, (-DOOR, DOOR), (0, DOOR_H), -1)]         # the passage's dark end
+        model += [(FLOOR, passage[:1]), (WALL, passage[1:3]), (CEILING, passage[3:]), (DARK, way_out + dark)]
+        collision += [("stone", passage + dark), ("stone", way_out, {"exit": 1})]
+    return Room(model=model, collision=collision, kind=KIND)
+
+
+def scene():
+    return Scene(
+        about="@ABOUT@",
+        rooms=[hall(i) for i in range(ROOMS)],
+        # Link comes in at the doorway, facing into the hall (-z), and walks in
+        spawns=[Spawn((0, 0, FRONT - 10), yaw=180)],
+        exits=[WAY_BACK],
+        light=DayLight() if OUTDOOR else Light(),
+        # Each way faces the room behind it (yaw 180, -z): its rooms are (the room before, the room it leads to)
+        doors=[Door(JOIN, (0, 0, FRONT - DEPTH * (i + 1)), 180, (i, i + 1)) for i in range(ROOMS - 1)],
+        keep="GAMEPLAY_DANGEON_KEEP" if KIND == "ROOM_TYPE_DUNGEON" else ("GAMEPLAY_FIELD_KEEP" if OUTDOOR else
+                                                                         "OBJECT_INVALID"),
+        outdoor=OUTDOOR,
+        sky=SKY,
+        region=REGION,
+        # (spec=N: its audio spec, the reverb its music has, 0 to scenekit.AUDIO_SPEC_MAX; left out, it's
+        # AUDIO_SPEC_OUTDOORS outdoors, AUDIO_SPEC_DUNGEON with a dungeon's room, AUDIO_SPEC_INDOORS otherwise)
+        # A person's walk (MODPATH_SCENE(0)): from the first hall's front, down its middle, then to its side
+        paths=[ScenePath([(0, 0, FRONT - 120), (0, 0, FRONT - DEPTH + 120), (W - 80, 0, FRONT - DEPTH + 120)])],
+    )

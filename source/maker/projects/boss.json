@@ -1,0 +1,63 @@
+{
+  "format": "maker-2",
+  "name": "The boss sample: a keep's arena, a two-phase boss dealing five cards (a grab among them, then a weighted deck), its fight refusing heals",
+  "playtest": "maker_boss",
+  "text": {
+    "keep_title": {"text": "The Maker's Keep"},
+    "boss_title": {"text": "Gekko, the Card Shark"}
+  },
+  "flags": ["boss_beaten", "heart_taken"],
+  "start": {"scene": "keep", "spawn": 0},
+  "cards": {
+    "rush": {"kind": "charge", "damage": 16, "speed": 13, "range": 700, "windup": 30, "recovery": 45},
+    "spit": {"kind": "volley", "damage": 8, "count": 3, "speed": 14, "range": 900, "windup": 25, "recovery": 40},
+    "quake": {"kind": "slam", "damage": 16, "speed": 9, "range": 450, "windup": 35, "recovery": 50},
+    "call": {"kind": "summon", "actor": "ACTOR_EN_FIREFLY", "params": 2, "count": 2, "range": 150, "windup": 30,
+             "recovery": 50},
+    "hug": {"kind": "grab", "damage": 16, "speed": 12, "range": 450, "hold": 90, "grip": 1, "finish": "throw",
+            "windup": 30, "recovery": 50}
+  },
+  "scenes": [
+    {
+      "name": "keep",
+      "title": "keep_title",
+      "kind": "dungeon",
+      "rooms": [
+        {
+          "name": "hall",
+          "box": [-300, 0, 300, 600],
+          "height": 260,
+          "floor_color": [90, 96, 120],
+          "wall_color": [140, 130, 110]
+        },
+        {
+          "name": "arena",
+          "box": [-520, -1080, 520, -40],
+          "height": 380,
+          "floor_color": [120, 84, 70],
+          "wall_color": [100, 96, 130],
+          "put": [
+            {"kind": "boss", "pos": [0, 0, -640], "yaw": 0, "look": "gekko", "scale": 1.0, "health": 6,
+             "title": "boss_title", "music": "NA_BGM_MINI_BOSS",
+             "phases": [
+               {"cards": ["rush", "hug", "spit"], "order": "turn", "pause": 40, "speed": 2.5},
+               {"from": 0.5, "cards": ["quake", {"card": "rush", "weight": 2}, "spit", "call"], "order": "random",
+                "pause": 30, "speed": 3.5}
+             ],
+             "refuse": ["heal"],
+             "reward": {"flag": "boss_beaten", "heart": "heart_taken", "warp": {"scene": "keep", "spawn": 1}}},
+            {"kind": "thing", "pos": [300, 40, -300], "color": [255, 70, 70], "motion": "spin", "speed": 800,
+             "touch": "heal", "amount": 48, "need": "boss_beaten"}
+          ]
+        }
+      ],
+      "doors": [{"kind": "shutter", "rooms": ["hall", "arena"], "at": 0, "lock": "clear"}],
+      "spawns": [{"room": "hall", "pos": [0, 0, 520], "yaw": 180, "mode": "walk"},
+                 {"room": "hall", "pos": [-180, 0, 160], "yaw": 90, "mode": "stand"}]
+    }
+  ],
+  "places": [
+    {"what": "door", "scene": "SCENE_CLOCKTOWER", "room": 0, "pos": [-398, 0, -521], "yaw": 157,
+     "to": {"scene": "keep", "spawn": 0}, "way_back": true}
+  ]
+}

@@ -1,0 +1,33 @@
+/* The simple map's toolbar and its kind buttons (map/easy.js, classes em-), on ui/theme.css's variables, light and
+   dark. The zoom is the room view's (rooms.css .rc-zoom): a dark group of three on the plan's dark stage, the same in
+   both themes; + Room beside it in gold, the frame's one call to act. */
+.em-tools { align-items: center; gap: 8px; }
+.em-add { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border: 0;
+  border-radius: var(--r-control); background: var(--gold); color: var(--gold-ink); font: 600 14.5px var(--display);
+  cursor: pointer; box-shadow: var(--shadow), var(--press);
+  transition: background var(--dur-quick), transform var(--dur-press) var(--ease-out); }
+.em-add:hover { background: var(--gold-hi); }
+.em-add:active { transform: translateY(1px); }
+.em-zoom { display: flex; gap: 1px; overflow: hidden; border-radius: var(--r-control); background: var(--glass-line);
+  box-shadow: 0 0 0 1px var(--glass-line), var(--shadow); }
+.em-zoom button { display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0; border: 0;
+  background: var(--night-2); color: var(--glass-ink); cursor: pointer; transition: background var(--dur-quick); }
+.em-zoom button:hover { background: var(--night-3); color: var(--night-ink); }
+.em-add:focus-visible, .em-zoom button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* What kind of place: three buttons, each its picture and its word with room round them */
+.em-kinds { gap: 4px; padding: 3px; border-radius: var(--r-control); background: var(--sunk); border: 1px solid var(--line-2); }
+.em-kind { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px 0 9px; border: 1.5px solid
+  transparent; border-radius: 8px; background: none; color: var(--ink-2); font: 500 14.5px var(--display); cursor: pointer;
+  white-space: nowrap; transition: background var(--dur-quick), border-color var(--dur-quick); }
+.em-kind:hover { background: var(--surface); color: var(--ink); }
+.em-kind.on { background: var(--surface); color: var(--ink); border-color: var(--accent); box-shadow: 0 1px 3px
+  #1a124024; }
+.em-kind:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* (in the dark, the pictures on a light plate, as the palette's are) */
+:root[data-theme="dark"] .em-kind > .art { box-sizing: content-box; padding: 2px; border-radius: 7px;
+  background: var(--plate); }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] .em-kind > .art { box-sizing: content-box; padding: 2px; border-radius: 7px;
+    background: var(--plate); }
+}

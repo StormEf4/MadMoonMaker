@@ -1,0 +1,21 @@
+/*
+ * Mod: the game's own lines by name, one line each (see mod_game_text.h): a range of a game person's own messages,
+ * named so a remake of him (new-actor --remake) shows them by name (a talk's MODTALK_TEXT_PICKED line, after
+ * ModTalk_Pick of MOD_GAME_TEXT_<NAME> plus what picks it: the day, the form, the mask), never by number. Only the
+ * names and ids are here: the words are the game's, read from the player's own ROM, and never in the repo. Each file
+ * that needs a column defines MOD_GAME_TEXT to pick it out and includes this file.
+ *
+ * tools/kit.py new-game-text adds one at the end, checked as tools/check_game_text_ids.py checks them (its actor one of
+ * the game's, its first id named by that actor's own source; with the ROM, every id of it a game message that's one box
+ * run ending there: no next message in its header, no choice); tools/kit.py list game-texts shows them. A comment line
+ * above each says what it is and what picks one of it, never what it says.
+ *
+ * MOD_GAME_TEXT(name, actor, firstId, count)
+ * - name:    MOD_GAME_TEXT_<name> (mod_game_text.h), its first message's id.
+ * - actor:   whose lines they are (ACTOR_*, one of the game's).
+ * - firstId: the first message, as the actor's own source names it.
+ * - count:   how many messages from it, one after another (1 or more), each one box run of the game's.
+ */
+// clang-format off
+
+// clang-format on

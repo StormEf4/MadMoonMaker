@@ -1,0 +1,28 @@
+"""
+@TITLE_CASE@'s blade textures: its blade slot and B icon (32x32 RGBA32) and its pause menu name (128x16 IA4), for
+tools/gen_item_textures.py, which writes them with every item's and blade's into src/code/mod_item_textures.inc.c (in
+the ROM file mod_item_static, read by the blade registry, src/code/z_mod_blade.c).
+
+Made by tools/kit.py new-blade from tools/templates/blade.py.in, with a stand-in icon (texkit's blade_icon: a sword
+from the bottom left corner to the top right): give it its own colours, or draw the real one here. Its model is a wear
+(src/mod_wears.def), never this module's.
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from texkit import blade_icon, emit_icon, item_name_tex  # noqa: E402
+
+
+def icon_pixels():
+    """A stand-in: a straight steel blade, a guard and a wrapped hilt"""
+    return blade_icon(blade=(@R@, @G@, @B@), edge=(245, 245, 250), guard=(150, 120, 40), hilt=(60, 40, 30),
+                      wrap=(120, 90, 60), haze=None, curve=0.0)
+
+
+def item_textures():
+    """@TITLE_CASE@'s icon and pause menu name, for tools/gen_item_textures.py (in the ROM file mod_item_static, read by
+    the blade registry when the game loads or draws them)."""
+    return f"""{emit_icon("@ICON@", icon_pixels())}
+{item_name_tex("@NAME_TEX@", "@TITLE@")}"""

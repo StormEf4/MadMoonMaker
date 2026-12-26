@@ -1,0 +1,61 @@
+/*
+ * Mod: the blade registry's lines (see mod_blade.h): each blade Link can swing on B, by its id. Every file that reads
+ * it defines MOD_BLADE (with all its parameters: IDO has no variadic macros) and includes it. Start a new one with
+ * tools/kit.py new-blade, never by hand: it writes the line, its icon and name's module and its textures' line.
+ *
+ * Append only, at most MOD_BLADE_MAX lines: a line's place is its id, kept in every file (modSave.blade, its bit of
+ * modSave.bladeOwned and bladeFlat). Line 0 is Link's own sword, so a zeroed save chooses it. Everything a line names
+ * is the code segment's, an object's or the ROM's (its icon and name, in mod_item_static): its effects are an actor of
+ * their own (`fx`), never code here.
+ *
+ * MOD_BLADE(blade, item, owned, flags, look, flat, size, reach, dmg, dmgStrong, dmgFlat, src, fx, fxFlat, awakensTo,
+ *           fight, can, icon, name)
+ * - blade:     its id, MOD_BLADE_*
+ * - item:      the game's item it is, for its icon and name (the Great Fairy's Sword, the Fierce Deity's);
+ *              MOD_BLADE_ITEM_OWN, Link's own sword as equipped (Kokiri, Razor or Gilded); ITEM_NONE, one of the
+ *              mod's (its `icon` and `name`)
+ * - owned:     MOD_BLADE_OWNED_GAME (the game's own: his sword equipped, the Great Fairy's Sword in its slot, the
+ *              Fierce Deity's Mask) or MOD_BLADE_OWNED_BIT (its bit of modSave.bladeOwned, ModBlade_Give's)
+ * - flags:     MOD_BLADE_CHOOSE (offered in the blade slot), _TWO_HANDED (B swings it with the Great Fairy's Sword's
+ *              two-handed moves; otherwise the own sword's one-handed), _NO_DULL (the Razor Sword under it never dulls),
+ *              _FLATTENS (a stomp flattens it), _REFUSES (a stomp is refused: it has a will), _AWAKENS (a stomp
+ *              awakens it into `awakensTo`), _FORM_FD (the Fierce Deity's own, in hand only in his form),
+ *              _TAKES_SPIN (its `fx` actor takes a full charged spin over, Link held by it: the awakened Master Sword's
+ *              flash chain; the actor says so each update it would, gModBlade.spinReady: mod_blade.h)
+ * - look, flat: its wear (MOD_WEAR_*, mod_wears.def) drawn in his hand whole and flat, or MOD_WEAR_NONE: the game
+ *              draws its own blade (a stand-in for a look not made yet). A line that flattens names its flat look (an
+ *              object of the mod's own, a story look on his sword hand: docs/adding-things.md, "A blade"); laid on a
+ *              rest, the same look (ModBlade_LaidLook: a game blade whole is its get-item model)
+ * - size:      its look's size, thousandths
+ * - reach:     how far its blows reach from the hand (0: the game's, sMeleeWeaponLengths; the Gilded Sword's 4000)
+ * - dmg, dmgStrong: a blow's damage, a jump attack's or a spin's (0: the game's)
+ * - dmgFlat:   every blow's damage while it's flat (0: the game's)
+ * - src:       its hit source for the boss kit (ModBossSource, one of MODBOSS_SRC_IS_BLADE's)
+ * - fx, fxFlat: its effects' actor (ACTOR_*, a blade_fx actor: tools/kit.py new-actor --kind blade_fx --blade
+ *              <line> [--flat]) kept alive while it's in his hand (ModBlade_InHand: drawn, never while sheathed or
+ *              laid), `fx` while it's whole and `fxFlat` while it's flat (ModBlade_FxOf); 0: none then. His own sword
+ *              flattens only as the Gilded Sword, so its fxFlat is the Gilded's
+ * - awakensTo: the line a stomp awakens it into (with _AWAKENS: ModBlade_Replace), or MOD_BLADE_NONE
+ * - fight, can: its line in the ability registry (MOD_ABILITY_BLADE: its fight rule, MOD_CAN_*)
+ * - icon, name: a mod blade's 32x32 RGBA32 icon and 128x16 IA4 name in mod_item_static (tools/blade_<name>.py's
+ *              item_textures(), in tools/gen_item_textures.py's BLADES), or NULL for the game's items
+ */
+// clang-format off
+
+// Link's own sword: the Kokiri, Razor or Gilded Sword, as equipped, as the game has it (no stomp harms it)
+MOD_BLADE(MOD_BLADE_OWN, MOD_BLADE_ITEM_OWN, MOD_BLADE_OWNED_GAME, MOD_BLADE_CHOOSE,
+          MOD_WEAR_NONE, MOD_WEAR_NONE, 1000, 0, 0, 0, 0, MOD_SRC_SWORD, 0, 0, MOD_BLADE_NONE,
+          MOD_FIGHT_ALLOWED, MOD_CAN_DAMAGE, NULL, NULL)
+// The Great Fairy's Sword (its two-handed moves and model, the game's own): a C item as the game has it. Not offered
+// in the blade slot (no MOD_BLADE_CHOOSE): with no blade offered besides his own the slot is never shown, so the
+// Great Fairy's Sword's slot is the game's. A mod that offers a blade of its own turns that slot into the blade slot,
+// and adds MOD_BLADE_CHOOSE here to put the Great Fairy's Sword on B
+MOD_BLADE(MOD_BLADE_GREAT_FAIRY, ITEM_SWORD_GREAT_FAIRY, MOD_BLADE_OWNED_GAME, MOD_BLADE_TWO_HANDED,
+          MOD_WEAR_NONE, MOD_WEAR_NONE, 1000, 0, 0, 0, 0, MOD_SRC_GREAT_FAIRY, 0, 0, MOD_BLADE_NONE,
+          MOD_FIGHT_ALLOWED, MOD_CAN_DAMAGE, NULL, NULL)
+// The Fierce Deity's sword: his form's own, never offered in the slot
+MOD_BLADE(MOD_BLADE_FIERCE_DEITY, ITEM_SWORD_DEITY, MOD_BLADE_OWNED_GAME, MOD_BLADE_FORM_FD,
+          MOD_WEAR_NONE, MOD_WEAR_NONE, 1000, 0, 0, 0, 0, MOD_SRC_FIERCE_DEITY, 0, 0, MOD_BLADE_NONE,
+          MOD_FIGHT_ALLOWED, MOD_CAN_DAMAGE, NULL, NULL)
+
+// clang-format on

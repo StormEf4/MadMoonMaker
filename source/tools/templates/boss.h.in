@@ -1,0 +1,100 @@
+#ifndef @GUARD@
+#define @GUARD@
+
+#include "global.h"
+#include "mod_boss.h"
+@if skeleton
+#include "mod_anim.h"
+@endif
+@if skel_own
+// Its skeleton's limbs' numbers (@SKPFX@_LIMB_MAX: its joint tables' length), head and scale
+#include "@SKEL_HEADER@"
+@endif
+@if body
+// Its body, the game's own @SKEL@ (@BODY_OBJECT@): its header's limb enum, its joint tables' length (the root and its
+// limbs) and its scale, how tall it stands at which tools/kit.py object @BODY_OBJECT@ @SKEL@ --anim @SKEL_ANIM@
+// --scale @BODY_SCALE@ says
+#include "@SKEL_HEADER@"
+#define @SKPFX@_LIMB_MAX @BODY_LIMB_MAX@
+#define @SKPFX@_SCALE @BODY_SCALE@f
+@endif
+
+struct @STRUCT@;
+
+typedef void (*@STRUCT@ActionFunc)(struct @STRUCT@*, PlayState*);
+
+// What it's doing in the fight (one state at a time, each with its own clock, stateTimer)
+typedef enum @STRUCT@FightState {
+    /* 0 */ @UPPER@_STALK, // Circling towards Link
+    /* 1 */ @UPPER@_TELL,  // Its stomp's tell: still, rising, a sound (the player's warning)
+    /* 2 */ @UPPER@_STOMP, // The stomp: a shockwave round it
+    /* 3 */ @UPPER@_ROAR,  // A roar that holds Link still, now and then
+    /* 4 */ @UPPER@_GRAB,  // A lunge: Link within reach of its hands is held, squeezed and thrown
+    /* 5 */ @UPPER@_LEAP,  // A leap to near Link when he's far, landing in a stomp
+    /* 6 */ @UPPER@_SWIPE, // A swipe of its burning claws (a timeline): a wind-up, the blow, its opening
+    /* 7 */ @UPPER@_LOB    // Angry: a firebomb lobbed at Link, which his shield or sword sends back
+} @STRUCT@FightState;
+
+// Its body's parts (ModBossParts)
+#define @UPPER@_PART_BODY 0
+#define @UPPER@_PART_CORE 1 // On top: its weak point, where the lock-on goes
+#define @UPPER@_PARTS 2
+
+@unless skeleton
+// Its stand-in's joints (ModBossJoint): its body's lean, and its core's sway
+#define @UPPER@_JOINTS 2
+@endif
+
+typedef struct @STRUCT@ {
+    Actor actor;
+@if skeleton
+    ModSkel skel;                         // Its skeleton (right after the actor, where the play test reads its frame)
+    Vec3s jointTable[@SKPFX@_LIMB_MAX];   // Its pose this frame: the root's place, then each limb's turn
+    Vec3s morphTable[@SKPFX@_LIMB_MAX];   // The pose it blends from when its animation changes
+    ModSkelSpring springs[@SKPFX@_LIMB_MAX - 1]; // Its limbs' springs after its animation (ModSkel_Spring), one a limb
+@endif
+    @STRUCT@ActionFunc actionFunc;
+    ModBossParts parts;   // Its body: what hits it, and what Link bumps into (destroyed in Destroy)
+    ModBossHitbox claws;  // Its claws' blows (destroyed in Destroy)
+    ModBossHealth hp;     // Its health and phases
+    ModBossStatus status; // Stunned, burning or frozen
+    ModBossAttacks attacks; // Which attack next, and when
+    ModBossMove move;     // The attack it's in, as a timeline
+    ModBossTrail trail;   // The streak behind its claws as they swing
+    ModBossWarn warn;     // The ring of flames where something will land
+    ModBossLobs lobs;     // Its firebombs
+    ModBossHazards hazards; // Its shockwaves, burning ground and falling rocks
+    ModBossDeath death;   // Its death, in its defeat's cutscene
+    ModBossCs cs;         // Its cutscenes: their camera and clock (ended in Destroy whether or not one began)
+    ModBossCsGate gate;   // Its defeat's cutscene waits here until Link can be held
+    ModBossGrab grab;     // Its hold on Link (let go in Destroy whether or not it took him)
+    ModBossFight fight;   // Its fight (ended in Destroy whether or not it began)
+    ModBossArena arena;   // The wall of fire round the fight
+    ModBossSafety safety; // Link caught before a pit or the void takes him out of the fight (a void-out reloads it)
+    ModBossSteer steer;   // How it moves: its feelers keep it off walls, ledges, the void, deep water, its wall
+    ModBossHome home;     // Where it's put back if it's knocked or falls somewhere it can't come back from
+    ModBossWeather weather; // Its storm: rain, lightning and a darker light (the scene's own put back after)
+    ModBossWaterFx waterFx; // Splashes, rings and bubbles in the water
+    ModBossCarry carry;   // Where it's put back if telekinesis carries it off (ModBoss_KeepPlaced)
+    ModBossTarget target; // Whom it goes for: Link, an Elegy shell nearer it, or where it last saw him
+    ModBossTrigger approach; // Link walking onto its ground, while it waits
+    u8 introSeen;         // Its intro played before this session (its ModBossSave): no title card again
+    u8 musicStarted;      // Its theme is playing (ended in Destroy)
+    u16 theme;            // Which: the one it ends by
+    u8 holdingLink;       // Its roar holds Link (ModHold, MOD_HOLD_ANIMATION; let go in Destroy)
+    u8 tatlWarned;        // Tatl has spoken up about its stomp
+    u8 fightState;        // @STRUCT@FightState
+    s16 timer;            // Frames since it was spawned
+    s16 stateTimer;       // Frames into what it's doing in its fight (one clock per state, owned by it; its cutscenes'
+                          // clock is its ModBossCs's)
+    f32 rise;             // How far it's risen off the ground in its stomp's tell
+    Vec3f partPos[@UPPER@_PARTS]; // Where its parts are this frame (its effects and its death are drawn over them)
+@unless skeleton
+    ModBossJoint joints[@UPPER@_JOINTS]; // Its joints, springing after its pose
+    Vec3s poseTarget[@UPPER@_JOINTS];    // The pose they spring to, eased between its poses
+    Vec3s pose[@UPPER@_JOINTS];          // The pose drawn
+@endif
+    ModBossWalk walk;     // Its stride
+} @STRUCT@;
+
+#endif

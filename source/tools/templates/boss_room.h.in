@@ -1,0 +1,58 @@
+#ifndef @GUARD@
+#define @GUARD@
+
+#include "global.h"
+#include "mod_boss.h"
+@if skeleton
+#include "mod_anim.h"
+@endif
+@if skel_own
+// Its skeleton's limbs' numbers (@SKPFX@_LIMB_MAX: its joint tables' length), head and scale
+#include "@SKEL_HEADER@"
+@endif
+@if body
+// Its body, the game's own @SKEL@ (@BODY_OBJECT@): its header's limb enum, its joint tables' length (the root and its
+// limbs) and its scale, how tall it stands at which tools/kit.py object @BODY_OBJECT@ @SKEL@ --anim @SKEL_ANIM@
+// --scale @BODY_SCALE@ says
+#include "@SKEL_HEADER@"
+#define @SKPFX@_LIMB_MAX @BODY_LIMB_MAX@
+#define @SKPFX@_SCALE @BODY_SCALE@f
+@endif
+
+struct @STRUCT@;
+
+typedef void (*@STRUCT@ActionFunc)(struct @STRUCT@*, PlayState*);
+
+// Its body's one part (ModBossParts)
+#define @UPPER@_PARTS 1
+
+typedef struct @STRUCT@ {
+    Actor actor;
+@if skeleton
+    ModSkel skel;                         // Its skeleton (right after the actor, where the play test reads its frame)
+    Vec3s jointTable[@SKPFX@_LIMB_MAX];   // Its pose this frame: the root's place, then each limb's turn
+    Vec3s morphTable[@SKPFX@_LIMB_MAX];   // The pose it blends from when its animation changes
+@endif
+    @STRUCT@ActionFunc actionFunc;
+    ModBossRoom room;     // Its room: where Link is, the walk-in, its doors sealed and its clear (put back in Destroy)
+    ModBossParts parts;   // Its body: what hits it (destroyed in Destroy)
+    ModBossHealth hp;     // Its health
+    ModBossMinions minions; // Its Keese, tracked (gone with it, in Destroy too)
+    ModBossCs cs;         // Its cutscenes (ended in Destroy whether or not one began)
+    ModBossCsGate gate;   // Its defeat's cutscene waits here until Link can be held
+    ModBossFight fight;   // Its fight (ended in Destroy whether or not it began)
+    ModBossArena arena;   // The room's own walls, stopped at its doorways: what keeps it in
+    ModBossSteer steer;   // How it moves
+    ModBossDeath death;   // Its death, in its defeat's cutscene
+    ModBossReward reward; // The heart container and the blue warp, once it's beaten
+    u8 introSeen;         // Its intro played before this session: no title card again
+    u8 musicStarted;      // Its theme is playing (ended in Destroy)
+    u8 chestOut;          // Its room-clear chest is in the room
+    u8 rewardsOut;        // Its heart container and blue warp are out
+    u8 wonHere;           // Beaten on this visit, its prize not yet handed over
+    s16 timer;            // Frames since it was spawned
+    s16 summonTimer;      // Frames to its next Keese
+    Vec3f partPos[@UPPER@_PARTS];
+} @STRUCT@;
+
+#endif

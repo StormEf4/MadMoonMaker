@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Play a dungeon - MadMoonMaker</title>
+<!--
+  The player's page (maker/README.md, "The player's page"): for someone given a dungeon. Their own copy of the game
+  (checked as the editor checks it: Majora's Mask, US 1.0), the dungeon's .bps, the patch applied here in JavaScript
+  (rom.js: its three checksums checked), then Play here (the emulator's host page, ../emulator/play.html) or Save a
+  copy ready to play. Nothing is uploaded: every byte stays in this browser. make-page.py writes it into the site as play/, beside
+  editor/ and emulator/, whose look (theme.css), pictures and keys it shares.
+-->
+<link rel="icon" href="../editor/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="play.css">
+<script>
+  // (the theme before the first paint, as the editor keeps it: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<div id="pp"><p class="pp-booting">Starting the page...</p></div>
+<noscript>This page is a program: it needs JavaScript.</noscript>
+</body>
+</html>

@@ -1,0 +1,288 @@
+/*
+ * File: @FILE@.c
+ * Overlay: ovl_@NAME@
+ * Description: Mod - @ABOUT@
+ *
+ * Made by tools/kit.py new-actor (--kind minigame) from tools/templates/minigame.c.in: a person who offers a minigame
+ * when Link talks to it, on the kit's ModGame (mod_game.h; its code the overlay kit src/kit/mod_game.inc.c, included
+ * below): a run to a mark against the HUD's timer, the time left its score, a reward by score, the best score kept in
+ * the save, and its quest moved on. It talks on the kit's conversations (src/mod_talk.h, src/kit/mod_talk.inc.c): its
+ * offer a question (yes or no), whose yes is an EVENT line that begins the game, and its result a line of its own,
+ * won or lost, that it begins itself (ModTalk_StartAt). The rules it starts from are each commented with the commit
+ * that paid for them: keep them as it grows.
+ */
+
+#include "@FILE@.h"
+#include "mod_actor.h"
+#include "mod_link.h"
+// The give kit first (src/mod_give.h): a reward of the mod's own items (MODGAME_REWARD_MOD_ITEM) is held up through it
+#include "kit/mod_give.inc.c"
+#include "kit/mod_game.inc.c"
+#include "kit/mod_talk.inc.c"
+
+// Both culling flags, always: without them an actor outside its culling volume doesn't update at all (not just isn't
+// drawn), so it freezes mid-move as soon as the camera turns away (z_actor.c:2734-2741). Every actor of the mod's has
+// had both since its first boss (230e826)
+#define FLAGS \
+    (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY | ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
+
+#define THIS ((@STRUCT@*)thisx)
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play);
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play);
+void @STRUCT@_Update(Actor* thisx, PlayState* play);
+void @STRUCT@_Draw(Actor* thisx, PlayState* play);
+
+void @STRUCT@_Idle(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Begin(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Run(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Result(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Say(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Reward(@STRUCT@* this, PlayState* play);
+
+// Its object is GAMEPLAY_KEEP, which is always loaded, and its model is its own (a generator's .inc.c in this
+// overlay): an actor whose object isn't loaded in the scene is killed every frame (z_actor.c:2645-2646), so every
+// actor of the mod's is GAMEPLAY_KEEP (230e826)
+ActorProfile @NAME@_Profile = {
+    /**/ @ACTOR_ID@,
+    /**/ @CATEGORY@,
+    /**/ FLAGS,
+    /**/ GAMEPLAY_KEEP,
+    /**/ sizeof(@STRUCT@),
+    /**/ @STRUCT@_Init,
+    /**/ @STRUCT@_Destroy,
+    /**/ @STRUCT@_Update,
+    /**/ @STRUCT@_Draw,
+};
+
+static ColliderCylinderInit sCylinderInit = {
+    {
+        COL_MATERIAL_HIT3,
+        AT_NONE,
+        AC_NONE,
+        OC1_ON | OC1_TYPE_ALL,
+        OC2_TYPE_1,
+        COLSHAPE_CYLINDER,
+    },
+    {
+        ELEM_MATERIAL_UNK0,
+        { 0x00000000, 0x00, 0x00 },
+        { 0xF7CFFFFF, 0x00, 0x00 },
+        ATELEM_NONE,
+        ACELEM_NONE,
+        OCELEM_ON,
+    },
+    { 20, 50, 0, { 0, 0, 0 } },
+};
+
+#define @UPPER@_TALK_RANGE 80.0f  // Link this close (and free) is offered its game
+#define @UPPER@_LOOK_RANGE 200.0f // Link this close is turned to
+
+// Its conversation (src/mod_talk.h): { what, { next... }, text, item, price, cond, flag }. Its offer is a question,
+// yes or no (its text a two-choice box: the kit reads the answer); yes goes on to the EVENT line whose step begins the
+// game (the box closed first), no ends it. Its result is a line of its own, won or lost, that it begins itself once the
+// game's over (ModTalk_StartAt), its box opened wherever Link is
+#define TALK_OFFER 0
+#define TALK_BEGIN 1
+#define TALK_WON 2
+#define TALK_LOST 3
+// Its EVENT lines' steps (the line's `item`, ModTalk_Event)
+#define @UPPER@_STEP_BEGIN 0
+static const ModTalkLine sTalk[] = {
+    // "Ready?": yes (begin), no (the end)
+    /* TALK_OFFER */ { MODTALK_ASK, { TALK_BEGIN, MODTALK_DONE, 0 }, @TEXT@_OFFER, 0, 0, 0, 0 },
+    /* TALK_BEGIN */ { MODTALK_EVENT, { MODTALK_DONE, 0, 0 }, 0, @UPPER@_STEP_BEGIN, 0, 0, 0 },
+    /* TALK_WON */ { MODTALK_SAY, { MODTALK_DONE, 0, 0 }, @TEXT@_WON, 0, 0, 0, 0 },
+    /* TALK_LOST */ { MODTALK_SAY, { MODTALK_DONE, 0, 0 }, @TEXT@_LOST, 0, 0, 0, 0 },
+};
+
+// Its rewards by score (the time left at the mark, in tenths of a second), best first: the first reached is given
+static ModGameReward sRewards[] = {
+    { 200, MODGAME_REWARD_RUPEES, 50, NULL }, // Twenty seconds to spare
+    { 1, MODGAME_REWARD_RUPEES, 5, NULL },    // In time
+};
+
+static u8 sFlamePrim[3] = { 255, 230, 120 };
+static u8 sFlameEnv[3] = { 255, 120, 0 };
+static u8 sMarkPrim[3] = { 200, 255, 160 };
+static u8 sMarkEnv[3] = { 40, 200, 40 };
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+    ModGame* game = &this->game;
+
+    // A passive Init: it runs inside Actor_Spawn, even in stopped time and in the middle of another
+    // actor's update, and Destroy runs after an Init that kills itself. So Init only sets this instance up: nothing
+    // starts here (no cutscene, music, hold, claim, fight or game) and nothing global is taken (03abc77, 7d534bc)
+    Actor_SetScale(&this->actor, 0.01f);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 20.0f);
+    Collider_InitAndSetCylinder(play, &this->collider, &this->actor, &sCylinderInit);
+    // Its conversation: no tests, no flags of its own (its best score and quest are the kit's)
+    ModTalk_Init(&this->talk, sTalk, NULL, NULL);
+    // Its mark, ahead of where it was placed (its home: it turns to face Link later), and the goal round it
+    ModBoss_Offset(&this->mark, &this->actor.home.pos, this->actor.home.rot.y, @UPPER@_MARK_DIST, 0.0f, 0.0f);
+    ModTrigger_Circle(&this->goal, &this->mark, @UPPER@_MARK_RADIUS, 50.0f, 100.0f);
+    // Its game: counting down, the vehicles refused (a run on foot) and the songs that warp or turn time with the
+    // game's own text, the time left on the HUD as its score. Its rules are asked as a boss fight's are (mod_boss_rules.h:
+    // everything Link uses asks ModBoss_Allows), and a time stop is never refused: its timer stops with it
+    game->line = @UPPER@_GAME;
+    game->seconds = @UPPER@_SECONDS;
+    game->flags = MODGAME_NO_SONGS | MODGAME_SHOW_SCORE;
+    game->refuse = MOD_IS_VEHICLE;
+    game->rewards = sRewards;
+    game->rewardCount = ARRAY_COUNT(sRewards);
+    game->give = &this->give;
+    this->actionFunc = @STRUCT@_Idle;
+}
+
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Whatever it started ends here, as it goes (a room change, a scene change, killed in Init), and only what it
+    // started: its game's End does nothing unless its game is on, and lifts only its own rules and timer (a883bc7,
+    // 518b83d: never another's). A person the revolver or the truck's fire kills is only frozen, never destroyed, so
+    // this wouldn't run until the scene ends: its traits row is NOT_PERSON (new-actor's default for a minigame), which
+    // they can't kill (6.10)
+    Collider_DestroyCylinder(play, &this->collider);
+    ModTalk_End(&this->talk, play, &this->actor);
+    ModGame_End(&this->game, play, &this->actor, MODGAME_QUIT);
+    ModGive_End(&this->give, play, &this->actor);
+}
+
+/**
+ * Waiting to be talked to: it faces Link nearby and offers its game while he's free (the kit's conversation), until
+ * his yes reaches the EVENT line that begins it
+ */
+void @STRUCT@_Idle(@STRUCT@* this, PlayState* play) {
+    s32 state;
+
+    this->stateTimer++;
+    // The kit offers to talk only while Link is free for it (ModLink_CanAct's needs, never a hand-written test of
+    // Player's flags: d7c817d; e4fd13a, a cutscene on Epona crashed the game), and reads the offer's answer
+    state = ModTalk_Update(&this->talk, play, &this->actor, @UPPER@_TALK_RANGE, TALK_OFFER);
+    if ((state != MODTALK_STATE_IDLE) || (this->actor.xzDistToPlayer < @UPPER@_LOOK_RANGE)) {
+        Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 4, 0x800, 0x100);
+    }
+    if (ModTalk_Event(&this->talk) == @UPPER@_STEP_BEGIN) {
+        // His yes: the conversation goes on to its end (the kit closes the box), and the game begins once it's gone
+        ModTalk_Go(&this->talk);
+        this->actionFunc = @STRUCT@_Begin;
+        this->stateTimer = 0;
+    }
+}
+
+/**
+ * His yes given: the game begins as the offer's box has closed
+ */
+void @STRUCT@_Begin(@STRUCT@* this, PlayState* play) {
+    this->stateTimer++;
+    ModTalk_Update(&this->talk, play, &this->actor, @UPPER@_TALK_RANGE, TALK_OFFER);
+    if (ModTalk_On(&this->talk) || (Message_GetState(&play->msgCtx) != TEXT_STATE_NONE)) {
+        return;
+    }
+    this->stateTimer = 0;
+    // Refused during a boss fight, while another game is on, or while the HUD's timer is one of the game's own
+    // minigames': it waits to be asked again
+    if (!ModGame_Begin(&this->game, play, &this->actor)) {
+        this->actionFunc = @STRUCT@_Idle;
+        return;
+    }
+    ModTrigger_Reset(&this->goal);
+    // Its quest begun (or moved on to its first step; nothing if it's there already)
+    ModQuest_Advance(play, @UPPER@_QUEST, 1);
+    this->actionFunc = @STRUCT@_Run;
+}
+
+/**
+ * The game's on: the kit ends it when the time's up (or Link goes, or a fight begins); its own end is Link at the mark
+ */
+void @STRUCT@_Run(@STRUCT@* this, PlayState* play) {
+    ModGame* game = &this->game;
+
+    this->stateTimer++;
+    // The score is what the time left would give, in tenths of a second: on the HUD as it counts down
+    game->score = ModTimer_Left(&this->actor) / 10;
+    if (ModGame_Update(game, play, &this->actor) != MODGAME_NOT_OVER) {
+        this->won = false;
+    } else if ((ModTimer_Elapsed(&this->actor) > 0) && ModTrigger_Update(&this->goal, play)) {
+        // (Only once the time's going: the timer comes from the screen's middle to its place first, about two seconds
+        // in which it doesn't count)
+        ModGame_End(game, play, &this->actor, MODGAME_GOAL);
+        this->won = true;
+    } else {
+        return;
+    }
+    this->actionFunc = @STRUCT@_Result;
+    this->stateTimer = 0;
+}
+
+/**
+ * Over: its say (its won or lost line, a conversation it begins itself: its box opened as soon as Link's free, wherever
+ * he is), and its quest done if he made it
+ */
+void @STRUCT@_Result(@STRUCT@* this, PlayState* play) {
+    this->stateTimer++;
+    ModTalk_StartAt(&this->talk, play, &this->actor, this->won ? TALK_WON : TALK_LOST);
+    if (this->won) {
+        ModQuest_Advance(play, @UPPER@_QUEST, MODQUEST_DONE);
+    }
+    this->actionFunc = @STRUCT@_Say;
+    this->stateTimer = 0;
+}
+
+/**
+ * Its say, run by the kit until it's over
+ */
+void @STRUCT@_Say(@STRUCT@* this, PlayState* play) {
+    this->stateTimer++;
+    if (ModTalk_Update(&this->talk, play, &this->actor, @UPPER@_TALK_RANGE, TALK_OFFER) == MODTALK_STATE_TALKING) {
+        return;
+    }
+    this->actionFunc = @STRUCT@_Reward;
+    this->stateTimer = 0;
+}
+
+/**
+ * Its reward, once its box is closed (a get-item held up needs Link free: it's offered until he has it), then it
+ * waits to be talked to again
+ */
+void @STRUCT@_Reward(@STRUCT@* this, PlayState* play) {
+    this->stateTimer++;
+    if ((Message_GetState(&play->msgCtx) != TEXT_STATE_NONE) || !ModGame_Reward(&this->game, play, &this->actor)) {
+        return;
+    }
+    this->actionFunc = @STRUCT@_Idle;
+    this->stateTimer = 0;
+}
+
+void @STRUCT@_Update(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Everything it does runs from here, never from Draw or anywhere else: a time stop freezes
+    // an actor by holding its freeze timer, which stops this update, so all of it freezes with it, its game too (and
+    // the HUD's timer, which the kit holds still: ModTimer) (7d534bc; da47a91: what ran from a draw kept moving)
+    this->timer++;
+    this->actionFunc(this, play);
+    this->actor.focus.pos = this->actor.world.pos;
+    this->actor.focus.pos.y += 30.0f;
+    Collider_UpdateCylinder(&this->actor, &this->collider);
+    CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
+}
+
+void @STRUCT@_Draw(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+    Vec3f pos = this->actor.world.pos;
+
+    // Only drawing here: nothing that moves, counts or changes state (da47a91). A stand-in until its model is
+    // generated (a generator in tools/ on modelkit, its .inc.c included at the top of this file): one of the kit's
+    // flames where it stands, and another on the mark while the game's on
+    pos.y += 20.0f;
+    ModFx_DrawFlame(play, &pos, 0.015f, sFlamePrim, sFlameEnv, this->timer);
+    if (this->game.state == MODGAME_STATE_ON) {
+        ModFx_DrawFlame(play, &this->mark, 0.02f, sMarkPrim, sMarkEnv, this->timer);
+    }
+    // Its score on the HUD (asked from Draw, never Update: a frozen actor's would vanish)
+    ModGame_Draw(&this->game, play);
+    // A mod item it gave, over Link's head while he holds it up
+    ModGive_Draw(&this->give, play);
+}

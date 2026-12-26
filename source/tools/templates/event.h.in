@@ -1,0 +1,48 @@
+#ifndef @GUARD@
+#define @GUARD@
+
+#include "global.h"
+#include "mod_event.h"
+@if solid
+#include "mod_solid.h"
+@endif
+
+struct @STRUCT@;
+
+typedef void (*@STRUCT@ActionFunc)(struct @STRUCT@*, PlayState*);
+
+@unless solid
+// Its params, which its place line (tools/kit.py new-place add) gives as a number, (chest << 7) | switch: the switch
+// flag it waits on (0x00-0x7F: the cycle's, the visit's or the room's, as the scene's switch flags are) and the chest
+// flag of the chest it gives (0x00-0x1F, one its scene doesn't use: tools/kit.py room shows the scene's own chests)
+#define @UPPER@_PARAMS(switchFlag, chestFlag) ((((chestFlag) & 0x1F) << 7) | ((switchFlag) & 0x7F))
+#define @UPPER@_GET_CHEST_FLAG(thisx) (((thisx)->params >> 7) & 0x1F)
+@endif
+@if solid
+// Its params, which its place line (tools/kit.py new-place add) gives as a number: the switch flag it waits on
+// (0x00-0x7F: the cycle's, the visit's or the room's, as the scene's switch flags are)
+#define @UPPER@_PARAMS(switchFlag) ((switchFlag) & 0x7F)
+@endif
+#define @UPPER@_GET_SWITCH(thisx) ((thisx)->params & 0x7F)
+
+typedef struct @STRUCT@ {
+@unless solid
+    Actor actor;
+@endif
+@if solid
+    DynaPolyActor dyna; // Its collision (dyna.bgId, on while it stands: ModSolid_Attach), and dyna.actor its actor
+@endif
+    @STRUCT@ActionFunc actionFunc;
+    ModTrigger trigger; // What it waits for (its switch flag), asked only once its cutscene could start
+    ModBossCs cs;       // Its cutscene (ended in Destroy whether or not one began)
+    ModBossCsGate gate; // Its cutscene waits here until Link can be held
+    u8 solved;          // Its place flag is set
+@unless solid
+    u8 chestOut;        // Its chest is in the room
+@endif
+@if solid
+    u8 standing;        // It stands (its collision on, or asked for each frame) until it gives way
+@endif
+} @STRUCT@;
+
+#endif

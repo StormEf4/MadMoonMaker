@@ -1,0 +1,42 @@
+<!-- The missing page's body (maker/web/make-site.py: 404.html at the site's root, with the site's look in the page
+     itself). GitHub Pages serves it for any missing address, at any depth, so its links can't be relative to where it
+     is: the script below finds the site's root (the nearest folder up the address with MadMoonMaker's version.json)
+     and points every link there (and links the editor's theme.css from there, for its display face); without it,
+     they're relative to the root's own folder. -->
+<div class="lost">
+  <span class="lost-mark" aria-hidden="true">{{mark}}</span>
+  <h1>This door leads nowhere</h1>
+  <p>There's no page at this address. It may have moved, or there may be a typo in it.</p>
+  <div class="go-row">
+    <a class="btn-big go" href="index.html">To the front page</a>
+    <a class="btn-big" href="manual/index.html">The manual</a>
+    <a class="btn-big" href="editor/">Open the maker</a>
+  </div>
+</div>
+<script>
+(async () => {
+  const parts = location.pathname.split("/").slice(0, -1);
+  for (let n = parts.length; n > 0; n--) {
+    const root = parts.slice(0, n).join("/") + "/";
+    try {
+      const r = await fetch(root + "version.json", { cache: "no-store" });
+      const v = r.ok ? await r.json() : null;
+      if (!v || v.name !== "MadMoonMaker") continue;
+    } catch (e) {
+      continue;
+    }
+    for (const a of document.querySelectorAll("a[href], link[rel=icon]")) {
+      const h = a.getAttribute("href");
+      if (!/^([a-z]+:|\/|#)/i.test(h)) a.setAttribute("href", root + h);
+    }
+    // (the display face: theme.css from the root, before the page's own look, brings it)
+    const look = document.createElement("link");
+    look.rel = "stylesheet";
+    look.href = root + "editor/src/ui/theme.css";
+    document.head.insertBefore(look, document.querySelector("head style"));
+    window.siteRoot = root;
+    return;
+  }
+  window.siteRoot = null;
+})();
+</script>

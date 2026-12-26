@@ -1,0 +1,1249 @@
+/*
+ * File: @FILE@.c
+ * Overlay: ovl_@NAME@
+ * Description: Mod - @ABOUT@
+ *
+ * Made by tools/kit.py new-actor (--kind boss) from tools/templates/boss.c.in: a whole boss on the boss kit
+ * (src/mod_boss.h, docs/boss-kit.md), small enough to read in one go. It waits for Link to challenge it (A, through the
+ * input arbiter), plays a short intro on the kit's camera with its title card and theme, and fights inside the kit's
+ * wall of fire: it stalks him and chooses its attacks from a table: it stomps (a tell and a warning ring, then a
+ * shockwave he can jump or guard), swipes with its burning claws (a timeline, with a trail), grabs him and throws him,
+ * now and then roars, which holds him still, and lobs a bomb at him. Its body is two parts, its core the weak one; the
+ * kit reads what hit it (its damage table, health, phases, stuns, burns and ice). Angry, past half its health, it
+ * lobs firebombs he can send back, leaves the ground burning and brings rocks down. Beaten, it waits until a cutscene
+ * can hold Link, and dies in slow motion, in explosions, then hands the music back and goes. Each rule it keeps is
+ * commented with the commit that paid for it: keep them as it grows (docs/boss-kit.md shows a full boss built on it).
+ */
+
+#include "@FILE@.h"
+#include "mod_boss.h"
+#include "mod_actor.h"
+#include "mod_hold.h"
+#include "mod_input.h"
+#include "mod_link.h"
+#include "assets/objects/gameplay_keep/gameplay_keep.h"
+#include "overlays/actors/ovl_En_Bom/z_en_bom.h"
+#include "z_en_item00.h"
+// Its warnings' mark on the ground (an overlay kit: static, in this overlay only)
+#include "kit/mod_mark.inc.c"
+// The boss kit's overlay kits this boss calls (CLAUDE.md, "Code and memory": static functions compiled
+// into its own overlay, what it doesn't call left out): a blow taken in the kit's order, its health's lines settled, the
+// fight lost (the fight kit); its grab of Link, its body's ease and stride, its explosion, splashes and beacon; its
+// body's parts and its death; its adds' claims (the claim kit); its arena (the arena kit); its blows as colliders, warnings, lobs and hazards (their
+// kits). Keep those it calls
+#include "kit/mod_boss_fight.inc.c"
+#include "kit/mod_boss_claim.inc.c"
+#include "kit/mod_boss_arena.inc.c"
+#include "kit/mod_boss_hitbox.inc.c"
+#include "kit/mod_boss_warn.inc.c"
+#include "kit/mod_boss_lobs.inc.c"
+#include "kit/mod_boss_hazards.inc.c"
+#include "kit/mod_boss_grab.inc.c"
+#include "kit/mod_boss_body.inc.c"
+#include "kit/mod_boss_fx.inc.c"
+#include "kit/mod_boss_parts.inc.c"
+#include "kit/mod_boss_death.inc.c"
+// Its leaps, where it may land, its home and its arena's spot (the steer kit)
+#include "kit/mod_boss_steer.inc.c"
+// Its claws' trail and its hit-stops (the trail kit)
+#include "kit/mod_boss_trail.inc.c"
+// Whom it aims at (the target kit)
+#include "kit/mod_boss_target.inc.c"
+// Its triggers (the trigger kit: ModTrigger)
+#include "kit/mod_boss_trigger.inc.c"
+// What his story remembers, set (the save kit)
+#include "kit/mod_boss_save.inc.c"
+// His lines, his phases' themes, his defeat's end, the frame's room for effects (the say kit)
+#include "kit/mod_boss_say.inc.c"
+// The camera's timed moves and zoom (the cam kit)
+#include "kit/mod_boss_cam.inc.c"
+// Its fight's rules, its place kept, Link leaving (the rules kit)
+#include "kit/mod_boss_rules.inc.c"
+
+// Both culling flags, always: without them an actor outside its culling volume doesn't update at all, so a boss behind
+// the camera freezes mid-attack (z_actor.c:2734-2741). Hostile and targetable, as the first boss and the second boss
+// (230e826)
+#define FLAGS                                                                                  \
+    (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE | ACTOR_FLAG_UPDATE_CULLING_DISABLED | \
+     ACTOR_FLAG_DRAW_CULLING_DISABLED)
+
+@if skel_own
+// Its skeleton and animations in the game's own formats, written by tools/import_model.py from
+// tools/models/@SKEL_MODEL@.py (tools/kit.py new-actor started it as a stand-in rig, tools/templates/rig.py.in, unless
+// --skeleton named one): @SKEL@, and its animations @SKEL_ANIMS@ (its limbs' numbers, @SKPFX@_LIMB_..., and
+// @SKPFX@_SCALE are in its header, which this actor's includes)
+@endif
+@if body
+// Its body is the game's own skeleton, named by symbol (nothing of it is in the repo: the build reads it from the
+// user's ROM): @SKEL@ of @BODY_OBJECT@, and its animations @SKEL_ANIMS@
+@endif
+@if skeleton
+@SKEL_DATA@// The skeleton kit (src/mod_anim.h): ModSkel_Init, _Update and _Draw, ModAnim_Play and _Done, static functions; its
+// limbs springing after its animation, kicked by its weight and a blow (ModSkel_Spring, _Kick: the first boss's body's)
+#define MODSKEL_SPRING
+#include "kit/mod_anim.inc.c"
+
+// The limb that turns toward Link: its head (a limb named head, @SKPFX@_HEAD), or none
+#ifdef @SKPFX@_HEAD
+#define @UPPER@_HEAD_LIMB @SKPFX@_HEAD
+#else
+#define @UPPER@_HEAD_LIMB 0
+#endif
+@endif
+
+#define THIS ((@STRUCT@*)thisx)
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play);
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play);
+void @STRUCT@_Update(Actor* thisx, PlayState* play);
+void @STRUCT@_Draw(Actor* thisx, PlayState* play);
+
+void @STRUCT@_Wait(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Intro(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Fight(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Beaten(@STRUCT@* this, PlayState* play);
+
+// Its object is GAMEPLAY_KEEP, which is always loaded, and its model is its own (a generator's .inc.c in this
+// overlay): an actor whose object isn't loaded in the scene is killed every frame (z_actor.c:2645-2646), so every boss
+// of the mod's is GAMEPLAY_KEEP (230e826)
+ActorProfile @NAME@_Profile = {
+    /**/ @ACTOR_ID@,
+    /**/ ACTORCAT_BOSS,
+    /**/ FLAGS,
+@unless skel_object body
+    /**/ GAMEPLAY_KEEP,
+@endif
+@if body
+    // Its body's object, the game's own: it's spawned only once the object's asked for (a room's object list, a place
+    // line, or ModObject_Request first), or the game kills it every frame (z_actor.c:2645-2646)
+    /**/ @BODY_OBJECT@,
+@endif
+@if skel_object
+    // Its skeleton's object, the mod's own: it's spawned only once the object's asked for (a room's object list, a
+    // place line, or ModObject_Request first), or the game kills it every frame (z_actor.c:2645-2646)
+    /**/ OBJECT_MOD_@OUPPER@,
+@endif
+    /**/ sizeof(@STRUCT@),
+    /**/ @STRUCT@_Init,
+    /**/ @STRUCT@_Destroy,
+    /**/ @STRUCT@_Update,
+    /**/ @STRUCT@_Draw,
+};
+
+#define @UPPER@_HEALTH 24
+#define @UPPER@_ARENA_RADIUS 500.0f   // Its wall of fire, round where it waits
+#define @UPPER@_CHALLENGE_RANGE 150.0f // Link this close, facing it, can challenge it
+#define @UPPER@_STOMP_RADIUS 220.0f   // Its shockwave's reach
+#define @UPPER@_INTRO_TITLE 20        // The intro's frames: its title card and theme
+#define @UPPER@_INTRO_END 70
+#define @UPPER@_FREE_AFTER 30         // Frames its defeat waits before freeing Link (Epona, a vehicle, a pull)
+#define @UPPER@_GRAB_REACH 25.0f      // How near its hands Link has to be to be taken
+#define @UPPER@_GRAB_GRIP 3           // How much of his struggling its grip undoes each frame
+// Every boss fight holds the clock and continues at its start after a game over, and none locks the songs (the
+// user's decision: f0eac26, f8d5c83)
+#define @UPPER@_FIGHT_FLAGS (MODBOSSFIGHT_HOLD_CLOCK | MODBOSSFIGHT_CONTINUE_HERE)
+// Who has A while it offers the challenge: an owner of the input arbiter's, with its priority in sOwners
+// (z_mod_input.c; tools/kit.py new-actor gave it one)
+#define @UPPER@_INPUT_OWNER @INPUT_OWNER@
+
+// What hurts it and how much: the kit's damage table (gModBossDamageTable), every blow the weapon's own damage, with
+// its element (stun, fire, ice, light, shock). A boss that wants a line changed copies it in Init (a DamageTable
+// sTable; sTable = gModBossDamageTable; then its line), never writes the kit's. The first number of a line is a
+// multiplier's index, not damage (MODBOSS_DMG_*: 3 is half): z_collision_check.c:53-81
+
+// Its hits on Link, as data (the kit's ModBoss_Strike lands each the way the game would in his situation: his guard
+// from every side as a Goron, Deku or the Stone Guard, damage alone on Epona, never thrown into the void or into water
+// he can't swim in). Damage, reaction, flags, knockback, lift (0: the kit's), and a guard's push (0: the knockback)
+static ModBossHit sStompHit = { 0x10, MODBOSS_REACT_KNOCKDOWN, 0, 10.0f, 0.0f, 6.0f, MODBOSS_GUARDFX_NONE };
+
+// What it attacks with, as a table (the kit chooses: ModBossAttacks): id, weight, from which phase, when (MODBOSS_ATK_*),
+// Link's distance (least, most: 0 any), and frames before it's chosen again. Its leap only far off, its swipe and grab
+// only at Link on its level, its firebombs angry and only at Link it can see
+static ModBossAttack sAttacks[] = {
+    { @UPPER@_TELL, 4, 0, 0, 0, 220, 0 },
+    { @UPPER@_SWIPE, 4, 0, MODBOSS_ATK_LEVEL | MODBOSS_ATK_NO_REPEAT, 0, 130, 0 },
+    { @UPPER@_GRAB, 2, 0, MODBOSS_ATK_LEVEL | MODBOSS_ATK_NO_REPEAT, 0, 90, 120 },
+    { @UPPER@_ROAR, 1, 0, MODBOSS_ATK_NO_REPEAT, 0, 0, 200 },
+    { @UPPER@_LEAP, 3, 0, 0, 440, 0, 60 },
+    { @UPPER@_LOB, 3, 1, MODBOSS_ATK_SIGHT, 150, 700, 90 },
+};
+
+// Its swipe, as a timeline (the kit runs it: ModBossMove): frames, its pose and blend (its model's; none for the
+// stand-in), which claw spheres are live, a lunge, its event, and flags. A wind-up that tracks Link, the blow, and its
+// opening after, where blows on it count double
+#define @UPPER@_EV_SWING 1
+static ModBossStep sSwipe[] = {
+    { 12, 0, 0, 0, 0, 0, MODBOSS_STEP_TRACK, 0 },
+    { 6, 0, 0, 1 << 0, 8, @UPPER@_EV_SWING, 0, 0 },
+    { 20, 0, 0, 0, 0, 0, MODBOSS_STEP_OPEN, 0 },
+    { 0, 0, 0, 0, 0, 0, 0, 0 },
+};
+
+// Its title card (128x40 IA8) and its name over its health bar (128x16 IA8): in the ROM only, never a texture in this
+// overlay. None until its generator draws them (tools/texkit.py's card() and hint() through rom_textures(), in a --hud
+// file with a check_generated line, included here and in src/static/mod_title_static.c); then these are their names,
+// the addresses the kit reads them from as they're shown (its own copy: this overlay can go while they're up, 22245f6;
+// bfe67be, da47a91: cards drawn from a freed overlay). NULL shows its theme and its bar alone
+#define @UPPER@_TITLE_TEX NULL
+#define @UPPER@_NAME_TEX NULL
+
+@unless skeleton
+// Its stand-in's two joints (its body's lean and its core's sway, in degrees: a generated model's would be its limbs):
+// standing, braced in its tell (leaning back), and down in its stomp. Its joints spring after them (the kit's), the
+// core lagging and bouncing more than the body
+static Vec3s sPoses[][@UPPER@_JOINTS] = {
+    { MOD_BOSS_P(0, 0, 0), MOD_BOSS_P(0, 0, 0) },
+    { MOD_BOSS_P(-20, 0, 0), MOD_BOSS_P(-30, 0, 10) },
+    { MOD_BOSS_P(25, 0, 0), MOD_BOSS_P(40, 0, -10) },
+};
+static u8 sJointLag[@UPPER@_JOINTS] = { 100, 70 };
+static u8 sJointDamping[@UPPER@_JOINTS] = { 90, 50 };
+@endif
+
+static u8 sFlamePrim[3] = { 255, 200, 120 };
+static u8 sFlameEnv[3] = { 255, 40, 0 };
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // A passive Init: it runs inside Actor_Spawn, even in stopped time and while another boss's fight is
+    // on, and Destroy runs after an Init that kills itself. So Init only sets this instance up: no cutscene, theme,
+    // fight, hold or claim begins here, and nothing global is taken but a pointer to itself, which Destroy clears
+    // (03abc77: a duplicate killed in Init must never have begun anything; 7d534bc)
+@unless skeleton
+    Actor_SetScale(&this->actor, 0.015f);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 40.0f);
+@endif
+@if skeleton
+    // Its skeleton's units are world units x 10 (tools/import_model.py), on the game's SkelAnime with its own joint
+    // and morph tables (its struct's), its first animation looping. The game draws the shadow at scale x shadowScale,
+    // so the shadow's scale is the stand-in's 40 at 0.015 over this scale: the same size in the world
+    Actor_SetScale(&this->actor, @SKPFX@_SCALE);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 40.0f * 0.015f / @SKPFX@_SCALE);
+    ModSkel_Init(&this->skel, play, &@SKEL@, &@SKEL_ANIM@, this->jointTable, this->morphTable, @SKPFX@_LIMB_MAX,
+                 @UPPER@_HEAD_LIMB);
+@endif
+    this->actor.gravity = -2.0f;
+    this->actor.colChkInfo.damageTable = &gModBossDamageTable;
+    this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED; // Not until the fight
+    // Its body, two parts placed every frame (the kit's): blows on either count, its core takes the lock-on, and Link
+    // bumps into it but can't push it about. Its claws, which strike Link and knock away the enemies round it
+    ModBossParts_Init(&this->parts, play, &this->actor, @UPPER@_PARTS);
+    ModBossHitbox_Init(&this->claws, play, &this->actor, MODBOSS_HITBOX_LINK | MODBOSS_HITBOX_ENEMIES);
+    ModBossStatus_Init(&this->status);
+    ModBossHealth_Init(&this->hp, @UPPER@_HEALTH);
+    // Its firebombs: their fall, their blast, and what sends them back (the Hero's Shield, as the Octoroks' rocks, and
+    // a sword swung through them)
+    this->lobs.gravity = 1.5f;
+    this->lobs.blast = 70.0f;
+    this->lobs.deflect = MODBOSS_DEFLECT_SHIELD | MODBOSS_DEFLECT_SWORD;
+    // Its death: slow motion after the finishing blow, a blast over its body every 6 frames, then it fades
+    this->death.frames = 80;
+    this->death.slowFrames = 24;
+    this->death.blastEvery = 6;
+    this->death.blastsEnd = 50;
+    this->death.blastRadius = 40.0f;
+    this->death.fade = 1.0f;
+    // Its parts where it stands, before its first update
+    this->partPos[@UPPER@_PART_BODY] = this->partPos[@UPPER@_PART_CORE] = this->actor.world.pos;
+    // Its body for the Postman's revolver, which aims at colChkInfo's cylinder, not at colliders: its own cylinder's
+    // (without it the revolver aims at a thin column up to its focus)
+    ModBoss_SetHurtBody(&this->actor, 30, 80, 0);
+    ModBossCam_Init(&this->cs.cam);
+    ModBossSafety_Init(&this->safety);
+    // Its body for its steering (the kit's feelers): as its collider, walking with its own gravity
+    ModBossSteer_Init(&this->steer, &this->actor, 30.0f, 80.0f);
+    this->grab.hardness = @UPPER@_GRAB_GRIP;
+@unless skeleton
+    // Its joints on its standing pose at once (from spawn they'd spring up from nothing)
+    ModBoss_SnapJoints(this->joints, sPoses[0], this->pose, @UPPER@_JOINTS);
+    this->poseTarget[0] = sPoses[0][0];
+    this->poseTarget[1] = sPoses[0][1];
+@endif
+@if skeleton
+    // Its limbs' springs on its first pose at once (from spawn they'd spring up from nothing)
+    ModSkel_SpringSnap(&this->skel, this->springs);
+@endif
+    // Link walking onto its ground starts it too (the kit's trigger): within most of its wall's reach, about its
+    // height, once a boss cutscene could have started for 15 frames in a row (the way in over: the first boss's wait)
+    // with Link ready for a hold all of them (on his feet on the ground: never begun with him in mid-air)
+    ModBossTrigger_Circle(&this->approach, &this->actor.world.pos, 0.6f * @UPPER@_ARENA_RADIUS, 100.0f, 200.0f);
+    ModBossTrigger_ForReadyLink(&this->approach, 15, 0);
+    this->actionFunc = @STRUCT@_Wait;
+    // A boss of the open follows Link through the scene's rooms (room -1: a room change never unloads it) and updates
+    // and draws however far off it is (the kit's)
+    ModBoss_Persist(&this->actor);
+    // One of it at a time: a second copy (its encounter and a summon, say) is killed here, last, so its Destroy (which
+    // still runs) finds an instance set up like any other, with nothing begun to end (the kit's)
+    ModBoss_ClaimUnique(play, &this->actor);
+}
+
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Whatever it started ends here, as it goes (beaten, a room or scene change, a game over, killed in Init), and
+    // only what it started: each End does nothing for what isn't this boss's, and is safe in stopped time and while
+    // the scene is being taken down
+    ModBossParts_Destroy(&this->parts, play);
+    ModBossHitbox_Destroy(&this->claws, play);
+    // Its cutscene: its camera, and Link let go if its hold is still on (a883bc7; 518b83d: never another's hold)
+    ModBossCs_End(&this->cs, play, &this->actor);
+    // Its death's white: the screen's fill is shared with Player's respawn fade, so it's the kit's owned flash, and
+    // ended here if it's still up (a flash left on stuck pink over a game over)
+    ModBossFlash_Stop(&this->death.flash, play);
+    // Its roar's hold on Link (518b83d; bfe67be: an attack let go of a hold that wasn't its own)
+    if (this->holdingLink) {
+        ModHold_End(play, &this->actor);
+    }
+    // Its grip on Link: the game never clears his parent when the actor that held him goes, and with a parent he can't
+    // move or be knocked back again (the kit's grab; nothing if it doesn't hold him)
+    ModBossGrab_Release(&this->grab, play, &this->actor);
+    // Its theme: the music it replaced comes back, or at teardown the theme just stops (34a39a9: a hand-back from
+    // Destroy at teardown swallowed the next scene's music). A theme without SEQ_FLAG_RESTORE, one of the game's own,
+    // ends by its id (12d09fc): the kit's ModBoss_EndThemeAuto picks the right end. And a hush or a tempo of the kit's
+    // is put back, on every way out (the kit's)
+    if (this->musicStarted) {
+        ModBoss_EndThemeAuto(play, this->theme);
+    }
+    ModBoss_RestoreMusic(play);
+    // Its fight, lost: the clock, the room and the continue point are put back (03abc77)
+    ModBossFight_End(&this->fight, play, &this->actor, false);
+    // Its storm: the scene's own weather and light back (nothing if it never began; safe at teardown)
+    ModBossWeather_End(&this->weather, play);
+    // A pointer to it kept in the code segment (gModX.boss = &this->actor) is cleared here, if it's still this one:
+    // one left behind is read after the memory has gone to another actor (353de84, 5e1cd8d)
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Waiting, and the intro
+
+/**
+ * Waiting where it was put. Link close by, facing it and free, can challenge it with A. A boss that starts on its own
+ * (Link walking onto its ground) waits on the same tests, without the claim
+ */
+void @STRUCT@_Wait(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    s16 facing = BINANG_SUB(player->actor.shape.rot.y, BINANG_ROT180(this->actor.yawTowardsPlayer));
+    // Link has walked onto its ground (its trigger, asked every frame from here, so it's frozen with it)
+    s32 walkedIn = ModBossTrigger_Update(&this->approach, play);
+
+    this->actor.speed = 0.0f;
+    // Whether Link is free is asked of ModLink_CanAct with only the needs meant (d7c817d), and whether a boss cutscene
+    // can start, with him on his feet where a hold begins at once, of the kit (no text, no other cutscene, Link free
+    // and not on Epona: a cutscene there crashed the game, e4fd13a; time moving), and its own cutscene not while
+    // another boss's fight is on (353de84: two bosses' cameras broke each other)
+    if (((this->actor.xzDistToPlayer > @UPPER@_CHALLENGE_RANGE) || (ABS_ALT(facing) > 0x3000)) && !walkedIn) {
+        return;
+    }
+    if (!ModLink_CanAct(play, MOD_LINK_NOT_DRIVING) || !ModBoss_ReadyLink(play) ||
+        !ModBoss_CanStartBossCutscene(play, &this->actor)) {
+        // Walked in at a moment it can't begin: its trigger is armed again, to go off when he can
+        ModBossTrigger_Reset(&this->approach);
+        return;
+    }
+    // A, labelled "Speak", through the input arbiter: only while no owner above it has A, and never by stripping
+    // Player's input or setting the label by hand (441f78c; 5e1cd8d: a press reached Player after a feature used it)
+    if (walkedIn || (ModInput_Claim(BTN_A, @UPPER@_INPUT_OWNER, DO_ACTION_SPEAK) &&
+                     ModInput_Pressed(@UPPER@_INPUT_OWNER, BTN_A))) {
+        // Started on the frame it was checked, never a frame later (34a39a9, fee29fb: checked on one frame, started
+        // on another, after something had changed). The camera says whether it started (none of the game's three
+        // sub-cameras free: nothing changed, and Link isn't held), so it's always asked; the kit's check above made
+        // sure one was free. Its cutscene director begins the intro's clock
+        // Its intro, a fight beat of the kit's: its cutscene director, the enemies held still while it plays, and
+        // the scene's music hushed before it shows itself (put back by its theme, or on any way out)
+        if (ModBoss_BeginIntro(&this->cs, play, &this->actor)) {
+            this->actionFunc = @STRUCT@_Intro;
+            // Its story (the kit's ModBossSave, by its line in z_mod_boss_spawn.c, which tools/kit.py new-actor wrote):
+            // Link has met it, and whether its intro has played before this session (after a game over, say)
+            ModBossSave_Set(@ACTOR_ID@, MODBOSS_KEEP_CYCLE, MODBOSS_SAVE_MET);
+            this->introSeen = ModBossSave_Has(@ACTOR_ID@, MODBOSS_KEEP_SESSION, MODBOSS_SAVE_INTRO_SEEN);
+            ModBossSave_Set(@ACTOR_ID@, MODBOSS_KEEP_SESSION, MODBOSS_SAVE_INTRO_SEEN);
+        } else {
+            ModBossTrigger_Reset(&this->approach);
+        }
+    }
+}
+
+static void @STRUCT@_StartFight(@STRUCT@* this, PlayState* play);
+
+// Its intro as data (the kit's cutscene director runs it: ModBossCs_Cues, on the intro's clock): its title's moment
+// handed back to it as an event (what only it can do), and its roar's sound, quake and kick on the camera's lens
+#define @UPPER@_EV_TITLE 1
+static ModBossCue sIntroCues[] = {
+    { @UPPER@_INTRO_TITLE, MODBOSSCUE_EVENT, 0, @UPPER@_EV_TITLE },
+    { @UPPER@_INTRO_TITLE, MODBOSSCUE_SFX, 0, NA_SE_EN_ANSATSUSYA_LAUGH },
+    { @UPPER@_INTRO_TITLE, MODBOSSCUE_QUAKE, 20, 4 },
+    { @UPPER@_INTRO_TITLE, MODBOSSCUE_KICK, 0, 12 },
+    { @UPPER@_INTRO_TITLE, MODBOSSCUE_SHAKE, 8, 6 },
+    { @UPPER@_INTRO_TITLE + 15, MODBOSSCUE_SAY, 0, MOD_BOSS_TEXT_TAUNT },
+    { @UPPER@_INTRO_END, MODBOSSCUE_END, 0, 0 },
+};
+
+/**
+ * The intro, on the kit's cutscene director: one clock for it (the cutscene's, never one of the boss's own, which a
+ * helper could reset: d1cc2fd), held while a box it waits for is up
+ */
+void @STRUCT@_Intro(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    s32 t = ModBossCs_Tick(&this->cs, play);
+
+    // A text box of its own holds the cutscene (and the clock) while effects keep running in Update, and its camera
+    if (t == 0) {
+        return;
+    }
+    // Its shots are the kit's rigs, placed from Link and the boss as they stand, never fixed offsets that put the eye
+    // in a wall when Link stands somewhere else (6e2f4b1, 40007fe: cameras in the ground), set every frame so they
+    // follow what they frame
+    if (t == 1) {
+        // Over Link's shoulder, cut to at once. Link turned to face it (the kit sets the three headings a turn needs)
+        ModBossCam_OverShoulder(&this->cs.cam, &player->actor, &this->actor, 120.0f, 35.0f, 60.0f, 1.0f);
+        ModBoss_PlayerFace(play, BINANG_ROT180(this->actor.yawTowardsPlayer));
+        // Then both of them in the frame, on whichever side has room, arriving in exactly 20 frames (a timed move,
+        // which lands on the shot as it follows them)
+        ModBossCam_Blend(&this->cs.cam, 20, MODBOSSCAM_EASE_INOUT);
+    } else if (t < @UPPER@_INTRO_TITLE) {
+        ModBossCam_TwoShot(&this->cs.cam, play, &player->actor, &this->actor, 0, 80.0f, 60.0f, 1.0f);
+    } else {
+        // Its title: round it, slowly, a little closer in
+        ModBossCam_Orbit(&this->cs.cam, &this->actor.world.pos, this->actor.shape.rot.y, 0x60, 240.0f, 70.0f, 60.0f,
+                         0.1f);
+    }
+    if (t == @UPPER@_INTRO_TITLE + 20) {
+        ModBossCam_Roll(&this->cs.cam, 0, 0x30);
+    }
+
+    switch (ModBossCs_Cues(&this->cs, play, &this->actor, sIntroCues, ARRAY_COUNT(sIntroCues))) {
+        case @UPPER@_EV_TITLE:
+            // Its reveal (a beat of the kit's): the kit's title card (copied: the boss can go while it's up) and the
+            // kit's theme, which also holds the scene's time-of-day music off (8b035a8: no 17:10 fade or Final Hours
+            // swap mid-fight)
+            // (Its title card only the first time this session: met again, its theme alone)
+            ModBoss_Reveal(play, this->introSeen ? NULL : @UPPER@_TITLE_TEX, NA_BGM_BOSS);
+            this->theme = NA_BGM_BOSS;
+            this->musicStarted = true;
+            // The horizon tipped and the view narrower for its title (only its own camera's: the game's is never
+            // touched)
+            ModBossCam_Roll(&this->cs.cam, 0x300, 0x60);
+            ModBossCam_Zoom(&this->cs.cam, 45.0f, 0.1f);
+            // Link starts back: only once the hold has begun, and never on Epona or at the wheel, where an animation of
+            // his own crashed the game (e4fd13a)
+            ModBoss_PlayerAct(play, &gPlayerAnim_link_demo_bikkuri, false);
+            break;
+
+        case MODBOSSCS_DONE:
+            ModBossCs_End(&this->cs, play, &this->actor);
+            @STRUCT@_StartFight(this, play);
+            break;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The fight
+
+static void @STRUCT@_StartFight(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    Vec3f centre;
+    f32 floorY;
+
+    // Where Link starts again after a game over: where he stands now, on the ground, facing the boss (its waiting
+    // state meets him there, f0eac26). The ground under him, never the roof or the storey over him (the kit's)
+    this->fight.continuePos = player->actor.world.pos;
+    floorY = ModBoss_GroundBelow(play, &player->actor.world.pos, 100.0f);
+    if (floorY > BGCHECK_Y_MIN) {
+        this->fight.continuePos.y = floorY;
+    }
+    this->fight.continueYaw = Math_Vec3f_Yaw(&player->actor.world.pos, &this->actor.world.pos);
+    // What Link may use in its fight: every item and power by its line's rule in the ability registry (the kit's), but
+    // for what's special about this boss, set here before the fight begins. Never a fight flag of its own: every item
+    // asks the kit. This one's body can't be lifted by telekinesis (the kit's rule too, said here: a boss that wants to
+    // be thrown about allows it, with psiHoldMax), and a boss that limits heals sets them MOD_FIGHT_LIMITED, with a
+    // healBudget (the user's call per boss: no fight limits them by default)
+    ModBossRules_Set(&this->fight.rules, MOD_ABILITY_POWER, MOD_POWER_PSI_LIFT_BOSS, MOD_FIGHT_REFUSED);
+    if (!ModBossFight_Begin(&this->fight, play, &this->actor, @UPPER@_FIGHT_FLAGS)) {
+        // Another boss's fight began meanwhile: it waits
+        this->actionFunc = @STRUCT@_Wait;
+        return;
+    }
+    // Its ground: a wall of fire round where it waited, and what lived there gone. The kit's whole wall
+    // (ModBossArena_PlaceCircle, or _PlaceBox, _PlacePolygon (include kit/mod_boss_arena.inc.c), the room's own walls
+    // with _PlaceWalls (kit/mod_boss_room.inc.c), stopped at a
+    // ModBossRoom's doorways: boss_room.c.in), in any style (ModBossArena_SetStyle: fire, shock, dark, water,
+    // invisible): its flames on the ground or the water by the centre's height, and it holds Link however he moves (Epona, a vehicle, a Deku flight, a Goron roll, the hookshot;
+    // under its `ceiling`)
+    // Its middle: the Map survey's open ground near where it waited, if the kit's table has a spot there big enough
+    // (ModBoss_DesignatedSpot), else where it waited
+    centre = this->actor.home.pos;
+    if (ModBoss_DesignatedSpot(play, &this->actor.home.pos, 0.5f * @UPPER@_ARENA_RADIUS, @UPPER@_ARENA_RADIUS,
+                               &centre)) {
+        ModBoss_SnapToGround(play, &centre, 200.0f, 300.0f);
+    }
+    ModBossArena_PlaceCircle(&this->arena, play, &centre, @UPPER@_ARENA_RADIUS);
+    this->arena.ceiling = 300.0f;
+    // (From here on its centre and radius are the arena's own: the kit fits it to its ground, moved off a wall or a drop
+    // and shrunk to the room there is)
+    // Lit where it stands and behind Link, catching round from both, a flame a frame (it holds him in at once)
+    ModBossArena_Ignite(&this->arena, Math_Vec3f_Yaw(&this->arena.centre, &this->actor.world.pos),
+                        Math_Vec3f_Yaw(&this->actor.world.pos, &this->arena.centre), 1);
+    ModBoss_ClearEnemies(play, &this->arena.centre, this->arena.radius);
+    // A void-out that gets past the kit's catch (in stopped time, say) brings Link back here, not to the doorway he
+    // came in by (the kit puts the scene's own point back when the fight ends)
+    ModBoss_SetRespawn(play, &this->fight.continuePos, this->fight.continueYaw);
+    this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
+    // Tatl's hint on it, on C-up while Link targets it, as the game's own bosses have (the kit's hint ids, each its
+    // message: MOD_BOSS_HINT_CORE is the kit's own)
+    ModBoss_SetTatlHint(&this->actor, MOD_BOSS_HINT_CORE);
+    // Whom it goes for (the kit's): the Stone Mask hides Link from it, and the Elegy's shells draw it
+    ModBossTarget_Init(&this->target, play, MODBOSS_TARGET_STONE_BLIND | MODBOSS_TARGET_DECOYS);
+    // How it moves: after its target, stopping short, kept inside its wall (the kit's steering)
+    this->steer.arena = &this->arena;
+    this->steer.margin = 60.0f;
+    this->steer.nearDist = 120.0f;
+    ModBossSteer_Set(&this->steer, MODBOSS_STEER_CHASE, 3.0f);
+    // Its storm (the kit's weather, saved now and put back exactly when it ends): rain, a strike now and then under the
+    // sky, the light a little darker and bluer
+    this->weather.rain = 40;
+    this->weather.storm = true;
+    this->weather.lightningEvery = 150;
+    this->weather.tint[0] = -60;
+    this->weather.tint[1] = -50;
+    this->weather.tint[2] = -10;
+    this->weather.tintAmount = 1.0f;
+    ModBossWeather_Start(&this->weather, play);
+    // Its health, angry past half of it (the kit's: a blow stops at the line, one phase a blow; a blow that would end
+    // the fight while a cutscene can't start leaves it hanging on at 1, e4fd13a), and four blows close together make it
+    // reel. Its first attack a moment after the fight begins
+    ModBossHealth_Init(&this->hp, @UPPER@_HEALTH);
+    this->hp.phaseAt[0] = @UPPER@_HEALTH / 2;
+    this->hp.phaseAt[1] = @UPPER@_HEALTH / 4;
+    this->hp.staggerHits = 4;
+    this->hp.staggerFrames = 40;
+    // Its checkpoint: once angry, its stage is 1 (its ModBossSave line keeps it for the cycle). Back after a game over
+    // (ModBoss_SceneEntry: how Link came into the scene), it's angry from the start, at half its health; any other
+    // way in, the whole fight again
+    if ((ModBoss_SceneEntry() == MODBOSS_ENTRY_GAME_OVER) && (ModBossSave_Stage(@ACTOR_ID@) > 0)) {
+        this->hp.health = this->hp.phaseAt[0];
+        this->hp.phase = 1;
+        ModBoss_ChangeTheme(play, NA_BGM_MINI_BOSS);
+        this->theme = NA_BGM_MINI_BOSS;
+    }
+    ModBossAttacks_Init(&this->attacks, 40);
+    this->fightState = @UPPER@_STALK;
+    this->stateTimer = 0;
+    this->actionFunc = @STRUCT@_Fight;
+}
+
+/**
+ * A bomb from its hand, lobbed at Link. Claimed for the fight (the kit's ModBoss_ClaimActor): telekinesis can't catch
+ * it to throw it back, and nothing clears it away; a boss whose bombs Link should throw back leaves NO_LIFT out. Its
+ * adds, if it had any, would be claimed MODBOSS_CLAIM_ADD, or the gathering freezes them for good and a fight that
+ * wants them beaten can't be won (the kit's 3B Correction)
+ */
+static void @STRUCT@_TossBomb(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    Vec3f hand;
+    Actor* bomb;
+
+    ModBoss_Offset(&hand, &this->actor.world.pos, this->actor.shape.rot.y, 40.0f, 0.0f, 60.0f);
+    // Only at Link it can see (a wall or a pillar between: no bomb thrown into it), and not into the water he's in
+    // (a bomb there is wasted): the kit's line tests, with the projectiles' rules
+    if (!ModBoss_CanSeePlayer(play, &this->actor, 60.0f, 1000.0f, 0x4000) ||
+        ModBoss_LineHitsWater(play, &hand, &player->actor.world.pos, NULL)) {
+        return;
+    }
+    // The kit's spawn (its x rotation 0: a bomb, not a keg): it keeps room in the actor table for Link's own, and
+    // spawns fail (the table full, an object not loaded): every spawn is checked
+    bomb = ModBoss_Spawn(play, NULL, ACTOR_EN_BOM, &hand, this->actor.yawTowardsPlayer, BOMB_TYPE_BODY, 0);
+    if (bomb == NULL) {
+        return;
+    }
+    bomb->world.rot.y = this->actor.yawTowardsPlayer;
+    bomb->speed = CLAMP(this->actor.xzDistToPlayer / 20.0f, 2.0f, 10.0f);
+    bomb->velocity.y = 8.0f;
+    ModBoss_ClaimActor(play, bomb, MOD_ACTOR_NO_LIFT | MOD_ACTOR_FIGHT_KEEPS);
+}
+
+/**
+ * Its health bar (the kit's: one of its own, every frame of the fight), with its name, a notch where each of its phases
+ * begins, and grey while it's braced in its tell (blows on its body bounce off)
+ */
+static void @STRUCT@_ShowHealth(@STRUCT@* this) {
+    ModBossBar bar;
+
+    bar.name = @UPPER@_NAME_TEX;
+    bar.nameHeight = 16;
+    bar.phaseAt = this->hp.phaseAt;
+    bar.shielded = (this->fightState == @UPPER@_TELL);
+    ModBoss_ShowHealthEx(&this->actor, this->hp.health, this->hp.max, &bar);
+}
+
+static void @STRUCT@_FightState(@STRUCT@* this, u8 state) {
+    this->fightState = state;
+    this->stateTimer = 0;
+}
+
+/**
+ * Whether its stomp knocks `actor` up into the air: whatever the traits table says the gathering can't touch (bosses,
+ * mini-bosses, the Salesman) stands firm. What an attack spares is asked of the traits table, never a list of ids
+ * (5a01997; 2d7c42c: the first boss's fire killed the Happy Mask Salesman)
+ */
+static s32 @STRUCT@_StompMoves(Actor* actor) {
+    return !ModActor_Has(actor, MOD_ACTOR_GATHER_IMMUNE);
+}
+
+/**
+ * The stomp: Link right under it is crushed (his guard towards it takes it), a shockwave spreads along the ground to its
+ * reach (the kit's hazard: it reaches him only on his feet, so he can jump it), angry it leaves the ground burning, and
+ * the enemies round it are knocked up into the air
+ */
+static void @STRUCT@_Stomp(@STRUCT@* this, PlayState* play) {
+    Actor* actor = play->actorCtx.actorLists[ACTORCAT_ENEMY].first;
+    ModBossGround ground;
+    Vec3f splash;
+
+    ModBoss_Quake(&this->actor, play, 6, 12);
+    Actor_PlaySfx(&this->actor, NA_SE_EV_EXPLOSION);
+    // In the shallows, a great splash (what the ground is comes from the kit's probe)
+    if (ModBoss_ProbeGround(play, &this->actor, &this->actor.world.pos, 20.0f, 60.0f, &ground) ==
+        MODBOSS_GROUND_SHALLOW) {
+        splash = this->actor.world.pos;
+        splash.y = ground.waterY;
+        ModBoss_Splash(play, &splash, 80.0f);
+    }
+    // A shell it went for, within reach, breaks (nothing if it went for Link)
+    if (Math_Vec3f_DistXZ(&this->actor.world.pos, &this->target.pos) < @UPPER@_STOMP_RADIUS) {
+        ModBossTarget_BreakDecoy(&this->target, play);
+    }
+    // What Link is doing comes from the kit (his footing, or its situation bits), never Player's numbered state flags
+    if ((this->actor.xzDistToPlayer < 60.0f) && (ModBoss_PlayerFooting(play) == MODBOSS_FOOT_GROUND) &&
+        (ModBoss_Strike(play, &this->actor, &sStompHit, &this->actor.world.pos, this->actor.yawTowardsPlayer) ==
+         MODBOSS_STRUCK_HIT)) {
+        // A taunt when it lands: a line that closes by itself, at the top (the kit's; nothing if text is up)
+        ModBoss_Say(play, MOD_BOSS_TEXT_TAUNT);
+    }
+    ModBossHazards_Ring(&this->hazards, &this->actor.world.pos, 12.0f, @UPPER@_STOMP_RADIUS, 0x10);
+    if (this->hp.phase > 0) {
+        ModBossHazards_Fire(&this->hazards, &this->actor.world.pos, 70.0f, 90, 0x08);
+    }
+@unless skeleton
+    // Its weight on its joints: the body and the core jolted down (they spring back by themselves)
+    ModBoss_KickJoint(&this->joints[0], 0x600, 0, 0);
+    ModBoss_KickJoint(&this->joints[1], 0xA00, 0, 0x400);
+@endif
+@if skeleton
+    // Its weight on its body: its first limb jolted down (it springs back by itself)
+    ModSkel_Kick(this->springs, 1, 0x600, 0, 0x200);
+@endif
+    for (; actor != NULL; actor = actor->next) {
+        if ((Actor_WorldDistXZToActor(&this->actor, actor) < @UPPER@_STOMP_RADIUS) && @STRUCT@_StompMoves(actor)) {
+            actor->velocity.y = 8.0f;
+        }
+    }
+}
+
+static void @STRUCT@_Hurt(@STRUCT@* this, PlayState* play, s32 result);
+static void @STRUCT@_Won(@STRUCT@* this, PlayState* play);
+static void @STRUCT@_Sealed(@STRUCT@* this, PlayState* play);
+
+/**
+ * Whatever it was doing ends, and with it what it held: its timeline, its warning, its grip on Link and its roar's hold
+ * on him (bfe67be: only ever its own)
+ */
+static void @STRUCT@_Drop(@STRUCT@* this, PlayState* play) {
+    this->move.steps = NULL;
+    this->rise = 0.0f;
+    MODBOSSWARN_CLEAR(&this->warn);
+    ModBossGrab_Release(&this->grab, play, &this->actor);
+    if (this->holdingLink) {
+        ModHold_End(play, &this->actor);
+        this->holdingLink = false;
+    }
+}
+
+/**
+ * Its next attack, chosen by the kit from its table for Link as he is now (its distance band, his footing, whether it
+ * can see him, its phase), never the same twice in a row where the table says so. None fits: it keeps stalking
+ */
+static void @STRUCT@_Attack(@STRUCT@* this, PlayState* play) {
+    s32 id = ModBossAttacks_Choose(&this->attacks, play, &this->actor, sAttacks, ARRAY_COUNT(sAttacks), this->hp.phase,
+                                   (this->hp.phase > 0) ? 25 : 40);
+    Vec3f spot;
+
+    switch (id) {
+        case @UPPER@_LEAP:
+            // A leap to near him, onto ground it can stand on (not a ledge, the water or a wall)
+            ModBoss_Offset(&spot, &this->target.pos, Math_Vec3f_Yaw(&this->target.pos, &this->actor.world.pos), 100.0f,
+                           0.0f, 0.0f);
+            if (ModBoss_CanStandAt(play, &this->steer, &spot)) {
+                ModBossSteer_Leap(&this->steer, &this->actor, &spot, 30, -2.0f);
+                Actor_PlaySfx(&this->actor, NA_SE_EN_ANSATSUSYA_LAUGH);
+                @STRUCT@_FightState(this, @UPPER@_LEAP);
+            }
+            break;
+        case @UPPER@_SWIPE:
+            // Angry, a phase faster
+            ModBossMove_Start(&this->move, sSwipe, (this->hp.phase > 0) ? 0.7f : 1.0f);
+            @STRUCT@_FightState(this, @UPPER@_SWIPE);
+            break;
+        case @UPPER@_TELL:
+        case @UPPER@_ROAR:
+        case @UPPER@_GRAB:
+        case @UPPER@_LOB:
+            @STRUCT@_FightState(this, id);
+            break;
+    }
+}
+
+/**
+ * Its claws' blows: armed while its timeline says (the step's spheres), at its claws, burning him (a plain blow on a
+ * Deku or Zora Link, whom fire would kill: the kit's), with the streak of their swing. What landed comes back the next
+ * frame: guarded, it recoils
+ */
+static void @STRUCT@_Claws(@STRUCT@* this, PlayState* play, const ModBossStep* step) {
+    Vec3f claw;
+
+    if ((step != NULL) && (step->hits & (1 << 0))) {
+        ModBoss_Offset(&claw, &this->actor.world.pos, this->actor.shape.rot.y, 50.0f, 0.0f, 40.0f);
+        ModBossHitbox_Arm(&this->claws, 0, &claw, 30.0f, 0x10, MODBOSS_ELEM_BURN_DOWN, 0);
+        ModBossTrail_Push(&this->trail, &claw);
+    } else {
+        ModBossTrail_Fade(&this->trail);
+    }
+}
+
+void @STRUCT@_Fight(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    const ModBossStep* step;
+    Vec3f hands;
+    Vec3f land;
+    s32 status;
+    s32 left;
+    s32 i;
+
+    // Its fight: the clock and the continue point held again every frame, and whether Link is still in it. Sealed in
+    // the sealing scroll: beaten at once (every boss handles it wherever it asks: tools/check_seals.py). Gone
+    // (in another room): the fight is lost, and it waits again
+    status = ModBossFight_Update(&this->fight, play, &this->actor);
+    if (status == MODBOSSFIGHT_SEALED) {
+        @STRUCT@_Sealed(this, play);
+        return;
+    }
+    if (status == MODBOSSFIGHT_LINK_LEFT) {
+        // What's its own first (its hold on Link, its weather), then the kit's beat: the fight ended, its theme and
+        // the music put back, its wall down, no longer a target
+        ModBossGrab_Release(&this->grab, play, &this->actor);
+        ModBossWeather_End(&this->weather, play);
+        ModBoss_FightLost(&this->fight, play, &this->actor, &this->arena, this->theme, &this->musicStarted);
+        this->actionFunc = @STRUCT@_Wait;
+        return;
+    }
+    // Gone by any other way: a scene change under way (it goes with the scene, and Destroy ends its fight), so nothing
+    // new starts; or the wall fetched him back from far outside (he walked out while time stood still), so a stomp
+    // aimed at where he was is dropped
+    left = ModBoss_PlayerLeft(play, &this->actor, &this->arena);
+    if (left == MODBOSS_LEFT_SCENE) {
+        return;
+    }
+    if ((left == MODBOSS_LEFT_ARENA) && (this->fightState == @UPPER@_TELL)) {
+        this->rise = 0.0f;
+        MODBOSSWARN_CLEAR(&this->warn);
+        @STRUCT@_FightState(this, @UPPER@_STALK);
+    }
+    // Whom it goes for this frame (the kit's): Link, a shell nearer it, or where it last saw him
+    ModBossTarget_Update(&this->target, play, &this->actor, 0.0f);
+    ModBossWeather_Update(&this->weather, play);
+    // Its shockwaves spread, its fires burn, its rocks fall and its firebombs fly: all from here, so a time stop stops
+    // them with it (the kit's)
+    ModBossHazards_Update(&this->hazards, play, &this->actor);
+    if (ModBossLobs_Update(&this->lobs, play, &this->actor) > 0) {
+        // One Link sent back went off on it: a blow of his (the developer kit's tools asked, as for one with a collider)
+        @STRUCT@_Hurt(this, play, ModBossHealth_HurtByLink(&this->hp, play, &this->actor, 4, NULL));
+        if (this->actionFunc != @STRUCT@_Fight) {
+            return;
+        }
+    }
+    // Its health's lines met another way than a blow the kit read (a blow while it couldn't see): acted on as a blow's
+    // would be, so its fight never stalls on a line (the fight kit's)
+    @STRUCT@_Hurt(this, play, ModBossHealth_Settle(&this->hp));
+    if (this->actionFunc != @STRUCT@_Fight) {
+        return;
+    }
+    // Stunned, frozen or electrocuted (the kit's status, which dropped what it was doing): it stands there
+    if (MODBOSSSTATUS_CANT_ACT(&this->status)) {
+        this->actor.speed = 0.0f;
+        ModBossTrail_Fade(&this->trail);
+        @STRUCT@_ShowHealth(this);
+        return;
+    }
+    this->stateTimer++;
+    switch (this->fightState) {
+        case @UPPER@_STALK:
+            // Towards its target, and when its wait's done (counted only while Link can be attacked) the kit's choice of
+            // attack. Its steering (the kit's) turns it off walls, ledges, pits, deep water and its own wall, never a
+            // turn and a speed by hand that walks it into the sea
+            ModBossSteer_Update(&this->steer, play, &this->actor, &this->target.pos);
+            if (ModBossAttacks_Update(&this->attacks, play)) {
+                @STRUCT@_Attack(this, play);
+            }
+            break;
+
+        case @UPPER@_LEAP:
+            // On its arc (the kit's, landing on the spot exactly); it lands in a stomp
+            if (ModBossSteer_Update(&this->steer, play, &this->actor, &this->target.pos) & MODBOSS_STEER_EV_LANDED) {
+                // Dust blown out round where it lands (the kit's)
+                ModBoss_DustRing(play, &this->actor.world.pos, 8, 30.0f, 6.0f);
+                ModBossSteer_Set(&this->steer, MODBOSS_STEER_CHASE, 3.0f);
+                @STRUCT@_FightState(this, @UPPER@_STOMP);
+                this->stateTimer = 1;
+            }
+            break;
+
+        case @UPPER@_TELL:
+            // A readable tell, the player's warning: it stops, rises, and growls, and a ring of flames on the ground
+            // closes in on the shockwave's reach as it nears (the kit's). It braces: blows on its body bounce off
+            this->actor.speed = 0.0f;
+            Math_ApproachF(&this->rise, 30.0f, 0.2f, 3.0f);
+            if (this->stateTimer == 1) {
+                Actor_PlaySfx(&this->actor, NA_SE_EN_ANSATSUSYA_LAUGH);
+                ModBossWarn_Place(&this->warn, play, &this->actor.world.pos, @UPPER@_STOMP_RADIUS, 20);
+            }
+            // The first time, Tatl speaks up by herself (asked every frame of the tell until she does: Link may be in
+            // the air). The fight holds still while she talks
+            if (!this->tatlWarned && ModBoss_TatlCallOut(play, MOD_BOSS_TEXT_TATL_STOMP)) {
+                this->tatlWarned = true;
+            }
+            if (this->stateTimer >= 20) {
+                @STRUCT@_FightState(this, @UPPER@_STOMP);
+            }
+            break;
+
+        case @UPPER@_STOMP:
+            Math_ApproachF(&this->rise, 0.0f, 0.6f, 15.0f);
+            if (this->stateTimer == 2) {
+                @STRUCT@_Stomp(this, play);
+            }
+            // Its opening: a moment still after each stomp
+            if (this->stateTimer >= 30) {
+                @STRUCT@_FightState(this, @UPPER@_STALK);
+            }
+            break;
+
+        case @UPPER@_ROAR:
+            // Link held still while it roars: an attack's pose, through ModHold (an animation hold, which a time stop
+            // goes on through), and let go only by this boss (518b83d). Not if anyone else holds him, or Player won't
+            // take it
+            this->actor.speed = 0.0f;
+            if (this->stateTimer == 1) {
+                this->holdingLink = ModHold_Begin(play, &this->actor, MOD_HOLD_ANIMATION);
+                Actor_PlaySfx(&this->actor, NA_SE_EN_ANSATSUSYA_DAMAGE);
+            }
+            if (this->stateTimer >= 25) {
+                if (this->holdingLink) {
+                    ModHold_End(play, &this->actor);
+                    this->holdingLink = false;
+                }
+                @STRUCT@_TossBomb(this, play);
+                // Angry, rocks come down round Link, each marked where it'll land
+                for (i = 0; (this->hp.phase > 0) && (i < 3); i++) {
+                    ModBoss_Offset(&land, &player->actor.world.pos, this->actor.yawTowardsPlayer + i * 0x5555, 70.0f,
+                                   0.0f, 0.0f);
+                    if (ModBoss_SnapToGround(play, &land, 100.0f, 300.0f)) {
+                        ModBossHazards_Rock(&this->hazards, &land, 50.0f, 30 + i * 8, 0x10);
+                    }
+                }
+                @STRUCT@_FightState(this, @UPPER@_STALK);
+            }
+            break;
+
+        case @UPPER@_SWIPE:
+            // Its timeline (the kit's): it turns, lunges and hands back each step; its claws are armed by the step.
+            // Hits in its opening count double
+            step = ModBossMove_Update(&this->move, &this->actor);
+            if (this->move.event == @UPPER@_EV_SWING) {
+                Actor_PlaySfx(&this->actor, NA_SE_IT_SWORD_SWING_HARD);
+            }
+            this->hp.scale = ((step != NULL) && (step->flags & MODBOSS_STEP_OPEN)) ? 2.0f : 1.0f;
+            @STRUCT@_Claws(this, play, step);
+            if (step == NULL) {
+                @STRUCT@_FightState(this, @UPPER@_STALK);
+            }
+            break;
+
+        case @UPPER@_LOB:
+            // A glint at its hand (the tell), then a firebomb lobbed to land on Link (the kit solves the arc) with its
+            // ring of flames where it'll come down. Its own blast if he sends it back
+            this->actor.speed = 0.0f;
+            ModBoss_Offset(&hands, &this->actor.world.pos, this->actor.shape.rot.y, 30.0f, 0.0f, 70.0f);
+            if (this->stateTimer == 1) {
+                ModBoss_Glint(play, &this->actor, &hands);
+            }
+            if (this->stateTimer == 12) {
+                land = player->actor.world.pos;
+                if ((ModBoss_PlayerFooting(play) == MODBOSS_FOOT_GROUND) &&
+                    (ModBossLobs_Throw(&this->lobs, &hands, &land, 24, 0x10, 1) >= 0)) {
+                    ModBossWarn_Place(&this->warn, play, &land, this->lobs.blast, 24);
+                    Actor_PlaySfx(&this->actor, NA_SE_EN_ANSATSUSYA_LAUGH);
+                }
+            }
+            if (this->stateTimer >= 30) {
+                @STRUCT@_FightState(this, @UPPER@_STALK);
+            }
+            break;
+
+        case @UPPER@_GRAB:
+            // Its hands, in front of it. Taking hold of Link is the kit's, by Player's own rules for being held (not
+            // on Epona, a ledge, the hookshot, behind his barrier...): he struggles with the stick and A or B, and its
+            // grip undoes some of it each frame
+            this->actor.speed = 0.0f;
+            ModBoss_Offset(&hands, &this->actor.world.pos, this->actor.shape.rot.y, 45.0f, 0.0f, 30.0f);
+            if (!this->grab.holding) {
+                // A lunge, for a few frames: his real body, not a guess at it, within reach of its hands
+                if (ModBoss_PlayerTouches(play, &hands, @UPPER@_GRAB_REACH) &&
+                    ModBossGrab_Try(&this->grab, play, &this->actor)) {
+                    Actor_PlaySfx(&this->actor, NA_SE_EN_ANSATSUSYA_LAUGH);
+                } else if (this->stateTimer >= 12) {
+                    @STRUCT@_FightState(this, @UPPER@_STALK);
+                }
+                break;
+            }
+            // Held at its hands, facing it, every frame; gone (struggled free, his barrier, frozen and let go): over
+            if (!ModBossGrab_Hold(&this->grab, play, &this->actor, &hands, BINANG_ROT180(this->actor.shape.rot.y))) {
+                @STRUCT@_FightState(this, @UPPER@_STALK);
+                break;
+            }
+            if (this->grab.timer == 20) {
+                ModBossGrab_Hurt(&this->grab, play, &this->actor, 0x08);
+            }
+            if (this->grab.timer >= 40) {
+                ModBossGrab_Throw(&this->grab, play, &this->actor, this->actor.shape.rot.y, 10.0f, 8.0f, 0x08);
+                @STRUCT@_FightState(this, @UPPER@_STALK);
+            }
+            break;
+    }
+    // Its claws put up as armed this frame (the kit's), and what they did last frame: guarded, it recoils into its
+    // opening at once
+    if ((ModBossHitbox_Update(&this->claws, play) == MODBOSS_STRUCK_GUARDED) && (this->fightState == @UPPER@_SWIPE)) {
+        ModBossMove_Start(&this->move, &sSwipe[2], 1.0f);
+    }
+    if (this->fightState != @UPPER@_SWIPE) {
+        ModBossTrail_Fade(&this->trail);
+        this->hp.scale = 1.0f;
+    }
+    this->actor.shape.rot.y = this->actor.world.rot.y;
+    // The health bar, every frame of the fight
+    @STRUCT@_ShowHealth(this);
+}
+
+/**
+ * What a blow, its burning or its own firebomb did to it (the kit's health says): its defeat; anger past half its
+ * health (a roar, its attacks faster, firebombs); a reel after blows close together. The red flash, the blood and its
+ * moment of invincibility are the kit's, on itself only (other actors use their own colour filter as a stun timer,
+ * 353de84)
+ */
+static void @STRUCT@_Hurt(@STRUCT@* this, PlayState* play, s32 result) {
+    if (!(result & MODBOSSHEALTH_HIT)) {
+        return;
+    }
+    if (result & (MODBOSSHEALTH_DEFEAT | MODBOSSHEALTH_PHASE | MODBOSSHEALTH_STAGGER)) {
+        @STRUCT@_Drop(this, play);
+    }
+    if (!(result & MODBOSSHEALTH_DEFEAT)) {
+        Actor_PlaySfx(&this->actor, NA_SE_EN_ANSATSUSYA_DAMAGE);
+        if (result & MODBOSSHEALTH_PHASE) {
+            @STRUCT@_FightState(this, @UPPER@_ROAR);
+            // Its music with it: a theme of its own for its anger (the music that comes back at the end stays the
+            // scene's, the kit's), and faster in its last quarter, at the same pitch
+            if (this->hp.phase == 1) {
+                ModBoss_ChangeTheme(play, NA_BGM_MINI_BOSS);
+                this->theme = NA_BGM_MINI_BOSS;
+                ModBossSave_SetStage(@ACTOR_ID@, 1);
+            } else {
+                ModBoss_ThemeTempo(1.15f, 40);
+            }
+        } else if (result & MODBOSSHEALTH_STAGGER) {
+            // It reels: a heavy moment, and a breather before its next attack
+            ModBoss_HitStop(&this->actor, 4);
+            this->attacks.wait = 50;
+            @STRUCT@_FightState(this, @UPPER@_STALK);
+        }
+        return;
+    }
+    @STRUCT@_Won(this, play);
+    // Its defeat's cutscene waits at the kit's gate: Link may be in mid-air, on Epona (a cutscene there crashed the
+    // game, e4fd13a), at the wheel or on the hookshot when the last blow lands. After a while the gate gets him out of
+    // what the kit can end
+    ModBossCsGate_Init(&this->gate, 0, @UPPER@_FREE_AFTER);
+    this->stateTimer = 0;
+    this->actionFunc = @STRUCT@_Beaten;
+}
+
+/**
+ * Won, by its last blow or sealed in the scroll: the fight is handed back now, not when it goes (its theme is hushed by
+ * its defeat's beat, and ends with the win fanfare at the end of it). What it had flying is gone, and its health bar
+ */
+static void @STRUCT@_Won(@STRUCT@* this, PlayState* play) {
+    ModBossFight_End(&this->fight, play, &this->actor, true);
+    // Beaten this cycle (its encounter's NOT_BEATEN keeps it away until the Song of Time), and its checkpoint gone
+    ModBossSave_Set(@ACTOR_ID@, MODBOSS_KEEP_CYCLE, MODBOSS_SAVE_BEATEN);
+    ModBossSave_SetStage(@ACTOR_ID@, 0);
+    ModBoss_HideHealth(&this->actor);
+    ModBossWeather_End(&this->weather, play);
+    this->arena.on = false;
+    ModBossLobs_Clear(&this->lobs);
+    ModBossHazards_Clear(&this->hazards);
+    MODBOSSTRAIL_CLEAR(&this->trail);
+    this->actor.speed = 0.0f;
+    this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
+}
+
+/**
+ * Its reward where it fell: a huge rupee the first time ever (its FOREVER flag, set by asking), a heart after. A reward
+ * that's one of the mod's items is ModItem_Give(play, item) (mod_item.h), given before Link is let go
+ */
+static void @STRUCT@_Reward(@STRUCT@* this, PlayState* play) {
+    Item_DropCollectible(play, &this->actor.world.pos,
+                         ModBossSave_FirstTime(@ACTOR_ID@, MODBOSS_SAVE_REWARDED) ? ITEM00_RUPEE_HUGE
+                                                                                  : ITEM00_RECOVERY_HEART);
+}
+
+/**
+ * Sealed in the sealing scroll (ModBossFight_Update's MODBOSSFIGHT_SEALED, once the seal's cutscene has let
+ * Link go): beaten as its defeat leaves it (its save, its story, its reward), with nothing of its death shown (it's in
+ * the scroll, drawn as nothing by the seal until its fight ends): the win fanfare, and it goes
+ */
+static void @STRUCT@_Sealed(@STRUCT@* this, PlayState* play) {
+    @STRUCT@_Drop(this, play);
+    @STRUCT@_Won(this, play);
+    ModBoss_WinFanfare(play, this->theme, NA_BGM_CLEAR_BOSS);
+    this->musicStarted = false;
+    @STRUCT@_Reward(this, play);
+    Actor_Kill(&this->actor);
+}
+
+/**
+ * Its body, and blows on it: its parts placed where it is now, every frame (its body braced in its stomp's tell, so
+ * blows bounce off it, and its core on top, its weak point), and what hit them read by the kit (whose damage table,
+ * which weapon, a clang): its element first (stunned, burning, frozen), then its health. A heavy blow holds it still a
+ * moment (the kit's hit-stop, never in a cutscene)
+ */
+static void @STRUCT@_UpdateDamage(@STRUCT@* this, PlayState* play) {
+    s32 fighting = (this->actionFunc == @STRUCT@_Fight);
+    ModBossHurt hurt;
+    s32 result;
+
+    this->partPos[@UPPER@_PART_BODY] = this->actor.world.pos;
+    this->partPos[@UPPER@_PART_BODY].y += 40.0f + this->rise;
+    this->partPos[@UPPER@_PART_CORE] = this->actor.world.pos;
+    this->partPos[@UPPER@_PART_CORE].y += 85.0f + this->rise;
+    ModBossParts_Set(&this->parts, @UPPER@_PART_BODY, &this->partPos[@UPPER@_PART_BODY], 35.0f,
+                     (fighting && (this->fightState == @UPPER@_TELL)) ? MODBOSS_PART_ARMOR : MODBOSS_PART_BODY);
+    ModBossParts_Set(&this->parts, @UPPER@_PART_CORE, &this->partPos[@UPPER@_PART_CORE], 15.0f, MODBOSS_PART_WEAK);
+    // Hits are read before its parts are put up again (the kit does both), and only in its fight; it's always solid
+    result = ModBossParts_Update(&this->parts, play, &this->actor, &hurt, fighting && (this->hp.invincible == 0));
+    if (!fighting || (result != MODBOSS_HURT_HIT)) {
+        return;
+    }
+    // Its health first, then its stun (the fight kit's order: a nut's stun shows its blue, never the blow's red over
+    // it, and nothing beaten is stunned into its defeat). What hit it is hurt.source (MODBOSS_SRC_*: the awakened
+    // Master Sword's own MODBOSS_SRC_MASTER_AWAKENED, a blade's, a weapon of the mod's own): a boss that weighs a
+    // source its own way branches on it here (hurt.damage, or hp.scale), as a guard that only one blade breaks does
+    result = ModBossHurt_Take(&this->hp, &this->status, play, &this->actor, &hurt);
+    if (result & MODBOSSHEALTH_CANT_ACT) {
+        // Stunned: what it was doing is dropped
+        @STRUCT@_Drop(this, play);
+        @STRUCT@_FightState(this, @UPPER@_STALK);
+    }
+    if ((result & MODBOSSHEALTH_HIT) && !(result & MODBOSSHEALTH_DEFEAT) && (hurt.damage >= 3)) {
+        ModBoss_HitStop(&this->actor, 2);
+    }
+    // A blow rocks it back (its joints' kick: it springs back by itself)
+    if (result & MODBOSSHEALTH_HIT) {
+@unless skeleton
+        ModBoss_KickJoint(&this->joints[0], -0x800, 0, 0);
+@endif
+@if skeleton
+        ModSkel_Kick(this->springs, 1, -0x800, 0, 0);
+@endif
+    }
+    @STRUCT@_Hurt(this, play, result);
+}
+
+/**
+ * Beaten: once a cutscene can hold Link, its death (the kit's: the finishing blow's freeze, slow motion, explosions over
+ * its body as it fades, a last great blast), then it goes. A reward that's one of the mod's items is
+ * ModItem_Give(play, item) (mod_item.h), given here, before Link is let go (once he's free he can use it, or leave)
+ */
+void @STRUCT@_Beaten(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    s32 t;
+    s32 ev;
+
+    // Its defeat, a beat of the kit's: on its first frame its taunt is cut off, its theme hushed and it's no longer a
+    // target; then the gate is asked every frame until it opens, and the cutscene begun that same frame (34a39a9,
+    // fee29fb: checked on one frame, started on another)
+    if (!MODBOSSCS_IS_ON(&this->cs) &&
+        !ModBoss_BeginDefeat(&this->cs, &this->gate, play, &this->actor, MOD_BOSS_TEXT_TAUNT)) {
+        return;
+    }
+    t = ModBossCs_Tick(&this->cs, play);
+    if (t == 0) {
+        return;
+    }
+    if (t == 1) {
+        // Over Link's shoulder, looking at it, cut to. Its death runs in its cutscene only: its slow motion holds
+        // frames, which would drop Link's presses in play
+        ModBossCam_OverShoulder(&this->cs.cam, &player->actor, &this->actor, 200.0f, -40.0f, 70.0f, 1.0f);
+        ModBossDeath_Start(&this->death, play, &this->actor);
+    } else {
+        // Then in front of it, close, drawn in over its last moments
+        ModBossCam_Follow(&this->cs.cam, &this->actor, 160.0f, 40.0f, 50.0f, 60.0f, 0.05f);
+    }
+    ev = ModBossDeath_Update(&this->death, play, &this->actor, this->partPos, @UPPER@_PARTS);
+    if (ev == MODBOSSDEATH_EV_FINAL) {
+        // Its last blast, the game's big one too (the kit's)
+        ModBoss_ExplodeBig(play, &this->actor, &this->actor.focus.pos, 0.0f, 0, 8);
+    } else if (ev == MODBOSSDEATH_EV_DONE) {
+        // The end of its defeat (a beat of the kit's): its theme ends with the win fanfare (where there's no scene music
+        // to come back, in its place, as the game's bosses play it), the music put back, and Link let go
+        ModBoss_EndDefeat(&this->cs, play, &this->actor, this->theme, NA_BGM_CLEAR_BOSS);
+        this->musicStarted = false;
+        @STRUCT@_Reward(this, play);
+        Actor_Kill(&this->actor);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+void @STRUCT@_Update(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Everything it does runs from here, never from Draw or anywhere else: a time stop freezes
+    // a boss by holding its freeze timer, which stops this update, so its attacks, its arena, its timers and its
+    // camera all freeze with it, and it never starts a cutscene to break out (7d534bc; da47a91: a camera sway and a
+    // ripple run from Draw kept moving). Code of its own run from anywhere else checks ModBoss_TimeStopped()
+    this->timer++;
+    // The kit's timers: its health's invincibility, flinch and stagger, its warning ring, and its stun, burning and ice
+    // (the burning hurts it as a blow does, in its fight)
+    ModBossHealth_Update(&this->hp);
+    ModBossWarn_Update(&this->warn);
+    @STRUCT@_Hurt(this, play,
+                   ModBossStatus_Update(&this->status, play, &this->actor,
+                                        (this->actionFunc == @STRUCT@_Fight) ? &this->hp : NULL));
+    // Telekinesis can't lift it (its rules), but if a level ever does and it's carried off over the void or the sea,
+    // it's back on its ground before anything else (the kit's)
+    ModBoss_KeepPlaced(&this->carry, play, &this->actor, &this->arena, 60.0f);
+    this->actionFunc(this, play);
+    if (this->actor.update == NULL) {
+        return; // Killed: its part is over
+    }
+    if (MODBOSSCS_IS_ON(&this->cs)) {
+        ModBossCam_Update(&this->cs.cam, play);
+    }
+    ModBossArena_Update(&this->arena, play, &this->actor);
+    if (this->actionFunc == @STRUCT@_Fight) {
+        // Link knocked off an edge, into a pit, or walking into water his form sinks in, is caught and put back on the
+        // last safe ground he stood on in the fight, before the game voids him out and the fight goes with the scene
+        ModBossSafety_Update(&this->safety, play, &this->actor, &this->arena);
+    }
+
+    Actor_MoveWithGravity(&this->actor);
+    Actor_UpdateBgCheckInfo(play, &this->actor, 30.0f, 30.0f, 80.0f,
+                            UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_4 | UPDBGCHECKINFO_FLAG_40);
+    // In the water: the kit's splashes, rings and bubbles (the game's own small rings are off: FLAG_40)
+    ModBossWaterFx_Update(&this->waterFx, play, &this->actor, 30.0f);
+    if (this->actionFunc == @STRUCT@_Fight) {
+        // It fights inside its wall of fire, and on dry land
+        ModBossArena_KeepInside(&this->arena, &this->actor.world.pos, 60.0f);
+        // Knocked or fallen somewhere it can't come back from (over the void, into the sea), it's put back where it
+        // last stood (the kit's leash)
+        if (ModBossHome_Update(&this->home, play, &this->actor, &this->steer, 20)) {
+            Actor_PlaySfx(&this->actor, NA_SE_EN_ANSATSUSYA_LAUGH);
+        }
+    }
+@unless skeleton
+    // Its body: its pose by what it's doing, eased the short way round, and its joints springing after it (the kit's)
+    ModBossPose_Blend(this->poseTarget,
+                      sPoses[(this->actionFunc != @STRUCT@_Fight) ? 0
+                             : (this->fightState == @UPPER@_TELL) ? 1
+                             : (this->fightState == @UPPER@_STOMP) ? 2
+                                                                   : 0],
+                      @UPPER@_JOINTS, 0.3f);
+    ModBoss_SpringJoints(this->joints, this->poseTarget, this->pose, @UPPER@_JOINTS, 0.35f, sJointLag, sJointDamping);
+@endif
+    // Its stride with its speed, a footfall's sound twice a stride (the kit's)
+    if (ModBossWalk_Update(&this->walk, this->actor.speed, 3.0f, 0x300) &&
+        (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+        Actor_PlaySfx(&this->actor, NA_SE_EN_ANSATSUSYA_JUMP);
+    }
+@if skeleton
+    // Its animations (the skeleton kit's, src/kit/mod_anim.inc.c): its first looping, its second while its claws swing
+    // (stand-ins: make them what it does, ModAnim_Play blending from one into the next), a frame on from here, so The
+    // World freezes them; stunned or frozen, it holds its pose
+    if (!MODBOSSSTATUS_CANT_ACT(&this->status)) {
+        ModAnim_Play(&this->skel.skelAnime,
+                     ((this->actionFunc == @STRUCT@_Fight) && (this->fightState == @UPPER@_SWIPE)) ? &@SKEL_ANIM2@
+                                                                                                 : &@SKEL_ANIM@,
+                     true, 4.0f);
+        ModSkel_Update(&this->skel, &this->actor, play);
+        // Its limbs springing after it, its kicks on top (a lag and damping a limb, 0 to 100, in place of NULL: the
+        // spine leading and the arms trailing, as the first boss's sJointLag and sJointDamp)
+        ModSkel_Spring(&this->skel, this->springs, 0.35f, NULL, NULL);
+    }
+@endif
+    // Its body where it now stands (its focus on its core), and blows on it, last of all
+    this->actor.focus.pos = this->actor.world.pos;
+    this->actor.focus.pos.y += 60.0f;
+    @STRUCT@_UpdateDamage(this, play);
+}
+
+void @STRUCT@_Draw(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+    Vec3f pos = this->partPos[@UPPER@_PART_BODY];
+
+    // Only drawing here: nothing that moves, counts or changes state (da47a91)
+    ModBossArena_Draw(&this->arena, play);
+    // Waiting, it's found from afar: a pillar of light over it that no fog washes out, pulsing on its own clock (the
+    // kit's beacon; ModBoss_SeeFar makes the view reach it across a field)
+    if (this->actionFunc == @STRUCT@_Wait) {
+        ModBoss_DrawBeacon(play, &this->actor.world.pos, 600.0f, 40.0f, 255, 140, 40,
+                           160 + (s32)(60.0f * Math_SinS(this->timer * 0x400)));
+    }
+    // Its many effects only while the frame's display lists have room (a frame that runs out isn't drawn at all): they
+    // thin out instead (the kit's)
+    if (ModBoss_GfxRoom(play, 48)) {
+        ModMark_Draw(&this->warn, play);
+        ModBossWarn_Draw(&this->warn, play);
+        ModBossHazards_Draw(&this->hazards, play);
+        ModBossLobs_Draw(&this->lobs, play, sFlamePrim, sFlameEnv);
+        ModBossTrail_Draw(&this->trail, play, 14.0f, 255, 140, 40);
+    }
+@unless skeleton
+    // A stand-in until its model is generated (a generator in tools/ on modelkit, its .inc.c included at the top of
+    // this file): a great flame for its body, rising in its tell, leaning with its body's joint, bobbing with its
+    // stride and jolted by a blow, and a small one for its core swaying on its joint, fading as it dies (its death's
+    // fade: 1 until then)
+    pos.x += 2.0f * this->hp.flinch * Math_SinS(this->timer * 0x4000);
+    pos.y += 6.0f * ModBossWalk_Bob(&this->walk);
+    ModBoss_Offset(&pos, &pos, this->actor.shape.rot.y, 30.0f * Math_SinS(this->pose[0].x), 0.0f, 0.0f);
+    ModBoss_DrawFlame(play, &pos, 0.05f * this->death.fade, sFlamePrim, sFlameEnv, this->timer);
+    ModBoss_Offset(&pos, &this->partPos[@UPPER@_PART_CORE], this->actor.shape.rot.y,
+                   20.0f * Math_SinS(this->pose[1].x), 20.0f * Math_SinS(this->pose[1].z), 0.0f);
+    ModBoss_DrawFlame(play, &pos, 0.015f * this->death.fade, sFlameEnv, sFlamePrim, this->timer);
+@endif
+@if skeleton
+    // Its skeleton where it stands, turned as it faces, jolted by a blow and rising in its tell; shrinking away as it
+    // dies (its death's fade: 1 until then)
+    pos = this->actor.world.pos;
+    pos.x += 2.0f * this->hp.flinch * Math_SinS(this->timer * 0x4000);
+    pos.y += this->rise;
+@endif
+@if skel_own
+    ModSkel_DrawEx(&this->skel, &this->actor, play, &pos, this->actor.shape.rot.y,
+                   this->actor.scale.x * this->death.fade, NULL);
+@endif
+@if body
+    ModSkel_DrawExSetup(&this->skel, &this->actor, play, &pos, this->actor.shape.rot.y,
+                        this->actor.scale.x * this->death.fade, @BODY_SETUP@, NULL);
+@endif
+    // Stunned, burning or frozen: the game's own effects over its parts
+    ModBossStatus_Draw(&this->status, play, &this->actor, this->partPos, @UPPER@_PARTS);
+}

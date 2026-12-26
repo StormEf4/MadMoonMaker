@@ -1,0 +1,24 @@
+/*
+ * Mod: the voices, a game person's whole conversation of the mod's said instead of theirs, one line each (see
+ * mod_voice.h). As Link takes a person's offer, the voice module's onTalk row (the last asked: a squashed person's
+ * filler and a reaction come first) walks these lines: the first whose person it is and whose `when` holds wins, and a
+ * voice (ovl_En_Voice) runs its table in place of the person's talk; with none, the person's own talk goes on. Never a
+ * line of the person's own changed. Each file that needs a column defines MOD_VOICE to pick it out and includes this
+ * file.
+ *
+ * Its place is its MODVOICE_<NAME> (mod_voice.h) and its table's in ovl_En_Voice/voices.inc.c (sVoice<NAME>Lines,
+ * _Conds, _Flags), so lines go only at the end; tools/kit.py new-voice adds one with its table, tools/kit.py list
+ * voices shows them.
+ *
+ * MOD_VOICE(name, person, when)
+ * - name:   upper case, its own: MODVOICE_<NAME>, and its table's sVoice<NAME>Lines, _Conds and _Flags.
+ * - person: the game's person (ACTOR_*: a person of the game's, never one of the mod's own, which talk through
+ *           ModTalk themselves), or the original a REPLACE line's remake stands in for (ModPlace_Is asks for either).
+ * - when:   a code-segment query, s32 (*)(PlayState*), that must hold too (its header included by z_mod_voice.c), or
+ *           NULL: always. A pure question: it's asked as Link takes the offer. What its table says is its own IFs'.
+ *
+ * A table that hands back after it ends in EVENT MODVOICE_STEP_THEIRS (tools/kit.py new-voice --then-theirs).
+ */
+// clang-format off
+
+// clang-format on

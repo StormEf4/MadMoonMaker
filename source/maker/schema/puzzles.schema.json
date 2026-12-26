@@ -1,0 +1,753 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "puzzles.schema.json",
+ "description": "The puzzles part (makerkit/parts/puzzles.py)",
+ "$defs": {
+  "event": {
+   "type": "object",
+   "description": "An event: unseen, it waits on what it asks, then does it",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "when": {
+     "type": "object",
+     "description": "What it waits for (all of it together)",
+     "properties": {
+      "flags": {
+       "type": "array",
+       "description": "Up to 4 flags: all set (or any one)",
+       "items": {
+        "$ref": "common.schema.json#/$defs/flag",
+        "description": "A flag"
+       },
+       "minItems": 0,
+       "maxItems": 4
+      },
+      "any": {
+       "type": "boolean",
+       "description": "Any one of its flags, not all",
+       "default": false
+      },
+      "cleared": {
+       "description": "A room's enemies all beaten: true (its own room) or a room's name",
+       "type": [
+        "boolean",
+        "string",
+        "integer"
+       ]
+      },
+      "inside": {
+       "description": "Link inside a box: [x0, z0, x1, z1] (from the floor up) or [x0, y0, z0, x1, y1, z1]",
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 4,
+       "maxItems": 6
+      },
+      "after": {
+       "type": "number",
+       "description": "Held this many seconds in a row first",
+       "minimum": 0,
+       "default": 0
+      }
+     },
+     "additionalProperties": false
+    },
+    "then": {
+     "type": "object",
+     "description": "What it does to a flag",
+     "properties": {
+      "set": {
+       "$ref": "common.schema.json#/$defs/flag",
+       "description": "The flag it sets"
+      },
+      "clear": {
+       "$ref": "common.schema.json#/$defs/flag",
+       "description": "The flag it clears"
+      }
+     },
+     "additionalProperties": false
+    },
+    "chime": {
+     "type": "boolean",
+     "description": "The solved chime as it happens",
+     "default": true
+    },
+    "look": {
+     "description": "A short look at a spot as it happens",
+     "anyOf": [
+      {
+       "$ref": "common.schema.json#/$defs/pos",
+       "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+      },
+      {
+       "type": "object",
+       "description": "A look",
+       "properties": {
+        "at": {
+         "$ref": "common.schema.json#/$defs/pos",
+         "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+        },
+        "seconds": {
+         "type": "number",
+         "description": "How long it lasts",
+         "default": 3.0
+        }
+       },
+       "required": [
+        "at"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "cutscene": {
+     "type": "string",
+     "description": "A cutscene of the project's played as it happens, by its name (never with a look)"
+    },
+    "every": {
+     "type": "boolean",
+     "description": "Every time its condition comes to hold again (else once)",
+     "default": false
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "switch": {
+   "type": "object",
+   "description": "A floor switch (Obj_Switch)",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "flag": {
+     "$ref": "common.schema.json#/$defs/switchFlag",
+     "description": "Its switch flag"
+    },
+    "mode": {
+     "description": "Once, toggled or held down",
+     "enum": [
+      "once",
+      "toggle",
+      "hold"
+     ],
+     "default": "once"
+    },
+    "big": {
+     "type": "boolean",
+     "description": "The big one",
+     "default": false
+    }
+   },
+   "required": [
+    "kind",
+    "flag"
+   ],
+   "additionalProperties": false
+  },
+  "chest": {
+   "type": "object",
+   "description": "A chest (En_Box; one of the project's items: the runtime's chest of it, En_Maker_Item's)",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "item": {
+     "$ref": "common.schema.json#/$defs/item",
+     "description": "What it holds: one of the game's by its get-item name (GI_RUPEE_RED, GI_KEY_SMALL...), or one of the project's \"items\" by its id or name"
+    },
+    "flag": {
+     "description": "Its chest flag (0 to 31)",
+     "anyOf": [
+      {
+       "type": "integer",
+       "description": "0 to 31",
+       "minimum": 0,
+       "maximum": 31
+      },
+      {
+       "type": "object",
+       "description": "A chest flag",
+       "properties": {
+        "chest": {
+         "type": "integer",
+         "description": "0 to 31",
+         "minimum": 0,
+         "maximum": 31
+        }
+       },
+       "required": [
+        "chest"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "size": {
+     "description": "Its size (ornate: the boss key's chest)",
+     "enum": [
+      "small",
+      "big",
+      "ornate"
+     ],
+     "default": "small"
+    },
+    "appear": {
+     "description": "It appears on a switch flag, or as the room's cleared",
+     "anyOf": [
+      {
+       "$ref": "common.schema.json#/$defs/switchFlag"
+      },
+      {
+       "description": "The room's clear",
+       "enum": [
+        "cleared"
+       ]
+      }
+     ]
+    },
+    "falls": {
+     "type": "boolean",
+     "description": "It falls in from its pos as it appears",
+     "default": false
+    }
+   },
+   "required": [
+    "kind",
+    "item",
+    "flag"
+   ],
+   "additionalProperties": false
+  },
+  "pot": {
+   "type": "object",
+   "description": "A pot (Obj_Tsubo)",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "drop": {
+     "description": "What it drops",
+     "enum": [
+      "nothing",
+      "rupee_green",
+      "rupee_blue",
+      "rupee_red",
+      "rupee_purple",
+      "rupee_huge",
+      "heart",
+      "hearts_3",
+      "heart_piece",
+      "magic_small",
+      "magic_big",
+      "fairy",
+      "deku_nuts",
+      "bombs",
+      "deku_stick",
+      "arrows_10",
+      "arrows_30"
+     ],
+     "default": "nothing"
+    },
+    "flag": {
+     "type": "integer",
+     "description": "Its collectible flag (1 to 127; none: there again each visit)",
+     "minimum": 1,
+     "maximum": 127
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "crate": {
+   "type": "object",
+   "description": "A crate (Obj_Kibako; big: Obj_Kibako2, only to a bomb, a powder keg or a Goron's punch)",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "big": {
+     "type": "boolean",
+     "description": "The big one",
+     "default": false
+    },
+    "drop": {
+     "description": "What it drops",
+     "enum": [
+      "nothing",
+      "rupee_green",
+      "rupee_blue",
+      "rupee_red",
+      "rupee_purple",
+      "rupee_huge",
+      "heart",
+      "hearts_3",
+      "heart_piece",
+      "magic_small",
+      "magic_big",
+      "fairy",
+      "deku_nuts",
+      "bombs",
+      "deku_stick",
+      "arrows_10",
+      "arrows_30"
+     ],
+     "default": "nothing"
+    },
+    "flag": {
+     "type": "integer",
+     "description": "Its collectible flag (1 to 127)",
+     "minimum": 1,
+     "maximum": 127
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "torch": {
+   "type": "object",
+   "description": "A torch (Obj_Syokudai)",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "lit": {
+     "description": "Lit, unlit, lit by its switch flag, or setting it once lit",
+     "enum": [
+      "by_switch",
+      "sets_switch",
+      "lit",
+      "unlit"
+     ],
+     "default": "lit"
+    },
+    "flag": {
+     "$ref": "common.schema.json#/$defs/switchFlag",
+     "description": "Its switch flag (by_switch and sets_switch)"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "block": {
+   "type": "object",
+   "description": "A push block (Obj_Oshihiki)",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "size": {
+     "description": "small (any form), medium or large (a Zora's or a Goron's strength)",
+     "enum": [
+      "small",
+      "medium",
+      "large"
+     ],
+     "default": "medium"
+    },
+    "gone_on": {
+     "$ref": "common.schema.json#/$defs/switchFlag",
+     "description": "Gone once this switch flag is set"
+    },
+    "appears_on": {
+     "$ref": "common.schema.json#/$defs/switchFlag",
+     "description": "There only once this switch flag is set"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "enemy": {
+   "type": "object",
+   "description": "An enemy of the game's by name",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "enemy": {
+     "description": "Which",
+     "enum": [
+      "keese",
+      "chuchu",
+      "deku_baba",
+      "mini_baba",
+      "skulltula",
+      "guay",
+      "wolfos",
+      "stalchild",
+      "tektite",
+      "leever",
+      "boe",
+      "bubble",
+      "bad_bat",
+      "real_bombchu",
+      "snapper",
+      "hiploop",
+      "dragonfly",
+      "giant_bee",
+      "mad_scrub",
+      "nejiron",
+      "eeno",
+      "freezard",
+      "like_like",
+      "armos",
+      "beamos",
+      "death_armos",
+      "poe",
+      "redead",
+      "gibdo",
+      "wallmaster",
+      "floormaster",
+      "dodongo",
+      "peahat",
+      "dinolfos",
+      "iron_knuckle",
+      "poe_sister",
+      "big_poe",
+      "garo_master",
+      "takkuri",
+      "octorok",
+      "shellblade",
+      "skullfish",
+      "desbreko",
+      "dexihand",
+      "lily_pad"
+     ]
+    },
+    "variant": {
+     "description": "Its kind (its first by default)",
+     "enum": [
+      "bare",
+      "big",
+      "black",
+      "blue",
+      "calm",
+      "clapping",
+      "crouching",
+      "far",
+      "fire",
+      "flying",
+      "green",
+      "hides",
+      "ice",
+      "masked",
+      "mini",
+      "near",
+      "normal",
+      "perched",
+      "purple",
+      "red",
+      "rises",
+      "silver",
+      "small",
+      "spinning",
+      "standing",
+      "stays",
+      "still",
+      "swarm",
+      "turns",
+      "waits",
+      "white",
+      "yellow"
+     ]
+    }
+   },
+   "required": [
+    "kind",
+    "enemy"
+   ],
+   "additionalProperties": false
+  },
+  "pickup": {
+   "type": "object",
+   "description": "A pickup on the floor (En_Item00)",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "item": {
+     "description": "What it is",
+     "enum": [
+      "rupee_green",
+      "rupee_blue",
+      "rupee_red",
+      "rupee_purple",
+      "rupee_huge",
+      "heart",
+      "heart_piece",
+      "magic_small",
+      "magic_big",
+      "deku_nut",
+      "deku_nuts",
+      "deku_stick",
+      "bombs",
+      "arrows_10",
+      "arrows_30",
+      "small_key"
+     ],
+     "default": "rupee_green"
+    },
+    "flag": {
+     "description": "Its collectible flag (1 to 127)",
+     "anyOf": [
+      {
+       "type": "integer",
+       "description": "1 to 127",
+       "minimum": 1,
+       "maximum": 127
+      },
+      {
+       "type": "object",
+       "description": "A collectible flag",
+       "properties": {
+        "collectible": {
+         "type": "integer",
+         "description": "1 to 127",
+         "minimum": 1,
+         "maximum": 127
+        }
+       },
+       "required": [
+        "collectible"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

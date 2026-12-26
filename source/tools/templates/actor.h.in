@@ -1,0 +1,40 @@
+#ifndef @GUARD@
+#define @GUARD@
+
+#include "global.h"
+#include "mod_boss.h"
+@if skeleton
+#include "mod_anim.h"
+@endif
+@if skel_own
+// Its skeleton's limbs' numbers (@SKPFX@_LIMB_MAX: its joint tables' length), head and scale
+#include "@SKEL_HEADER@"
+@endif
+@if body
+// Its body, the game's own @SKEL@ (@BODY_OBJECT@): its header's limb enum, its joint tables' length (the root and its
+// limbs) and its scale, how tall it stands at which tools/kit.py object @BODY_OBJECT@ @SKEL@ --anim @SKEL_ANIM@
+// --scale @BODY_SCALE@ says
+#include "@SKEL_HEADER@"
+#define @SKPFX@_LIMB_MAX @BODY_LIMB_MAX@
+#define @SKPFX@_SCALE @BODY_SCALE@f
+@endif
+
+struct @STRUCT@;
+
+typedef void (*@STRUCT@ActionFunc)(struct @STRUCT@*, PlayState*);
+
+typedef struct @STRUCT@ {
+    Actor actor;
+@if skeleton
+    ModSkel skel;                         // Its skeleton (right after the actor, where the play test reads its frame)
+    Vec3s jointTable[@SKPFX@_LIMB_MAX];   // Its pose this frame: the root's place, then each limb's turn
+    Vec3s morphTable[@SKPFX@_LIMB_MAX];   // The pose it blends from when its animation changes
+@endif
+    @STRUCT@ActionFunc actionFunc;
+    ColliderCylinder collider;
+    ModBossCam cam;     // Its cutscene's camera, if it has one (ended in Destroy whether or not it started)
+    s16 timer;          // Frames since it was spawned
+    s16 stateTimer;     // Frames into what it's doing (one clock per state, owned by the state)
+} @STRUCT@;
+
+#endif

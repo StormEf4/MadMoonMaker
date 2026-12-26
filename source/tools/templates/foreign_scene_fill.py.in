@@ -1,0 +1,20 @@
+"""
+The pieces @NAME@ and its rooms' (src/mod_foreign.def: its scene file's, then @ROOM_NAMES@): Ocarina of Time's
+@SCENE@ (@ABOUT@), made into the scene of the mod's own @MOD_SCENE@ (tools/scenes/@MOD_SCENE@.py, a ForeignScene).
+
+A description, written by tools/kit.py new-foreign --kind scene from tools/templates/foreign_scene_fill.py.in, and read
+by tools/foreign.py (write and verify, with the user's own ROM: each piece's program, tools/fills/<piece>.fill, and
+header, src/foreign/<piece>.h) through the OoT reader (tools/romio/oot.py's ScenePiece). It names the scene and its
+rooms only (OoT's numbers, in the mod's rooms' order): never a byte of them.
+
+What the packer keeps: of the scene file, the collision as OoT has it (COLLISION), its light settings (LIGHT_SETTINGS,
+with their size) and the textures the rooms read; of each room, its lists (ENTRY<n>_OPA_DL / _XLU_DL). Each piece is
+based (fillkit's base op): its hole sits after the mod's header in its file, and a room's pointers into the scene file
+count from the scene file's piece. The segments 8 to 0xD its lists call are the scene's materials (draw).
+"""
+
+from romio import oot
+
+GAME = "oot"
+
+PIECE = oot.ScenePiece("@NAME@", "@SCENE@", rooms=(@ROOMS@), about="@ABOUT@")

@@ -1,0 +1,33 @@
+"""@UPPER@: @ABOUT@"""
+# An instrument of @FONT_WHAT@, @DEFINE@ in a sequence:
+# @FONT_USE@. tools/gen_soundfont.py writes the font, its samples' bank and @SAMPLE_WHAT@ from this.
+#
+# Made by tools/kit.py new-instrument from tools/templates/instrument.py.in.@STANDIN@
+@FONT_ABOUT@
+
+@IMPORT@
+RATE = @RATE@  # Its sample's samples a second (8000 to 48000; the game's mostly 16000 to 32000)
+BASE_NOTE = "@BASE_NOTE@"  # The note it sounds at its own rate: a note played on it is that much higher or lower
+# (start, end) in samples: held from start to end while the note is (a pad, an organ); None: plays once. A recording's
+# loop is this too, whatever its WAV has (tools/gen_soundfont.py plays a copy of it with this one when they differ)
+LOOP = @LOOP@
+ENVELOPE = [(2, 32700), (1, 32700)]  # Its volume's points [(delay, level)...], then held until the note ends
+RELEASE = 208  # How fast it fades once the note ends (the game's release rates: higher is faster)@FONT@
+@SAMPLE@
+@if foreign
+# Its samples (low, normal, high; or one alone, on every note): sample lines of src/mod_foreign.def, filled by the
+# patcher from the player's own ROM (tools/kit.py new-foreign --kind voice). tools/gen_soundfont.py writes a
+# placeholder for each, zeros: their holes
+SAMPLES = (@SAMPLES@)
+# The low sample's last note and the high one's first: each sounds at RATE on its own note (these two, and BASE_NOTE);
+# none for one sample alone
+RANGES = (@RANGES@)
+@endif
+@if synth
+
+
+def sample():
+    """Its sound, -1.0 to 1.0, written by tools/gen_soundfont.py as @SAMPLE_PATH@
+    (@SYNTH_WHAT@)"""
+    return seqkit.@SYNTH_CALL@
+@endif

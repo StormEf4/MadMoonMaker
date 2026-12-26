@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Majora's Mask mod patcher</title>
+<!--
+  The template of the browser patcher (tools/templates/patcher/mm-mod-patcher.html). The build writes the page players
+  get from it, replacing the patcher-py script's one placeholder with the base64 of tools/fillkit.py, the very text it
+  also ships as mm-mod-patcher.py: one patcher, two front doors. The page runs it in Pyodide (Python compiled for the
+  browser), pinned below to one version from cdn.jsdelivr.net (PYODIDE_VERSION, the script's URL and its integrity
+  hash change together); check.yml runs this page's Python entry (page-glue) under the same version's npm package with
+  node, on tools/test_fill.py's synthetic case, against the command line's result. Nothing a player gives the page
+  leaves their computer.
+-->
+<style>
+  :root {
+    --bg: #f6f3ee; --panel: #fffdf9; --ink: #26221d; --muted: #6b645a; --line: #ddd5c9;
+    --accent: #6a3fb5; --accent-ink: #ffffff; --ok: #2f7d4a; --bad: #b3261e; --drop: #efe8fb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17151a; --panel: #211e25; --ink: #ece7f2; --muted: #a59eae; --line: #3a3541;
+      --accent: #a27ff0; --accent-ink: #17151a; --ok: #6fcf8f; --bad: #ff8a80; --drop: #2a2433;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17151a; --panel: #211e25; --ink: #ece7f2; --muted: #a59eae; --line: #3a3541;
+    --accent: #a27ff0; --accent-ink: #17151a; --ok: #6fcf8f; --bad: #ff8a80; --drop: #2a2433;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 44rem; margin: 0 auto; padding: 2rem 16px 4rem; }
+  h1 { font-size: 1.7rem; margin: 0 0 .25rem; letter-spacing: -.01em; }
+  .lede { color: var(--muted); margin: 0 0 1.5rem; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.25rem; }
+  ol { margin: .25rem 0 0; padding-left: 1.4rem; }
+  #drop {
+    margin: 1rem 0; padding: 1.75rem 1rem; text-align: center; border: 2px dashed var(--line); border-radius: 12px;
+    background: var(--panel); transition: background .15s, border-color .15s;
+  }
+  #drop.over { background: var(--drop); border-color: var(--accent); }
+  #drop label { color: var(--accent); text-decoration: underline; cursor: pointer; }
+  #pick { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #files { list-style: none; margin: 0 0 1rem; padding: 0; }
+  #files li { padding: .4rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; font-size: .95rem; }
+  #files li:last-child { border-bottom: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+  button, a.button {
+    font: inherit; padding: .6rem 1.2rem; border-radius: 999px; border: 0; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); text-decoration: none;
+  }
+  button:disabled { opacity: .45; cursor: default; }
+  button.quiet { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  #status { margin: 1rem 0 0; color: var(--muted); min-height: 1.5em; }
+  #status.bad { color: var(--bad); }
+  #status.ok { color: var(--ok); }
+  #log {
+    margin: 1rem 0 0; padding: .75rem 1rem; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap;
+    overflow-wrap: anywhere; max-height: 18rem; overflow: auto;
+  }
+  #log:empty { display: none; }
+  .fine { color: var(--muted); font-size: .9rem; margin-top: 2rem; }
+  #pool { margin: 1rem 0 0; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 8px; }
+  #pool legend { padding: 0 .4rem; }
+  #pool p { margin: 0 0 .5rem; color: var(--muted); font-size: .9rem; }
+  #pool-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .3rem .75rem; }
+  #pool-list label { cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Majora's Mask mod</h1>
+  <p class="lede">Makes the game from your own ROMs, here in your browser. Nothing is uploaded.</p>
+  <div class="panel">
+    You need four files (any names; .z64, .n64, .v64 or a .zip of one):
+    <ol>
+      <li>The patch, <code>mm-mod.bps</code>, from the mod's release.</li>
+      <li>Your Majora's Mask ROM (US 1.0).</li>
+      <li>Your Ocarina of Time ROM (US 1.0: not 1.1, 1.2 or a GameCube one).</li>
+      <li>Your Super Mario 64 ROM (US).</li>
+    </ol>
+  </div>
+  <div id="drop">
+    Drop the files here, or <label for="pick">choose them</label>
+    <input type="file" id="pick" multiple>
+  </div>
+  <ul id="files"></ul>
+  <div class="row">
+    <button id="go" disabled>Make the game</button>
+    <button id="clear" class="quiet" hidden>Start again</button>
+    <a id="save" class="button" hidden>Save the game</a>
+  </div>
+  <fieldset id="pool" hidden>
+    <legend>The mod's items</legend>
+    <p>Untick an item to leave it out of the game: it's never given, and wherever it lies or drops there's nothing.
+      Something a saved game already has stays.</p>
+    <div id="pool-list"></div>
+  </fieldset>
+  <p id="status">Loading the patcher...</p>
+  <pre id="log"></pre>
+  <p class="fine">The same patcher runs on your computer as <code>mm-mod-patcher.py</code> (see HOW-TO-PATCH.txt).
+    This page loads Python (Pyodide <span id="pyver"></span>, about 10 MB, once) from cdn.jsdelivr.net. It reads fill
+    tables of format <span id="format">?</span>: a patch from another build is refused by name (use the patcher that
+    came with it).</p>
+</main>
+
+<script type="text/x-python" id="page-glue">
+# The page's Python entry: the patcher (mm-mod-patcher.py's text) loaded as a module, and the calls the page makes.
+# check.yml runs this same block under node's Pyodide (tools/test_fill_page.js), and tools/test_fill.py under CPython.
+import sys
+import types
+
+P = None
+_made = None
+
+
+def load_patcher(src):
+    global P
+    mod = types.ModuleType("mmwtf_patcher")
+    mod.__file__ = "mm-mod-patcher.py"
+    exec(compile(str(src), "mm-mod-patcher.py", "exec"), mod.__dict__)
+    sys.modules["mmwtf_patcher"] = mod
+    P = mod
+    return mod.FORMAT_VERSION
+
+
+def _bytes(buf):
+    return buf.to_bytes() if hasattr(buf, "to_bytes") else bytes(buf)
+
+
+def page_describe(name, buf):
+    """One line on what a file is."""
+    name, data = str(name), _bytes(buf)
+    if data[:4] == b"BPS1":
+        return "%s: the patch (%d KB)" % (name, len(data) // 1024)
+    if data[:4] == b"PK\x03\x04":
+        inner = P._expand({name: data})
+        if not inner:
+            return "%s: a .zip with nothing the patcher reads" % name
+        return "; ".join(page_describe(n, d) for n, d in inner)
+    return P.identify(data, name).describe()
+
+
+def _pool_rows(data):
+    pool = P.find_pool(bytearray(data))
+    return [] if pool is None else [[n, bool(pool.out >> i & 1)] for i, n in enumerate(pool.names)]
+
+
+def page_patch(items):
+    """items: [[name, bytes]]. A dict: ok, log (lines), and with a game made, name, data, sha1 and pool (its item
+    pool's entries, [[name, out]], for the tick boxes; the game is kept for page_pool)."""
+    global _made
+    _made = None
+    files = {}
+    for item in items:
+        files[str(item[0])] = _bytes(item[1])
+    lines = []
+    try:
+        name, data, report = P.patch_files(files, log=lines.append)
+    except P.FillError as e:
+        lines.append("error: %s" % e)
+        return {"ok": False, "log": lines}
+    if not report.changed and not report.patched:
+        return {"ok": True, "log": lines}
+    lines.append("made %s: %d MiB, sha1 %s" % (name, len(data) // 0x100000, P.sha1_hex(data)))
+    _made = bytearray(data)
+    return {"ok": True, "log": lines, "name": name, "data": data, "sha1": P.sha1_hex(data), "pool": _pool_rows(data)}
+
+
+def page_pool(off):
+    """The game page_patch made with exactly the item pool's entries named in `off` left out (the tick boxes). A dict:
+    ok, log, and data and sha1."""
+    lines = []
+    try:
+        P.set_pool(_made, [str(n) for n in off], lines.append)
+    except (P.FillError, TypeError) as e:
+        lines.append("error: %s" % e)
+        return {"ok": False, "log": lines}
+    data = bytes(_made)
+    return {"ok": True, "log": lines, "data": data, "sha1": P.sha1_hex(data)}
+</script>
+<script type="text/plain" id="patcher-py">@@MMWTF_PATCHER_PY_BASE64@@</script>
+<script src="https://cdn.jsdelivr.net/npm/pyodide@0.29.4/pyodide.js"
+  integrity="sha384-wkkA2EvfjhI/Ka1xso+9XYjVf5am63bStLbKX4X5gkFcHcfY5QLUMsFf7AsnoXCU"
+  crossorigin="anonymous"></script>
+<script>
+"use strict";
+const PYODIDE_VERSION = "0.29.4";
+const PYODIDE_INDEX = "https://cdn.jsdelivr.net/npm/pyodide@" + PYODIDE_VERSION + "/";
+const $ = (id) => document.getElementById(id);
+const files = new Map();
+let py = null;
+let saved = null;
+
+function status(text, kind) {
+  $("status").textContent = text;
+  $("status").className = kind || "";
+}
+
+function patcherSource() {
+  const b64 = $("patcher-py").textContent.trim();
+  const raw = atob(b64);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+function toJs(proxy) {
+  const out = proxy.toJs({ dict_converter: Object.fromEntries });
+  proxy.destroy();
+  return out;
+}
+
+const pause = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+async function start() {
+  $("pyver").textContent = PYODIDE_VERSION;
+  if (patcherSource().indexOf("FORMAT_VERSION") < 0) {
+    status("This page is the template: the build fills in the patcher.", "bad");
+    return;
+  }
+  try {
+    py = await loadPyodide({ indexURL: PYODIDE_INDEX });
+    py.runPython($("page-glue").textContent);
+    $("format").textContent = py.globals.get("load_patcher")(patcherSource());
+  } catch (e) {
+    status("The patcher couldn't load (" + e + "). Use mm-mod-patcher.py instead (HOW-TO-PATCH.txt).", "bad");
+    return;
+  }
+  for (const [name, f] of files) f.line = describe(name, f.data);
+  status("Ready: add your files.");
+  refresh();
+}
+
+function describe(name, data) {
+  try {
+    return py.globals.get("page_describe")(name, data);
+  } catch (e) {
+    return name + ": " + e;
+  }
+}
+
+async function add(list) {
+  for (const f of list) {
+    const data = new Uint8Array(await f.arrayBuffer());
+    files.set(f.name, { data, line: py ? describe(f.name, data) : f.name });
+  }
+  refresh();
+}
+
+function refresh() {
+  const ul = $("files");
+  ul.textContent = "";
+  for (const [, f] of files) {
+    const li = document.createElement("li");
+    li.textContent = f.line;
+    ul.appendChild(li);
+  }
+  $("go").disabled = !py || files.size === 0;
+  $("clear").hidden = files.size === 0;
+}
+
+async function go() {
+  $("go").disabled = true;
+  $("save").hidden = true;
+  $("pool").hidden = true;
+  $("log").textContent = "";
+  status("Making the game (half a minute or so)...");
+  await pause();
+  let res;
+  try {
+    const items = [...files].map(([name, f]) => [name, f.data]);
+    res = toJs(py.globals.get("page_patch")(items));
+  } catch (e) {
+    status("The patcher stopped: " + e, "bad");
+    $("go").disabled = false;
+    return;
+  }
+  $("log").textContent = res.log.join("\n");
+  if (!res.ok) {
+    status("The patcher stopped: see its last line below.", "bad");
+  } else if (!res.data) {
+    status("Nothing to do: see below.", "ok");
+  } else {
+    offer(res.data, res.name);
+    showPool(res.pool || []);
+    status("Done: save the game and open it in your emulator.", "ok");
+  }
+  $("go").disabled = false;
+}
+
+function offer(data, name) {
+  if (saved) URL.revokeObjectURL(saved);
+  saved = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
+  const a = $("save");
+  a.href = saved;
+  if (name) {
+    a.download = name;
+    a.textContent = "Save " + name;
+  }
+  a.hidden = false;
+}
+
+// The item pool's tick boxes: every entry the game's record has, ticked when it's in; a change writes the mask
+// (page_pool) into the game just made and offers it again.
+function showPool(rows) {
+  const list = $("pool-list");
+  list.textContent = "";
+  for (const [name, out] of rows) {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = !out;
+    box.dataset.name = name;
+    box.addEventListener("change", poolChanged);
+    label.append(box, " " + name);
+    list.appendChild(label);
+  }
+  $("pool").hidden = rows.length === 0;
+}
+
+function poolChanged() {
+  const off = [...$("pool-list").querySelectorAll("input")].filter((b) => !b.checked).map((b) => b.dataset.name);
+  let res;
+  try {
+    res = toJs(py.globals.get("page_pool")(off));
+  } catch (e) {
+    status("The patcher stopped: " + e, "bad");
+    return;
+  }
+  $("log").textContent += "\n" + res.log.join("\n");
+  if (!res.ok) {
+    $("save").hidden = true;
+    status("The patcher stopped: see its last line below.", "bad");
+    return;
+  }
+  offer(res.data, null);
+  status(off.length ? "Done, without " + off.join(", ") + ": save the game." : "Done: save the game.", "ok");
+}
+
+$("pick").addEventListener("change", (e) => { add(e.target.files); e.target.value = ""; });
+$("go").addEventListener("click", go);
+$("clear").addEventListener("click", () => {
+  files.clear();
+  $("log").textContent = "";
+  $("save").hidden = true;
+  $("pool").hidden = true;
+  status(py ? "Ready: add your files." : "Loading the patcher...");
+  refresh();
+});
+for (const kind of ["dragenter", "dragover"]) {
+  document.addEventListener(kind, (e) => { e.preventDefault(); $("drop").classList.add("over"); });
+}
+for (const kind of ["dragleave", "drop"]) {
+  document.addEventListener(kind, (e) => { e.preventDefault(); $("drop").classList.remove("over"); });
+}
+document.addEventListener("drop", (e) => { if (e.dataTransfer && e.dataTransfer.files) add(e.dataTransfer.files); });
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,543 @@
+/*
+ * File: @FILE@.c
+ * Overlay: ovl_@NAME@
+ * Description: Mod - @ABOUT@
+ *
+@unless shop
+ * Made by tools/kit.py new-actor (--kind npc) from tools/templates/npc.c.in: a person on the kit's conversations
+ * (src/mod_talk.h, src/kit/mod_talk.inc.c; docs/adding-things.md, "A person"). It stands where its place line puts it,
+ * turns to Link and follows him with its eyes when he comes near, blinks, and talks: a question with three answers, a
+ * gift it gives once a cycle (its place flag, a row of the save-flag registry), anything Link shows it looked at (and
+ * never taken), and Tatl's hint on it. Its model is its generator's (tools/gen_@LOWER@_model.py). Each rule
+ * it keeps is commented with the commit that paid for it: keep them as it grows.
+@endif
+@if shop
+ * Made by tools/kit.py new-actor (--kind npc --shop) from tools/templates/npc.c.in: a person on the kit's
+ * conversations (src/mod_talk.h, src/kit/mod_talk.inc.c; docs/adding-things.md, "A person"). It stands where its
+ * place line puts it, turns to Link and follows him with its eyes when he comes near, blinks, and has Tatl's hint on
+ * it. Its model is its generator's (tools/gen_@LOWER@_model.py). Each rule it keeps is commented with the commit that
+ * paid for it: keep them as it grows.
+@endif
+@if schedule
+ *
+ * It has hours (new-actor --schedule: src/mod_schedule.h, the overlay kit src/kit/mod_schedule.inc.c; 6.4): a table
+ * of where it is through the day, read from the clock every frame. The morning at home (where its place line puts
+ * it), the afternoon walking a path of its own, the evening standing at the walk's end, and after midnight it's gone
+ * (hidden: no draw, no lock-on, no talk, no collision) until the morning. Nothing is saved: the clock says where.
+@endif
+@if shop
+ *
+ * It keeps a shop (new-actor --shop: src/mod_shop.h, the overlay kit src/kit/mod_shop.inc.c; 6.4): its conversation
+ * is its stock, offered one item at a time across its counter (its welcome, then each item's box: "I'll buy it",
+ * "Something else", "No thanks"), paid for with rupees and handed over, a game item held up with its fanfare, one of
+ * the mod's at once; "you can't carry it" when Link has no room for it, an item sold once gone once it's sold (its place
+ * flag). The items on offer stand on the counter in front of it (a solid piece of its own placed there: docs, "A
+ * shopkeeper"), the game's with their get-item models, the mod's with their icons.
+@endif
+@if remake
+ *
+ * It remakes a person of the game's (new-actor --remake): its body (the game's own, named by symbol), category, flags,
+ * size, scale and focus are the vanilla actor's, read from its file; everything it says and does is the mod's, on the
+ * kit, never a line of the game's actor's. It stands in for the game's person where a REPLACE line of the scene
+ * additions table puts it in that person's place (tools/kit.py new-place replace SCENE_X --entry ROOM:INDEX
+ * --new-actor <its ACTOR_*>; tools/check_places.py wants one): there ModPlace_Is(actor, <the game's ACTOR_*>) holds
+ * for it, so what the mod says to the game's person (a reaction, a voice: src/mod_voice.h) it says to the remake too.
+ * It remakes, as its marker line below says:
+@endif
+ */
+
+@if remake
+// Mod: remakes @REMAKE@
+@endif
+#include "@FILE@.h"
+#include "mod_actor.h"
+@if shop
+// The give kit first (src/mod_give.h): the mod's items it sells are held up through it, and its counter draws their
+// icons with it
+#include "kit/mod_give.inc.c"
+@endif
+#include "kit/mod_talk.inc.c"
+@if shop
+#include "kit/mod_shop.inc.c"
+@endif
+@if schedule
+#include "kit/mod_schedule.inc.c"
+@endif
+
+// Lock-on (Tatl's hint is read off the actor Link targets) and friendly (no battle music); both culling flags, always:
+// without them an actor outside its culling volume doesn't update at all, so it would stop talking or turning as soon
+// as the camera turns away (z_actor.c:2734-2741; every actor of the mod's has had both since its first boss, 230e826)
+@unless remake
+#define FLAGS \
+    (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY | ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
+@endif
+@if remake
+// And the vanilla actor's own flags (@REMAKE@'s FLAGS, read from its file): how the game treats its person. Never its
+// ACTOR_FLAG_LOCK_ON_DISABLED: Tatl's hint is read only off the actor Link's locked on to, and a lock-on is refused
+// on an actor with it (z_player.c), so it would hide her hint (tools/check_places.py refuses a remake that keeps it)
+#define FLAGS                                                                                  \
+    (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY | ACTOR_FLAG_UPDATE_CULLING_DISABLED | \
+     ACTOR_FLAG_DRAW_CULLING_DISABLED | @REMAKE_FLAGS@)
+@endif
+
+@if skel_own
+// Its skeleton and animations in the game's own formats, written by tools/import_model.py from
+// tools/models/@SKEL_MODEL@.py (tools/kit.py new-actor started it as a stand-in rig, tools/templates/rig.py.in, unless
+// --skeleton named one): @SKEL@, and its animations @SKEL_ANIMS@ (its limbs' numbers, @SKPFX@_LIMB_..., and
+// @SKPFX@_SCALE are in its header, which this actor's includes)
+@endif
+@if body
+// Its body is the game's own skeleton, named by symbol (nothing of it is in the repo: the build reads it from the
+// user's ROM): @SKEL@ of @BODY_OBJECT@, and its animations @SKEL_ANIMS@
+@endif
+@if skeleton
+@SKEL_DATA@// The skeleton kit (src/mod_anim.h): ModSkel_Init, _Update and _Draw, ModAnim_Play and _Done, static functions
+#include "kit/mod_anim.inc.c"
+
+// The limb that turns toward Link: its head (a limb named head, @SKPFX@_HEAD), or none
+#ifdef @SKPFX@_HEAD
+#define @UPPER@_HEAD_LIMB @SKPFX@_HEAD
+#else
+#define @UPPER@_HEAD_LIMB 0
+#endif
+@endif
+
+#define THIS ((@STRUCT@*)thisx)
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play);
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play);
+void @STRUCT@_Update(Actor* thisx, PlayState* play);
+void @STRUCT@_Draw(Actor* thisx, PlayState* play);
+
+@unless skeleton
+// Its model, written by tools/gen_@LOWER@_model.py: its body, its head (turned about its neck), its eyes open, half
+// shut and shut (edit the script, never the file)
+#include "@FILE@_model.inc.c"
+@endif
+@if skeleton
+@unless remake
+// Its eyes' height over its feet, in world units: its focus, where its text box and the lock-on arrow are placed, and
+// where its head looks from (the stand-in rig's head: make it its own)
+#define @UPPER@_EYES_HEIGHT 58.0f
+@endif
+@endif
+@if remake
+// Its eyes' height over its feet, in world units: its focus, where its text box and the lock-on arrow are placed, and
+// where its head looks from (the vanilla actor's Actor_SetFocus, or a stand-in: make it its own)
+#define @UPPER@_EYES_HEIGHT @REMAKE_EYES@f
+@endif
+
+// Its object is GAMEPLAY_KEEP, which is always loaded, and its model is its own: an actor whose object isn't loaded in
+// the scene is killed every frame (z_actor.c:2645-2646), so every actor of the mod's is GAMEPLAY_KEEP (230e826).
+// ACTORCAT_NPC: a person (a feature that treats people specially asks MOD_ACTOR_NOT_PERSON of its traits row: one
+// that isn't one has it)
+ActorProfile @NAME@_Profile = {
+    /**/ @ACTOR_ID@,
+    /**/ ACTORCAT_NPC,
+    /**/ FLAGS,
+@unless skel_object body
+    /**/ GAMEPLAY_KEEP,
+@endif
+@if body
+    // Its body's object, the game's own: it's spawned only once the object's asked for (a room's object list, a place
+    // line, or ModObject_Request first), or the game kills it every frame (z_actor.c:2645-2646)
+    /**/ @BODY_OBJECT@,
+@endif
+@if skel_object
+    // Its skeleton's object, the mod's own: it's spawned only once the object's asked for (a room's object list, a
+    // place line, or ModObject_Request first), or the game kills it every frame (z_actor.c:2645-2646)
+    /**/ OBJECT_MOD_@OUPPER@,
+@endif
+    /**/ sizeof(@STRUCT@),
+    /**/ @STRUCT@_Init,
+    /**/ @STRUCT@_Destroy,
+    /**/ @STRUCT@_Update,
+    /**/ @STRUCT@_Draw,
+};
+
+@unless shop
+#define @UPPER@_TALK_RANGE 80.0f  // Link this close (and free) is offered a talk
+@endif
+@if shop
+#define @UPPER@_TALK_RANGE 150.0f // Link this close (and free) is offered a talk: across its counter
+@endif
+#define @UPPER@_LOOK_RANGE 240.0f // Link this close is turned to and looked at
+@unless shop
+// What it gives once a cycle: a GI_* of the game's, held up with its fanfare, or one of the mod's items (ITEM_MOD_*:
+// ModItem_Give, at once)
+#define @UPPER@_GIFT GI_RUPEE_RED
+@endif
+
+static ColliderCylinderInit sCylinderInit = {
+    {
+        COL_MATERIAL_HIT3,
+        AT_NONE,
+        AC_NONE,
+        OC1_ON | OC1_TYPE_ALL,
+        OC2_TYPE_1,
+        COLSHAPE_CYLINDER,
+    },
+    {
+        ELEM_MATERIAL_UNK0,
+        { 0x00000000, 0x00, 0x00 },
+        { 0x00000000, 0x00, 0x00 },
+        ATELEM_NONE,
+        ACELEM_NONE,
+        OCELEM_ON,
+    },
+@unless remake
+    { 18, 64, 0, { 0, 0, 0 } },
+@endif
+@if remake
+    // Its size, the vanilla actor's (@REMAKE@'s cylinder): Link stands off it as he does off the game's person
+    { @REMAKE_RADIUS@, @REMAKE_HEIGHT@, 0, { 0, 0, 0 } },
+@endif
+};
+
+// How far its head turns to follow Link (SubS_TrackPoint): its head up and down, and round; its body doesn't
+static TrackOptionsSet sTrackOptions = {
+    { 0x1800, 4, 1, 3 },
+    { 0x2800, 4, 1, 4 },
+    { 0, 1, 1, 1 },
+    { 0, 1, 1, 1 },
+};
+
+@if schedule
+// What it's doing (its hours' `doing`): numbers of its own
+#define @UPPER@_STAND 0 // Standing (at home, or at a spot), turning to Link as he comes near
+#define @UPPER@_WALK 1  // Walking its path, facing the way it goes (its head still follows Link)
+#define @UPPER@_SELL 2  // At its counter, selling (a shopkeeper's: new-actor --shop)
+// Its morning at home: a shopkeeper's at its counter (its header includes mod_shop.h), anyone else's standing
+#ifdef MOD_SHOP_H
+#define @UPPER@_MORNING @UPPER@_SELL
+#else
+#define @UPPER@_MORNING @UPPER@_STAND
+#endif
+
+// Its paths (src/mod_schedule.h, ModPath): its walk, from its home and turned with it (MODPATH_FROM_HOME: x to its
+// left, y up, z ahead), so it walks the same wherever its place line puts it: 200 to its left, then 330 ahead. And
+// where it stands in the evening, the walk's end (a path of one point is a spot). A path of the world's own is
+// MODPATH(points), and the scene's own MODPATH_SCENE(n) (tools/kit.py room prints a scene's)
+static Vec3s s@SHAPE@Walk[] = { { 0, 0, 0 }, { 200, 0, 0 }, { 200, 0, 330 } };
+static Vec3s s@SHAPE@Evening[] = { { 200, 0, 330 } };
+#define @UPPER@_PATH_WALK 0
+#define @UPPER@_PATH_EVENING 1
+static ModPath sPaths[] = {
+    MODPATH_FROM_HOME(s@SHAPE@Walk),
+    MODPATH_FROM_HOME(s@SHAPE@Evening),
+};
+
+// Its hours (src/mod_schedule.h): { days, from, to, scene, room, doing, path, cond }, read from the clock every frame,
+// the first line that holds being where it is; when none does, it's away (hidden). Every day: the morning at home, the
+// afternoon walking its path (from its start at 12:00 to its end at 18:00), the evening at the walk's end, and after
+// midnight away. A person in two scenes is an actor placed in each with this one table: a line's `scene` (SCENE_*)
+// holds only there. Nothing is saved: the clock says where it is, after the Song of Time, a reload or Double Time
+static const ModScheduleLine sHours[] = {
+    { MODSCHEDULE_EVERY_DAY, CLOCK_TIME(6, 0), CLOCK_TIME(12, 0), MODSCHEDULE_ANY_SCENE, MODSCHEDULE_ANY_ROOM,
+      @UPPER@_MORNING, MODSCHEDULE_HOME, MODSCHEDULE_ALWAYS },
+    { MODSCHEDULE_EVERY_DAY, CLOCK_TIME(12, 0), CLOCK_TIME(18, 0), MODSCHEDULE_ANY_SCENE, MODSCHEDULE_ANY_ROOM,
+      @UPPER@_WALK, @UPPER@_PATH_WALK, MODSCHEDULE_ALWAYS },
+    { MODSCHEDULE_EVERY_DAY, CLOCK_TIME(18, 0), CLOCK_TIME(0, 0), MODSCHEDULE_ANY_SCENE, MODSCHEDULE_ANY_ROOM,
+      @UPPER@_STAND, @UPPER@_PATH_EVENING, MODSCHEDULE_ALWAYS },
+};
+@endif
+@if shop
+
+// Its saved state: what it sells once ever is gone once it's sold, its place flag (MOD_FLAG_SAVED: a keep row of
+// tools/mod_flags.py, written by new-actor; a cycle row for once a cycle), never a week event bit or a latch of its own
+#define @UPPER@_FLAG_SOLD 0
+static ModFlag sFlags[] = {
+    { MOD_FLAG_SAVED, MOD_PLACE_FLAG_@UPPER@_SOLD },
+};
+
+// Its tests (a stock line's `cond`, an hour's `cond` with new-actor --schedule): places in this list, which Init gives
+// the shop, the conversation and the hours. None of its stock asks one; an example, for an item on offer only before
+// the final hours: { ..., MODSHOP_NONE, @UPPER@_COND_NOT_FINAL_HOURS, ... }
+#define @UPPER@_COND_NOT_FINAL_HOURS 0
+static ModCond sConds[] = {
+    // Not the final hours (any scene and layer: it's asked wherever it stands)
+    { 0, MODCOND_ANY_SCENE | MODCOND_ANY_LAYER | MODCOND_NOT_FINAL_HOURS, 0, 0, 0, 0, 0, { MOD_FLAG_NONE, 0 },
+      { MOD_FLAG_NONE, 0 }, 0, 0, 0, 0, 0 },
+};
+
+// Its stock (src/mod_shop.h): { item, price, its box, sold once (a place in sFlags), on offer while (a place in
+// sConds), its get-item model on the counter (its object and draw id: z_player.c's get-item table has each GI_*'s,
+// which tools/check_shops.py compares them with) }. Its box is new-text --choices "I'll buy it" "Something else"
+// "No thanks" (in that order). One of the mod's items:
+// { ITEM_MOD_X, price, its box, MODSHOP_NONE, MODSHOP_NONE, 0, GID_NONE } (its icon on the counter; Link can't carry a
+// second, so it's offered once he has it only to say so)
+static const ModShopItem sStock[] = {
+    // A red potion, for an empty bottle ("you can't carry it" without one)
+    { GI_POTION_RED, 20, MOD_@UPPER@_TEXT_POTION, MODSHOP_NONE, MODSHOP_NONE, OBJECT_GI_LIQUID, GID_POTION_RED },
+    // Ten arrows, for a quiver with room in it
+    { GI_ARROWS_10, 10, MOD_@UPPER@_TEXT_ARROWS, MODSHOP_NONE, MODSHOP_NONE, OBJECT_GI_ARROW, GID_ARROWS_SMALL },
+    // A piece of heart, once ever
+    { GI_HEART_PIECE, 50, MOD_@UPPER@_TEXT_HEART, @UPPER@_FLAG_SOLD, MODSHOP_NONE, OBJECT_GI_HEARTS, GID_HEART_PIECE },
+};
+// Its conversation's table has room for MODSHOP_STOCK_MAX items (its header)
+static_assert(ARRAY_COUNT(sStock) <= MODSHOP_STOCK_MAX, "a shop's stock is at most MODSHOP_STOCK_MAX items");
+// Its own boxes: its welcome, "you can't carry it", "not enough rupees", its thanks, "sold out"
+static const ModShopTexts sShopTexts = {
+    MOD_@UPPER@_TEXT_WELCOME, MOD_@UPPER@_TEXT_NO_ROOM, MOD_@UPPER@_TEXT_NO_MONEY, MOD_@UPPER@_TEXT_THANKS,
+    MOD_@UPPER@_TEXT_SOLD_OUT,
+};
+// Its conversation (src/mod_talk.h): its shop's lines (ModShop_Init fills them, from TALK_HELLO, its welcome), then its
+// "closed" for when it isn't at its counter (its hours elsewhere)
+#define TALK_HELLO 0
+#define TALK_CLOSED MODSHOP_LINES(ARRAY_COUNT(sStock))
+// Its counter: the middle of its top, this far in front of where its place line puts it and this high, the items on
+// offer in a row along it (a solid piece placed there: two MOD_SOLID_BLOCKs side by side, sunk 20 into the floor)
+#define @UPPER@_COUNTER_AHEAD 70.0f
+#define @UPPER@_COUNTER_TOP 40.0f
+// At its counter, selling: always; with hours (its header includes mod_schedule.h: new-actor --schedule), only while
+// they have it there, its morning. Elsewhere it's closed
+#ifdef MOD_SCHEDULE_H
+#define @UPPER@_AT_COUNTER(this) (ModSchedule_Doing(&(this)->schedule) == @UPPER@_SELL)
+#else
+#define @UPPER@_AT_COUNTER(this) true
+#endif
+@endif
+@unless shop
+// Its tests (the IF lines' `cond`) and flags (the FLAG lines' `flag`): places in these lists. Its saved state is a
+// place flag (MOD_FLAG_SAVED: a cycle row of tools/mod_flags.py, written by new-actor), never a week event bit or a
+// latch of its own (CLAUDE.md, "Registries and saved state")
+#define @UPPER@_COND_NOT_GIVEN 0
+static ModCond sConds[] = {
+    // Its gift not given yet this cycle: its place flag clear (any scene and layer: it's asked wherever it stands)
+    { 0, MODCOND_ANY_SCENE | MODCOND_ANY_LAYER, 0, 0, 0, 0, 0, { MOD_FLAG_NONE, 0 },
+      { MOD_FLAG_SAVED, MOD_PLACE_FLAG_@UPPER@_GIVEN }, 0, 0, 0, 0, 0 },
+};
+#define @UPPER@_FLAG_GIVEN 0
+static ModFlag sFlags[] = {
+    { MOD_FLAG_SAVED, MOD_PLACE_FLAG_@UPPER@_GIVEN },
+};
+
+// Its conversation (src/mod_talk.h): { what, { next... }, text, item, price, cond, flag }, a line each, going on to the
+// lines `next` names (MODTALK_DONE: the end). Its text is new-text's (its header has the ids): a choice box from
+// --choices, Tatl's hint from --tatl-hint
+#define TALK_HELLO 0
+#define TALK_GIFT_IF 1
+#define TALK_GIFT 2
+#define TALK_GIVE 3
+#define TALK_GIVEN 4
+#define TALK_ALREADY 5
+#define TALK_SHOW 6
+#define TALK_SHOWN 7
+#define TALK_NOTHING 8
+static const ModTalkLine sTalk[] = {
+    // "Hello there!": "Just saying hi" (the end), "Got a gift for me?", "Look at this!"
+    /* TALK_HELLO */ { MODTALK_ASK, { MODTALK_DONE, TALK_GIFT_IF, TALK_SHOW }, MOD_@UPPER@_TEXT_HELLO, 0, 0, 0, 0 },
+    // Once a cycle
+    /* TALK_GIFT_IF */ { MODTALK_IF, { TALK_GIFT, TALK_ALREADY, 0 }, 0, 0, 0, @UPPER@_COND_NOT_GIVEN, 0 },
+    /* TALK_GIFT */ { MODTALK_SAY, { TALK_GIVE, 0, 0 }, MOD_@UPPER@_TEXT_GIFT, 0, 0, 0, 0 },
+    // Held up as the box closes; its flag set as soon as Link has it, before anything can stop the conversation
+    /* TALK_GIVE */ { MODTALK_GIVE, { TALK_GIVEN, 0, 0 }, 0, @UPPER@_GIFT, 0, 0, 0 },
+    /* TALK_GIVEN */ { MODTALK_FLAG, { MODTALK_DONE, 0, 0 }, 0, 0, 0, 0, @UPPER@_FLAG_GIVEN },
+    /* TALK_ALREADY */ { MODTALK_SAY, { MODTALK_DONE, 0, 0 }, MOD_@UPPER@_TEXT_ALREADY, 0, 0, 0, 0 },
+    // Anything Link shows, only looked at (MODTALK_ANY never takes: a quest's one-off, the Room Key or a Zora Egg, shown
+    // to it stays his). A line naming the item it asks for (ITEM_*) takes it if it's used up
+    /* TALK_SHOW */ { MODTALK_TAKE, { TALK_SHOWN, TALK_NOTHING, 0 }, MOD_@UPPER@_TEXT_SHOW, MODTALK_ANY, 0, 0, 0 },
+    /* TALK_SHOWN */ { MODTALK_SAY, { MODTALK_DONE, 0, 0 }, MOD_@UPPER@_TEXT_SHOWN, 0, 0, 0, 0 },
+    /* TALK_NOTHING */ { MODTALK_SAY, { MODTALK_DONE, 0, 0 }, MOD_@UPPER@_TEXT_NOTHING, 0, 0, 0, 0 },
+};
+@endif
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // A passive Init: it runs inside Actor_Spawn, even in stopped time, and Destroy runs after an Init that
+    // kills itself. So Init only sets this instance up: no talk starts here (03abc77, 7d534bc)
+@unless skeleton
+    Actor_SetScale(&this->actor, @UPPER@_SCALE);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 20.0f);
+@endif
+@if skeleton
+    // Its skeleton's units are world units x 10 (tools/import_model.py), on the game's SkelAnime with its own joint
+    // and morph tables (its struct's), its first animation looping. The game draws the shadow at scale x shadowScale,
+    // so the shadow's scale is the stand-in's 20 at 0.01 over this scale: the same size in the world
+    Actor_SetScale(&this->actor, @SKPFX@_SCALE);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 20.0f * 0.01f / @SKPFX@_SCALE);
+    ModSkel_Init(&this->skel, play, &@SKEL@, &@SKEL_ANIM@, this->jointTable, this->morphTable, @SKPFX@_LIMB_MAX,
+                 @UPPER@_HEAD_LIMB);
+@endif
+    Collider_InitAndSetCylinder(play, &this->collider, &this->actor, &sCylinderInit);
+@if remake
+    // Its mass, the vanilla actor's (@REMAKE@'s CollisionCheckInfoInit, 0 with none): Link can't shove a person the
+    // game made immovable (MASS_IMMOVABLE), as he can't the game's
+    this->actor.colChkInfo.mass = @REMAKE_MASS@;
+@endif
+@unless shop
+    ModTalk_Init(&this->talk, sTalk, sConds, sFlags);
+@endif
+@if shop
+    // Its conversation is its shop's lines, which ModShop_Init fills in this instance's own table (the kit reads it
+    // every frame, and ModShop_Update says where each answer goes), then its "closed"
+    ModShop_Init(&this->shop, this->talkLines, TALK_HELLO, sStock, ARRAY_COUNT(sStock), &sShopTexts, sConds, sFlags);
+    this->talkLines[TALK_CLOSED].what = MODTALK_SAY;
+    this->talkLines[TALK_CLOSED].next[0] = MODTALK_DONE;
+    this->talkLines[TALK_CLOSED].text = MOD_@UPPER@_TEXT_CLOSED;
+    ModTalk_Init(&this->talk, this->talkLines, sConds, sFlags);
+    // A mod item it sells is held up (src/mod_give.h): its hold let go by ModTalk_End in Destroy
+    this->talk.give = &this->give;
+@endif
+    // Tatl's C-up hint on it while Link targets it (new-text --tatl-hint)
+    ModTatl_SetHint(&this->actor, MOD_@UPPER@_HINT_ABOUT);
+    this->actor.gravity = -2.0f;
+@if schedule
+    // Its hours (src/mod_schedule.h): put where the clock says, or hidden, before it's ever drawn. Last: it keeps the
+    // draw and lock-on it was set up with, to give back as it comes back
+    ModSchedule_Init(&this->schedule, sHours, ARRAY_COUNT(sHours), sConds, sPaths, play, &this->actor);
+@endif
+}
+
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Whatever it started ends here, and only what it started: its box closed if it's up, and nothing of the game's
+    // left pointing at it (a room change, a scene change, killed in Init; a883bc7, 518b83d)
+    Collider_DestroyCylinder(play, &this->collider);
+    ModTalk_End(&this->talk, play, &this->actor);
+}
+
+/**
+ * Its head follows Link while he's near or they're talking (SubS_TrackPoint, as the game's people), else goes back
+ * straight
+ */
+static void @STRUCT@_Look(@STRUCT@* this, PlayState* play, s32 looking) {
+    Player* player = GET_PLAYER(play);
+    Vec3f point;
+
+    if (looking) {
+        point.x = player->actor.world.pos.x;
+        point.y = player->bodyPartsPos[PLAYER_BODYPART_HEAD].y + 3.0f;
+        point.z = player->actor.world.pos.z;
+        SubS_TrackPoint(&point, &this->actor.focus.pos, &this->actor.shape.rot, &this->trackTarget, &this->headRot,
+                        &this->torsoRot, &sTrackOptions);
+    } else {
+        Math_SmoothStepToS(&this->trackTarget.x, 0, 4, 0x3E8, 1);
+        Math_SmoothStepToS(&this->trackTarget.y, 0, 4, 0x3E8, 1);
+        Math_SmoothStepToS(&this->headRot.x, 0, 4, 0x3E8, 1);
+        Math_SmoothStepToS(&this->headRot.y, 0, 4, 0x3E8, 1);
+    }
+}
+
+void @STRUCT@_Update(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+    s32 state;
+    s32 looking;
+
+    // Everything it does runs from here, never from Draw: a time stop freezes an actor by holding
+    // its freeze timer, which stops this update, so its talk, its turning and its blinking freeze with it (7d534bc;
+    // da47a91: what ran from a draw kept moving)
+    this->timer++;
+    // Link came down on it: ModLink_Stomped(play, &this->actor) (mod_link.h, his contacts: this frame, it updates after
+    // him), never his place or speed read by hand; a person he must never stomp has NO_STOMP in its traits row
+@if schedule
+    // Where its hours put it this frame (before it moves: its height is its gravity's), or hidden. Away, it does
+    // nothing but wait: no talk (one that was on ends), no collision, no turning
+    ModSchedule_Place(&this->schedule, play, &this->actor);
+    if (!ModSchedule_Here(&this->schedule)) {
+        if (ModTalk_On(&this->talk)) {
+            ModTalk_End(&this->talk, play, &this->actor);
+        }
+        return;
+    }
+@endif
+@if shop
+    // What's on offer and where each answer goes, before the conversation runs this frame
+    ModShop_Update(&this->shop, play, &this->talk);
+@endif
+    // Its conversation, every frame whatever it's doing (the kit offers it only while Link is free for it). A talk it
+    // begins itself, without A, is ModTalk_Call (Link called over to it: Player's own talk, as the sword master calls
+    // him after a stomp) or ModTalk_StartAt (its box opened wherever Link is, as a minigame's result): src/mod_talk.h
+@unless shop
+    state = ModTalk_Update(&this->talk, play, &this->actor, @UPPER@_TALK_RANGE, TALK_HELLO);
+@endif
+@if shop
+    // At its counter it sells; anywhere else its hours take it, it's closed
+    state = ModTalk_Update(&this->talk, play, &this->actor, @UPPER@_TALK_RANGE,
+                           @UPPER@_AT_COUNTER(this) ? TALK_HELLO : TALK_CLOSED);
+@endif
+    // It turns to Link while they talk or he's near, and back to where it was put when he's gone
+    looking = (state != MODTALK_STATE_IDLE) || (this->actor.xzDistToPlayer < @UPPER@_LOOK_RANGE);
+@unless schedule
+    Math_SmoothStepToS(&this->actor.shape.rot.y, looking ? this->actor.yawTowardsPlayer : this->actor.home.rot.y, 4,
+                       0x800, 0x100);
+@endif
+@if schedule
+    // Walking, it faces the way it goes unless they talk (its head still follows him); standing, it turns to him; and
+    // back to the way its hours face it
+    Math_SmoothStepToS(&this->actor.shape.rot.y,
+                       (looking && ((state != MODTALK_STATE_IDLE) || !ModSchedule_Walking(&this->schedule)))
+                           ? this->actor.yawTowardsPlayer
+                           : ModSchedule_Yaw(&this->schedule),
+                       4, 0x800, 0x100);
+@endif
+    this->actor.world.rot.y = this->actor.shape.rot.y;
+    @STRUCT@_Look(this, play, looking);
+    FaceChange_UpdateBlinking(&this->blink, 40, 60, 6);
+    Actor_MoveWithGravity(&this->actor);
+    Actor_UpdateBgCheckInfo(play, &this->actor, 30.0f, 20.0f, 40.0f, UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_4);
+    // Its focus is its eyes: the text box and the lock-on arrow are placed by it, and its head looks from it
+    this->actor.focus.pos = this->actor.world.pos;
+@unless skeleton
+    this->actor.focus.pos.y += @UPPER@_EYES_Y * this->actor.scale.y;
+@endif
+@if skeleton
+    this->actor.focus.pos.y += @UPPER@_EYES_HEIGHT;
+    // Its animation a frame on, and its head turned toward Link from its focus (the skeleton kit's, which turns it in
+    // place of its own look): from here, so a time stop freezes both
+    ModSkel_Update(&this->skel, &this->actor, play);
+@endif
+    Collider_UpdateCylinder(&this->actor, &this->collider);
+    CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
+}
+
+void @STRUCT@_Draw(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+@if shop
+    Vec3f counter;
+
+    // Its counter's items, while it's there: the middle of the counter's top, in front of where its place line puts it
+    if (@UPPER@_AT_COUNTER(this)) {
+        counter.x = this->actor.home.pos.x + (Math_SinS(this->actor.home.rot.y) * @UPPER@_COUNTER_AHEAD);
+        counter.y = this->actor.home.pos.y + @UPPER@_COUNTER_TOP;
+        counter.z = this->actor.home.pos.z + (Math_CosS(this->actor.home.rot.y) * @UPPER@_COUNTER_AHEAD);
+        ModShop_Draw(&this->shop, play, &this->actor, &counter, this->actor.home.rot.y);
+    }
+    // A mod item it sold, over Link's head while he holds it up
+    ModGive_Draw(&this->give, play);
+@endif
+
+@unless skeleton
+    // Only drawing here: nothing that moves, counts or changes state (da47a91)
+    OPEN_DISPS(play->state.gfxCtx);
+
+    Gfx_SetupDL25_Opa(play->state.gfxCtx);
+    gSPDisplayList(POLY_OPA_DISP++, s@SHAPE@SetupDL);
+    Matrix_Translate(this->actor.world.pos.x, this->actor.world.pos.y, this->actor.world.pos.z, MTXMODE_NEW);
+    Matrix_RotateYS(this->actor.shape.rot.y, MTXMODE_APPLY);
+    Matrix_Scale(this->actor.scale.x, this->actor.scale.y, this->actor.scale.z, MTXMODE_APPLY);
+    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+    gSPDisplayList(POLY_OPA_DISP++, s@SHAPE@BodyDL);
+    // Its head, turned about its neck where it looks (up is a turn the other way about X: the face looks along +Z)
+    Matrix_Translate(0.0f, @UPPER@_NECK_Y, 0.0f, MTXMODE_APPLY);
+    Matrix_RotateYS(this->headRot.y, MTXMODE_APPLY);
+    Matrix_RotateXS(-this->headRot.x, MTXMODE_APPLY);
+    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+    gSPDisplayList(POLY_OPA_DISP++, s@SHAPE@HeadDL);
+    gSPDisplayList(POLY_OPA_DISP++, s@SHAPE@Eyes[CLAMP(this->blink.face, 0, 2)]);
+
+    CLOSE_DISPS(play->state.gfxCtx);
+@endif
+@if skel_own
+    // Only drawing here: nothing that moves, counts or changes state (da47a91). Its skeleton under the actor's matrix
+    // (Actor_Draw's place, turn and scale), its head turned as its update worked out
+    ModSkel_Draw(&this->skel, &this->actor, play);
+@endif
+@if body
+    // Only drawing here: nothing that moves, counts or changes state (da47a91). Its skeleton under the actor's matrix,
+    // after the setup display list its vanilla actor's Draw sets up (@BODY_SETUP@, read from @BODY_SETUP_FROM@)
+    ModSkel_DrawSetup(&this->skel, &this->actor, play, @BODY_SETUP@);
+@endif
+}

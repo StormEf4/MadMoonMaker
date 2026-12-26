@@ -1,0 +1,1148 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "boss.schema.json",
+ "description": "The boss part (makerkit/parts/boss.py)",
+ "$defs": {
+  "boss": {
+   "type": "object",
+   "description": "A boss fought in its room, its attacks a deck of cards",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "look": {
+     "$ref": "#/$defs/body",
+     "description": "Its body (the kit's flame by default)"
+    },
+    "tough": {
+     "$ref": "#/$defs/tough"
+    },
+    "scale": {
+     "type": "number",
+     "description": "Its size",
+     "minimum": 0.25,
+     "maximum": 4,
+     "default": 1.0
+    },
+    "health": {
+     "type": "integer",
+     "description": "The blows it takes",
+     "minimum": 1,
+     "maximum": 200,
+     "default": 8
+    },
+    "title": {
+     "$ref": "common.schema.json#/$defs/message",
+     "description": "Its title card"
+    },
+    "music": {
+     "$ref": "common.schema.json#/$defs/song",
+     "description": "Its theme (NA_BGM_MINI_BOSS by default)"
+    },
+    "phases": {
+     "type": "array",
+     "description": "Its phases, each from a share of its health on",
+     "items": {
+      "type": "object",
+      "description": "A phase of the fight",
+      "properties": {
+       "from": {
+        "type": "number",
+        "description": "The share of its health it starts at (the first 1.0)",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "order": {
+        "description": "Dealt in turn or at random",
+        "enum": [
+         "turn",
+         "random"
+        ],
+        "default": "turn"
+       },
+       "cards": {
+        "type": "array",
+        "description": "Its cards: a name of the project's \"cards\", one written in place, or {card, weight}",
+        "items": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "$ref": "#/$defs/card"
+          },
+          {
+           "type": "object",
+           "description": "A named card and its weight here",
+           "properties": {
+            "card": {
+             "type": "string",
+             "description": "The card's name"
+            },
+            "weight": {
+             "type": "integer",
+             "description": "Its weight here",
+             "minimum": 1,
+             "maximum": 12
+            }
+           },
+           "required": [
+            "card"
+           ],
+           "additionalProperties": false
+          }
+         ]
+        },
+        "minItems": 1,
+        "maxItems": 6
+       },
+       "pause": {
+        "type": "integer",
+        "description": "Frames between cards",
+        "minimum": 10,
+        "maximum": 200,
+        "default": 40
+       },
+       "speed": {
+        "type": "number",
+        "description": "How fast it goes between cards",
+        "minimum": 0.5,
+        "maximum": 8,
+        "default": 2.5
+       },
+       "move": {
+        "description": "How it goes between cards",
+        "enum": [
+         "chase",
+         "circle",
+         "keep",
+         "flee",
+         "stay"
+        ],
+        "default": "chase"
+       }
+      },
+      "required": [
+       "cards"
+      ],
+      "additionalProperties": false
+     },
+     "minItems": 1,
+     "maxItems": 4
+    },
+    "refuse": {
+     "type": "array",
+     "description": "What Link can't use in its fight",
+     "items": {
+      "description": "",
+      "enum": [
+       "heal",
+       "magic",
+       "masks",
+       "explosives"
+      ]
+     }
+    },
+    "reward": {
+     "type": "object",
+     "description": "What beating it gives",
+     "properties": {
+      "flag": {
+       "$ref": "common.schema.json#/$defs/flag",
+       "description": "Set when it's beaten"
+      },
+      "heart": {
+       "$ref": "common.schema.json#/$defs/flag",
+       "description": "A heart container until this is set"
+      },
+      "warp": {
+       "description": "A blue warp out: true or \"back\", or where it leads",
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "$ref": "common.schema.json#/$defs/entrance",
+         "description": "Where it leads"
+        }
+       ]
+      }
+     },
+     "required": [
+      "flag"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "kind",
+    "phases",
+    "reward"
+   ],
+   "additionalProperties": false
+  },
+  "creature": {
+   "type": "object",
+   "description": "An enemy of the maker's: any model, with a deck of attacks",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "creature": {
+     "description": "The creature it starts from: a ready-made one, or one of the project's \"creatures\"",
+     "type": "string"
+    },
+    "look": {
+     "$ref": "#/$defs/body",
+     "description": "Its body"
+    },
+    "scale": {
+     "type": "number",
+     "description": "Its size",
+     "minimum": 0.1,
+     "maximum": 5,
+     "default": 1.0
+    },
+    "tough": {
+     "$ref": "#/$defs/tough"
+    },
+    "health": {
+     "type": "integer",
+     "description": "How much it takes: a sword's slash is 1",
+     "minimum": 1,
+     "maximum": 200,
+     "default": 4
+    },
+    "idle": {
+     "description": "What it does until it sees Link",
+     "enum": [
+      "stand",
+      "wander",
+      "buried"
+     ],
+     "default": "stand"
+    },
+    "roam": {
+     "type": "integer",
+     "description": "How far it wanders",
+     "minimum": 40,
+     "maximum": 800,
+     "default": 200
+    },
+    "notice": {
+     "type": "integer",
+     "description": "How far off it sees Link",
+     "minimum": 50,
+     "maximum": 2000,
+     "default": 400
+    },
+    "move": {
+     "description": "How it goes once it has",
+     "enum": [
+      "chase",
+      "circle",
+      "keep",
+      "flee",
+      "stay"
+     ],
+     "default": "chase"
+    },
+    "speed": {
+     "type": "number",
+     "description": "How fast, units a frame",
+     "minimum": 0,
+     "maximum": 12,
+     "default": 3
+    },
+    "cards": {
+     "type": "array",
+     "description": "Its attacks",
+     "items": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "$ref": "#/$defs/card"
+       },
+       {
+        "type": "object",
+        "description": "A named card and its weight here",
+        "properties": {
+         "card": {
+          "type": "string",
+          "description": "The card's name"
+         },
+         "weight": {
+          "type": "integer",
+          "description": "Its weight here",
+          "minimum": 1,
+          "maximum": 12
+         }
+        },
+        "required": [
+         "card"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     },
+     "minItems": 0,
+     "maxItems": 4
+    },
+    "pause": {
+     "type": "integer",
+     "description": "Frames between its attacks",
+     "minimum": 5,
+     "maximum": 200,
+     "default": 40
+    },
+    "touch": {
+     "type": "integer",
+     "description": "The damage of bumping into it (16 a heart)",
+     "minimum": 0,
+     "maximum": 80,
+     "default": 8
+    },
+    "drop": {
+     "description": "What it leaves",
+     "enum": [
+      "nothing",
+      "a_bit_of_everything",
+      "hearts",
+      "rupees",
+      "arrows",
+      "bombs",
+      "magic",
+      "sticks_and_nuts"
+     ],
+     "default": "a_bit_of_everything"
+    },
+    "hops": {
+     "type": "boolean",
+     "description": "It goes in hops",
+     "default": false
+    },
+    "steady": {
+     "type": "boolean",
+     "description": "A blow doesn't stop what it's doing",
+     "default": false
+    },
+    "bursts": {
+     "type": "boolean",
+     "description": "It goes up in an explosion",
+     "default": false
+    },
+    "lens": {
+     "type": "boolean",
+     "description": "Seen only with the Lens of Truth",
+     "default": false
+    },
+    "flag": {
+     "$ref": "common.schema.json#/$defs/flag",
+     "description": "Set as it's beaten, and it's gone from then on"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "body": {
+   "description": "A body: a ready-made one's name, or one of its own (makerkit/parts/fight.py)",
+   "anyOf": [
+    {
+     "description": "A ready-made one",
+     "enum": [
+      "flame",
+      "gohma",
+      "king_dodongo",
+      "barinade",
+      "phantom_ganon",
+      "volvagia",
+      "bongo_bongo",
+      "morpha",
+      "kotake",
+      "koume",
+      "twinrova",
+      "ganondorf",
+      "ganon",
+      "big_octo",
+      "dead_hand",
+      "odolwa",
+      "goht",
+      "gyorg",
+      "twinmold",
+      "igos",
+      "gomess",
+      "wart",
+      "majoras_mask",
+      "majoras_incarnation",
+      "majoras_wrath",
+      "gekko",
+      "eeno",
+      "dinolfos",
+      "garo_master",
+      "white_wolfos",
+      "dark_link",
+      "iron_knuckle",
+      "flare_dancer",
+      "stalfos",
+      "lizalfos",
+      "oot_dinolfos",
+      "gerudo_thief",
+      "club_moblin",
+      "spear_moblin",
+      "gohma_larva",
+      "deku_baba",
+      "keese",
+      "fire_keese",
+      "ice_keese",
+      "tektite",
+      "octorok",
+      "mad_scrub",
+      "deku_scrub",
+      "wolfos",
+      "oot_white_wolfos",
+      "skulltula",
+      "stalchild",
+      "poe",
+      "big_poe",
+      "poe_sister",
+      "redead",
+      "gibdo",
+      "wallmaster",
+      "floormaster",
+      "armos",
+      "beamos",
+      "bubble",
+      "leever",
+      "peahat",
+      "guay",
+      "bari",
+      "biri",
+      "torch_slug",
+      "dodongo",
+      "baby_dodongo",
+      "shell_blade",
+      "stinger",
+      "anubis",
+      "skull_kid",
+      "like_like"
+     ]
+    },
+    {
+     "type": "object",
+     "description": "A body of its own: any model, with an animation for each thing it does",
+     "properties": {
+      "like": {
+       "description": "The ready-made one it starts from",
+       "enum": [
+        "gohma",
+        "king_dodongo",
+        "barinade",
+        "phantom_ganon",
+        "volvagia",
+        "bongo_bongo",
+        "morpha",
+        "kotake",
+        "koume",
+        "twinrova",
+        "ganondorf",
+        "ganon",
+        "big_octo",
+        "dead_hand",
+        "odolwa",
+        "goht",
+        "gyorg",
+        "twinmold",
+        "igos",
+        "gomess",
+        "wart",
+        "majoras_mask",
+        "majoras_incarnation",
+        "majoras_wrath",
+        "gekko",
+        "eeno",
+        "dinolfos",
+        "garo_master",
+        "white_wolfos",
+        "dark_link",
+        "iron_knuckle",
+        "flare_dancer",
+        "stalfos",
+        "lizalfos",
+        "oot_dinolfos",
+        "gerudo_thief",
+        "club_moblin",
+        "spear_moblin",
+        "gohma_larva",
+        "deku_baba",
+        "keese",
+        "fire_keese",
+        "ice_keese",
+        "tektite",
+        "octorok",
+        "mad_scrub",
+        "deku_scrub",
+        "wolfos",
+        "oot_white_wolfos",
+        "skulltula",
+        "stalchild",
+        "poe",
+        "big_poe",
+        "poe_sister",
+        "redead",
+        "gibdo",
+        "wallmaster",
+        "floormaster",
+        "armos",
+        "beamos",
+        "bubble",
+        "leever",
+        "peahat",
+        "guay",
+        "bari",
+        "biri",
+        "torch_slug",
+        "dodongo",
+        "baby_dodongo",
+        "shell_blade",
+        "stinger",
+        "anubis",
+        "skull_kid",
+        "like_like"
+       ]
+      },
+      "model": {
+       "$ref": "things.schema.json#/$defs/model",
+       "description": "Its model"
+      },
+      "model_look": {
+       "$ref": "things.schema.json#/$defs/modelLook"
+      },
+      "poses": {
+       "type": "object",
+       "description": "An animation of its model's, by name, for each thing it does",
+       "properties": {
+        "stand": {
+         "type": "string",
+         "description": "Its stand (its standing one by default)"
+        },
+        "walk": {
+         "type": "string",
+         "description": "Its walk (its standing one by default)"
+        },
+        "windup": {
+         "type": "string",
+         "description": "Its windup (its standing one by default)"
+        },
+        "attack": {
+         "type": "string",
+         "description": "Its attack (its standing one by default)"
+        },
+        "jump": {
+         "type": "string",
+         "description": "Its jump (its standing one by default)"
+        },
+        "roar": {
+         "type": "string",
+         "description": "Its roar (its standing one by default)"
+        },
+        "hurt": {
+         "type": "string",
+         "description": "Its hurt (its standing one by default)"
+        },
+        "down": {
+         "type": "string",
+         "description": "Its down (its standing one by default)"
+        },
+        "die": {
+         "type": "string",
+         "description": "Its die (its standing one by default)"
+        },
+        "rest": {
+         "type": "string",
+         "description": "Its rest (its standing one by default)"
+        }
+       },
+       "additionalProperties": false
+      },
+      "size": {
+       "type": "number",
+       "description": "Its size, over the model's own",
+       "minimum": 0.05,
+       "maximum": 20,
+       "default": 1.0
+      },
+      "radius": {
+       "type": "integer",
+       "description": "How wide it is to a blow",
+       "minimum": 5,
+       "maximum": 300
+      },
+      "height": {
+       "type": "integer",
+       "description": "How tall it is to a blow",
+       "minimum": 10,
+       "maximum": 600
+      },
+      "lift": {
+       "type": "integer",
+       "description": "How high it floats",
+       "minimum": 0,
+       "maximum": 400,
+       "default": 0
+      },
+      "dips": {
+       "type": "boolean",
+       "description": "It comes down to the floor in its openings",
+       "default": false
+      },
+      "bobs": {
+       "type": "boolean",
+       "description": "Up and down a little",
+       "default": false
+      },
+      "parts": {
+       "type": "array",
+       "description": "Models beside it, such as hands: [model, [side, up, ahead], attack animation, its other]",
+       "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 4,
+        "prefixItems": [
+         {
+          "$ref": "things.schema.json#/$defs/model",
+          "description": "The model"
+         },
+         {
+          "type": "array",
+          "description": "Where, by its body",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         {
+          "description": "Its attack animation",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         {
+          "description": "Its other attack animation",
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        ]
+       },
+       "minItems": 0,
+       "maxItems": 2
+      },
+      "tail": {
+       "description": "Models that follow it, one behind the other: [model, how many, how far apart]",
+       "type": "array",
+       "minItems": 3,
+       "maxItems": 3,
+       "prefixItems": [
+        {
+         "$ref": "things.schema.json#/$defs/model",
+         "description": "The model"
+        },
+        {
+         "type": "integer",
+         "description": "How many",
+         "minimum": 1,
+         "maximum": 12
+        },
+        {
+         "type": "number",
+         "description": "How far apart",
+         "minimum": 5,
+         "maximum": 400
+        }
+       ]
+      },
+      "voice": {
+       "description": "Its sounds (none said: its ready-made one's)",
+       "anyOf": [
+        {
+         "description": "A voice",
+         "enum": [
+          "lizard",
+          "wolf",
+          "bones",
+          "little_bones",
+          "ghost",
+          "dead",
+          "bat",
+          "bird",
+          "tektite",
+          "octorok",
+          "big_octo",
+          "scrub",
+          "plant",
+          "statue",
+          "machine",
+          "jelly",
+          "bubble",
+          "hand",
+          "knight",
+          "thief",
+          "leever",
+          "dodongo",
+          "big_dodongo",
+          "witch",
+          "phantom",
+          "spider",
+          "giant"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "additionalProperties": false
+    }
+   ]
+  },
+  "tough": {
+   "type": "object",
+   "description": "What hurts it (its body's by default)",
+   "properties": {
+    "armour": {
+     "description": "When it can be hurt",
+     "enum": [
+      "none",
+      "opening",
+      "down",
+      "front"
+     ],
+     "default": "none"
+    },
+    "stuns": {
+     "type": "array",
+     "description": "The weapons that knock it down",
+     "items": {
+      "description": "",
+      "enum": [
+       "blade",
+       "arrow",
+       "fire",
+       "ice",
+       "light",
+       "bomb",
+       "nut",
+       "hookshot",
+       "goron",
+       "zora",
+       "deku",
+       "other"
+      ]
+     }
+    },
+    "hurts": {
+     "type": "array",
+     "description": "The only weapons that hurt it (none: all)",
+     "items": {
+      "description": "",
+      "enum": [
+       "blade",
+       "arrow",
+       "fire",
+       "ice",
+       "light",
+       "bomb",
+       "nut",
+       "hookshot",
+       "goron",
+       "zora",
+       "deku",
+       "other"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "card": {
+   "type": "object",
+   "description": "A card: an attack of a boss's or a creature's",
+   "properties": {
+    "kind": {
+     "description": "What it does",
+     "enum": [
+      "charge",
+      "slam",
+      "volley",
+      "summon",
+      "grab",
+      "swipe",
+      "spin",
+      "beam",
+      "breath",
+      "rain",
+      "burrow",
+      "orbs",
+      "vanish",
+      "rest"
+     ]
+    },
+    "weight": {
+     "type": "integer",
+     "description": "How often it comes up in a phase dealt at random",
+     "minimum": 1,
+     "maximum": 12,
+     "default": 1
+    },
+    "finish": {
+     "description": "A grab's end",
+     "enum": [
+      "throw",
+      "crush"
+     ],
+     "default": "throw"
+    },
+    "spread": {
+     "description": "How a volley's shots go: one after another, side by side, or all round it",
+     "enum": [
+      "stream",
+      "fan",
+      "ring"
+     ],
+     "default": "stream"
+    },
+    "element": {
+     "description": "What it's made of: its colours, and what it does to him",
+     "enum": [
+      "plain",
+      "fire",
+      "ice",
+      "shock",
+      "light",
+      "dark",
+      "poison",
+      "water"
+     ],
+     "default": "plain"
+    },
+    "near": {
+     "type": "integer",
+     "description": "Only while Link is this far off or further",
+     "minimum": 0,
+     "maximum": 2000,
+     "default": 0
+    },
+    "far": {
+     "type": "integer",
+     "description": "Only while Link is this near or nearer (0: any distance)",
+     "minimum": 0,
+     "maximum": 2000,
+     "default": 0
+    },
+    "windup_anim": {
+     "type": "string",
+     "description": "An animation of its body's for this wind-up alone"
+    },
+    "attack_anim": {
+     "type": "string",
+     "description": "An animation of its body's for this attack alone"
+    },
+    "creature": {
+     "$ref": "#/$defs/creatureValue",
+     "description": "A summon's creature of the maker's"
+    },
+    "actor": {
+     "$ref": "common.schema.json#/$defs/actor",
+     "description": "A summon's enemy of the game's"
+    },
+    "params": {
+     "type": "integer",
+     "description": "A summon's params",
+     "default": 0
+    },
+    "object": {
+     "$ref": "common.schema.json#/$defs/object",
+     "description": "A summon's object (its profile's by default)"
+    },
+    "count": {
+     "type": "number",
+     "description": "Its count (each kind's least and most: makerkit/parts/fight.py's LIMITS)"
+    },
+    "damage": {
+     "type": "number",
+     "description": "Its damage (each kind's least and most: makerkit/parts/fight.py's LIMITS)"
+    },
+    "grip": {
+     "type": "number",
+     "description": "Its grip (each kind's least and most: makerkit/parts/fight.py's LIMITS)"
+    },
+    "hold": {
+     "type": "number",
+     "description": "Its hold (each kind's least and most: makerkit/parts/fight.py's LIMITS)"
+    },
+    "rally": {
+     "type": "number",
+     "description": "Its rally (each kind's least and most: makerkit/parts/fight.py's LIMITS)"
+    },
+    "range": {
+     "type": "number",
+     "description": "Its range (each kind's least and most: makerkit/parts/fight.py's LIMITS)"
+    },
+    "recovery": {
+     "type": "number",
+     "description": "Its recovery (each kind's least and most: makerkit/parts/fight.py's LIMITS)"
+    },
+    "speed": {
+     "type": "number",
+     "description": "Its speed (each kind's least and most: makerkit/parts/fight.py's LIMITS)"
+    },
+    "windup": {
+     "type": "number",
+     "description": "Its windup (each kind's least and most: makerkit/parts/fight.py's LIMITS)"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "creatureValue": {
+   "description": "A creature: a name, or its own",
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "$ref": "#/$defs/creatureOwn"
+    }
+   ]
+  },
+  "creatureOwn": {
+   "type": "object",
+   "description": "A creature of the project's own: what it starts from, and what's its own",
+   "properties": {
+    "creature": {
+     "description": "The creature it starts from: a ready-made one, or one of the project's \"creatures\"",
+     "type": "string"
+    },
+    "look": {
+     "$ref": "#/$defs/body",
+     "description": "Its body"
+    },
+    "scale": {
+     "type": "number",
+     "description": "Its size",
+     "minimum": 0.1,
+     "maximum": 5,
+     "default": 1.0
+    },
+    "tough": {
+     "$ref": "#/$defs/tough"
+    },
+    "health": {
+     "type": "integer",
+     "description": "How much it takes: a sword's slash is 1",
+     "minimum": 1,
+     "maximum": 200,
+     "default": 4
+    },
+    "idle": {
+     "description": "What it does until it sees Link",
+     "enum": [
+      "stand",
+      "wander",
+      "buried"
+     ],
+     "default": "stand"
+    },
+    "roam": {
+     "type": "integer",
+     "description": "How far it wanders",
+     "minimum": 40,
+     "maximum": 800,
+     "default": 200
+    },
+    "notice": {
+     "type": "integer",
+     "description": "How far off it sees Link",
+     "minimum": 50,
+     "maximum": 2000,
+     "default": 400
+    },
+    "move": {
+     "description": "How it goes once it has",
+     "enum": [
+      "chase",
+      "circle",
+      "keep",
+      "flee",
+      "stay"
+     ],
+     "default": "chase"
+    },
+    "speed": {
+     "type": "number",
+     "description": "How fast, units a frame",
+     "minimum": 0,
+     "maximum": 12,
+     "default": 3
+    },
+    "cards": {
+     "type": "array",
+     "description": "Its attacks",
+     "items": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "$ref": "#/$defs/card"
+       },
+       {
+        "type": "object",
+        "description": "A named card and its weight here",
+        "properties": {
+         "card": {
+          "type": "string",
+          "description": "The card's name"
+         },
+         "weight": {
+          "type": "integer",
+          "description": "Its weight here",
+          "minimum": 1,
+          "maximum": 12
+         }
+        },
+        "required": [
+         "card"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     },
+     "minItems": 0,
+     "maxItems": 4
+    },
+    "pause": {
+     "type": "integer",
+     "description": "Frames between its attacks",
+     "minimum": 5,
+     "maximum": 200,
+     "default": 40
+    },
+    "touch": {
+     "type": "integer",
+     "description": "The damage of bumping into it (16 a heart)",
+     "minimum": 0,
+     "maximum": 80,
+     "default": 8
+    },
+    "drop": {
+     "description": "What it leaves",
+     "enum": [
+      "nothing",
+      "a_bit_of_everything",
+      "hearts",
+      "rupees",
+      "arrows",
+      "bombs",
+      "magic",
+      "sticks_and_nuts"
+     ],
+     "default": "a_bit_of_everything"
+    },
+    "hops": {
+     "type": "boolean",
+     "description": "It goes in hops",
+     "default": false
+    },
+    "steady": {
+     "type": "boolean",
+     "description": "A blow doesn't stop what it's doing",
+     "default": false
+    },
+    "bursts": {
+     "type": "boolean",
+     "description": "It goes up in an explosion",
+     "default": false
+    },
+    "lens": {
+     "type": "boolean",
+     "description": "Seen only with the Lens of Truth",
+     "default": false
+    }
+   },
+   "additionalProperties": false
+  },
+  "cards": {
+   "type": "object",
+   "description": "Cards the project names, by name",
+   "additionalProperties": {
+    "$ref": "#/$defs/card"
+   }
+  },
+  "creatures": {
+   "type": "object",
+   "description": "Creatures the project names, by name",
+   "additionalProperties": {
+    "$ref": "#/$defs/creatureOwn"
+   }
+  }
+ }
+}

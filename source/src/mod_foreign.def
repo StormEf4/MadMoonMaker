@@ -1,0 +1,31 @@
+/*
+ * The pieces of other games the mod uses (Ocarina of Time's, Super Mario 64's): a line each, read by the fill's
+ * registry (src/code/z_mod_foreign.c, mod_foreign.h) and by tools/foreign.py (docs/how-it-works.md, "Pieces of other
+ * games: the fill"). tools/kit.py new-foreign writes a line, and `tools/foreign.py list` shows them.
+ *
+ *   DEFINE_FOREIGN(name, MOD_FOREIGN_<NAME>, kind, target, size)
+ *
+ * - name: the piece: its description tools/fills/<name>.py (what of the other game's ROM it is, read by tools/romio/),
+ *   its program tools/fills/<name>.fill (derived numbers only: tools/foreign.py write makes it from the user's own ROM,
+ *   and every build that has the ROM checks it is still what the ROM gives), its header src/foreign/<name>.h (the
+ *   places in it the code names, as #defines of offsets: tools/foreign.py header writes it from the program);
+ * - MOD_FOREIGN_<NAME>: its id, the line's place from 0: its record in the ROM's fill table, and its mark there once
+ *   the patcher has filled it (0x57544600 + id), which ModForeign_Has(MOD_FOREIGN_<NAME>) reads;
+ * - kind and target: where its hole is. MOD_FOREIGN_OBJECT: an object of the mod's own, its target OBJECT_MOD_<NAME>
+ *   (its src/mod_objects.def line), its file nothing but the hole (tools/foreign.py writes it), uncompressed;
+ *   MOD_FOREIGN_DATA: a data file of its own (spec/mod_foreign.inc), its target 0, or the OBJECT_MOD_<X> of an object
+ *   piece above it that it's part of (Mario's animations, his body's: ModForeign_Usable of either then asks that every
+ *   piece of that target is in); MOD_FOREIGN_SCENE: a scene of the
+ *   mod's own, its target SCENE_MOD_<NAME>: a line for its scene file's piece, then one for each room's
+ *   (<name>_room_N), one description for them all, each hole the last thing in its file (tools/gen_scenes.py writes
+ *   it), its program based (fillkit's base op);
+ * - size: the hole's, in bytes (a multiple of 16): zeros in the patch, the piece once filled. tools/foreign.py write
+ *   sets it from the program.
+ *
+ * Append only: a line's place is its id, which the ROM's table and its marks keep, so a line never moves and never goes
+ * (its size may change while it's unreleased). scripts/check.sh (tools/check_foreign.py) checks every line: its names,
+ * its program, header and hole, its file uncompressed in the ROM layout and every other file still compressed, and that
+ * each use of its header's defines asks ModForeign_Has.
+ */
+
+// (The end of the list: tools/kit.py new-foreign adds new lines above this one)

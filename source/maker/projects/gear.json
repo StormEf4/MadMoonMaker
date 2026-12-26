@@ -1,0 +1,40 @@
+{
+ "format": "maker-2",
+ "name": "The proving yard",
+ "about": "Gear with a use of its own: a thrown blade that comes back with what it touches, a hammer, a stunning seed, a ring of fire that takes magic, a guard, a spot to come back to, and two masks for the air",
+ "playtest": "maker_gear",
+ "text": {
+  "yard_title": {"text": "The Proving Yard"},
+  "blade_got": {"text": "You got the Windblade!\nThrow it: it comes back."},
+  "hammer_got": {"text": "You got the Mallet!\nIt breaks what a bomb breaks."}
+ },
+ "items": [
+  {"id": "blade", "name": "Windblade", "about": "blade_got", "use": "throw", "damage": 2, "speed": 20, "reach": 320, "model": "gi_sword_4/sword_great_fairy", "icon": "ITEM_BOMBCHU"},
+  {"id": "mallet", "name": "Mallet", "about": "hammer_got", "use": "smash", "damage": 4, "reach": 90, "model": "gi_stick/deku_stick", "icon": "ITEM_POWDER_KEG"},
+  {"id": "seeds", "name": "Stun Seeds", "use": "shot", "element": "stun", "speed": 30, "reach": 500, "color": [220, 200, 120], "icon": "ITEM_DEKU_NUT"},
+  {"id": "ring", "name": "Ring of Fire", "use": "swing", "element": "fire", "damage": 2, "reach": 160, "cost": 12, "color": [255, 120, 30], "icon": "ITEM_ARROW_FIRE"},
+  {"id": "guard", "name": "Quiet Light", "use": "guard", "seconds": 4, "cost": 24, "icon": "ITEM_ARROW_LIGHT"},
+  {"id": "way", "name": "Way Back", "use": "return", "cost": 12, "icon": "ITEM_MOONS_TEAR"},
+  {"id": "cloud", "name": "Cloud Mask", "use": "mask", "power": "hover", "icon": "ITEM_MASK_STONE"},
+  {"id": "leaf", "name": "Leaf Mask", "use": "mask", "power": "glide", "icon": "ITEM_MASK_KEATON"}
+ ],
+ "start": {"scene": "yard", "spawn": 0},
+ "scenes": [
+  {"name": "yard", "title": "yard_title", "kind": "dungeon", "music": "NA_BGM_WOODFALL_TEMPLE",
+   "rooms": [
+    {"name": "court", "at": [0, 0], "cell": 120, "height": 520,
+     "cells": ["aaaaaaaaa", "aaaaaaaaa", "aaaaaaaaa", "aaaaaaaaa", "aaaaaaaaa", "bbbaaaaaa", "bbbaaaaaa"],
+     "legend": {"a": 0, "b": 240},
+     "put": [
+      {"kind": "enemy", "enemy": "chuchu", "variant": "green", "cell": [6, 1]},
+      {"kind": "enemy", "enemy": "chuchu", "variant": "green", "cell": [2, 1]},
+      {"kind": "torch", "cell": [7, 4], "lit": "sets_switch", "flag": 1},
+      {"kind": "actor", "actor": "ACTOR_EN_ITEM00", "params": 1, "cell": [4, 1]},
+      {"kind": "actor", "actor": "ACTOR_OBJ_BOMBIWA", "object": "OBJECT_BOMBIWA", "params": 32512, "cell": [6, 5]}
+     ]},
+    {"name": "cell", "at": [1080, 0], "cell": 120, "height": 300, "cells": ["aaaa", "aaaa", "aaaa", "aaaa"], "legend": {"a": 0}}
+   ],
+   "doors": [{"kind": "door", "rooms": ["court", "cell"], "at": [1080, 300]}],
+   "spawns": [{"room": "court", "cell": [4, 5], "yaw": 180}, {"room": "cell", "cell": [2, 2], "yaw": 180}]}
+ ]
+}

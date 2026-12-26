@@ -1,0 +1,31 @@
+"""@ABOUT@"""
+# @FIRST@ on: a block of @COUNT@ sound effects of the mod's own, in the @LOWER@ bank, one for each of the game's
+# lines from @LIKE@ on, in order: one offset turns each of the game's into the block's (a body's voice: the age row's
+# voiceSfxIdOffset, the body line's voice column). Its lines are in src/mod_sfx.def (@FIRST@, then _01 to _@LAST@),
+# their sounds here: tools/gen_sfx.py writes each sound's channel into sequence 0, tools/check_sfx.py checks the lines
+# are what this map makes them.
+#
+# Made by tools/kit.py new-sfx-block from tools/templates/sfx_block.py.in. SLOTS is each of the game's lines with the
+# sound its slot plays: a name of SOUNDS, or None (silent). The first slot of each sound is its line, DEFINE_MOD_SFX
+# (its channel); each later slot of it is DEFINE_MOD_SFX_AS that line (the same channel), and a silent one
+# DEFINE_MOD_SFX_AS MOD_SFX_SILENT. A change here that moves a sound's first slot or silences one is a change of
+# those lines' macros too (check_sfx says which); their ids never move.
+#
+# Each of SOUNDS builds its sound as a description's sound(s) does (tools/templates/sfx.py.in): s.layer(...), then
+# its notes. This bank's font: Soundfont_@FONT@ (SF@FONT@_*); an instrument of the mod's own by name (a voice:
+# s.layer(instrument="NAME"), tools/instruments/). Its layers at once: @MOST@ at most.
+
+LIKE = "@LIKE@"
+SLOTS = [
+@SLOTS@
+]
+
+
+def blip(s):
+    """A stand-in: two short notes on the bank's font's first instrument"""
+    lay = s.layer(instrument=0)
+    lay.note("C4", 12, 90)
+    lay.note("G4", 18, 80)
+
+
+SOUNDS = {"blip": blip}

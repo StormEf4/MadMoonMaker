@@ -1,0 +1,21 @@
+/*
+ * Mod: what the game's people say to the mod's items, one line each (see mod_item.h, ModItem_OnTalk): a person of the
+ * game's (its actor id, or a stand-in for it) who, once Link has one of the mod's items, says a line of the mod's the
+ * first time he's spoken to (in a cycle, or for good), before his own or instead. Each file that needs a column
+ * defines MOD_REACTION to pick it out and includes this file.
+ *
+ * Never a line of the person's own changed: the item registry's onTalk row (mod_voice.h) claims the talk as Link takes
+ * his offer, and a voice says the line (its flag set once its box has been read), then hands Link back to him or ends.
+ *
+ * MOD_REACTION(actor, item, flag, text, how)
+ * - actor: the game's person (ACTOR_*), or the original a REPLACE line's stand-in stands in for.
+ * - item:  the mod's item he reacts to (ITEM_MOD_*), owned (ModItem_Owned).
+ * - flag:  its save-flag row (tools/mod_flags.py: a WEEKEVENTREG_MOD_* of a CYCLE row once a cycle, a keep row for
+ *          good), set once its box has been read.
+ * - text:  its message (tools/kit.py new-text), a plain box.
+ * - how:   MODSAY_ENDS (the talk ends with it) or MODSAY_THEN_THEIRS (his own talk after it), with | MODREACTION_WORN
+ *          for a line said only while the item is on (ModItem_IsOn).
+ */
+// clang-format off
+
+// clang-format on

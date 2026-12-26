@@ -1,0 +1,184 @@
+{
+ "format": "maker-2",
+ "name": "The Little Stage",
+ "about": "The cutscenes part's sample: a foyer where Ada walks over to greet Link in a cutscene an event plays, and a hall whose own cutscene plays as Link comes in through its door.",
+ "playtest": "maker_cutscenes",
+ "text": {
+  "stage_title": "The Little Stage",
+  "ada_hi": "Welcome to the Little Stage!",
+  "ada_line1": "Oh! You came!\nI've waited all week for a\ntraveller to see our show.",
+  "ada_line2": "Go on in, the hall is ready!",
+  "hall_note": "The hall falls quiet..."
+ },
+ "talks": {"ada": [{"say": "ada_hi"}]},
+ "start": {"scene": "stage", "spawn": 0},
+ "scenes": [{
+  "name": "stage", "title": "stage_title", "kind": "dungeon",
+  "doors": [{"kind": "door", "rooms": ["foyer", "hall"], "at": 0}],
+  "spawns": [{"room": "foyer", "pos": [0, 0, 620], "yaw": 180, "mode": "walk"}],
+  "rooms": [
+   {"name": "foyer", "box": [-300, 0, 300, 700], "height": 420, "floor_color": [96, 80, 120],
+    "wall_color": [150, 130, 110],
+    "put": [
+     {"kind": "person", "name": "ada", "look": "woman", "pos": [200, 0, 120], "yaw": 270, "talk": "ada"},
+     {"kind": "event", "pos": [0, 0, 330], "when": {"inside": [-120, 250, 120, 410]}, "chime": false,
+      "cutscene": "hello", "every": true},
+     {"kind": "event", "pos": [-200, 0, 150], "when": {"inside": [-280, 70, -120, 230]}, "chime": false,
+      "cutscene": "puppets"}
+    ]},
+   {"name": "hall", "box": [-400, -640, 400, -40], "height": 300, "floor_color": [120, 96, 80],
+    "wall_color": [110, 120, 150],
+    "exits": [{"box": [-60, -640, 60, -560], "to": "back"}]}
+  ]
+ }],
+ "cutscenes": [
+  {"name": "hello", "scene": "stage", "room": "foyer", "plays": "event", "once": true, "skip": true,
+   "tracks": [
+    {"kind": "camera", "name": "Camera", "clips": [
+     {"at": 0, "seconds": 2, "shot": "move", "eye": [-200, 160, 520], "look": [0, 40, 300],
+      "to_eye": [-120, 120, 420], "to_look": [180, 40, 160], "ease": "smooth"},
+     {"at": 2, "seconds": 3, "shot": "face", "who": "ada", "distance": 110, "glide": true},
+     {"at": 5, "seconds": 2.5, "shot": "two", "who": "link", "with": "ada", "height": 60}
+    ]},
+    {"kind": "words", "name": "Words", "clips": [
+     {"at": 2.2, "seconds": 2, "text": "ada_line1", "who": "ada", "wait": true},
+     {"at": 5, "seconds": 2, "text": "ada_line2", "who": "ada", "wait": false}
+    ]},
+    {"kind": "actor", "name": "Ada", "who": "ada", "clips": [
+     {"at": 0.3, "seconds": 1.5, "do": "walk", "to": [80, 0, 260]},
+     {"at": 1.8, "seconds": 0.4, "do": "face", "toward": "link"},
+     {"at": 2.2, "do": "act", "act": "open_arms"}
+    ]},
+    {"kind": "actor", "name": "Ada's pose", "who": "ada", "clips": [
+     {"at": 2.2, "seconds": 2, "do": "pose", "keys": [
+      {"at": 0, "bends": {}},
+      {"at": 1, "bends": {"head": [20, 15, 0], "chest": [10, 0, 0]}}]}
+    ]},
+    {"kind": "actor", "name": "Link", "who": "link", "clips": [
+     {"at": 0.2, "seconds": 0.6, "do": "face", "toward": "ada"},
+     {"at": 0.8, "do": "act", "act": "wave"},
+     {"at": 5.5, "seconds": 1, "do": "act", "act": "nod"}
+    ]},
+    {"kind": "actor", "name": "Link's pose", "who": "link", "clips": [
+     {"at": 2.5, "seconds": 1.5, "do": "pose", "hold": true, "keys": [
+      {"at": 0, "bends": {}},
+      {"at": 0.75, "ease": "out", "bends": {"right_shoulder": [0, 150, 0], "right_elbow": [60, 0, 0]}},
+      {"at": 1.5, "ease": "linear", "bends": {"right_shoulder": [0, 150, 0], "right_elbow": [60, 0, 0],
+                                              "head": [-10, 0, 20]}}]}
+    ]},
+    {"kind": "screen", "name": "Screen", "clips": [
+     {"at": 0, "seconds": 0.4, "do": "flash", "color": [255, 240, 200]}
+    ]},
+    {"kind": "sound", "name": "Sound", "clips": [
+     {"at": 0, "do": "sound", "sound": "NA_SE_SY_ATTENTION_ON"},
+     {"at": 0.5, "seconds": 1, "do": "music", "song": "NA_BGM_FAIRY_FOUNTAIN"}
+    ]}
+   ]},
+  {"name": "into_hall", "scene": "stage", "room": "hall", "plays": {"door": 0}, "once": true, "skip": true,
+   "tracks": [
+    {"kind": "camera", "name": "Camera", "clips": [
+     {"at": 0, "seconds": 3, "shot": "orbit", "look": [0, 60, -340], "distance": 320, "height": 160, "from": 180,
+      "turn": 120, "zoom": 50},
+     {"at": 3, "seconds": 2, "shot": "follow", "who": "link", "distance": 220, "height": 90}
+    ]},
+    {"kind": "actor", "name": "Link", "who": "link", "clips": [
+     {"at": 3, "seconds": 2, "do": "walk", "to": [0, 0, -260]}
+    ]},
+    {"kind": "words", "name": "Words", "clips": [
+     {"at": 1, "seconds": 1.8, "text": "hall_note", "wait": false}
+    ]},
+    {"kind": "screen", "name": "Screen", "clips": [
+     {"at": 0, "seconds": 1, "do": "fade_in"},
+     {"at": 3, "seconds": 1, "do": "shake", "strength": 6},
+     {"at": 5, "seconds": 0.5, "do": "fade_out"},
+     {"at": 5.5, "seconds": 0.5, "do": "fade_in"}
+    ]},
+    {"kind": "sound", "name": "Sound", "clips": [
+     {"at": 0, "seconds": 1, "do": "silence"}
+    ]}
+   ]},
+  {"name": "puppets", "scene": "stage", "room": "foyer", "plays": "event", "once": true, "skip": true,
+   "tracks": [
+    {"kind": "camera", "name": "Camera", "clips": [
+     {"at": 0, "seconds": 5, "shot": "still", "eye": [0, 90, 600], "look": [0, 45, 330]},
+     {"at": 5, "seconds": 5.2, "shot": "move", "eye": [30, 70, 650], "look": [-10, 100, 330], "to_eye": [60, 90, 680],
+      "to_look": [60, 90, 330], "zoom": 75, "ease": "smooth"}
+    ]},
+    {"kind": "puppet", "name": "Stop motion", "clips": [
+     {"at": 0.25, "each": 4, "pictures": [
+       {"hold": 4, "dolls": {
+        "link": {"pos": [-60, 0, 330], "yaw": 90, "bends": {}},
+        "ada": {"pos": [60, 0, 330], "yaw": 270, "bends": {}}}},
+       {"dolls": {
+        "link": {"pos": [-60, 0, 330], "yaw": 90, "bends": {"left_shoulder": [0, 45, 0], "right_shoulder": [0, 45, 0]}},
+        "ada": {"pos": [60, 0, 330], "yaw": 270, "bends": {"head": [15, 0, 0]}}}},
+       {"hold": 3, "dolls": {
+        "link": {"pos": [-60, 0, 330], "yaw": 90, "bends": {"left_shoulder": [0, 90, 0], "right_shoulder": [0, 90, 0]}},
+        "ada": {"pos": [60, 0, 330], "yaw": 270, "bends": {"head": [25, 0, 0]}}}},
+       {"dolls": {
+        "link": {"pos": [-52, 0, 330], "yaw": 75, "bends": {"left_shoulder": [0, 130, 0], "right_shoulder": [0, 50, 0], "left_hip": [0, 20, 0]}},
+        "ada": {"pos": [52, 0, 330], "yaw": 285, "bends": {"left_shoulder": [0, 50, 0], "right_shoulder": [0, 130, 0], "chest": [0, 8, 0]}}}},
+       {"dolls": {
+        "link": {"pos": [-46, 0, 330], "yaw": 60, "bends": {"left_shoulder": [0, 150, 0], "right_shoulder": [0, 30, 0], "left_hip": [0, 35, 0]}},
+        "ada": {"pos": [46, 0, 330], "yaw": 300, "bends": {"left_shoulder": [0, 30, 0], "right_shoulder": [0, 150, 0], "chest": [0, 12, 0]}}}},
+       {"dolls": {
+        "link": {"pos": [-52, 0, 330], "yaw": 75, "bends": {"left_shoulder": [0, 130, 0], "right_shoulder": [0, 50, 0], "left_hip": [0, 20, 0]}},
+        "ada": {"pos": [52, 0, 330], "yaw": 285, "bends": {"left_shoulder": [0, 50, 0], "right_shoulder": [0, 130, 0], "chest": [0, 8, 0]}}}},
+       {"dolls": {
+        "link": {"pos": [-60, 0, 330], "yaw": 90, "lift": -10, "bends": {"left_hip": [55, 0, 0], "left_knee": [95, 0, 0], "right_hip": [55, 0, 0], "right_knee": [95, 0, 0], "chest": [20, 0, 0]}},
+        "ada": {"pos": [60, 0, 330], "yaw": 270, "bends": {}}}},
+       {"dolls": {
+        "link": {"pos": [-60, 0, 330], "yaw": 90, "lift": 18, "bends": {"left_shoulder": [0, 160, 0], "right_shoulder": [0, 160, 0]}},
+        "ada": {"pos": [60, 0, 330], "yaw": 270, "bends": {"left_shoulder": [70, 0, 0], "right_shoulder": [70, 0, 0], "left_elbow": [30, 0, 0], "right_elbow": [30, 0, 0]}}}},
+       {"hold": 2, "dolls": {
+        "link": {"pos": [-60, 0, 330], "yaw": 90, "lift": 30, "bends": {"left_shoulder": [0, 165, 0], "right_shoulder": [0, 165, 0], "left_hip": [0, 25, 0], "right_hip": [0, 25, 0], "head": [-20, 0, 0]}},
+        "ada": {"pos": [60, 0, 330], "yaw": 270, "bends": {"left_shoulder": [80, 0, 0], "right_shoulder": [80, 0, 0]}}}},
+       {"hold": 3, "dolls": {
+        "link": {"pos": [-60, 0, 330], "yaw": 90, "bends": {"chest": [45, 0, 0], "head": [10, 0, 0]}},
+        "ada": {"pos": [60, 0, 330], "yaw": 270, "bends": {"chest": [45, 0, 0], "head": [10, 0, 0]}}}}]}
+    ]},
+    {"kind": "actor", "name": "Link", "who": "link", "clips": [
+     {"at": 5, "seconds": 2.05, "do": "pose", "name": "rising_fist", "exact": true, "keys": [
+      {"at": 0, "bends": {}},
+      {"at": 0.3, "bends": {"left_hip": [56, 0, 0], "right_hip": [56, 0, 0], "left_knee": [112, 0, 0], "right_knee": [112, 0, 0], "chest": [30, 0, -36], "right_shoulder": [-20, 8, 0], "right_elbow": [80, 0, 0], "left_shoulder": [50, 6, 0], "left_elbow": [100, 0, 0], "left_ankle": [56, 0, 0], "right_ankle": [56, 0, 0]}, "move": [0, -11.9, 0]},
+      {"at": 0.4, "bends": {"left_hip": [58, 0, 0], "right_hip": [23, 0, 0], "left_knee": [101, 0, 0], "right_knee": [56, 0, 0], "chest": [8, 0, -3], "right_shoulder": [76, 2, 0], "right_elbow": [42, 0, 0], "left_shoulder": [30, 8, 0], "left_elbow": [100, 0, 0], "left_ankle": [8, 0, 0], "right_ankle": [8, 0, 0], "head": [-13, 0, 0]}, "ease": "linear", "move": [0, 24.05, 0]},
+      {"at": 0.5, "bends": {"left_ankle": [-40, 0, 0], "right_ankle": [-40, 0, 0], "chest": [-14, 0, 30], "head": [-26, 0, 0], "right_shoulder": [172, -4, 0], "right_elbow": [4, 0, 0], "left_shoulder": [10, 10, 0], "left_elbow": [100, 0, 0], "left_hip": [60, 0, 0], "left_knee": [90, 0, 0], "right_hip": [-10, 0, 0]}, "ease": "out", "move": [0, 60, 0]},
+      {"at": 0.9, "bends": {"left_ankle": [-40, 0, 0], "right_ankle": [-40, 0, 0], "chest": [-14, 0, 30], "head": [-26, 0, 0], "right_shoulder": [174, -4, 0], "right_elbow": [4, 0, 0], "left_shoulder": [10, 10, 0], "left_elbow": [100, 0, 0], "left_hip": [60, 0, 0], "left_knee": [90, 0, 0], "right_hip": [-10, 0, 0]}, "ease": "out", "move": [0, 150, 0], "spin": 720},
+      {"at": 1.35, "bends": {"left_hip": [40, 0, 0], "right_hip": [40, 0, 0], "left_knee": [80, 0, 0], "right_knee": [80, 0, 0], "left_shoulder": [20, 40, 0], "right_shoulder": [20, 40, 0], "chest": [20, 0, 0], "left_ankle": [40, 0, 0], "right_ankle": [40, 0, 0]}, "ease": "in", "move": [0, -6.3, 0], "spin": 720},
+      {"at": 1.65, "bends": {"chest": [10, 0, 15], "head": [-4, 0, -12], "left_shoulder": [55, 10, 0], "left_elbow": [85, 0, -15], "right_shoulder": [30, 10, 0], "right_elbow": [110, 0, -20], "left_hip": [30, 6, 0], "left_knee": [35, 0, 0], "right_hip": [-14, 10, 0], "right_knee": [22, 0, 0], "left_ankle": [5, 0, 0], "right_ankle": [36, 0, 0]}, "move": [0, -2, 0], "spin": 720},
+      {"at": 2.05, "bends": {}, "spin": 720}]},
+     {"at": 7.1, "seconds": 2.9, "do": "pose", "name": "meteor_drop", "exact": true, "keys": [
+      {"at": 0, "bends": {}},
+      {"at": 0.35, "bends": {"left_hip": [50, 0, 0], "right_hip": [50, 0, 0], "left_knee": [100, 0, 0], "right_knee": [100, 0, 0], "left_shoulder": [-40, 10, 0], "right_shoulder": [-40, 10, 0], "chest": [26, 0, 0], "left_ankle": [50, 0, 0], "right_ankle": [50, 0, 0]}, "move": [0, -9.6, 0]},
+      {"at": 0.55, "bends": {"left_hip": [40, 2, 0], "right_hip": [40, 2, 0], "left_knee": [85, 0, 0], "right_knee": [85, 0, 0], "left_shoulder": [55, 20, 0], "right_shoulder": [55, 20, 0], "chest": [13, 0, 0], "left_ankle": [15, 0, 0], "right_ankle": [15, 0, 0], "head": [-10, 0, 0]}, "ease": "linear", "move": [0, 125.2, 30]},
+      {"at": 0.75, "bends": {"left_shoulder": [150, 30, 0], "right_shoulder": [150, 30, 0], "left_hip": [30, 4, 0], "right_hip": [30, 4, 0], "left_knee": [70, 0, 0], "right_knee": [70, 0, 0], "left_ankle": [-20, 0, 0], "right_ankle": [-20, 0, 0], "head": [-20, 0, 0]}, "ease": "out", "move": [0, 260, 60]},
+      {"at": 1.1, "bends": {"left_shoulder": [-20, 60, 0], "right_shoulder": [-20, 60, 0], "left_hip": [60, 4, 0], "right_hip": [60, 4, 0], "left_knee": [90, 0, 0], "right_knee": [90, 0, 0], "left_ankle": [-20, 0, 0], "right_ankle": [-20, 0, 0], "chest": [20, 0, 0]}, "move": [0, 280, 90], "flip": 360},
+      {"at": 1.3, "bends": {"left_shoulder": [30, 70, 0], "right_shoulder": [30, 70, 0], "left_ankle": [-40, 0, 0], "right_ankle": [-40, 0, 0], "hips": [-24, 0, 0], "chest": [10, 0, 0], "head": [10, 0, 0], "right_hip": [24, 0, 0], "left_hip": [60, 0, 0], "left_knee": [110, 0, 0]}, "ease": "in", "move": [0, 16, 190], "flip": 360},
+      {"at": 1.4, "bends": {"left_hip": [60, 14, 0], "right_hip": [60, 14, 0], "left_knee": [120, 0, 0], "right_knee": [120, 0, 0], "left_shoulder": [10, 70, 0], "right_shoulder": [10, 70, 0], "left_elbow": [10, 0, 0], "right_elbow": [10, 0, 0], "chest": [34, 0, 0], "head": [-20, 0, 0], "left_ankle": [60, 0, 0], "right_ankle": [60, 0, 0]}, "ease": "in", "move": [0, -13.5, 200], "flip": 360},
+      {"at": 2.3, "bends": {"left_hip": [58, 14, 0], "right_hip": [58, 14, 0], "left_knee": [116, 0, 0], "right_knee": [116, 0, 0], "left_shoulder": [10, 60, 0], "right_shoulder": [10, 60, 0], "left_elbow": [10, 0, 0], "right_elbow": [10, 0, 0], "chest": [32, 0, 0], "head": [-18, 0, 0], "left_ankle": [58, 0, 0], "right_ankle": [58, 0, 0]}, "move": [0, -12.8, 200], "flip": 360},
+      {"at": 2.9, "bends": {}, "move": [0, 0, 200], "flip": 360}]}
+    ]},
+    {"kind": "screen", "name": "Screen", "clips": [
+     {"at": 5.4, "seconds": 0.4, "do": "flash", "color": [255, 140, 70]},
+     {"at": 8.45, "seconds": 0.4, "do": "flash", "color": [255, 255, 255]}
+    ]},
+    {"kind": "screen", "name": "Screen", "clips": [
+     {"at": 5.4, "seconds": 0.8, "do": "shake", "strength": 16},
+     {"at": 8.45, "seconds": 0.8, "do": "shake", "strength": 34}
+    ]},
+    {"kind": "screen", "name": "Screen", "clips": [
+     {"at": 8.45, "seconds": 1.6, "do": "quake", "strength": 14}
+    ]},
+    {"kind": "sound", "name": "Sound", "clips": [
+     {"at": 5.4, "seconds": 0, "do": "sound", "sound": "NA_SE_EV_EXPLOSION"},
+     {"at": 5.45, "seconds": 0, "do": "sound", "sound": "NA_SE_EV_WIND_TRAP"},
+     {"at": 6.3, "seconds": 0, "do": "sound", "sound": "NA_SE_EV_BLOCK_BOUND"},
+     {"at": 7.5, "seconds": 0, "do": "sound", "sound": "NA_SE_EV_WIND_TRAP"},
+     {"at": 8.2, "seconds": 0, "do": "sound", "sound": "NA_SE_IT_SWORD_SWING"},
+     {"at": 8.45, "seconds": 0, "do": "sound", "sound": "NA_SE_EV_EXPLOSION"}
+    ]}
+   ]}
+ ],
+ "places": [{"what": "door", "scene": "SCENE_CLOCKTOWER", "room": 0, "pos": [-398, 0, -521], "yaw": 157,
+             "to": {"scene": "stage", "spawn": 0}, "way_back": true}]
+}

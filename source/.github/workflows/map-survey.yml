@@ -1,0 +1,53 @@
+# Surveys Termina Field and Great Bay Coast for where a boss arena fits best, from your ROM (the ROM_URL secret, as
+# for the build). Only numbers and coarse top-down maps come out of it (tools/survey_scenes.py), never game data.
+name: Map survey
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  survey:
+    name: Survey the fields
+    # Pinned: ubuntu-latest is Ubuntu 26.04 now, which no longer has the MIPS binutils (binutils-mips-linux-gnu)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: scripts/install-deps.sh
+
+      - name: Download your ROM
+        env:
+          ROM_URL: ${{ secrets.ROM_URL }}
+        run: python3 tools/download_rom.py "$RUNNER_TEMP/your-rom"
+
+      - name: Keep the compilers between builds
+        # GitHub's release downloads fail now and then; once fetched, the IDO archives come from this cache
+        uses: actions/cache@v4
+        with:
+          path: decomp/tools/compiler_archives/archives
+          key: ido-recomp-v1.2-linux
+
+      - name: Extract the ROM (the same build as the patch)
+        env:
+          # Lets the build fetch the compilers through GitHub's API when the plain release link fails
+          GITHUB_TOKEN: ${{ github.token }}
+        run: scripts/build.sh "$RUNNER_TEMP/your-rom"
+
+      - name: Survey
+        run: |
+          python3 tools/survey_scenes.py decomp/extracted/n64-us/baserom decomp/include/tables/actor_table.h \
+            "$RUNNER_TEMP/survey"
+          echo "=== survey.json"
+          cat "$RUNNER_TEMP/survey/survey.json"
+
+      - name: Upload the survey
+        uses: actions/upload-artifact@v4
+        with:
+          name: map-survey
+          path: ${{ runner.temp }}/survey/
+          retention-days: 7

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>MadMoonMaker</title>
+<!--
+  MadMoonMaker's editor (maker/web/editor/README.md): static ES modules, no build step. makerkit runs in Pyodide in
+  a worker (src/kit/worker.js); the maker's ROM and the autosave stay in this browser's IndexedDB, and nothing is ever
+  uploaded. make-page.py puts this folder beside the build page (dist/editor/), and the format (maker/schema/) in it.
+-->
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="src/ui/theme.css">
+<link rel="stylesheet" href="src/easy/easy.css">
+<link rel="stylesheet" href="src/ui/ornament.css">
+<link rel="stylesheet" href="src/look/game.css">
+<script>
+  // (the theme before the first paint: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+<script type="module" src="src/main.js"></script>
+</head>
+<body>
+<div id="app"><p class="booting">Starting the editor...</p></div>
+<noscript>The editor is a program in the page: it needs JavaScript.</noscript>
+</body>
+</html>

@@ -1,0 +1,265 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "project.schema.json",
+ "type": "object",
+ "description": "A Zelda maker project (maker/README.md, \"The project file\")",
+ "properties": {
+  "format": {
+   "type": "string",
+   "description": "The format it's written in (maker-2)",
+   "pattern": "^maker-[0-9]+$"
+  },
+  "name": {
+   "type": "string",
+   "description": "Its name"
+  },
+  "about": {
+   "type": "string",
+   "description": "What it is, in a line or two"
+  },
+  "playtest": {
+   "type": "string",
+   "description": "Its play test route (maker/test.sh)"
+  },
+  "text": {
+   "type": "object",
+   "description": "Its messages, by name",
+   "additionalProperties": {
+    "$ref": "#/$defs/message"
+   }
+  },
+  "flags": {
+   "type": "array",
+   "description": "Its own flags: kept through the Song of Time, or for the cycle",
+   "items": {
+    "anyOf": [
+     {
+      "type": "string",
+      "description": "A kept flag's name"
+     },
+     {
+      "type": "object",
+      "description": "A flag",
+      "properties": {
+       "name": {
+        "type": "string",
+        "description": "Its name"
+       },
+       "cycle": {
+        "type": "boolean",
+        "description": "For the cycle only",
+        "default": false
+       }
+      },
+      "required": [
+       "name"
+      ],
+      "additionalProperties": false
+     }
+    ]
+   }
+  },
+  "start": {
+   "$ref": "common.schema.json#/$defs/entrance",
+   "description": "The project's way in"
+  },
+  "scenes": {
+   "type": "array",
+   "description": "Its scenes",
+   "items": {
+    "$ref": "#/$defs/scene"
+   }
+  },
+  "places": {
+   "type": "array",
+   "description": "Changes to the game's own rooms",
+   "items": {
+    "$ref": "places.schema.json#/$defs/place"
+   }
+  },
+  "talks": {
+   "$ref": "people.schema.json#/$defs/talks"
+  },
+  "cards": {
+   "$ref": "boss.schema.json#/$defs/cards"
+  },
+  "creatures": {
+   "$ref": "boss.schema.json#/$defs/creatures"
+  },
+  "items": {
+   "type": "array",
+   "description": "Its own items",
+   "items": {
+    "$ref": "items.schema.json#/$defs/projectItem"
+   }
+  },
+  "cutscenes": {
+   "type": "array",
+   "description": "Its cutscenes",
+   "items": {
+    "$ref": "cutscenes.schema.json#/$defs/cutscene"
+   }
+  }
+ },
+ "required": [
+  "format"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "message": {
+   "description": "A message: its text, or its text and its box",
+   "anyOf": [
+    {
+     "type": "string",
+     "description": "Its text"
+    },
+    {
+     "type": "object",
+     "description": "A message",
+     "properties": {
+      "text": {
+       "type": "string",
+       "description": "Its text: \\n a new line, {break} a new box, marks in braces (makerkit/text.py)"
+      },
+      "box": {
+       "description": "Its box",
+       "enum": [
+        "plain",
+        "tatl",
+        "sign",
+        "top",
+        "bottom",
+        "title"
+       ],
+       "default": "plain"
+      },
+      "next": {
+       "$ref": "common.schema.json#/$defs/message",
+       "description": "Another message shown after it"
+      }
+     },
+     "additionalProperties": false
+    }
+   ]
+  },
+  "actor": {
+   "type": "object",
+   "description": "A game actor by name",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "actor": {
+     "$ref": "common.schema.json#/$defs/actor",
+     "description": "The actor (ACTOR_X)"
+    },
+    "params": {
+     "type": "integer",
+     "description": "Its params",
+     "default": 0
+    },
+    "object": {
+     "$ref": "common.schema.json#/$defs/object",
+     "description": "Its object (its profile's by default)"
+    }
+   },
+   "required": [
+    "kind",
+    "actor"
+   ],
+   "additionalProperties": false
+  },
+  "scene": {
+   "type": "object",
+   "description": "A scene of the project's: its rooms (boxes, or drawn on a grid), joined by ways",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "Its name"
+    },
+    "title": {
+     "$ref": "common.schema.json#/$defs/message",
+     "description": "Its title card's message"
+    },
+    "about": {
+     "type": "string",
+     "description": "What it is, in a line"
+    },
+    "kind": {
+     "description": "Its kind: its rooms' types, its keep, cameras and sound",
+     "enum": [
+      "dungeon",
+      "normal",
+      "indoors"
+     ],
+     "default": "dungeon"
+    },
+    "music": {
+     "$ref": "common.schema.json#/$defs/song",
+     "description": "Its music"
+    },
+    "outdoor": {
+     "type": "boolean",
+     "description": "Under the game's sky: its rooms open above unless they say otherwise, its light through the day",
+     "default": false
+    },
+    "rooms": {
+     "type": "array",
+     "description": "Its rooms",
+     "items": {
+      "$ref": "room.schema.json#/$defs/room"
+     },
+     "minItems": 1,
+     "maxItems": 32
+    },
+    "doors": {
+     "type": "array",
+     "description": "The ways between its rooms",
+     "items": {
+      "$ref": "room.schema.json#/$defs/way"
+     },
+     "minItems": 0,
+     "maxItems": 48
+    },
+    "spawns": {
+     "type": "array",
+     "description": "Where Link comes in (its entrances 0 to 31: one past its spawns is spawn 0)",
+     "items": {
+      "$ref": "room.schema.json#/$defs/spawn"
+     },
+     "minItems": 1,
+     "maxItems": 32
+    }
+   },
+   "required": [
+    "rooms",
+    "spawns"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

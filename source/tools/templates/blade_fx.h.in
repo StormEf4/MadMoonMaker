@@ -1,0 +1,22 @@
+#ifndef @GUARD@
+#define @GUARD@
+
+#include "global.h"
+#include "mod_blade_swing.h"
+
+struct @STRUCT@;
+
+typedef void (*@STRUCT@ActionFunc)(struct @STRUCT@*, PlayState*);
+
+typedef struct @STRUCT@ {
+    Actor actor;
+    @STRUCT@ActionFunc actionFunc;
+    ModBladeSwing swing; // Link's swings as it reads them (the swing kit, src/kit/mod_blade_swing.inc.c)
+    Vec3f tip;           // The blade's tip at its last update, while `edge` (ModBladeSwing_Edge), for its Draw
+    s16 line;            // Its blade's line (MOD_BLADE_*: its params, as the registry spawns it)
+    s16 timer;           // Frames since it was spawned
+    s16 stateTimer;      // Frames into what it's doing (one clock per state, owned by the state)
+    u8 edge;             // Whether the blade had an edge at its last update (a swing under way, drawn swinging)
+} @STRUCT@;
+
+#endif

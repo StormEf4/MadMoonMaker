@@ -1,0 +1,9 @@
+// @ABOUT@: the piece @PIECE_NAME@ drawn on Link's human form at
+// @SIZE_WORDS@,
+// its legs and age row the @SKELETON_WORDS@; @HOME_WORDS@.
+// Its look @LOOK@ streams the piece while he's drawn as it; things are placed on
+// @WEAR_BODY@; its places @PLACES@ (z_mod_body.c); its standing rules @RULES@;
+// its actor @ACTOR@ and its voice @VOICE@
+MOD_BODY(@BODY@, @KIND@, @PIECE@,
+         @LOOK@, PLAYER_FORM_HUMAN, @SKELETON_FORM@, @SIZE_NUM@, @SIZE_DEN@, @TALLER@, @TUNIC_R@, @TUNIC_G@,
+         @TUNIC_B@, @HOME@, @WEAR_BODY@, @PLACES@, @RULES@, @ACTOR@, @VOICE@)

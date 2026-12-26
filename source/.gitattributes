@@ -1,0 +1,5 @@
+# Scripts must keep Unix line endings to run in Linux/WSL, even when cloned with Git for Windows
+* text=auto eol=lf
+*.bat text eol=crlf
+rom/README.txt text eol=crlf
+tools/templates/patcher/HOW-TO-PATCH.txt text eol=crlf

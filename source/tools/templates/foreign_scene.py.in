@@ -1,0 +1,52 @@
+"""
+The scene @MOD_SCENE@: @ABOUT@. Its description, read by tools/gen_scenes.py (tools/kit.py new-foreign --kind scene
+started it from tools/templates/foreign_scene.py.in): a scene of the mod's own made of Ocarina of Time's @SCENE@, its
+pieces src/mod_foreign.def's @NAME@ (the scene file's: the collision, the light settings, the textures) and its
+rooms' (each one's lists), filled by the patcher from the player's own ROM (docs/adding-things.md, "A scene of another
+game's").
+
+Kept from the template:
+- OoT's coordinates are kept: its collision is the piece's, as OoT has it, so every number here is a place on its
+  floors. They are derived numbers (positions, never a byte of the ROM): tools/kit.py oot scene @SCENE@ shows its
+  spawns' and exits' floors, and tools/kit.py oot scene @SCENE@ --check tools/scenes/@MOD_SCENE@.py checks this
+  description against it with your ROM (each spawn and landmark on a floor of its room's at its height and not an
+  exit's, each exit floor's box its exit's, each way's sides its rooms' floors, each path's legs on floors).
+- Every spawn and every landmark has a name (upper case): src/mod_scene_names.h defines each
+  (MOD_@MOD_UPPER@_SPAWN_<NAME>, MOD_@MOD_UPPER@_LANDMARK_<NAME>_X...), and the code and the play test name them so,
+  never by number; so is an actor's Place another actor aims at (Place(name=): MOD_@MOD_UPPER@_PLACE_<NAME>_X...).
+  A spawn's start mode is PLAYER_START_MODE_B (Link standing) unless it's a doorway's.
+- Its exits are the piece's floors' (exit n the floors naming n), each an entrance(SCENE, spawn), never the way back
+  (the scene is entered by a warp, which writes none). The start leads every one out to South Clock Town
+  (MOD_FOREIGN_WAY_OUT's).
+- The ways between rooms are the other game's (its transition actors), a hall each: no door or shutter, whose
+  doorway the generator would cut in walls it doesn't write.
+- Its materials are a ForeignTint for each segment 8 to 0xD the rooms' lists call: the colours the other game's draw
+  config set there in its steady state (derived numbers), the primitive colour and the environment colour where it
+  sets one. A segment left without one would follow a pointer left from another scene (tools/check_scenes.py).
+- The mod's actors are Place lines of a room (after the clock, written first by the generator), never the other
+  game's actors, and the objects they need are in that room's objects.
+- It is never entered without its pieces: the fill's onSceneEnter row turns its entrance into MOD_FOREIGN_WAY_OUT before
+  the scene's file is read. Its play test: a step that needs "oot" and its absent case (without=("oot",)).
+"""
+
+from scenekit import (Door, ExitFloor, ForeignRoom, ForeignScene, ForeignTint, Landmark, Place,  # noqa: F401
+                      ScenePath, Spawn, entrance)
+
+
+def scene():
+    return ForeignScene(
+        "@ABOUT@",
+        piece="@NAME@",
+        rooms=[
+@ROOM_LINES@
+        ],
+        spawns=[
+@SPAWN_LINES@
+        ],
+        exits=[@EXIT_LINES@],
+        doors=[@DOOR_LINES@],
+        # One for each segment 8 to 0xD the rooms' lists call: the other game's draw config's colours (stand-ins)
+        materials=[@TINT_LINES@],
+        landmarks=[],
+        exit_floors=[],
+        music="NA_BGM_NO_MUSIC", ambience="AMBIENCE_ID_13")

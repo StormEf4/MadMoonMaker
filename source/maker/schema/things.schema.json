@@ -1,0 +1,287 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "things.schema.json",
+ "description": "The things part (makerkit/parts/things.py)",
+ "$defs": {
+  "thing": {
+   "type": "object",
+   "description": "A thing: its look, motion and what touching it does",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "color": {
+     "$ref": "common.schema.json#/$defs/color",
+     "description": "A crystal's colour"
+    },
+    "model": {
+     "$ref": "#/$defs/model",
+     "description": "Which of the game's models it is (none: a crystal)"
+    },
+    "model_look": {
+     "$ref": "#/$defs/modelLook"
+    },
+    "scale": {
+     "type": "number",
+     "description": "Its size (1: the usual)",
+     "minimum": 0.02,
+     "maximum": 10,
+     "default": 1.0
+    },
+    "stretch": {
+     "type": "array",
+     "description": "[wide, tall, deep]: each side's size of its own, times its size",
+     "items": {
+      "type": "number",
+      "description": "Times",
+      "minimum": 0.1,
+      "maximum": 10
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "lean": {
+     "type": "array",
+     "description": "[forward, sideways]: how it leans, in degrees",
+     "items": {
+      "type": "number",
+      "description": "Degrees",
+      "minimum": -180,
+      "maximum": 180
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "raise": {
+     "type": "number",
+     "description": "How far over the floor it's raised",
+     "minimum": -32767,
+     "maximum": 32767,
+     "default": 0
+    },
+    "shadow": {
+     "type": "boolean",
+     "description": "Its shadow on the floor",
+     "default": true
+    },
+    "solid": {
+     "description": "What of it is solid: nothing, a round post Link's kept off, or its whole box (he stands on it)",
+     "enum": [
+      "none",
+      "round",
+      "box"
+     ],
+     "default": "none"
+    },
+    "hit": {
+     "description": "What striking it does: nothing, it breaks, or it sets its flag",
+     "enum": [
+      "none",
+      "break",
+      "flag"
+     ],
+     "default": "none"
+    },
+    "hits": {
+     "type": "integer",
+     "description": "How many hits that takes",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 1
+    },
+    "drop": {
+     "description": "What it leaves as it breaks",
+     "enum": [
+      "nothing",
+      "rupee_green",
+      "rupee_blue",
+      "rupee_red",
+      "rupee_purple",
+      "rupee_huge",
+      "heart",
+      "magic_small",
+      "magic_big",
+      "deku_nut",
+      "deku_nuts",
+      "deku_stick",
+      "bombs",
+      "arrows_10",
+      "arrows_30"
+     ],
+     "default": "nothing"
+    },
+    "motion": {
+     "description": "How it moves",
+     "enum": [
+      "still",
+      "spin",
+      "bob",
+      "circle",
+      "float",
+      "slide",
+      "lift",
+      "rock",
+      "face"
+     ],
+     "default": "still"
+    },
+    "speed": {
+     "type": "integer",
+     "description": "How fast it moves",
+     "default": 0
+    },
+    "radius": {
+     "type": "integer",
+     "description": "How far it moves: a circle's radius, a bob's height, how far it slides or lifts, a rock's degrees",
+     "default": 0
+    },
+    "start": {
+     "type": "number",
+     "description": "Where in its motion it starts (0 to 1)",
+     "minimum": 0,
+     "maximum": 1,
+     "default": 0
+    },
+    "touch": {
+     "description": "What touching it does",
+     "enum": [
+      "none",
+      "heal",
+      "hurt",
+      "rupees",
+      "flag"
+     ],
+     "default": "none"
+    },
+    "amount": {
+     "type": "integer",
+     "description": "A heal's or hurt's health (16 a heart), or rupees",
+     "default": 0
+    },
+    "flag": {
+     "$ref": "common.schema.json#/$defs/flag",
+     "description": "The flag a \"flag\" touch (or \"once\") sets"
+    },
+    "once": {
+     "type": "boolean",
+     "description": "Taken away for good once touched (its flag set)",
+     "default": false
+    },
+    "need": {
+     "$ref": "common.schema.json#/$defs/flag",
+     "description": "Shown only while this flag is set"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "model": {
+   "type": "string",
+   "description": "One of the game's models, by its id in the runtime's catalog (runtime.json's \"models\")",
+   "minLength": 1
+  },
+  "modelLook": {
+   "type": "object",
+   "description": "How a model looks (makerkit/parts/models.py): each its own by default",
+   "properties": {
+    "anim": {
+     "type": "string",
+     "description": "Its animation, by name"
+    },
+    "speed": {
+     "type": "number",
+     "description": "How fast it plays (1: its own)",
+     "minimum": 0,
+     "maximum": 10,
+     "default": 1.0
+    },
+    "play": {
+     "description": "How it plays: over and over, once (it stays at its end), or held still at a frame",
+     "enum": [
+      "loop",
+      "once",
+      "hold"
+     ],
+     "default": "loop"
+    },
+    "frame": {
+     "type": "integer",
+     "description": "The frame it starts (or is held) at",
+     "minimum": 0,
+     "default": 0
+    },
+    "faces": {
+     "type": "array",
+     "description": "A face for each of its places for one, by name (null: its first)",
+     "items": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "minItems": 0,
+     "maxItems": 6
+    },
+    "paints": {
+     "type": "array",
+     "description": "A colour for each part of it that takes one",
+     "items": {
+      "description": "A colour, or null for its own",
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/color"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "minItems": 0,
+     "maxItems": 7
+    },
+    "tint": {
+     "$ref": "common.schema.json#/$defs/color",
+     "description": "A colour the whole of it is washed with"
+    },
+    "wash": {
+     "type": "number",
+     "description": "How much (0: none, 1: all colour)",
+     "minimum": 0,
+     "maximum": 1,
+     "default": 0.5
+    },
+    "talk": {
+     "type": "string",
+     "description": "A person's: its animation while they talk, by name"
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+}

@@ -1,0 +1,55 @@
+/*
+ * Mod: the mod's items, the ones kept in the pouch: one line each (see mod_item.h). Each file that needs a column
+ * defines MOD_ITEM to pick it out and includes this file.
+ *
+ * Append only. A line's place is its item's pouch slot (MOD_POUCH_SLOT_FIRST and up) and its id (MOD_ITEM_ID_FIRST and
+ * up), which the save keeps on every C button the item is equipped to: a line is never moved or taken out, and a new
+ * item goes at the end.
+ *
+ * MOD_ITEM(item, id, owned, fight, can, icon, name, use, press, here, start, stop, isOn, forms, given)
+ * - item:  its name (ITEM_MOD_*). This line is the only place its id is given.
+ * - id:    its id: MOD_ITEM_ID_FIRST (0xD0) plus its place, so the next line's is the next id (z_mod_item.c checks it).
+ *          The mod's own range, which no item of the game's has (mod_item.h). Older versions of the mod borrowed one of
+ *          the game's ids for each item; an older file's are changed to these as it's read in (z_mod_save.c).
+ * - owned: its pouch flag, in the save and kept through the Song of Time (the save-flag registry, tools/mod_flags.py).
+ * - fight, can: its line in the ability registry (mod_ability.h): whether it's refused while a boss fight is on
+ *          (MOD_FIGHT_*), and what it can do (MOD_CAN_*, MOD_IS_*, MOD_HOLDS_LINK).
+ * - icon, name: its C button and pause menu icon (32x32 RGBA32) and its pause menu name (128x16 IA4), from its
+ *          item module's item_textures() (tools/item_<name>.py; tools/gen_item_textures.py writes them into
+ *          mod_item_textures.inc.c). They're
+ *          in the ROM only (mod_item_static), read from there when shown: an item costs no RAM for them.
+ * - use:   what its C button does (s32 use(play, player, btn), in its module, true when it was used), once the press
+ *          has passed the tests below.
+ * - press: how the press is taken (MOD_ITEM_KEEPS_HANDS, _EMPTIES_HANDS, _ASKS_LATER: mod_item.h).
+ * - here:  where it can be used (s32 here(play)), or NULL for anywhere. Never a list of scenes: only what has to hold
+ *          for it to be there, each a kit test (room for a body, ModBoss_RoomForBody; memory for its overlay,
+ *          ModBoss_RoomForActor), so it works in every scene where that holds, as the companion and telekinesis do.
+ * - start, stop: what it needs of Link (MOD_LINK_*, ModLink_CanAct) to be used while it's off, and while it's on (to
+ *          turn it off). Turning something off usually needs nothing: 0. Never MOD_LINK_NO_FIGHT: whether a boss fight
+ *          refuses it is its fight rule's (asked first), which a boss can change for its fight.
+ * - isOn:  whether it's on (s32 isOn(void)), or NULL for an item that's never on (each press starts it afresh).
+ * - forms: the forms its C button works in (MOD_ITEM_ALL_FORMS, or MOD_ITEM_FORM(PLAYER_FORM_*) together); in the
+ *          others the button is greyed out, and so is its icon in the pause menu (ModItem_FormCanUse).
+ * - given: what having it means besides its flag (void given(void), in its module), run by ModItem_Give once the flag
+ *          is set, whoever gives it; or NULL for nothing.
+ *
+ * A press goes, in order: the boss fight's rule (ModBoss_TryUse: the line's, or the fight's boss's own; not while it's
+ * on: its press turns it off), `here`, the needs, then `use`; anything refused plays the error sound. See ModItem_Press (z_mod_item.c).
+ */
+// clang-format off
+
+// The Developer Kit (z_mod_dev.c): its menu of the developer kit's tools (mod_dev.def), on and off; every file has it
+// (given as it's read in). Allowed in a fight, where trying things out happens; it does nothing Link could
+MOD_ITEM(ITEM_MOD_DEV_KIT, 0xD0, WEEKEVENTREG_MOD_POUCH_DEV_KIT,
+         MOD_FIGHT_ALLOWED, 0,
+         gModDevKitIconTex, gModDevKitNameTex,
+         ModDev_UseDevKit, MOD_ITEM_KEEPS_HANDS, NULL, MOD_DEV_LINK_NEEDS, 0, NULL, MOD_ITEM_ALL_FORMS, NULL)
+// The journal: each quest under way, a box each (z_mod_quest.c, ModQuest_ShowJournal); the sword master gives it as
+// his quest begins
+MOD_ITEM(ITEM_MOD_JOURNAL, 0xD1, WEEKEVENTREG_MOD_POUCH_JOURNAL,
+         MOD_FIGHT_ALLOWED, 0,
+         gModJournalIconTex, gModJournalNameTex,
+         ModQuest_UseJournal, MOD_ITEM_KEEPS_HANDS, NULL, MOD_LINK_NO_CUTSCENE | MOD_LINK_NO_TEXT | MOD_LINK_ALIVE, 0,
+         NULL, MOD_ITEM_ALL_FORMS, NULL)
+
+// clang-format on

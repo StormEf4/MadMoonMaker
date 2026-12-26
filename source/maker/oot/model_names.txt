@@ -1,0 +1,900 @@
+# The names and groups of Ocarina of Time's models (maker/oot/make_models.py), written as Majora's Mask's are
+# (maker/runtime/model_names.txt says how each line reads).
+
+gameplay_keep | props | Game keep
+  scale 0.008 of gFairySkel
+  scale 0.01 of gFishSkel
+  scale 0.01 of gBugSkel
+  scale 0.01 of gSignRectangularDL
+  scale 0.01 of gSignDirectionalDL
+  scale 0.02 of gLiftableRockDL
+  scale 0.01 of gUnusedRockRectangularPrism1DL
+  scale 0.01 of gUnusedRockRectangularPrism3DL
+  scale 0.02 of gGrassBladesDL
+  scale 0.04 of gTreeStumpDL
+  gArrowSkel = Arrow in flight | items
+  gDoorSkel = Wooden door | doors
+  gFairySkel = Fairy | animals
+  gFishSkel = Fish | animals
+  gBugSkel = Bug | animals
+  rest
+  gDoorRightDL = Wooden door, its other half | doors
+  gDungeonDoorDL = Dungeon door | doors
+  gFlatBlockDL = Tall block, plain | machines
+  gFlatRotBlockDL = Flat block, plain | machines
+  gLiftableRockDL = Rock to lift, plain | plants
+  gUnusedRockRectangularPrism1DL = Standing stone, plain | plants
+  gUnusedRockRectangularPrism3DL = Lying stone, plain | plants
+  gSmallCubeDL = Cube, plain | props
+  gTreeStumpDL = Tree stump | plants
+  gGrassBladesDL = Tall grass | plants
+  gSignDirectionalDL = Signpost with an arrow | props
+  gSignRectangularDL = Signpost | props
+  gBombchuDL = Bombchu on the ground | items
+  gRupeeDL = Rupee on the ground | items
+gameplay_dangeon_keep | props | Dungeon keep
+  scale 0.01 of gDoorLockDL
+  rest
+  gPotDL = Pot, dungeon | props
+  gSmallWoodenBoxDL = Small crate | props
+  gPushBlockDL = Block to push, dungeon | machines
+  gWoodenPlatofrmDL = Wooden platform | machines
+  gFloorSwitch1DL = Floor switch, yellow | machines
+  gFloorSwitch2DL = Floor switch, blue | machines
+  gFloorSwitch3DL = Floor switch, red | machines
+  gRustyFloorSwitchDL = Floor switch, rusty | machines
+  gEyeSwitch1DL = Eye switch, gold | machines
+  gEyeSwitch2DL = Eye switch, silver | machines
+  gBetaCrystalSwitchDL = Crystal switch, early | machines
+  gBetaFloorSwitchDL = Floor switch, early | machines
+  gDoorChainDL = Chain | props
+  gDoorLockDL = Door lock | doors
+  Crystal switch : gCrystalSwitchCoreOpaDL + gCrystalSwitchCoreXluDL | machines
+  Crystal switch, eyed : gCrystalSwitchDiamondOpaDL + gCrystalSwitchDiamondXluDL | machines
+gameplay_field_keep | plants | Field keep
+  scale 0.01 of gButterflySkel
+  scale 0.01 of gFieldUnusedFishSkel
+  scale 0.02 of gHanaDL
+  scale 0.4 of gSilverRockDL
+  gButterflySkel = Butterfly | animals
+  gFieldUnusedFishSkel = Unused fish | animals
+  rest
+  gFieldBeehiveDL = Beehive | plants
+  gFieldBushDL = Little plant | plants
+  gHanaDL = Red flowers | plants
+  gSilverRockDL = Silver boulder | plants
+  gFieldKakeraDL = Small rock | plants
+  gFieldDoorLeftDL = House door | doors
+  gFieldDoorRightDL = House door, its other half | doors
+  gBgBombwallNormalDL = Cave wall that bombs break | buildings
+  gBgBombwallBrokenDL = Cave wall, broken open | buildings
+
+Bb | enemies | Bubble
+ahg | people | Hylian man
+  anims ec gDemoEcOldManAnim
+  anims os_anime
+  idle gObjOsAnim_092C
+am | enemies | Armos
+ane | people | Cucco lady
+  anims ec gDemoEcCuccoLadyAnim
+  anims os_anime
+  idle gObjOsAnim_07D0
+ani | people | Man on the roof
+anubice | enemies | Anubis
+aob | people | Hylian woman in an apron
+  anims os_anime
+  idle gObjOsAnim_16EC
+b_heart | items | Heart container on the ground
+bba | people | Old Hylian woman
+  anims ec gDemoEcOldManAnim
+  anims os_anime
+  idle gObjOsAnim_4CF4
+bdan_objects | props | Jabu-Jabu's
+  rest
+  gJabuBlueFloorSwitchDL = Jabu-Jabu's switch, blue | machines
+  gJabuYellowFloorSwitchDL = Jabu-Jabu's switch, yellow | machines
+  gJabuElevatorPlatformDL = Jabu-Jabu's lift | machines
+  gJabuFallingPlatformDL = Jabu-Jabu's falling platform | machines
+  gJabuObjectsLargeRotatingSpikePlatformDL = Jabu-Jabu's spiked platform | machines
+  gJabuWebDoorDL = Jabu-Jabu's web | doors
+bdoor | doors | Boss door
+  rest
+  gBossDoorDL = Boss door
+  gBossDoorLockDL = Boss door's lock
+bg | people | Bombchu Bowling girl
+bigokuta | bosses | Big Octo
+bird | animals | Bird
+bji | people | Old Hylian man
+  anims ec gDemoEcOldManAnim
+  anims os_anime
+  idle gObjOsAnim_4E90
+bl | enemies | Biri
+blkobj | buildings | Room of illusion
+  rest
+  gIllusionRoomTreeDL = Dead tree | plants
+  gIllusionRoomNormalDL = Dark Link's room
+bob | people | Hylian woman with a basket
+  anims ec gDemoEcOldManAnim
+  anims os_anime
+  idle gObjOsAnim_265C
+boj | people | Hylian man with a mustache
+  anims os_anime
+  idle gObjOsAnim_0228
+bombf | plants | Bomb flower
+  rest
+  Bomb flower, picked : gBombFlowerLeavesDL + gBombFlowerBaseLeavesDL
+  gBombFlowerLeavesDL = Bomb flower's leaves
+bombiwa | plants | Boulder that bombs break
+  scale 0.1
+bowl | machines | Bombchu Bowling wall
+  gBowlingFirstWallDL = Bombchu Bowling target
+  gBowlingSecondWallDL = Bombchu Bowling target, half
+box | props | Treasure chest
+  rest
+brob | enemies | Brob
+bubble | enemies | Shabom
+bv | bosses | Barinade
+  rest
+  gBarinadeBodySkel = Barinade
+  gBarinadeBariSkel = Barinade's Bari
+bw | enemies | Torch Slug
+bwall | buildings | Wall that bombs break
+bxa | machines | Jabu-Jabu's tentacle
+  rest
+  @1D80 = Jabu-Jabu's tentacle
+cne | people | Young Hylian woman
+  anims os_anime
+  idle gObjOsAnim_28DC
+cob | people | Hylian woman, dressed up
+  anims os_anime
+  idle gObjOsAnim_16EC
+cow | animals | Cow
+  gCowBodySkel = Cow
+  gCowTailSkel = Cow's tail
+crow | enemies | Guay
+cs | people | Graveyard boy
+d_elevator | machines | Small elevator
+d_hsblock | machines | Hookshot target
+  gHookshotPostDL = Hookshot post
+  gHookshotTargetDL = Hookshot target
+d_lift | machines | Collapsing platform
+  gCollapsingPlatformDL = Collapsing platform
+daiku | people | Carpenter
+  anims ec gDemoEcCarpenterAnim
+ddan_objects | buildings | Dodongo's Cavern
+  gDodongoBarsDL = Dodongo's Cavern bars | doors
+  gDodongoDoorDL = Dodongo's Cavern door | doors
+  gDodongoFallingStairsDL = Stairs that fall
+  gDodongoLowerJawDL = Great Dodongo's jaw
+  gDodongoRisingPlatformDL = Dodongo's Cavern column
+dekubaba | enemies | Deku Baba
+dekujr | plants | Deku Tree Sprout
+  @30D0 = Deku Tree Sprout
+  @32D8 = Light over the sprout | effects
+dekunuts | enemies | Mad Scrub
+demo_6k | effects | Sage's light
+  rest
+demo_kekkai | effects | Barrier
+  rest
+  gFireTrialPlatformDL = Fire trial platform | machines
+  gGanonsCastleDoorDL = Ganon's Castle door | doors
+  gWaterTrialIceBlockDL = Water trial block | machines
+  gClearBlockDL = Clear block | machines
+  gLightTrialFakeWallDL = Light trial false wall | buildings
+  gTowerBarrierDL = Tower's barrier
+  gTrialBarrierOrbDL = Trial's orb
+  gSpiritTrialWebDL = Spirit trial web
+dh | enemies | Dead Hand
+  rest
+  object_dh_Skel_007E88 = Dead Hand
+  object_dh_Skel_000BD8 = Dead Hand's hand
+dnk | people | Forest Stage Deku Scrub
+dns | people | King of the Deku Scrubs
+dodojr | enemies | Baby Dodongo
+dodongo | enemies | Dodongo
+dog | animals | Dog
+door_gerudo | doors | Gerudo cell door
+  gGerudoCellDoorDL = Gerudo cell door
+door_killer | doors | False door
+  rest
+ds | people | Granny of the potion shop
+ds2 | people | Potion shop keeper
+  anims ec gDemoEcPotionShopOwnerAnim
+du | people | Darunia
+dy_obj | people | Great Fairy
+  gGreatFairyBetaDL = Great Fairy, early
+efc_crystal_light | effects | Crystal light
+efc_doughnut | effects | Death Mountain's cloud
+  rest
+  gDeathMountainCloudCircleFieryDL = Death Mountain's cloud, fiery
+efc_erupc | effects | Eruption
+  rest
+efc_fire_ball | effects | Creation's ball of fire
+efc_lgt_shower | effects | Enlivening light
+efc_star_field | effects | Field of stars
+  rest
+  @80 = Falling star
+efc_tw | effects | Time warp
+ei | enemies | Stinger
+fa | people | Kokiri girl's head
+  rest
+fd | bosses | Volvagia
+  rest
+  gVolvagiaHeadSkel = Volvagia's head
+  gVolvagiaRibsDL = Volvagia's bones
+  gVolvagiaSkullDL = Volvagia's skull
+  gVolvagiaPlatformDL = Volvagia's platform | machines
+fd2 | bosses | Volvagia in the lava
+fhg | bosses | Phantom Ganon's horse
+fire | effects | Fire
+firefly | enemies | Keese
+fish | animals | Fishing pond
+  gFishingFishSkel = Hyrule Bass
+  gFishingLoachSkel = Hylian Loach
+  gFishingOwnerSkel = Fishing pond owner | people
+  gFishingAquariumContainerDL = Aquarium | props
+  gFishingLilyPadModelDL = Lily pad | plants
+  gFishingReedModelDL = Reed | plants
+  gFishingRockModelDL = Pond rock | plants
+  gFishingWoodPostModelDL = Wooden post | props
+  gFishingLureFloatDL = Fishing lure | items
+fr | animals | Zora's River frog
+fu | people | Windmill man
+  anims ec gDemoEcWindmillManAnim
+fw | enemies | Flare Dancer
+  gFlareDancerSkel = Flare Dancer
+  gFlareDancerCoreSkel = Flare Dancer's core
+fz | enemies | Freezard
+  rest
+  gFreezardIntactDL = Freezard
+  gFreezardTopRightHornChippedDL = Freezard, chipped
+  gFreezardHeadChippedDL = Freezard, broken
+ganon | bosses | Ganondorf
+  anims ganon_anime1
+  anims ganon_anime2
+  anims ganon_anime3
+ganon2 | bosses | Ganon
+  anims ganon_anime3 gGanonUncurlAndFlailAnim gGanonRoarAnim
+ganon_objects | buildings | Ganondorf's tower
+ge1 | people | Gerudo in white
+  anims ec gDemoEcGerudoAnim
+geff | plants | Ganon's rubble
+geldb | enemies | Gerudo Thief
+gj | plants | Ganon's castle rubble
+  gGanonsCastleRubble2DL = Castle rubble, an arch
+  gGanonsCastleRubble3DL = Castle rubble, a wall
+  gGanonsCastleRubble4DL = Castle rubble, low
+  gGanonsCastleRubble5DL = Castle rubble, wide
+  gGanonsCastleRubble6DL = Castle rubble, a slab
+  gGanonsCastleRubble7DL = Castle rubble, a leaning column
+  gGanonsCastleRubbleAroundArenaDL = Castle rubble in a ring
+  gGanonsCastleRubbleTallDL = Castle rubble, tall
+gjyo_objects | buildings | Rainbow bridge
+gla | people | Gerudo in purple
+gnd | bosses | Phantom Ganon
+  gPhantomGanonBarsDL = Phantom Ganon's bars | doors
+gnd_magic | effects | Phantom Ganon's lightning
+gndd | people | Young Ganondorf
+god_lgt | effects | Golden goddess
+  gGoldenGoddessBodyDL = Golden goddess
+  gGoldenGoddessAuraDL = Golden goddess's trail
+gol | enemies | Gohma Larva
+goma | bosses | Queen Gohma
+  gGohmaDoorDL = Queen Gohma's door | doors
+goroiwa | machines | Rolling boulder
+gr | people | Cucco girl
+gs | props | Gossip Stone
+  tone 255 255 255
+  gGossipStoneDL = Gossip Stone
+gt | buildings | Ganon's tower, falling
+  rest
+  gTowerCollapseCsWalkwayDL = Castle walkway
+  gTowerCollapseCsAlternativeWalkwayDL = Castle walkway, wide
+  gTowerCollapseCsCollapsedStructureInnerDL = Fallen tower, inside
+  gTowerCollapseCsCollapsedStructureOuterDL = Fallen tower, its ring
+  gTowerCollapseCsExteriorStructureDL = Ganon's tower
+  gTowerCollapseCsStandalonePillarDL = Castle spire
+haka | props | Gravestone
+  rest
+  gGravestoneStoneDL = Gravestone
+haka_door | doors | Shadow door
+  rest
+  @2620 = Shadow Temple door
+  @3890 = Shadow Temple door, spiked
+haka_objects | machines | Shadow Temple
+  rest
+  gShadowTempleBirdStatueDL = Bird statue
+  gShadowTempleBlackPlatformWithScrewColumnDL = Screw platform
+  gShadowTempleChainedElevatorPlatformDL = Lift on chains
+  gShadowTempleFakeCryptWallGlowingSkullDL = Crypt wall, a glowing skull
+  gShadowTempleFakeWallStrangeFaceDL = Shadow Temple wall, a face
+  gShadowTempleFanBladeDL = Great fan
+  gShadowTempleGuillotineDL = Guillotine
+  gShadowTempleHiddenBlockPlatformDL = Shadow Temple block
+  gShadowTempleMetalGateDL = Shadow Temple gate | doors
+  gShadowTempleSkullWallDL = Skull wall
+  gShadowTempleSpikedCrusherDL = Spiked crusher
+  gShadowTempleSpikedWallEastDL = Spiked wall
+  gShadowTempleSpikedWallWestDL = Spiked wall, its twin
+  @5A70 = Shadow Temple bell
+  @BF20 = Reaper's scythe
+  @D330 = Shadow Temple ferry
+  @F1B0 = Skull that opens the way
+  @FE40 = Giant skull jar
+  @12270 = Turning statue
+hakach_objects | machines | Bottom of the Well
+  rest
+  gBotwBombableRubbleDL = Rubble that bombs clear
+  gBotwCoffinLidDL = Coffin lid
+  gBotwRoom5HiddenPlatformDL = Hidden ledge
+  gBotwRoom3ThreeFakeFloorsDL = Three false floors
+  gBotwWaterFallDL = Well's waterfall
+hata | props | Flagpole
+heavy_object | props | Heavy pillar
+  rest
+  gHeavyBlockEntirePillarDL = Heavy pillar
+  gHeavyBlockBigPieceDL = Broken pillar
+hidan_objects | machines | Fire Temple
+  rest
+  gFireTempleBombableWallDL = Fire Temple wall that bombs break
+  gFireTempleLargeBombableWallDL = Fire Temple wall that bombs break, wide
+  gFireTempleCrackedStoneFloorDL = Fire Temple floor, cracked
+  gFireTempleDoorBackDL = Fire Temple door, back | doors
+  gFireTempleDoorFrontDL = Fire Temple door | doors
+  gFireTempleDoorWithHandleLeftDL = Fire Temple house door | doors
+  gFireTempleFlareDancerPlatformDL = Flare Dancer's platform
+  gFireTempleHammerableTotemBodyDL = Totem's body
+  gFireTempleHammerableTotemHeadDL = Totem's head
+  gFireTempleHookshotElevatorDL = Fire Temple lift
+  gFireTempleMetalFenceDL = Fire Temple fence | doors
+  gFireTempleMetalFence2DL = Fire Temple fence, narrow | doors
+  gFireTempleMetalFenceWithSlantDL = Fire Temple fence, slanted | doors
+  gFireTemplePillarInsertedInGroundDL = Fire Temple pillar
+  gFireTempleSpinningFlamethrowerDL = Fire statue that spins
+  gFireTempleStationaryFlamethrowerShortDL = Fire statue
+  gFireTempleStationaryFlamethrowerTallDL = Fire totem
+  gFireTempleStoneBlock1DL = Fire Temple block, a face
+  gFireTempleStoneBlock2DL = Fire Temple block, glowing
+  gFireTempleStonePlatform1DL = Lava platform
+  gFireTempleStonePlatform2DL = Lava platform, a face
+  gFireTempleStoneStep1DL = Fire Temple step
+  gFireTempleTallestPillarAboveRoomBeforeBossDL = Fire Temple column, very tall
+hintnuts | enemies | Hint Deku Scrub
+hni | animals | Ingo's horse
+horse | animals | Epona
+horse_ganon | animals | Ganondorf's horse
+horse_link_child | animals | Epona as a foal
+horse_normal | animals | Horse
+horse_zelda | animals | Zelda's horse
+hs | people | Carpenter's son
+human | people | Early man
+  rest
+ice_objects | plants | Ice Cavern
+  rest
+  gRedIceBlockDL = Red ice, a block
+  gRedIcePlatformDL = Red ice, round a thing
+  gRedIceWallDL = Red ice, a wall
+  @190 = Ice block to push | machines
+  @1D10 = Ice Cavern's door | doors
+  @21F0 = Spinning ice blade | machines
+  @23D0 = Icicle
+  @2740 = Ice bars | doors
+ik | enemies | Iron Knuckle
+  rest
+  gIronKnuckleSkel = Iron Knuckle
+  gIronKnuckleDefeatSkel = Iron Knuckle, beaten
+im | people | Impa
+  anims opening_demo1 object_opening_demo1_Anim_002574 object_opening_demo1_Anim_0029CC
+in | people | Ingo
+  anims ec gDemoEcIngoAnim
+ingate | doors | Ingo's gate
+jj | animals | Lord Jabu-Jabu
+js | people | Carpet merchant
+jya_door | doors | Spirit Temple
+  rest
+  gSpiritDoorDL = Spirit Temple door
+jya_iron | props | Iron Knuckle's room
+  rest
+  gPillarDL = Iron Knuckle's pillar
+  gThroneDL = Iron Knuckle's throne
+jya_obj | machines | Spirit Temple
+  rest
+  g1fliftDL = Spirit Temple lift
+  gAmishutterDL = Round grate | doors
+  gBigMirror1DL = Beam of light, wide | effects
+  gBigMirror3DL = Great mirror
+  gBombiwaDL = Spirit Temple boulder
+  gBombchuiwaDL = Spirit Temple boulder, cracked
+  gCobra1DL = Cobra mirror
+  gKanaamiDL = Lattice to climb
+  gLiftDL = Chandelier lift
+  gMegami1DL = Face of the goddess statue
+  gZurerukabeDL = Sliding wall
+ka | people | Kaepora's statue
+kanban | props | Signpost
+kibako2 | props | Large crate
+kingdodongo | bosses | King Dodongo
+km1 | people | Kokiri boy
+  anims ec gDemoEcKokiriAnim gDemoEcDancingKokiriAnim
+  anims masterkokiri
+  anims os_anime
+  idle gKokiriIdleAnim
+kusa | plants | Bush
+  @140 = Bush
+  @2E0 = Bush, cut
+kw1 | people | Kokiri girl
+  anims ec gDemoEcKokiriAnim gDemoEcDancingKokiriAnim
+  anims masterkokiri
+  anims os_anime
+  idle gKokiriStandingArmsBehindBackAnim
+kz | people | King Zora
+  anims ec gDemoEcKingZoraAnim gDemoEcAnim_006930 gDemoEcAnim_006220
+light_ring | effects | Golden ring of light
+lightbox | props | Block of light
+  @0 = Block of light, low
+  @3D0 = Block of light
+  @7A0 = Block of light, tall
+  @B70 = Block of light, tallest
+lightswitch | machines | Sun switch
+  rest
+  Sun switch : @260 + @398
+link_boy | link | Adult Link
+link_child | link | Child Link
+ma1 | people | Malon, a child
+ma2 | people | Malon, grown
+mamenoki | plants | Magic bean
+  gMagicBeanPlatformDL = Magic bean's leaf | machines
+  gMagicBeanStemDL = Magic bean's stem
+  gMagicBeanSeedlingDL = Magic bean, sprouting
+  gMagicBeanSoftSoilDL = Soft soil
+masterkokirihead | people | Kokiri shopkeeper's head
+  rest
+mb | enemies | Moblin
+  gEnMbClubSkel = Moblin with a club
+  gEnMbSpearSkel = Moblin with a spear
+md | people | Mido
+  anims ec gDemoEcMidoAnim gDemoEcAnim_008D1C gDemoEcAnim_009234
+medal | items | Medallion
+  @360 = Shadow Medallion's seal | props
+  @840 = Fire Medallion's seal | props
+  @D20 = Spirit Medallion's seal | props
+  @1200 = Water Medallion's seal | props
+  @16E0 = Light Medallion's seal | props
+  @1BC0 = Forest Medallion's seal | props
+menkuri_objects | machines | Gerudo Training Ground
+  rest
+  gGTGDoorDL = Training Ground door | doors
+  gGTGFakeWallDL = Training Ground false wall
+  gGTGFakeCeilingDL = Training Ground false ceiling
+  gGTGRotatingRingPlatformDL = Rotating ring
+mir_ray | effects | Mirror Shield's beam
+  rest
+  gShieldBeamGlowDL = Mirror Shield's beam
+mizu_objects | machines | Water Temple
+  rest
+  gObjectMizuObjectsBwallDL_002090 = Water Temple wall that bombs break
+  gObjectMizuObjectsBwallDL_001770 = Water Temple wall, cracked
+  gObjectMizuObjectsDoorShutterDL_005D90 = Water Temple door | doors
+  gObjectMizuObjectsDoorShutterDL_007000 = Water Temple door, back | doors
+  gObjectMizuObjectsShutterDL_007130 = Water Temple gate | doors
+  gWaterTempleDoorLeftDL = Water Temple house door | doors
+  gWaterTempleDragonStatueDL = Water Temple dragon
+  gWaterTempleFloatingPlatformInsideCentralPillarDL = Water Temple float, large
+  gWaterTempleFloatingPlatformOutsideCentralPillarDL = Water Temple float
+  gWaterTempleFloatingPlatformWestDL = Water Temple float, thick
+  gWaterTempleHookshotPlatformDL = Water Temple float, with a target
+mjin | machines | Warp pad
+mjin_oka | machines | Warp pad on a hill
+mk | people | Lakeside professor
+mm | people | Running man
+mo | bosses | Morpha
+  rest
+  gMorphaCoreNucleusDL = Morpha's core
+mori_hineri1 | buildings | Twisted corridor
+mori_hineri1a | buildings | Straight corridor
+mori_hineri2 | buildings | Twisted corridor, painted
+mori_hineri2a | buildings | Straight corridor, painted
+mori_objects | machines | Forest Temple
+  rest
+  gMoriBigstDL = Forest Temple stone
+  gMoriElevatorDL = Forest Temple lift
+  gMoriHashiraPlatformsDL = Forest Temple turning pillars
+  gMoriKaitenkabeDL = Forest Temple turning wall
+  gMoriRakkatenjoDL = Forest Temple falling ceiling
+ms | people | Bean seller
+mu | people | Haggling townspeople
+nb | people | Nabooru
+niw | animals | Cucco
+  anims ec gDemoEcJumpingCuccoAnim gDemoEcJumpingCucco2Anim gDemoEcWalkingCuccoAnim
+nwc | animals | Cucco chick
+ny | enemies | Spike
+  gEnNyMetalBodyDL = Spike, metal
+  gEnNyRockBodyDL = Spike, rock
+  gEnNySpikeDL = Spike's points
+oA1 | people | Villager in a vest
+  anims o_anime
+oA10 | people | Villager with a staff
+  anims o_anime
+oA11 | people | Unused villager A11
+  rest
+oA2 | people | Villager in lilac
+  anims o_anime
+oA3 | people | Unused villager's head A3
+  rest
+oA4 | people | Villager with a cap
+  anims o_anime
+oA5 | people | Villager in a robe
+  anims o_anime
+oA6 | people | Villager in blue
+  anims o_anime
+oA7 | people | Villager in a scarf
+  anims o_anime
+oA8 | people | Villager in grey
+  anims o_anime
+oA9 | people | Unused villager's head A9
+  rest
+oB1 | people | Villager in green
+  anims o_anime
+oB2 | people | Unused villager B2
+  rest
+oB3 | people | Villager in a long skirt
+  anims o_anime
+oB4 | people | Villager in blue and white
+  anims o_anime
+oE1 | people | Kokiri, early
+  anims oE_anime
+oE10 | people | Unused villager's head E10
+  rest
+oE11 | people | Unused villager's head E11
+  rest
+oE12 | people | Unused villager's head E12
+  rest
+oE1s | people | Kokiri, early, in plain white
+oE2 | people | Kokiri, early, in white
+  anims oE_anime
+oE3 | people | Kokiri, early, in green
+  anims oE_anime
+oE4 | people | Kokiri, early, with a green belt
+  anims oE_anime
+oE4s | people | Kokiri, early, in green shoes
+oE5 | people | Unused villager E5
+  rest
+oE6 | people | Unused villager's head E6
+  rest
+oE7 | people | Unused villager's head E7
+  rest
+oE8 | people | Unused villager's head E8
+  rest
+oE9 | people | Unused villager's head E9
+  rest
+oF1d_map | people | Goron
+  anims ec gDemoEcGoronAnim gDemoEcGoron2Anim
+  anims mastergolon
+  anims gm
+oF1s | people | Early Goron
+  anims oF1d_map
+okuta | enemies | Octorok
+os | people | Happy Mask Salesman
+ossan | people | Shopkeeper
+ouke_haka | buildings | Royal tomb's cover
+owl | people | Kaepora Gaebora
+peehat | enemies | Peahat
+po_composer | enemies | Composer brother
+po_field | enemies | Big Poe
+po_sisters | bosses | Poe Sister
+  rest
+  gPoeSistersSkel = Poe Sister
+  gPoSistersAmyPaintingDL = Painting of Amy | props
+  gPoSistersBethPaintingDL = Painting of Beth | props
+  gPoSistersJoellePaintingDL = Painting of Joelle | props
+  gPoSistersAmyBlockDL = Painted block, Amy | props
+  gPoSistersAmyBethBlockDL = Painted block, Amy and Beth | props
+poh | enemies | Poe
+ps | people | Poe collector
+pu_box | machines | Block to push
+  gBlockSmallDL = Block to push, low
+  gBlockMediumDL = Block to push
+  gBlockTallDL = Block to push, tall
+  gBlockTallestDL = Block to push, tallest
+rd | enemies | Gibdo or ReDead
+reeba | enemies | Leever
+  scale 0.04
+relay_objects | buildings | Windmill
+  gDampeRaceDoorDL = Dampé's race door | doors
+  gWindmillRotatingPlatformDL = Windmill's turning platform
+rl | people | Rauru
+rr | enemies | Like Like
+rs | people | Bombchu shopkeeper
+ru1 | people | Ruto, a child
+ru2 | people | Ruto, grown
+sa | people | Saria
+sb | enemies | Shell Blade
+sd | people | Hylian guard
+  gHeishiKingGuardDL = The king's guard
+shop_dungen | props | Shop shelves
+  gShopDungenStoneShelvesDL = Stone shelves
+  gShopDungenWoodenShelvesDL = Wooden shelves
+shopnuts | people | Business Scrub
+siofuki | effects | Waterspout
+sk2 | enemies | Stalfos
+skb | enemies | Stalchild
+skj | people | Skull Kid
+spot00_break | buildings | Hyrule Field, broken
+  rest
+  gBrokenDrawbridgeDL = Hyrule Castle drawbridge, broken
+  gBarbedWireFenceDL = Barbed wire
+spot00_objects | buildings | Hyrule Field
+  rest
+  gHyruleFieldCastleDrawbridgeDL = Hyrule Castle drawbridge
+spot01_matoya | buildings | Kakariko
+  rest
+  gKakarikoShootingGalleryDL = Kakariko's shooting gallery
+  gKakarikoBOTWStoneDL = Stone over the well
+  gKakarikoBazaarSignDL = Bazaar sign | props
+  gKakarikoPotionShopSignDL = Potion shop sign | props
+  gKakarikoShootingGallerySignDL = Shooting gallery sign | props
+spot01_matoyab | buildings | Kakariko
+  gKakarikoConstructionSiteDL = House being built
+  gKakarikoGuardGateDL = Kakariko's gate | doors
+spot01_objects | buildings | Kakariko
+  rest
+  gKakarikoWellArchDL = Well's arch
+  gKakarikoWindmillSailsDL = Windmill sails
+spot02_objects | buildings | Graveyard
+  rest
+  @127C0 = Royal grave's grass
+  @12A50 = Royal grave's wall
+  @12D30 = Grave that slides
+  @130B0 = Royal gravestone
+spot03_object | buildings | Zora's River
+spot04_objects | buildings | Great Deku Tree's mouth
+  gDekuTreeMouthDL = Great Deku Tree's mouth
+spot05_objects | buildings | Sacred Forest Meadow
+  @840 = Forest Temple's step
+  @1190 = Sacred Forest gate | doors
+spot06_objects | buildings | Lake Hylia
+  rest
+  gLakeHyliaWaterTempleGateDL = Water Temple's gate | doors
+  gLakeHyliaZoraShortcutIceblockDL = Ice over Zora's way
+  gLakeHyliaHighWaterDL = Lake Hylia's water, high
+  gLakeHyliaLowWaterDL = Lake Hylia's water, low
+spot07_object | buildings | Zora's Domain
+  rest
+  @1CF0 = Zora's waterfall, frozen
+spot08_obj | buildings | Zora's Fountain
+  gZorasFountainBombableWallDL = Zora's Fountain wall that bombs break
+  gZorasFountainIceRampDL = Ice ramp
+  gZorasFountainIcebergDL = Iceberg
+spot09_obj | buildings | Gerudo Valley
+  gCarpentersTentDL = Carpenters' tent
+  gCarpentersTentEntranceDL = Carpenters' tent door
+  gValleyBridgeChildDL = Gerudo Valley bridge
+  gValleyBridgeSidesDL = Gerudo Valley bridge's ends
+  gValleyBrokenBridgeDL = Gerudo Valley bridge, broken
+  gValleyRepairedBridgeDL = Gerudo Valley bridge, mended
+spot11_obj | buildings | Desert Colossus
+  rest
+  gDesertColossusOasisDL = Oasis
+  gDesertColossusBombableWallDL = Desert wall that bombs break
+spot12_obj | buildings | Gerudo Fortress
+  gGerudoFortressWastelandGateDL = Gerudo Fortress gate
+  gGerudoFortressGTGShutterDL = Training Ground shutter | doors
+spot15_obj | props | Lon Lon Ranch
+  rest
+  gLonLonMilkCrateDL = Milk crate
+  gLonLonCorralFenceDL = Corral fence
+spot16_obj | buildings | Death Mountain Trail
+  rest
+  gDodongosCavernRockDL = Dodongo's Cavern boulder
+spot17_obj | buildings | Death Mountain Crater
+  rest
+  gCraterBombableWallDL = Crater wall that bombs break
+spot18_obj | buildings | Goron City
+  gGoronCityDoorDL = Goron City door | doors
+  gGoronCityStatueDL = Goron statue
+  gGoronCityStatueSpearDL = Goron statue's spear
+  gGoronCityVaseDL = Goron City's great vase
+  gGoronCityVaseLidDL = Goron City vase's lid
+ssh | people | Cursed man, a Skulltula
+sst | bosses | Bongo Bongo
+  gBongoHeadSkel = Bongo Bongo's head
+  gBongoLeftHandSkel = Bongo Bongo's left hand
+  gBongoRightHandSkel = Bongo Bongo's right hand
+  gBongoDrumDL = Bongo Bongo's drum
+st | enemies | Skulltula
+stream | effects | Whirlpool
+syokudai | props | Torch
+  gGoldenTorchDL = Golden torch
+  gTimedTorchDL = Torch of sticks
+  gWoodenTorchDL = Wooden torch
+ta | people | Talon
+  anims ec gDemoEcTalonAnim
+timeblock | machines | Song of Time block
+tite | enemies | Tektite
+tk | people | Dampé
+toki_objects | buildings | Temple of Time
+  rest
+  @1BD0 = Master Sword in the ground | items
+  @7440 = Door of Time, left | doors
+  @7578 = Door of Time, right | doors
+torch2 | bosses | Dark Link
+toryo | people | Boss of the carpenters
+  anims ec gDemoEcCarpenterAnim
+tp | enemies | Tailpasaran
+  gTailpasaranHeadDL = Tailpasaran's head
+tr | bosses | Koume and Kotake on their brooms
+trap | machines | Trap
+  rest
+  gSlidingBladeTrapDL = Sliding blade trap
+triforce_spot | effects | Triforce
+  gTriforceDL = Triforce
+  gTriforceLightColumnDL = Triforce's light
+ts | people | Cursed boy
+tsubo | props | Pot
+  rest
+  @17C0 = Pot
+tw | bosses | Twinrova
+  rest
+  gTwinrovaSkel = Twinrova
+  gTwinrovaKotakeSkel = Kotake, Twinrova's half
+  gTwinrovaKoumeSkel = Koume, Twinrova's half
+umajump | props | Fence a horse can jump
+vali | enemies | Bari
+vase | props | Unused vase
+  gUnusedVaseDL = Vase
+vm | enemies | Beamos
+wallmaster | enemies | Wallmaster
+warp1 | effects | Warp
+  gWarpCrystalSkel = Warp crystal
+wf | enemies | Wolfos
+  gWolfosGraySkel = Wolfos
+  gWolfosWhiteSkel = White Wolfos
+wood02 | plants | Tree or bush
+  scale 1
+  rest
+  tone 50 170 70 of round_tree
+  tone 50 170 70 of leaf
+  Pine tree : @78D0 + @7968
+  Round tree : @7CA0 + @7D38
+  Tall village tree : @80D0 + @81A8
+  @90 = Green bush
+  @340 = Dark bush
+xc | people | Sheik
+yabusame_point | props | Archery score
+ydan_objects | machines | Great Deku Tree
+  rest
+  gDTDungeonDoor1DL = Deku Tree door | doors
+  gDTDungeonDoor2DL = Deku Tree door, mossy | doors
+  gDTFallingLadderDL = Ladder that falls
+  gDTRisingPlatformsDL = Three mossy pillars
+  gDTRollingSpikeTrapDL = Rolling spikes
+  gDTSlidingPlatformDL = Mossy sliding platform
+  gDTWebFloorDL = Web over a hole
+  gDTWebWallDL = Web on a wall
+yukabyun | enemies | Flying floor tile
+  gFloorTileEnemyDL = Flying floor tile
+zf | enemies | Lizalfos
+zg | buildings | Tower's bars
+zl1 | people | Zelda, a child, cutscene
+zl2 | people | Zelda, grown
+  anims zl2_anime1
+  anims zl2_anime2
+zl4 | people | Zelda, a child
+  anims opening_demo1 object_opening_demo1_Anim_000450 object_opening_demo1_Anim_001410 object_opening_demo1_Anim_00420C object_opening_demo1_Anim_0048FC object_opening_demo1_Anim_00504C
+zo | people | Zora
+  anims ec gDemoEcDancingZoraAnim
+  anims masterzoora
+gi_jewel | items | Spiritual Stone
+  tone 0 255 0 of kokiri_emerald
+  tone 255 0 0 of goron_ruby
+  tone 0 60 255 of zora_sapphire
+os_anime | people | Townsfolk's moves
+  move gObjOsAnim_092C = Stand
+  move gObjOsAnim_00B4 = Stand, a foot forward
+  move gObjOsAnim_0170 = Stand, arms folded
+  move gObjOsAnim_0228 = Stand, hands low
+  move gObjOsAnim_0718 = Wave it aside
+  move gObjOsAnim_07D0 = Stand, a hand on the belly
+  move gObjOsAnim_0894 = Slouch
+  move gObjOsAnim_0BFC = Hold the head
+  move gObjOsAnim_0FE4 = Plead, hands together
+  move gObjOsAnim_12E8 = Shrug
+  move gObjOsAnim_14A0 = Chat, hands together
+  move gObjOsAnim_1650 = Chat, leaning
+  move gObjOsAnim_16EC = Stand, hands together
+  move gObjOsAnim_18A0 = Sway, hands on hips
+  move gObjOsAnim_1E7C = Nod along
+  move gObjOsAnim_1F18 = Stand, hands at the belt
+  move gObjOsAnim_2160 = Bend and point behind
+  move gObjOsAnim_25D0 = Cough
+  move gObjOsAnim_265C = Bend, a hand behind
+  move gObjOsAnim_2850 = Bend and sway
+  move gObjOsAnim_28DC = Stand, at ease
+  move gObjOsAnim_2D0C = Hands behind the head
+  move gObjOsAnim_2DC0 = Step forward
+  move gObjOsAnim_300C = Run
+  move gObjOsAnim_31B0 = Sit and beg
+  move gObjOsAnim_33B4 = Kneel and wave
+  move gObjOsAnim_3D84 = Dance
+  move gObjOsAnim_41F8 = Dance, arms wide
+  move gObjOsAnim_42AC = Dance, held still
+  move gObjOsAnim_4408 = Clap
+  move gObjOsAnim_4788 = Old, arms folded
+  move gObjOsAnim_4C4C = Old, leaning on a stick
+  move gObjOsAnim_4CF4 = Old, hands folded
+  move gObjOsAnim_4E90 = Old, a hand to the chin
+  move gObjOsAnim_4F28 = Stand, arms loose
+  move gObjOsAnim_6458 = Fold the arms
+  move gObjOsAnim_6518 = Arms folded
+  move gObjOsAnim_9F94 = Hands to the mouth
+  move gObjOsAnim_A630 = Hands to the face
+  move gKokiriLaughingAnim = Laugh
+  move gKokiriIdleAnim = Stand, looking about
+  move gKokiriRecliningSittingUpAnim = Lie back, sitting up
+  move gKokiriWipingForeheadAnim = Wipe the forehead
+  move gKokiriBackflipAnim = Backflip
+  move gKokiriSittingCrossedArmsLegsAnim = Sit, arms and legs crossed
+  move gKokiriStandingApprehensiveAnim = Stand, worried
+  move gKokiriLeaningOnArmsAnim = Lean on the arms
+  move gKokiriSittingDiggingAnim = Dig, sitting
+  move gKokiriLiftingRockAnim = Lift a rock
+  move gKokiriCuttingGrassAnim = Cut the grass
+  move gKokiriSittingHeadOnHandAnim = Sit, head on a hand
+  move gKokiriRecliningLeaningBackAnim = Lie back, leaning
+  move gKokiriStandingHandOnChestAnim = Stand, a hand on the chest
+  move gKokiriStandingHandsOnHipsAnim = Stand, hands on hips
+  move gKokiriRecliningStandingAnim = Lean against a wall
+  move gKokiriPunchingAnim = Punch
+  move gKokiriBlockingAnim = Block the way
+  move gKokiriSittingArmsUpAnim = Sit, arms up
+  move gKokiriStandingRightArmUpAnim = Stand, right arm up
+  move gKokiriSittingAnim = Sit
+  move gKokiriStandingAnim = Stand, feet apart
+  move gKokiriStandingArmsBehindBackAnim = Stand, arms behind the back
+  move gKokiriLeaningForwardAnim = Lean forward
+  move gKokiriSittingCrossedLegsAnim = Sit, legs crossed
+  move gKokiriStandUpAnim = Stand up straight
+
+# The files of moves alone: the words for them (a body above names the ones it plays)
+ec | effects | Moves
+  move gDemoEcCuccoLadyAnim = Party
+  move gDemoEcTalonAnim = Party
+  move gDemoEcWindmillManAnim = Party
+  move gDemoEcKokiriAnim = Party
+  move gDemoEcDancingKokiriAnim = Dance
+  move gDemoEcOldManAnim = Party
+  move gDemoEcCarpenterAnim = Party
+  move gDemoEcGerudoAnim = Party
+  move gDemoEcDancingZoraAnim = Dance
+  move gDemoEcKingZoraAnim = Sit and brood
+  move gDemoEcAnim_006930 = Start to party
+  move gDemoEcAnim_006220 = Party
+  move gDemoEcMidoAnim = Sit and brood
+  move gDemoEcAnim_008D1C = Start to party
+  move gDemoEcAnim_009234 = Party
+  move gDemoEcJumpingCuccoAnim = Jump
+  move gDemoEcJumpingCucco2Anim = Jump higher
+  move gDemoEcWalkingCuccoAnim = Walk
+  move gDemoEcPotionShopOwnerAnim = Party
+  move gDemoEcIngoAnim = Party
+  move gDemoEcGoronAnim = Party
+  move gDemoEcGoron2Anim = Dance
+masterkokiri | effects | Moves
+  move object_masterkokiri_Anim_0004A8 = Keep a shop
+masterzoora | effects | Moves
+  move gZoraShopkeeperAnim = Keep a shop
+mastergolon | effects | Moves
+  move gGoronShopkeeperAnim = Keep a shop
+gm | effects | Moves
+  move object_gm_Anim_0002B8 = Sit big
+opening_demo1 | effects | Moves
+  move object_opening_demo1_Anim_002574 = Ride away
+  move object_opening_demo1_Anim_000450 = Ride behind
+  move object_opening_demo1_Anim_001410 = Ride and look back
+  move object_opening_demo1_Anim_00420C = Turn and throw
+  move object_opening_demo1_Anim_0048FC = Startled
+  move object_opening_demo1_Anim_00504C = Hold on tight
+  move object_opening_demo1_Anim_0029CC = Ride hard
+ganon_anime3 | effects | Moves
+  move gGanonUncurlAndFlailAnim = Uncurl and flail
+  move gGanonRoarAnim = Roar

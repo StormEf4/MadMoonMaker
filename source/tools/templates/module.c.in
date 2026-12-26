@@ -1,0 +1,47 @@
+/*
+ * File: z_mod_@MODULE@.c
+ * Description: Mod: @ABOUT@ (see mod_@MODULE@.h)
+ *
+ * Made by tools/kit.py new-module from tools/templates/module.c.in. Its row in the lifecycle dispatcher (sModules,
+ * z_mod_hooks.c) calls OnSceneStart, OnCycleReset and UpdateWorld (a MODHOOK_AT entry each); a point it doesn't need
+ * has no entry there, and one it needs (onSceneSettled, frameInput, post, drawHud...: mod_hooks.h says what each is
+ * for) gets a function here and an entry in the row, in the points' order. Never a new call in a vanilla file
+ * (0edaaa1). Something it puts on Link is a wear (src/mod_wears.def), asked from a drawLink row each frame it's worn
+ * (ModWear_On, mod_wear.h): a drawLink row only asks, never draws (the wear kit draws after his skeleton).
+ *
+ * Every byte of it, .bss too, comes off the actors' memory in every scene (docs/how-it-works.md, "Memory"): until the
+ * play test's measurement leaves room (tools/mod_memory.py), a module is a registry, a dispatcher row or state kept
+ * between actors, and a helper an actor calls is an overlay kit instead, static functions in src/kit/<name>.inc.c
+ * included by each actor that uses it (f602845).
+ */
+
+#include "global.h"
+#include "mod_@MODULE@.h"
+#include "mod_boss.h"
+
+@MSTRUCT@State @GLOBAL@;
+
+/**
+ * A new scene, before its actors are spawned: what pointed at the old scene's actors, and what lasts one visit, is
+ * reset (an actor pointer kept across a scene change is read after the actor's gone: 5e1cd8d)
+ */
+void @MPREFIX@_OnSceneStart(PlayState* play) {
+    @GLOBAL@.timer = 0;
+}
+
+/**
+ * The Song of Time, a moon crash or a file loaded: what it keeps for the cycle starts afresh (bfe67be: RAM state
+ * carried into another file)
+ */
+void @MPREFIX@_OnCycleReset(void) {
+}
+
+/**
+ * Every frame, after every module's frameInput, but not while time is stopped: the world's work goes here,
+ * so a time stop freezes it (7d534bc; da47a91: work run from elsewhere kept moving). Something handed to the next scene
+ * goes through the mailbox (ModScene_Carry, mod_scene.h), never a flag read every frame here (353de84, da47a91: one
+ * used up during the old scene's fade-out)
+ */
+void @MPREFIX@_UpdateWorld(PlayState* play, Player* player) {
+    @GLOBAL@.timer++;
+}

@@ -1,0 +1,50 @@
+"""
+@INTRO@
+
+What the file had when it was imported (`tools/modelio.py @SOURCE@` prints it again):
+@CONTENTS@
+
+Kept from the template (docs/adding-things.md, "An imported model"; 6.6):
+- Units: scale is world units a unit of the file (10, fast64's, by default: Link is about 4.4 units tall in Blender
+  then). An actor's and a piece's model is written in model units, world units x 10 (vertices are whole numbers: a
+  tenth of a world unit apart at the finest), drawn at its <NAME>_SCALE (0.1); a room's in world units. A vertex is
+  -32768 to 32767 of them: past that the importer refuses the face, naming it.
+- Axes: glTF is +Y up and faces +Z, as the game (an actor's front is +Z), and Blender's OBJ export is too ("Y up",
+  forward -Z): axes="z_up" turns a Z-up file's Z into Y.
+- Faces: triangles, drawn in batches of 32 vertices; each material is set up on its own (lit by the game's lights
+  through its normals, or unlit with the file's vertex colours, which win: the N64 has one or the other), its texture
+  loaded whole (a power of two each way, within 4 KB of texture memory, 2 KB with a palette: the importer refuses a
+  bigger one, naming it), its alpha "opaque", "cutout" (holes, with the solid faces) or "blend" (see-through, drawn
+  after them). A texture is PNG (JPEG is refused): its format the importer's choice (the most faithful that fits:
+  texkit.choose_format) unless format says (CI4 and CI8 quantize to their palettes; I4 and I8, whose alpha is their
+  brightness, are refused on a cut-out or see-through material).
+- Collision: the faces of the objects named "collision" (collision.001, collision_walls...), never drawn, each
+  material's name a surface preset (stone, wood, grass, ice, hookable, climbable, void, hot, no_horse: modelkit.SURFACES,
+  joined with +), or its surface= below; collision="model" uses the model's own faces, None none. An actor's or a
+  piece's is at most 64 polygons (the scene's solid actors share 544).
+- After any change here or to the file, the importer writes its files again (tools/kit.py new-model printed how),
+  and scripts/check.sh checks they're what this makes of the file.
+"""
+
+from modelkit import Model, ModelMaterial  # noqa: F401
+@SKELETON_IMPORT@
+
+def model():
+    return Model(
+        source="@SOURCE@",
+        scale=@SCALE@,
+        axes="y_up",
+        # Where it goes: "overlay" (an actor's own .inc.c: actor= names it), "object" (an object of the mod's own,
+        # OBJECT_MOD_@UPPER@), "solid" (a solid piece's shape, tools/gen_solid_pieces.py) or "room" (a scene's room,
+        # modelkit.imported_room)
+        output="@OUTPUT@",
+        actor=@ACTOR@,
+        # Each of its materials, by its name in the file: format (CI4, CI8, RGBA16, RGBA32, I4, I8, IA4, IA8, IA16;
+        # None: the importer's choice), lit, alpha ("opaque", "cutout", "blend"), double_sided, colour (r, g, b[, a]),
+        # filter ("bilerp", "point"), wrap ((s, t): "wrap", "mirror", "clamp"), and for collision surface (a preset)
+        # and extra (a room's {"exit": n}); None (or left out): the file's
+        materials={
+@MATERIALS@        },
+        collision=@COLLISION@,
+@SKELETON@        about="@ABOUT@",
+    )

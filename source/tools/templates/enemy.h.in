@@ -1,0 +1,58 @@
+#ifndef @GUARD@
+#define @GUARD@
+
+#include "global.h"
+#include "mod_enemy.h"
+@if skeleton
+#include "mod_anim.h"
+@endif
+@if skel_own
+// Its skeleton's limbs' numbers (@SKPFX@_LIMB_MAX: its joint tables' length), head and scale
+#include "@SKEL_HEADER@"
+@endif
+@if body
+// Its body, the game's own @SKEL@ (@BODY_OBJECT@): its header's limb enum, its joint tables' length (the root and its
+// limbs) and its scale, how tall it stands at which tools/kit.py object @BODY_OBJECT@ @SKEL@ --anim @SKEL_ANIM@
+// --scale @BODY_SCALE@ says
+#include "@SKEL_HEADER@"
+#define @SKPFX@_LIMB_MAX @BODY_LIMB_MAX@
+#define @SKPFX@_SCALE @BODY_SCALE@f
+@endif
+
+struct @STRUCT@;
+
+typedef void (*@STRUCT@ActionFunc)(struct @STRUCT@*, PlayState*);
+
+// Its params are the kit's for every enemy (mod_enemy.h): MODENEMY_PARAMS(drop, flag, how), which its place line gives
+// (tools/kit.py new-place add ... --params "MODENEMY_PARAMS(0x00, 0x05, MODENEMY_STAY_SWITCH)"); its own two bits:
+#define @UPPER@_HIDDEN MODENEMY_OWN(1) // Hidden but to the Lens of Truth
+
+// Its body's points: where the game's damage effects are drawn over it (ModStatus_Draw)
+#define @UPPER@_BODY_POINTS 2
+
+typedef struct @STRUCT@ {
+    Actor actor;
+@if skeleton
+    ModSkel skel;                         // Its skeleton (right after the actor, where the play test reads its frame)
+    Vec3s jointTable[@SKPFX@_LIMB_MAX];   // Its pose this frame: the root's place, then each limb's turn
+    Vec3s morphTable[@SKPFX@_LIMB_MAX];   // The pose it blends from when its animation changes
+@endif
+    @STRUCT@ActionFunc actionFunc;
+    ColliderCylinder collider; // Its body: blows on it, and what bumps into it (destroyed in Destroy)
+    ModHealth hp;       // Its health: damage, its red flash and its moment of invincibility after a blow
+    ModStatus status;   // Stunned, burning, frozen or lit
+    ModHurt hurt;       // The last blow that landed on it: what killed it bends its drop
+    ModSteer steer;     // How it moves: its feelers keep it off walls, ledges, the void and deep water
+    ModHome home;       // Where it's put back if it's knocked somewhere it can't come back from
+    ModTarget target;   // Whom it goes for: Link, an Elegy shell nearer it, or where it last saw him
+    ModAttacks attacks; // When it attacks, and with what
+    ModMove move;       // The attack it's in, as a timeline
+    ModWarn warn;       // The ring of flames where its bite will land
+    ModFlag stayDead;   // From its params: set as it dies; while it's set, it isn't there
+    Vec3f body[@UPPER@_BODY_POINTS]; // Its body's points this frame
+    s16 timer;          // Frames since it was spawned
+    s16 stateTimer;     // Frames into what it's doing (one clock per state, owned by the state)
+    s16 lost;           // Frames since it last saw Link, while it chases him
+} @STRUCT@;
+
+#endif

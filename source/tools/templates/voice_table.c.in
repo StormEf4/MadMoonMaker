@@ -1,0 +1,29 @@
+// @ABOUT@ (mod_voices.def's MODVOICE_@NAME@): said to Link instead of @PERSON@'s own talk,
+// once a cycle (its place flag @FLAG@ set once its box has been read); said, its table
+// finds no box, and his own talk goes on as ever
+@if theirs
+// Then his own: its EVENT MODVOICE_STEP_THEIRS hands Link back to him, whose talk begins as when he calls out
+@endif
+// { what, { next... }, text, item, price, cond, flag } (src/mod_talk.h)
+#define VOICE_@NAME@_COND_NOT_SAID 0
+static ModCond sVoice@NAME@Conds[] = {
+    /* VOICE_@NAME@_COND_NOT_SAID */
+    { 0, MODCOND_ANY_SCENE | MODCOND_ANY_LAYER, 0, 0, 0, 0, 0, { MOD_FLAG_NONE, 0 },
+      { MOD_FLAG_SAVED, @FLAG@ }, 0, 0, 0, 0, 0 },
+};
+#define VOICE_@NAME@_FLAG_SAID 0
+static ModFlag sVoice@NAME@Flags[] = {
+    /* VOICE_@NAME@_FLAG_SAID */ { MOD_FLAG_SAVED, @FLAG@ },
+};
+static const ModTalkLine sVoice@NAME@Lines[] = {
+    /* 0 */ { MODTALK_IF, { 1, MODTALK_DONE, 0 }, 0, 0, 0, VOICE_@NAME@_COND_NOT_SAID, 0 },
+    /* 1 */ { MODTALK_SAY, { 2, 0, 0 }, @TEXT@, 0, 0, 0, 0 },
+@if theirs
+    /* 2 */ { MODTALK_FLAG, { 3, 0, 0 }, 0, 0, 0, 0, VOICE_@NAME@_FLAG_SAID },
+    /* 3 */ { MODTALK_EVENT, { MODTALK_DONE, 0, 0 }, 0, MODVOICE_STEP_THEIRS, 0, 0, 0 },
+@endif
+@unless theirs
+    /* 2 */ { MODTALK_FLAG, { MODTALK_DONE, 0, 0 }, 0, 0, 0, 0, VOICE_@NAME@_FLAG_SAID },
+@endif
+};
+

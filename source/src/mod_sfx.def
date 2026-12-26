@@ -1,0 +1,4 @@
+// A flat blade made whole at a gossip stone or an owl statue: a rising chime.
+DEFINE_MOD_SFX(ITEM, NA_SE_MOD_BLADE_MEND, 0x30, 0, 0, 0, 0)
+
+// (The end of the list: tools/kit.py new-sfx adds new lines above this one)

@@ -1,0 +1,76 @@
+Majora's Mask mod - making the game from your own ROMs
+======================================================
+
+The mod uses pieces of Ocarina of Time and Super Mario 64. Its patch holds none of their bytes: the patcher takes
+them from your own copies. You need four files:
+
+  1. mm-mod.bps  - the patch, from the mod's release (beside this file)
+  2. Majora's Mask         - your ROM of the North American (US) 1.0 release
+  3. Ocarina of Time       - your ROM of the US 1.0 release (not 1.1, 1.2, a GameCube or a Virtual Console one)
+  4. Super Mario 64        - your ROM of the US release
+
+The ROMs may have any names and be .z64, .n64 or .v64 (or zipped). Nothing is ever uploaded anywhere.
+
+
+The easy way: in your web browser
+---------------------------------
+Open mm-mod-patcher.html (double-click it). Drop the four files on the page, or click "choose them", then click
+"Make the game" and save mm-mod.z64. It needs nothing installed: it loads Python into the page once, from
+cdn.jsdelivr.net, and works on your computer.
+
+
+Or: with Python (3.9 or newer)
+------------------------------
+Put the three ROMs in this folder, beside mm-mod-patcher.py and the .bps.
+
+  Windows:        double-click Patch-Windows.bat (install Python from https://www.python.org/downloads/ first,
+                  ticking "Add python.exe to PATH")
+  macOS, Linux:   open a terminal in this folder and run   python3 mm-mod-patcher.py
+
+It writes mm-mod.z64 in this folder (running it again gives the same file). Or name each file:
+
+  python3 mm-mod-patcher.py --mm MM.z64 --bps mm-mod.bps --oot OOT.z64 --sm64 SM64.z64 --out game.z64
+
+and see what a file is with   python3 mm-mod-patcher.py --identify FILE
+
+
+Choosing the mod's items
+------------------------
+Every item of the mod's is in the game unless you leave it out. On the page, untick it after "Make the game", then
+save. With Python, list them with   python3 mm-mod-patcher.py --pool   and leave some out by adding
+  --pool-off "First Item,Second Item"
+to any of the lines above. An item left out is never given, and nothing lies where it would. A saved game keeps what
+it already has.
+
+
+Playing
+-------
+Open mm-mod.z64 in any emulator that runs Majora's Mask. It may be larger than the original's 32 MB (up
+to 40 MB): an emulator or flash cart that takes 64 MB ROMs takes it. To check a finished game, run
+  python3 mm-mod-patcher.py --rom mm-mod.z64 --info
+which lists each piece of the other games and whether it's filled.
+
+
+When it stops
+-------------
+It says what is wrong in a line starting "error:". The usual ones:
+
+  missing: your Ocarina of Time (US 1.0) ROM ...
+      Put that ROM beside the others (or drop it on the page). The patch alone, in any BPS patcher such as
+      Rom Patcher JS, gives the game without its Ocarina of Time and Mario 64 parts.
+  ... isn't the ROM the patch is made from ...
+      The patch needs the original Majora's Mask US 1.0 dump (not a Japanese, European or GameCube one, not a
+      decompressed or already patched one).
+  ... isn't in your Ocarina of Time ROM (US 1.1) as the mod needs it ...
+      Another release of Ocarina of Time is accepted only where every part the mod uses is the same as in US 1.0;
+      this one differs. Use a US 1.0 dump.
+  the .bps file is damaged ...
+      Download the patch again.
+  this ROM's fill table is format N, and this patcher reads format M ...
+      The patch and the patcher come from different builds (this patcher reads the fill's format 2). Use the
+      patcher that came with the patch, from the same folder.
+
+Each ROM is checked by its SHA-1. The ones the mod is made from:
+  Majora's Mask (US 1.0)    d6133ace5afaa0882cf214cf88daba39e266c078
+  Ocarina of Time (US 1.0)  ad69c91157f6705e8ab06c79fe08aad47bb57ba7
+  Super Mario 64 (US)       9bef1128717f958171a4afac3ed78ee2bb4e86ce

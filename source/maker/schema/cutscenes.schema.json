@@ -1,0 +1,1463 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "cutscenes.schema.json",
+ "description": "The cutscenes part (makerkit/parts/cutscenes.py)",
+ "$defs": {
+  "move": {
+   "type": "object",
+   "description": "A move done over and over: a pose clip's keys, eased from one to the next and round again",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "Its name, shown in the editor (the ready move it is)"
+    },
+    "seconds": {
+     "type": "number",
+     "description": "How long once round takes",
+     "minimum": 0.05,
+     "maximum": 60,
+     "default": 2
+    },
+    "keys": {
+     "type": "array",
+     "description": "Its keys, in order, the first at 0",
+     "items": {
+      "type": "object",
+      "description": "A pose key: the pose at a moment of the clip",
+      "properties": {
+       "at": {
+        "type": "number",
+        "description": "When: seconds into the clip",
+        "minimum": 0,
+        "maximum": 300,
+        "default": 0
+       },
+       "ease": {
+        "description": "How it's eased into from the key before (step: held, then at once)",
+        "enum": [
+         "smooth",
+         "linear",
+         "out",
+         "in",
+         "step"
+        ],
+        "default": "smooth"
+       },
+       "bends": {
+        "type": "object",
+        "description": "Each joint's bend: three angles in degrees, -180 to 180 (makerkit/parts/cutscenes.py says what each means for each joint)",
+        "properties": {
+         "hips": {
+          "type": "array",
+          "description": "The hips's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "chest": {
+          "type": "array",
+          "description": "The chest's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "head": {
+          "type": "array",
+          "description": "The head's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "left_shoulder": {
+          "type": "array",
+          "description": "The left shoulder's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "left_elbow": {
+          "type": "array",
+          "description": "The left elbow's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "left_wrist": {
+          "type": "array",
+          "description": "The left wrist's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "right_shoulder": {
+          "type": "array",
+          "description": "The right shoulder's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "right_elbow": {
+          "type": "array",
+          "description": "The right elbow's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "right_wrist": {
+          "type": "array",
+          "description": "The right wrist's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "left_hip": {
+          "type": "array",
+          "description": "The left hip's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "left_knee": {
+          "type": "array",
+          "description": "The left knee's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "left_ankle": {
+          "type": "array",
+          "description": "The left ankle's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "right_hip": {
+          "type": "array",
+          "description": "The right hip's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "right_knee": {
+          "type": "array",
+          "description": "The right knee's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "right_ankle": {
+          "type": "array",
+          "description": "The right ankle's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         }
+        },
+        "additionalProperties": false
+       },
+       "move": {
+        "type": "array",
+        "description": "How far it has them from where they stood as the clip began: to their left, up, forward",
+        "items": {
+         "type": "number",
+         "description": "Units",
+         "minimum": -4000,
+         "maximum": 4000
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "spin": {
+        "type": "number",
+        "description": "How far round to their left it has spun them, in degrees (720: twice)",
+        "minimum": -7200,
+        "maximum": 7200,
+        "default": 0
+       },
+       "flip": {
+        "type": "number",
+        "description": "How far head over heels, forward, it has turned them, in degrees",
+        "minimum": -7200,
+        "maximum": 7200,
+        "default": 0
+       }
+      },
+      "additionalProperties": false
+     },
+     "minItems": 1,
+     "maxItems": 120
+    },
+    "exact": {
+     "type": "boolean",
+     "description": "Its stances whole: arms and legs from hanging straight, not from how it stands",
+     "default": false
+    }
+   },
+   "required": [
+    "keys"
+   ],
+   "additionalProperties": false
+  },
+  "cutscene": {
+   "type": "object",
+   "description": "A cutscene: a film on a timeline of tracks, played in a room of one of the project's scenes",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "Its name (an event names it)"
+    },
+    "scene": {
+     "type": "string",
+     "description": "The scene it happens in: its spots are that scene's"
+    },
+    "room": {
+     "description": "A name, or a number",
+     "type": [
+      "string",
+      "integer"
+     ]
+    },
+    "plays": {
+     "description": "What plays it: an event that names it, Link coming into its room, or coming in through a door",
+     "anyOf": [
+      {
+       "description": "An event, or coming into its room",
+       "enum": [
+        "event",
+        "enter"
+       ],
+       "default": "event"
+      },
+      {
+       "type": "object",
+       "description": "Coming in through a door",
+       "properties": {
+        "door": {
+         "type": "integer",
+         "description": "The door, by its place in the scene's doors (from 0)",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "door"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "once": {
+     "type": "boolean",
+     "description": "Only the first time ever",
+     "default": true
+    },
+    "skip": {
+     "type": "boolean",
+     "description": "Start skips it",
+     "default": true
+    },
+    "seconds": {
+     "type": "number",
+     "description": "Its length in seconds (none: the end of its last clip)",
+     "minimum": 0.5,
+     "maximum": 300
+    },
+    "tracks": {
+     "type": "array",
+     "description": "Its tracks, each a row of the timeline",
+     "items": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/cameraTrack"
+       },
+       {
+        "$ref": "#/$defs/wordsTrack"
+       },
+       {
+        "$ref": "#/$defs/actorTrack"
+       },
+       {
+        "$ref": "#/$defs/puppetTrack"
+       },
+       {
+        "$ref": "#/$defs/screenTrack"
+       },
+       {
+        "$ref": "#/$defs/soundTrack"
+       }
+      ]
+     }
+    }
+   },
+   "required": [
+    "scene",
+    "room"
+   ],
+   "additionalProperties": false
+  },
+  "cameraTrack": {
+   "type": "object",
+   "description": "The camera: its shots",
+   "properties": {
+    "kind": {
+     "const": "camera",
+     "description": "What the track is"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's (makerkit doesn't read it)"
+    },
+    "muted": {
+     "type": "boolean",
+     "description": "Left out of the film (the editor's mute)",
+     "default": false
+    },
+    "clips": {
+     "type": "array",
+     "description": "Its clips",
+     "items": {
+      "$ref": "#/$defs/shot"
+     }
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "wordsTrack": {
+   "type": "object",
+   "description": "Words in boxes",
+   "properties": {
+    "kind": {
+     "const": "words",
+     "description": "What the track is"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's (makerkit doesn't read it)"
+    },
+    "muted": {
+     "type": "boolean",
+     "description": "Left out of the film (the editor's mute)",
+     "default": false
+    },
+    "clips": {
+     "type": "array",
+     "description": "Its clips",
+     "items": {
+      "$ref": "#/$defs/words"
+     }
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "actorTrack": {
+   "type": "object",
+   "description": "Link or a person: what they do",
+   "properties": {
+    "kind": {
+     "const": "actor",
+     "description": "What the track is"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's (makerkit doesn't read it)"
+    },
+    "muted": {
+     "type": "boolean",
+     "description": "Left out of the film (the editor's mute)",
+     "default": false
+    },
+    "clips": {
+     "type": "array",
+     "description": "Its clips",
+     "items": {
+      "$ref": "#/$defs/act"
+     }
+    },
+    "who": {
+     "type": "string",
+     "description": "Who: \"link\", or a person's name (a person put in a room of the cutscene's scene)"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "puppetTrack": {
+   "type": "object",
+   "description": "Stop motion: Link and the people posed as dolls, picture by picture",
+   "properties": {
+    "kind": {
+     "const": "puppet",
+     "description": "What the track is"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's (makerkit doesn't read it)"
+    },
+    "muted": {
+     "type": "boolean",
+     "description": "Left out of the film (the editor's mute)",
+     "default": false
+    },
+    "clips": {
+     "type": "array",
+     "description": "Its clips",
+     "items": {
+      "$ref": "#/$defs/puppet"
+     }
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "screenTrack": {
+   "type": "object",
+   "description": "The screen: fades, flashes, shakes",
+   "properties": {
+    "kind": {
+     "const": "screen",
+     "description": "What the track is"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's (makerkit doesn't read it)"
+    },
+    "muted": {
+     "type": "boolean",
+     "description": "Left out of the film (the editor's mute)",
+     "default": false
+    },
+    "clips": {
+     "type": "array",
+     "description": "Its clips",
+     "items": {
+      "$ref": "#/$defs/screen"
+     }
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "soundTrack": {
+   "type": "object",
+   "description": "Music and sounds",
+   "properties": {
+    "kind": {
+     "const": "sound",
+     "description": "What the track is"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's (makerkit doesn't read it)"
+    },
+    "muted": {
+     "type": "boolean",
+     "description": "Left out of the film (the editor's mute)",
+     "default": false
+    },
+    "clips": {
+     "type": "array",
+     "description": "Its clips",
+     "items": {
+      "$ref": "#/$defs/sound"
+     }
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "shot": {
+   "type": "object",
+   "description": "A shot of the camera's, held until the next one",
+   "properties": {
+    "at": {
+     "type": "number",
+     "description": "When it begins: seconds into the film",
+     "minimum": 0,
+     "maximum": 300,
+     "default": 0
+    },
+    "seconds": {
+     "type": "number",
+     "description": "How long it lasts, in seconds",
+     "minimum": 0,
+     "maximum": 300
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's (makerkit doesn't read it)"
+    },
+    "shot": {
+     "description": "The shot",
+     "enum": [
+      "still",
+      "move",
+      "orbit",
+      "follow",
+      "face",
+      "two"
+     ],
+     "default": "still"
+    },
+    "eye": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where the camera is (still, move)"
+    },
+    "look": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "What it looks at (still, move; what an orbit goes round)"
+    },
+    "to_eye": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where a move takes the camera"
+    },
+    "to_look": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "What it looks at by a move's end"
+    },
+    "ease": {
+     "description": "How a move speeds up and slows down",
+     "enum": [
+      "smooth",
+      "linear",
+      "out",
+      "in"
+     ],
+     "default": "smooth"
+    },
+    "distance": {
+     "type": "number",
+     "description": "How far from what it frames (orbit, follow, face)",
+     "minimum": 20,
+     "maximum": 4000
+    },
+    "height": {
+     "type": "number",
+     "description": "How high over it",
+     "minimum": -2000,
+     "maximum": 2000
+    },
+    "from": {
+     "type": "number",
+     "description": "An orbit's side to begin from, in degrees (0: from +z)",
+     "minimum": -3600,
+     "maximum": 3600,
+     "default": 0
+    },
+    "turn": {
+     "type": "number",
+     "description": "How far an orbit turns, in degrees",
+     "minimum": -3600,
+     "maximum": 3600,
+     "default": 90
+    },
+    "who": {
+     "type": "string",
+     "description": "Who: \"link\", or a person's name (a person put in a room of the cutscene's scene)"
+    },
+    "with": {
+     "type": "string",
+     "description": "Who: \"link\", or a person's name (a person put in a room of the cutscene's scene)"
+    },
+    "side": {
+     "type": "number",
+     "description": "A follow's way to the left of who it follows",
+     "minimum": -1000,
+     "maximum": 1000,
+     "default": 0
+    },
+    "look_up": {
+     "type": "number",
+     "description": "How far over who it follows it looks",
+     "minimum": -500,
+     "maximum": 500,
+     "default": 40
+    },
+    "glide": {
+     "type": "boolean",
+     "description": "Eased into from the last shot (else a cut)",
+     "default": false
+    },
+    "zoom": {
+     "type": "number",
+     "description": "The view's width in degrees (none: the usual 60)",
+     "minimum": 10,
+     "maximum": 120
+    }
+   },
+   "additionalProperties": false
+  },
+  "words": {
+   "type": "object",
+   "description": "A box of words",
+   "properties": {
+    "at": {
+     "type": "number",
+     "description": "When it begins: seconds into the film",
+     "minimum": 0,
+     "maximum": 300,
+     "default": 0
+    },
+    "seconds": {
+     "type": "number",
+     "description": "How long it lasts, in seconds",
+     "minimum": 0,
+     "maximum": 300
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's (makerkit doesn't read it)"
+    },
+    "text": {
+     "$ref": "common.schema.json#/$defs/message",
+     "description": "What it says: a message of the project's"
+    },
+    "who": {
+     "description": "Who says it (placed by them): \"link\", a person's name, or none",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "wait": {
+     "type": "boolean",
+     "description": "The film waits for the player to close it (else it closes by itself at the clip's end)",
+     "default": true
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "additionalProperties": false
+  },
+  "act": {
+   "type": "object",
+   "description": "What who does",
+   "properties": {
+    "at": {
+     "type": "number",
+     "description": "When it begins: seconds into the film",
+     "minimum": 0,
+     "maximum": 300,
+     "default": 0
+    },
+    "seconds": {
+     "type": "number",
+     "description": "How long it lasts, in seconds",
+     "minimum": 0,
+     "maximum": 300
+    },
+    "name": {
+     "type": "string",
+     "description": "A pose's name, shown on its clip (the editor's: the ready move it began from)"
+    },
+    "do": {
+     "description": "What they do",
+     "enum": [
+      "walk",
+      "turn",
+      "face",
+      "place",
+      "act",
+      "pose"
+     ]
+    },
+    "to": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where they walk to, or are put"
+    },
+    "run": {
+     "type": "boolean",
+     "description": "They run",
+     "default": false
+    },
+    "yaw": {
+     "type": "number",
+     "description": "The way they turn to, in degrees (0 faces +z, 90 +x)",
+     "minimum": -3600,
+     "maximum": 3600,
+     "default": 0
+    },
+    "toward": {
+     "description": "Who or what they face",
+     "anyOf": [
+      {
+       "type": "string",
+       "description": "Who: \"link\", or a person's name (a person put in a room of the cutscene's scene)"
+      },
+      {
+       "$ref": "common.schema.json#/$defs/pos"
+      }
+     ]
+    },
+    "act": {
+     "type": "string",
+     "description": "An act's animation, by its name in the animation library (Link's, or the person's look's: the editor lists them)"
+    },
+    "loop": {
+     "type": "boolean",
+     "description": "An act goes on (else once, held at its end; by default its animation's own)",
+     "default": false
+    },
+    "speed": {
+     "type": "number",
+     "description": "An act's speed (1 the game's, 0 holds its first frame: a pose of it)",
+     "minimum": 0,
+     "maximum": 4,
+     "default": 1
+    },
+    "first_frame": {
+     "type": "integer",
+     "description": "The act's frame it begins on",
+     "minimum": 0,
+     "default": 0
+    },
+    "last_frame": {
+     "type": "integer",
+     "description": "The act's frame it ends on (none: its last)",
+     "minimum": 0
+    },
+    "blend": {
+     "type": "integer",
+     "description": "Frames an act blends in over, from what they did",
+     "minimum": 0,
+     "maximum": 30,
+     "default": 5
+    },
+    "keys": {
+     "type": "array",
+     "description": "A pose's keys (the rig), in order",
+     "items": {
+      "type": "object",
+      "description": "A pose key: the pose at a moment of the clip",
+      "properties": {
+       "at": {
+        "type": "number",
+        "description": "When: seconds into the clip",
+        "minimum": 0,
+        "maximum": 300,
+        "default": 0
+       },
+       "ease": {
+        "description": "How it's eased into from the key before (step: held, then at once)",
+        "enum": [
+         "smooth",
+         "linear",
+         "out",
+         "in",
+         "step"
+        ],
+        "default": "smooth"
+       },
+       "bends": {
+        "type": "object",
+        "description": "Each joint's bend: three angles in degrees, -180 to 180 (makerkit/parts/cutscenes.py says what each means for each joint)",
+        "properties": {
+         "hips": {
+          "type": "array",
+          "description": "The hips's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "chest": {
+          "type": "array",
+          "description": "The chest's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "head": {
+          "type": "array",
+          "description": "The head's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "left_shoulder": {
+          "type": "array",
+          "description": "The left shoulder's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "left_elbow": {
+          "type": "array",
+          "description": "The left elbow's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "left_wrist": {
+          "type": "array",
+          "description": "The left wrist's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "right_shoulder": {
+          "type": "array",
+          "description": "The right shoulder's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "right_elbow": {
+          "type": "array",
+          "description": "The right elbow's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "right_wrist": {
+          "type": "array",
+          "description": "The right wrist's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "left_hip": {
+          "type": "array",
+          "description": "The left hip's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "left_knee": {
+          "type": "array",
+          "description": "The left knee's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "left_ankle": {
+          "type": "array",
+          "description": "The left ankle's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "right_hip": {
+          "type": "array",
+          "description": "The right hip's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "right_knee": {
+          "type": "array",
+          "description": "The right knee's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "right_ankle": {
+          "type": "array",
+          "description": "The right ankle's bend",
+          "items": {
+           "type": "number",
+           "description": "An angle",
+           "minimum": -180,
+           "maximum": 180
+          },
+          "minItems": 3,
+          "maxItems": 3
+         }
+        },
+        "additionalProperties": false
+       },
+       "move": {
+        "type": "array",
+        "description": "How far it has them from where they stood as the clip began: to their left, up, forward",
+        "items": {
+         "type": "number",
+         "description": "Units",
+         "minimum": -4000,
+         "maximum": 4000
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "spin": {
+        "type": "number",
+        "description": "How far round to their left it has spun them, in degrees (720: twice)",
+        "minimum": -7200,
+        "maximum": 7200,
+        "default": 0
+       },
+       "flip": {
+        "type": "number",
+        "description": "How far head over heels, forward, it has turned them, in degrees",
+        "minimum": -7200,
+        "maximum": 7200,
+        "default": 0
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "exact": {
+     "type": "boolean",
+     "description": "A pose is the whole stance: arms and legs from hanging straight, not from what they play",
+     "default": false
+    },
+    "hold": {
+     "type": "boolean",
+     "description": "A pose stays on after its clip, to the film's end",
+     "default": false
+    }
+   },
+   "required": [
+    "do"
+   ],
+   "additionalProperties": false
+  },
+  "puppet": {
+   "type": "object",
+   "description": "A stop motion film: it lasts its pictures",
+   "properties": {
+    "at": {
+     "type": "number",
+     "description": "When it begins: seconds into the film",
+     "minimum": 0,
+     "maximum": 300,
+     "default": 0
+    },
+    "seconds": {
+     "type": "number",
+     "description": "How long it lasts, in seconds",
+     "minimum": 0,
+     "maximum": 300
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's (makerkit doesn't read it)"
+    },
+    "each": {
+     "type": "integer",
+     "description": "Frames each picture is held (20 a second: 2 is 10 pictures a second, 5 is 4)",
+     "minimum": 1,
+     "maximum": 20,
+     "default": 3
+    },
+    "pictures": {
+     "type": "array",
+     "description": "Its pictures, in order",
+     "items": {
+      "type": "object",
+      "description": "A picture: every doll's place and pose at once",
+      "properties": {
+       "hold": {
+        "type": "integer",
+        "description": "It's shown this many times as long",
+        "minimum": 1,
+        "maximum": 40,
+        "default": 1
+       },
+       "dolls": {
+        "type": "object",
+        "description": "Its dolls, by who they are (\"link\", or a person's name); one left out stays as it was",
+        "additionalProperties": {
+         "type": "object",
+         "description": "A doll",
+         "properties": {
+          "pos": {
+           "$ref": "common.schema.json#/$defs/pos",
+           "description": "Where its feet are"
+          },
+          "yaw": {
+           "type": "number",
+           "description": "The way it faces, in degrees (0 faces +z, 90 +x)",
+           "minimum": -3600,
+           "maximum": 3600,
+           "default": 0
+          },
+          "lift": {
+           "type": "number",
+           "description": "Its body lifted over its feet's place (below 0: down)",
+           "minimum": -2000,
+           "maximum": 2000,
+           "default": 0
+          },
+          "bends": {
+           "type": "object",
+           "description": "Each joint's bend: three angles in degrees, -180 to 180 (makerkit/parts/cutscenes.py says what each means for each joint)",
+           "properties": {
+            "hips": {
+             "type": "array",
+             "description": "The hips's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "chest": {
+             "type": "array",
+             "description": "The chest's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "head": {
+             "type": "array",
+             "description": "The head's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "left_shoulder": {
+             "type": "array",
+             "description": "The left shoulder's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "left_elbow": {
+             "type": "array",
+             "description": "The left elbow's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "left_wrist": {
+             "type": "array",
+             "description": "The left wrist's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "right_shoulder": {
+             "type": "array",
+             "description": "The right shoulder's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "right_elbow": {
+             "type": "array",
+             "description": "The right elbow's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "right_wrist": {
+             "type": "array",
+             "description": "The right wrist's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "left_hip": {
+             "type": "array",
+             "description": "The left hip's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "left_knee": {
+             "type": "array",
+             "description": "The left knee's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "left_ankle": {
+             "type": "array",
+             "description": "The left ankle's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "right_hip": {
+             "type": "array",
+             "description": "The right hip's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "right_knee": {
+             "type": "array",
+             "description": "The right knee's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "right_ankle": {
+             "type": "array",
+             "description": "The right ankle's bend",
+             "items": {
+              "type": "number",
+              "description": "An angle",
+              "minimum": -180,
+              "maximum": 180
+             },
+             "minItems": 3,
+             "maxItems": 3
+            }
+           },
+           "additionalProperties": false
+          }
+         },
+         "required": [
+          "pos"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "dolls"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "pictures"
+   ],
+   "additionalProperties": false
+  },
+  "screen": {
+   "type": "object",
+   "description": "What the screen does",
+   "properties": {
+    "at": {
+     "type": "number",
+     "description": "When it begins: seconds into the film",
+     "minimum": 0,
+     "maximum": 300,
+     "default": 0
+    },
+    "seconds": {
+     "type": "number",
+     "description": "How long it lasts, in seconds",
+     "minimum": 0,
+     "maximum": 300
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's (makerkit doesn't read it)"
+    },
+    "do": {
+     "description": "What it does",
+     "enum": [
+      "fade_out",
+      "fade_in",
+      "flash",
+      "shake",
+      "quake"
+     ]
+    },
+    "color": {
+     "$ref": "common.schema.json#/$defs/color",
+     "description": "A fade's or a flash's colour"
+    },
+    "strength": {
+     "type": "integer",
+     "description": "A shake's or a quake's strength",
+     "minimum": 1,
+     "maximum": 200
+    }
+   },
+   "required": [
+    "do"
+   ],
+   "additionalProperties": false
+  },
+  "sound": {
+   "type": "object",
+   "description": "Music or a sound",
+   "properties": {
+    "at": {
+     "type": "number",
+     "description": "When it begins: seconds into the film",
+     "minimum": 0,
+     "maximum": 300,
+     "default": 0
+    },
+    "seconds": {
+     "type": "number",
+     "description": "How long it lasts, in seconds",
+     "minimum": 0,
+     "maximum": 300
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's (makerkit doesn't read it)"
+    },
+    "do": {
+     "description": "What plays",
+     "enum": [
+      "music",
+      "silence",
+      "sound"
+     ]
+    },
+    "song": {
+     "$ref": "common.schema.json#/$defs/song",
+     "description": "A song (music)"
+    },
+    "sound": {
+     "description": "A sound of the game's (sound)",
+     "enum": [
+      "NA_SE_SY_CORRECT_CHIME",
+      "NA_SE_SY_ERROR",
+      "NA_SE_SY_GET_RUPY",
+      "NA_SE_SY_GET_ITEM",
+      "NA_SE_SY_TRE_BOX_APPEAR",
+      "NA_SE_SY_HP_RECOVER",
+      "NA_SE_SY_MESSAGE_PASS",
+      "NA_SE_SY_DEMO_CUT",
+      "NA_SE_SY_ATTENTION_ON",
+      "NA_SE_EV_DOOR_OPEN",
+      "NA_SE_EV_STONEDOOR_STOP",
+      "NA_SE_EV_EXPLOSION",
+      "NA_SE_EV_BOMB_BOUND",
+      "NA_SE_EV_FLAME_IGNITION",
+      "NA_SE_EV_BLOCK_BOUND",
+      "NA_SE_EV_CHICKEN_CRY_M",
+      "NA_SE_EV_DOG_CRY_EVENING",
+      "NA_SE_EV_BIGBELL",
+      "NA_SE_EV_WIND_TRAP",
+      "NA_SE_EV_EARTHQUAKE",
+      "NA_SE_EN_DODO_J_CRY",
+      "NA_SE_EN_DEKU_ATTACK",
+      "NA_SE_IT_SWORD_SWING",
+      "NA_SE_IT_SHIELD_BOUND",
+      "NA_SE_VO_LI_SURPRISE"
+     ]
+    }
+   },
+   "required": [
+    "do"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

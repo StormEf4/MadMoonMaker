@@ -1,0 +1,39 @@
+"""
+@TITLE_CASE@'s pouch item textures: its C button and pause menu icon (32x32 RGBA32) and its pause menu name (128x16
+IA4), for tools/gen_item_textures.py, which writes them with every other item's into src/code/mod_item_textures.inc.c.
+
+Made by tools/kit.py new-item from tools/templates/item.py.in, with a stand-in icon: draw the real one here. It stays
+here when the item gets a model generator (its model is the generator's, its icon this module's: gen_item_textures.py
+imports no generator).
+"""
+
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from texkit import emit_icon, item_name_tex  # noqa: E402
+
+
+def icon_pixels():
+    """A stand-in: a shaded disc with a dark rim"""
+    px = []
+    for y in range(32):
+        for x in range(32):
+            cx, cy = x - 15.5, y - 15.5
+            r = math.hypot(cx, cy)
+            c = (0, 0, 0, 0)
+            if r < 13.0:
+                shade = 1.0 - 0.4 * (cx + cy + 26) / 52
+                c = (int(@R@ * shade), int(@G@ * shade), int(@B@ * shade), 255)
+            if 11.5 < r < 13.0:
+                c = (40, 30, 20, 255)
+            px.append(c)
+    return px
+
+
+def item_textures():
+    """Its icon and pause menu name, for tools/gen_item_textures.py (they go in the ROM file mod_item_static, where
+    the item registry reads them from when the game loads or draws them)."""
+    return f"""{emit_icon("@ICON@", icon_pixels())}
+{item_name_tex("@NAME_TEX@", "@TITLE@")}"""

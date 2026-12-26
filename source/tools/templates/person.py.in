@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""
+Generates @ABOUT@'s model (ovl_@NAME@), as N64 display lists (F3DEX2), written to @OUT@: its body, its head (drawn
+turned about its neck, where it looks) and its eyes three ways, open, half shut and shut (FaceChange_UpdateBlinking's
+three faces, in that order). tools/kit.py new-actor --kind npc started it from tools/templates/person.py.in: a stand-in
+villager in a blue tunic, made of modelkit's solids. Make it who it is here (or import a model of your own, after 6.6),
+then run it again; scripts/check.sh checks the file is this script's.
+
+Model space: +Y up, +Z the way it faces, its feet on y = 0; model units, drawn at @UPPER@_SCALE (a hundredth: 7400
+units is a person 74 tall, Link's height and a half). Lit by the scene, each part one colour; the head smooth, its
+hair and eyes painted into it (modelkit.paint), never laid over it: the N64's depth buffer flickers a face laid a hair
+over another through it, and tools/check_layers.py refuses one (docs/adding-things.md, "A model"). The eyes, swapped
+as it blinks, are the head's own surface where the head leaves them out: the two meet exactly.
+
+Usage: tools/@SCRIPT@ [output file]
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from modelkit import (  # noqa: E402
+    LIT_OPA, F, Mesh, box, emit_parts, frustum_y, gfx, oval, paint, setup_dl, smooth_sphere,
+)
+
+OUT = Path(__file__).resolve().parent.parent / "@OUT@"
+SHAPE = "@SHAPE@"  # Its C names' stem (s<SHAPE>BodyDL...)
+UPPER = "@UPPER@"  # Its defines' (<UPPER>_NECK_Y...)
+
+SKIN = (236, 190, 150)
+NOSE = (214, 160, 124)
+HAIR = (96, 58, 30)
+TUNIC = (64, 96, 160)
+COLLAR = (84, 120, 186)
+BELT = (104, 66, 38)
+BOOTS = (58, 40, 30)
+WHITE = (244, 244, 236)
+PUPIL = (30, 24, 20)
+
+NECK_Y = 5100  # Its head turns about this point (on its neck)
+EYES_Y = 900   # Its eyes' height over the neck: its focus, where its text box and the lock-on arrow are placed
+EYE_X = 250    # Each eye's middle across
+
+
+def outline(x0, x1, y0, y1):
+    """A rectangle's outline (as seen from a side), for paint"""
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+# Seen from the front, its eyes' whites: the head leaves them out, and each face of its eyes paints them whole (all
+# it paints inside them meeting their edges only at their own points, so the head and the eyes meet exactly)
+EYE_WHITES = [oval(side * EYE_X, EYES_Y, 80, 90) for side in (1, -1)]
+# Its hair, painted over the top of its head (seen from above: behind its hairline) and down the back
+HAIR_LAYERS = [(HAIR, [outline(-900, 900, -900, 480)], "top"), (HAIR, [outline(-900, 900, 560, 1700)], "back")]
+
+
+def body():
+    """Its body, from its feet to its neck: a long tunic, its hem off the floor, a belt standing out of it (its sides
+    well off the tunic's: a belt flush with it would be painted round it), shoulders, arms with hands, boots under it"""
+    return [
+        F(frustum_y(200, 4400, (-1000, 1000, -760, 760), (-700, 700, -480, 480)), TUNIC),
+        F(box(-880, 880, 2500, 2800, -660, 660), BELT),
+        F(box(-800, 800, 4100, 4800, -520, 520), COLLAR),
+        F(box(800, 1100, 2600, 4700, -260, 260), TUNIC),
+        F(box(-1100, -800, 2600, 4700, -260, 260), TUNIC),
+        F(box(820, 1080, 2250, 2600, -220, 220), SKIN),
+        F(box(-1080, -820, 2250, 2600, -220, 220), SKIN),
+        F(box(-220, 220, 4800, 5250, -220, 220), SKIN),
+        F(box(200, 700, 0, 300, -100, 900), BOOTS),
+        F(box(-700, -200, 0, 300, -100, 900), BOOTS),
+    ]
+
+
+def head_shape():
+    """Its head, about its neck (0, 0, 0): a round one, smooth (its vertices shared)"""
+    return smooth_sphere(0, 800, 60, 700, 800, 680, n=10, stacks=6)
+
+
+def head():
+    """Its head with its hair painted in and its eyes left out, and a nose"""
+    return paint(head_shape(), SKIN, HAIR_LAYERS + [(None, EYE_WHITES, "front")]) + [
+        F(box(-90, 90, 600, 780, 700, 860), NOSE),
+    ]
+
+
+def eyes(half=False, shut=False):
+    """Both eyes, painted where the head leaves them out: open, their whites and pupils; half shut, a lid of skin over
+    their top half (each white's own points from side to side); shut, skin with a dark line"""
+    pupils, lids, lines = [], [], []
+    for side, white in zip((1, -1), EYE_WHITES):
+        x = side * EYE_X
+        pupils.append(oval(x, EYES_Y, 40, 55, n=6))
+        lids.append([p for p in white if p[1] >= EYES_Y])
+        lines.append(outline(x - 70, x + 70, EYES_Y - 20, EYES_Y + 10))
+    if shut:
+        layers = [(SKIN, EYE_WHITES), (PUPIL, lines)]
+    else:
+        layers = [(WHITE, EYE_WHITES), (PUPIL, pupils)] + ([(SKIN, lids)] if half else [])
+    return paint(head_shape(), None, [(colour, outlines, "front") for colour, outlines in layers])
+
+
+def main():
+    args = sys.argv[1:]
+    out = Path(args[0]) if args else OUT
+    mesh = Mesh(f"s{SHAPE}Vtx")
+    dls = [
+        gfx(f"s{SHAPE}BodyDL", emit_parts(mesh, body())),
+        gfx(f"s{SHAPE}HeadDL", emit_parts(mesh, head())),
+        gfx(f"s{SHAPE}EyesOpenDL", emit_parts(mesh, eyes())),
+        gfx(f"s{SHAPE}EyesHalfDL", emit_parts(mesh, eyes(half=True))),
+        gfx(f"s{SHAPE}EyesShutDL", emit_parts(mesh, eyes(shut=True))),
+    ]
+    setup = setup_dl(f"s{SHAPE}SetupDL", LIT_OPA, "Opaque, lit, untextured: colour = material x lighting")
+    text = f"""// Generated by tools/@SCRIPT@; edit that script instead of this file.
+// @ABOUT@: its body, its head (turned about its neck) and its eyes open, half shut and shut.
+// +Y up, +Z the way it faces; model units, drawn at {UPPER}_SCALE.
+
+#define {UPPER}_SCALE 0.01f
+#define {UPPER}_NECK_Y {NECK_Y}.0f // Its head turns about this point
+#define {UPPER}_EYES_Y {NECK_Y + EYES_Y}.0f // Its eyes, over its feet: its focus
+
+{mesh.vtx_array()}
+{setup}
+{chr(10).join(dls)}
+// Its three faces, FaceChange_UpdateBlinking's order
+static Gfx* s{SHAPE}Eyes[] = {{ s{SHAPE}EyesOpenDL, s{SHAPE}EyesHalfDL, s{SHAPE}EyesShutDL }};
+"""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text)
+    print(f"wrote {out} ({len(mesh.vtx)} vertices)")
+
+
+if __name__ == "__main__":
+    main()

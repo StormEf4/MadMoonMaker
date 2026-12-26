@@ -1,0 +1,3024 @@
+diff --git a/Makefile b/Makefile
+index ce0b67c..85b65c4 100644
+--- a/Makefile
++++ b/Makefile
+@@ -479,6 +479,9 @@ $(BUILD_DIR)/src/code/osFlash.o: CC := ./tools/buildtools/preprocess.sh -v $(VER
+ $(BUILD_DIR)/src/code/osFlash.o: OPTFLAGS := -g
+ $(BUILD_DIR)/src/code/osFlash.o: MIPS_VERSION := -mips1
+ 
++# Mod: the mod's own flags for its files (its code segment's without loop unrolling): src/mod_build.mk, their one home
++-include src/mod_build.mk
++
+ # cc & asm-processor
+ $(BUILD_DIR)/src/libultra/%.o: CC := $(CC_OLD)
+ 
+diff --git a/assets/audio/sequences/seq_0.prg.seq b/assets/audio/sequences/seq_0.prg.seq
+index b63ace8..34f45d0 100644
+--- a/assets/audio/sequences/seq_0.prg.seq
++++ b/assets/audio/sequences/seq_0.prg.seq
+@@ -1,4 +1,8 @@
+ #include "aseq.h"
++// Mod: the mod's own soundfont first, when it has one (the mod's mod_seq0_fonts.inc, written by its
++// tools/gen_soundfont.py): sequence 0 then loads it with the game's two, whose indices from the end (the font
++// command's) stay 1 and 0
++#include "mod_seq0_fonts.inc"
+ #include "Soundfont_1.h"
+ #include "Soundfont_0.h"
+ 
+@@ -27886,6 +27890,9 @@ LAYER_BED8:
+ .filter FILTER_C690
+     filter 0, 0, 0, 0, 0, 0, 0, 0
+ 
++// Mod: the mod's own sound effects' channels (the mod's mod_sfx.inc, written by its tools/gen_sfx.py)
++#include "mod_sfx.inc"
++
+ SEQ_0_END: // 0xC6A0
+ 
+ .endseq Sequence_0
+diff --git a/assets/text/message_data.h b/assets/text/message_data.h
+index 1b0ab44..ff60560 100644
+--- a/assets/text/message_data.h
++++ b/assets/text/message_data.h
+@@ -1,5 +1,8 @@
+ #include "text/message_data.h"
+ 
++// Mod: the mod's own messages (0x3Exx), from the mod's assets/text/mod_message_data.h (copied in by setup.sh)
++#include "mod_message_data.h"
++
+ /*
+  * The following two messages should be kept last and in this order.
+  * Message 0xFFFD must be last to not break the message debugger.
+diff --git a/include/buffers.h b/include/buffers.h
+index 28047f5..a5383d9 100644
+--- a/include/buffers.h
++++ b/include/buffers.h
+@@ -35,6 +35,21 @@ typedef union {
+ 
+ extern BufferHigh gHiBuffer;
+ 
++// Mod: the lo-res work buffer's place (src/code/graph.c): inside D_80784600, after the screen-sized image at its start,
++// centred in what's left: MOD_WORK_BUFFER_GAP bytes (64-aligned) between the image and the buffer, and at least as many
++// between the buffer and D_80784600's end (lo-res framebuffer 0, gHiBuffer.framebuffer, right after it)
++#define MOD_SCREEN_IMAGE_SIZE (SCREEN_WIDTH * SCREEN_HEIGHT * sizeof(u16))
++#define MOD_WORK_BUFFER_GAP \
++    (((sizeof(gHiBuffer.D_80784600) - 2 * MOD_SCREEN_IMAGE_SIZE) / 2) & ~63)
++#define MOD_WORK_BUFFER_OFFSET (MOD_SCREEN_IMAGE_SIZE + MOD_WORK_BUFFER_GAP)
++// (Asserted by named typedefs: static_assert's own are named by line under IDO, and clash with another header's line)
++typedef char ModWorkBufferGapBefore[(MOD_WORK_BUFFER_GAP >= 0x4000) ? 1 : -1];
++typedef char ModWorkBufferAligned[(MOD_WORK_BUFFER_OFFSET % 64 == 0) ? 1 : -1];
++typedef char ModWorkBufferGapAfter[(sizeof(gHiBuffer.D_80784600) - (MOD_WORK_BUFFER_OFFSET + MOD_SCREEN_IMAGE_SIZE) >=
++                                    MOD_WORK_BUFFER_GAP)
++                                       ? 1
++                                       : -1];
++
+ #ifndef FRAMEBUFFERS_START_ADDR
+ /**
+  * The `framebuffers` segment is located at a fixed location in RAM and has a
+diff --git a/include/tables/actor_table.h b/include/tables/actor_table.h
+index 38adcf6..8919dda 100644
+--- a/include/tables/actor_table.h
++++ b/include/tables/actor_table.h
+@@ -76,7 +76,7 @@
+ /* 0x03D */ DEFINE_ACTOR(Arms_Hook, ACTOR_ARMS_HOOK, ALLOCTYPE_PERMANENT, "Arms_Hook")
+ /* 0x03E */ DEFINE_ACTOR(En_Bb, ACTOR_EN_BB, ALLOCTYPE_NORMAL, "En_Bb")
+ /* 0x03F */ DEFINE_ACTOR(Bg_Keikoku_Spr, ACTOR_BG_KEIKOKU_SPR, ALLOCTYPE_NORMAL, "Bg_Keikoku_Spr")
+-/* 0x040 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_40)
++/* 0x040 */ DEFINE_ACTOR(Obj_Mod_Solid, ACTOR_OBJ_MOD_SOLID, ALLOCTYPE_NORMAL, "Obj_Mod_Solid") // Mod
+ /* 0x041 */ DEFINE_ACTOR(En_Wood02, ACTOR_EN_WOOD02, ALLOCTYPE_NORMAL, "En_Wood02")
+ /* 0x042 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_42)
+ /* 0x043 */ DEFINE_ACTOR(En_Death, ACTOR_EN_DEATH, ALLOCTYPE_NORMAL, "En_Death")
+@@ -87,7 +87,7 @@
+ /* 0x048 */ DEFINE_ACTOR(Demo_Effect, ACTOR_DEMO_EFFECT, ALLOCTYPE_NORMAL, "Demo_Effect")
+ /* 0x049 */ DEFINE_ACTOR(Demo_Kankyo, ACTOR_DEMO_KANKYO, ALLOCTYPE_NORMAL, "Demo_Kankyo")
+ /* 0x04A */ DEFINE_ACTOR(En_Floormas, ACTOR_EN_FLOORMAS, ALLOCTYPE_NORMAL, "En_Floormas")
+-/* 0x04B */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_4B)
++/* 0x04B */ DEFINE_ACTOR(En_Voice, ACTOR_EN_VOICE, ALLOCTYPE_NORMAL, "En_Voice") // Mod
+ /* 0x04C */ DEFINE_ACTOR(En_Rd, ACTOR_EN_RD, ALLOCTYPE_NORMAL, "En_Rd")
+ /* 0x04D */ DEFINE_ACTOR(Bg_F40_Flift, ACTOR_BG_F40_FLIFT, ALLOCTYPE_NORMAL, "Bg_F40_Flift")
+ #if MM_VERSION >= N64_US
+@@ -98,7 +98,7 @@
+ /* 0x04F */ DEFINE_ACTOR(Obj_Mure, ACTOR_OBJ_MURE, ALLOCTYPE_NORMAL, "Obj_Mure")
+ /* 0x050 */ DEFINE_ACTOR(En_Sw, ACTOR_EN_SW, ALLOCTYPE_NORMAL, "En_Sw")
+ /* 0x051 */ DEFINE_ACTOR(Object_Kankyo, ACTOR_OBJECT_KANKYO, ALLOCTYPE_NORMAL, "Object_Kankyo")
+-/* 0x052 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_52)
++/* 0x052 */ DEFINE_ACTOR(En_Mod_Pickup, ACTOR_EN_MOD_PICKUP, ALLOCTYPE_NORMAL, "En_Mod_Pickup") // Mod
+ /* 0x053 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_53)
+ /* 0x054 */ DEFINE_ACTOR(En_Horse_Link_Child, ACTOR_EN_HORSE_LINK_CHILD, ALLOCTYPE_NORMAL, "En_Horse_Link_Child")
+ /* 0x055 */ DEFINE_ACTOR(Door_Ana, ACTOR_DOOR_ANA, ALLOCTYPE_NORMAL, "Door_Ana")
+@@ -106,7 +106,7 @@
+ /* 0x057 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_57)
+ /* 0x058 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_58)
+ /* 0x059 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_59)
+-/* 0x05A */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_5A)
++/* 0x05A */ DEFINE_ACTOR(En_Mod_Body_Items, ACTOR_EN_MOD_BODY_ITEMS, ALLOCTYPE_NORMAL, "En_Mod_Body_Items") // Mod
+ /* 0x05B */ DEFINE_ACTOR(En_Encount1, ACTOR_EN_ENCOUNT1, ALLOCTYPE_NORMAL, "En_Encount1")
+ /* 0x05C */ DEFINE_ACTOR(Demo_Tre_Lgt, ACTOR_DEMO_TRE_LGT, ALLOCTYPE_NORMAL, "Demo_Tre_Lgt")
+ /* 0x05D */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_5D)
+@@ -150,9 +150,9 @@
+ /* 0x083 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_83)
+ /* 0x084 */ DEFINE_ACTOR(En_Ik, ACTOR_EN_IK, ALLOCTYPE_NORMAL, "En_Ik")
+ /* 0x085 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_85)
+-/* 0x086 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_86)
++/* 0x086 */ DEFINE_ACTOR(Obj_Mod_Water, ACTOR_OBJ_MOD_WATER, ALLOCTYPE_NORMAL, "Obj_Mod_Water") // Mod
+ /* 0x087 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_87)
+-/* 0x088 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_88)
++/* 0x088 */ DEFINE_ACTOR(Obj_Mod_Ice, ACTOR_OBJ_MOD_ICE, ALLOCTYPE_NORMAL, "Obj_Mod_Ice") // Mod
+ /* 0x089 */ DEFINE_ACTOR(Demo_Shd, ACTOR_DEMO_SHD, ALLOCTYPE_NORMAL, "Demo_Shd")
+ /* 0x08A */ DEFINE_ACTOR(En_Dns, ACTOR_EN_DNS, ALLOCTYPE_NORMAL, "En_Dns")
+ /* 0x08B */ DEFINE_ACTOR(Elf_Msg, ACTOR_ELF_MSG, ALLOCTYPE_NORMAL, "Elf_Msg")
+@@ -187,7 +187,7 @@
+ /* 0x0A8 */ DEFINE_ACTOR(En_Kanban, ACTOR_EN_KANBAN, ALLOCTYPE_NORMAL, "En_Kanban")
+ /* 0x0A9 */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_A9)
+ /* 0x0AA */ DEFINE_ACTOR(En_Attack_Niw, ACTOR_EN_ATTACK_NIW, ALLOCTYPE_NORMAL, "En_Attack_Niw")
+-/* 0x0AB */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_AB)
++/* 0x0AB */ DEFINE_ACTOR(Obj_Mod_Shock, ACTOR_OBJ_MOD_SHOCK, ALLOCTYPE_NORMAL, "Obj_Mod_Shock") // Mod
+ /* 0x0AC */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_AC)
+ /* 0x0AD */ DEFINE_ACTOR_UNSET(ACTOR_UNSET_AD)
+ /* 0x0AE */ DEFINE_ACTOR(En_Mk, ACTOR_EN_MK, ALLOCTYPE_NORMAL, "En_Mk")
+diff --git a/include/tables/object_table.h b/include/tables/object_table.h
+index 0611bbf..aaf8d45 100644
+--- a/include/tables/object_table.h
++++ b/include/tables/object_table.h
+@@ -657,3 +657,6 @@
+ /* 0x280 */ DEFINE_OBJECT(object_fusen, OBJECT_FUSEN)
+ /* 0x281 */ DEFINE_OBJECT(object_ending_obj, OBJECT_ENDING_OBJ)
+ /* 0x282 */ DEFINE_OBJECT(object_gi_mask13, OBJECT_GI_MASK13)
++// Mod: the mod's own objects, after the game's so that no id moves (src/mod_objects.def, through the mod's
++// src/mod_object_table.h)
++#include "mod_object_table.h"
+diff --git a/include/tables/scene_table.h b/include/tables/scene_table.h
+index ebd8cdb..e8623ea 100644
+--- a/include/tables/scene_table.h
++++ b/include/tables/scene_table.h
+@@ -227,3 +227,6 @@
+ /* 0x6F */ DEFINE_SCENE(Z2_CLOCKTOWER, SCENE_CLOCKTOWER, 0x104, SCENE_DRAW_CFG_MAT_ANIM, RESTRICTIONS_NONE, PERSISTENT_CYCLE_FLAGS_SET((1 << 20), 0, 0, (1 << 10)))
+ // Laundry Pool
+ /* 0x70 */ DEFINE_SCENE(Z2_ALLEY, SCENE_ALLEY, 0x105, SCENE_DRAW_CFG_MAT_ANIM, RESTRICTIONS_NONE, PERSISTENT_CYCLE_FLAGS_SET(0, 0, 1, 0))
++// Mod: the mod's own scenes, after the game's so that no id moves (src/mod_scenes.def, through the mod's
++// src/mod_scene_table.h)
++#include "mod_scene_table.h"
+diff --git a/include/tables/sequence_table.h b/include/tables/sequence_table.h
+index cfddd8f..e71ff39 100644
+--- a/include/tables/sequence_table.h
++++ b/include/tables/sequence_table.h
+@@ -272,3 +272,6 @@ DEFINE_SEQUENCE    (Sequence_125,                 NA_BGM_TATL_AND_TAEL,
+ DEFINE_SEQUENCE    (Sequence_126,                 NA_BGM_MOONS_DESTRUCTION,           MEDIUM_CART, CACHE_LOAD_TEMPORARY,  0                                )
+ // "The End / Credits" - second half. Sequence 0x74 loads this after playing the first half (NA_BGM_OCA_MUS)
+ DEFINE_SEQUENCE    (Sequence_127,                 NA_BGM_END_CREDITS_SECOND_HALF,     MEDIUM_CART, CACHE_LOAD_TEMPORARY,  0                                )
++// Mod: the mod's own songs, after the game's so that no id moves (src/mod_sequence_table.h, written by
++// tools/kit.py new-seq)
++#include "../../src/mod_sequence_table.h"
+diff --git a/include/tables/sfx/enemybank_table.h b/include/tables/sfx/enemybank_table.h
+index a2c26c9..0f587a3 100644
+--- a/include/tables/sfx/enemybank_table.h
++++ b/include/tables/sfx/enemybank_table.h
+@@ -750,3 +750,7 @@
+ /* 0x3ADE */ DEFINE_SFX(__X, NA_SE_EN_IRONNACK_DASH, 0x30, 0, 0, 0, 0)
+ /* 0x3ADF */ DEFINE_SFX(__X, NA_SE_EN_TUBOOCK_FLY, 0x30, 0, 0, 0, 0)
+ #endif
++// Mod: the mod's own sound effects of this bank, after the game's (the mod's src/mod_sfx.def, through its
++// src/mod_sfx_bank.h)
++#define MOD_SFX_BANK 3
++#include "../../../src/mod_sfx_bank.h"
+diff --git a/include/tables/sfx/environmentbank_table.h b/include/tables/sfx/environmentbank_table.h
+index 5e15550..6ffe4e8 100644
+--- a/include/tables/sfx/environmentbank_table.h
++++ b/include/tables/sfx/environmentbank_table.h
+@@ -474,3 +474,7 @@
+ /* 0x29CD */ DEFINE_SFX(CHAN_EV_DARUMA_VANISH, NA_SE_EV_DEMO_KID_SAGURU, 0x30, 0, 0, 0, 0)
+ /* 0x29CE */ DEFINE_SFX(CHAN_EV_IKANA_SOUL_TRANSFORM, NA_SE_EV_WATER_WALL3, 0x30, 0, 0, 0, 0)
+ /* 0x29CF */ DEFINE_SFX(CHAN_EV_ROMANI_BOW_FLICK, NA_SE_EV_BOMBERS_TAORE, 0x30, 0, 0, 0, 0)
++// Mod: the mod's own sound effects of this bank, after the game's (the mod's src/mod_sfx.def, through its
++// src/mod_sfx_bank.h)
++#define MOD_SFX_BANK 2
++#include "../../../src/mod_sfx_bank.h"
+diff --git a/include/tables/sfx/itembank_table.h b/include/tables/sfx/itembank_table.h
+index 383fec8..efe75dd 100644
+--- a/include/tables/sfx/itembank_table.h
++++ b/include/tables/sfx/itembank_table.h
+@@ -122,3 +122,7 @@
+ /* 0x186D */ DEFINE_SFX(CHAN_IT_REFLECTION_SNOW, NA_SE_IT_DUMMY_109, 0x30, 0, 0, 0, 0)
+ /* 0x186E */ DEFINE_SFX(CHAN_IT_GORON_ROLLING_REFLECTION, NA_SE_IT_DUMMY_110, 0x30, 0, 0, 0, 0)
+ /* 0x186F */ DEFINE_SFX(CHAN_IT_MASK_BOUND_0, NA_SE_IT_DUMMY_111, 0x30, 0, 0, 0, 0)
++// Mod: the mod's own sound effects of this bank, after the game's (the mod's src/mod_sfx.def, through its
++// src/mod_sfx_bank.h)
++#define MOD_SFX_BANK 1
++#include "../../../src/mod_sfx_bank.h"
+diff --git a/include/tables/sfx/playerbank_table.h b/include/tables/sfx/playerbank_table.h
+index 1371f93..09aa183 100644
+--- a/include/tables/sfx/playerbank_table.h
++++ b/include/tables/sfx/playerbank_table.h
+@@ -474,3 +474,7 @@
+ /* 0x9CD */ DEFINE_SFX(CHAN_PL_WARP_WING_ROLL, NA_SE_PL_BOUND_METAL, 0x30, 0, 0, 0, SFX_FLAG_BEHIND_SCREEN_Z_INDEX)
+ /* 0x9CE */ DEFINE_SFX(CHAN_PL_WARP_WING_VANISH, NA_SE_PL_WALK_WALL, 0x30, 0, 0, 0, SFX_FLAG_BEHIND_SCREEN_Z_INDEX)
+ /* 0x9CF */ DEFINE_SFX(CHAN_PL_DEKUNUTS_MISS_FIRE, NA_SE_PL_WALK_WALL_DEKU, 0x30, 0, 0, 0, SFX_FLAG_BEHIND_SCREEN_Z_INDEX)
++// Mod: the mod's own sound effects of this bank, after the game's (the mod's src/mod_sfx.def, through its
++// src/mod_sfx_bank.h)
++#define MOD_SFX_BANK 0
++#include "../../../src/mod_sfx_bank.h"
+diff --git a/include/tables/sfx/systembank_table.h b/include/tables/sfx/systembank_table.h
+index 8ecc8e3..2fcf555 100644
+--- a/include/tables/sfx/systembank_table.h
++++ b/include/tables/sfx/systembank_table.h
+@@ -106,3 +106,7 @@
+ /* 0x485D */ DEFINE_SFX(CHAN_SY_TIME_CONTROL_SLOW, NA_SE_SY_TIME_CONTROL_SLOW, 0xA0, 0, 0, 0, SFX_FLAG_LOWER_VOLUME_BGM)
+ /* 0x485E */ DEFINE_SFX(CHAN_SY_TIME_CONTROL_NORMAL, NA_SE_SY_TIME_CONTROL_NORMAL, 0xA0, 0, 0, 0, SFX_FLAG_LOWER_VOLUME_BGM)
+ /* 0x485F */ DEFINE_SFX(CHAN_SY_SECOM_WARNING, NA_SE_SY_SECOM_WARNING, 0x30, 0, 0, 0, 0)
++// Mod: the mod's own sound effects of this bank, after the game's (the mod's src/mod_sfx.def, through its
++// src/mod_sfx_bank.h)
++#define MOD_SFX_BANK 4
++#include "../../../src/mod_sfx_bank.h"
+diff --git a/include/tables/sfx/voicebank_table.h b/include/tables/sfx/voicebank_table.h
+index 5d469a8..467b193 100644
+--- a/include/tables/sfx/voicebank_table.h
++++ b/include/tables/sfx/voicebank_table.h
+@@ -422,3 +422,7 @@
+ /* 0x698E */ DEFINE_SFX(__X, NA_SE_VO_DEMO_393, 0x30, 2, 0, 0, SFX_FLAG_BEHIND_SCREEN_Z_INDEX)
+ /* 0x698E */ DEFINE_SFX(__X, NA_SE_VO_DEMO_394, 0x30, 2, 0, 0, SFX_FLAG_BEHIND_SCREEN_Z_INDEX)
+ #endif
++// Mod: the mod's own sound effects of this bank, after the game's (the mod's src/mod_sfx.def, through its
++// src/mod_sfx_bank.h)
++#define MOD_SFX_BANK 6
++#include "../../../src/mod_sfx_bank.h"
+diff --git a/include/z64audio.h b/include/z64audio.h
+index 8e53f2e..7f0d88f 100644
+--- a/include/z64audio.h
++++ b/include/z64audio.h
+@@ -230,7 +230,7 @@ typedef struct AudioContext {
+     /* 0x435C */ AudioCommonPoolSplit temporaryCommonPoolSplit; // splits temporary common pool into caches for sequences, soundFonts, sample banks
+     /* 0x4368 */ u8 sampleFontLoadStatus[0x30];
+     /* 0x4398 */ u8 fontLoadStatus[0x30];
+-    /* 0x43C8 */ u8 seqLoadStatus[0x80];
++    /* 0x43C8 */ u8 seqLoadStatus[0x100]; // Mod: was 0x80, room for the mod's sequences after the vanilla 0x80
+     /* 0x4448 */ vu8 resetStatus;
+     /* 0x4449 */ u8 specId;
+     /* 0x444C */ s32 audioResetFadeOutFramesLeft;
+diff --git a/include/z64inventory.h b/include/z64inventory.h
+index 7bb6094..edf4d41 100644
+--- a/include/z64inventory.h
++++ b/include/z64inventory.h
+@@ -29,7 +29,10 @@ extern u32 gGsFlagsShift[];
+ extern TexturePtr gItemIcons[];
+ extern u8 gItemSlots[];
+ extern s16 gItemPrices[];
+-extern u16 gSceneIdsPerRegion[11][27];
++// Mod: each region's row as much longer as the most of the mod's own scenes in one region (MOD_SCENE_REGION_EXTRA,
++// 0 when none: the mod's src/mod_scene_regions.h, written by tools/gen_scenes.py)
++#include "mod_scene_regions.h"
++extern u16 gSceneIdsPerRegion[11][27 + MOD_SCENE_REGION_EXTRA];
+ extern u8 gPlayerFormItemRestrictions[][114];
+ 
+ #endif
+diff --git a/include/z64player.h b/include/z64player.h
+index 2b1d68d..a4a771b 100644
+--- a/include/z64player.h
++++ b/include/z64player.h
+@@ -810,7 +810,8 @@ typedef enum PlayerCsAction {
+     /* 0x89 */ PLAYER_CSACTION_137,
+     /* 0x8A */ PLAYER_CSACTION_138,
+     /* 0x8B */ PLAYER_CSACTION_139,
+-    /* 0x8C */ PLAYER_CSACTION_MAX
++    /* 0x8C */ PLAYER_CSACTION_MOD_HOLD, // Mod: plays nothing itself; an actor drives Link's animations
++    /* 0x8D */ PLAYER_CSACTION_MAX
+ } PlayerCsAction;
+ 
+ typedef enum PlayerCueId {
+diff --git a/include/z64save.h b/include/z64save.h
+index 0b06f2a..402d990 100644
+--- a/include/z64save.h
++++ b/include/z64save.h
+@@ -286,12 +286,14 @@ typedef struct SavePlayerData {
+     /* 0x26 */ s16 savedSceneId;                      // "scene_data_ID"
+ } SavePlayerData; // size = 0x28
+ 
++#include "mod_save.h" // Mod: ModSave, the mod's save area in SaveInfo
++
+ typedef struct SaveInfo {
+     /* 0x000 */ SavePlayerData playerData;
+     /* 0x028 */ ItemEquips equips;
+     /* 0x04C */ Inventory inventory;
+     /* 0x0D4 */ PermanentSceneFlags permanentSceneFlags[120];
+-    /* 0xDF4 */ UNK_TYPE1 unk_DF4[0x54];
++    /* 0xDF4 */ ModSave modSave;                        // Mod: the mod's save area, was unk_DF4 (src/mod_save.h)
+     /* 0xE48 */ u32 dekuPlaygroundHighScores[3];
+     /* 0xE54 */ u32 pictoFlags0;                       // Flags set by `PictoActor`s if pictograph is valid
+     /* 0xE58 */ u32 pictoFlags1;                       // Flags set by Snap_ValidatePictograph() to record errors; volatile since that function is run many times in succession
+diff --git a/include/z64scene.h b/include/z64scene.h
+index 89dc8ad..d8b02a0 100644
+--- a/include/z64scene.h
++++ b/include/z64scene.h
+@@ -700,6 +700,9 @@ typedef enum {
+     /* 0x6B */ ENTR_SCENE_NORTH_CLOCK_TOWN,
+     /* 0x6C */ ENTR_SCENE_SOUTH_CLOCK_TOWN,
+     /* 0x6D */ ENTR_SCENE_LAUNDRY_POOL,
++    // Mod: the mod's own scenes' entrance scenes, after the game's (src/mod_scenes.def, through the mod's
++    // src/mod_scene_table.h)
++    #include "mod_scene_table.h"
+     /* 0x6E */ ENTR_SCENE_MAX
+ } EntranceSceneId;
+ 
+diff --git a/spec/spec b/spec/spec
+index ae3dbc3..ef1f16c 100644
+--- a/spec/spec
++++ b/spec/spec
+@@ -288,6 +288,9 @@ beginseg
+     include "$(BUILD_DIR)/assets/audio/soundfonts/Soundfont_38.o"
+     include "$(BUILD_DIR)/assets/audio/soundfonts/Soundfont_39.o"
+     include "$(BUILD_DIR)/assets/audio/soundfonts/Soundfont_40.o"
++    // Mod: the mod's own soundfont, when it has one (the mod's spec/mod_soundfonts.inc, written by its
++    // tools/gen_soundfont.py)
++#include "spec/mod_soundfonts.inc"
+ endseg
+ 
+ beginseg
+@@ -416,6 +419,8 @@ beginseg
+     include "$(BUILD_DIR)/assets/audio/sequences/seq_125.o"
+     include "$(BUILD_DIR)/assets/audio/sequences/seq_126.o"
+     include "$(BUILD_DIR)/assets/audio/sequences/seq_127.o"
++    // Mod: the mod's music (the mod's spec/mod_sequences.inc)
++#include "spec/mod_sequences.inc"
+ endseg
+ 
+ beginseg
+@@ -423,6 +428,9 @@ beginseg
+     address 0
+     include "$(BUILD_DIR)/assets/audio/samplebanks/SampleBank_0.o"
+     include "$(BUILD_DIR)/assets/audio/samplebanks/SampleBank_2.o"
++    // Mod: the mod's own samples, when it has any (the mod's spec/mod_samplebanks.inc, written by its
++    // tools/gen_soundfont.py)
++#include "spec/mod_samplebanks.inc"
+ endseg
+ 
+ beginseg
+@@ -613,6 +621,8 @@ beginseg
+     include "$(BUILD_DIR)/src/code/flg_set.o"
+     include "$(BUILD_DIR)/src/code/z_DLF.o"
+     include "$(BUILD_DIR)/src/code/z_actor.o"
++    // Mod: the mod's modules (the mod's spec/mod_code.inc)
++#include "spec/mod_code.inc"
+     include "$(BUILD_DIR)/src/code/z_actor_dlftbls.o"
+     include "$(BUILD_DIR)/src/code/z_bgcheck.o"
+     include "$(BUILD_DIR)/src/code/z_bg_collect.o"
+@@ -12350,3 +12360,19 @@ beginseg
+     romalign 0x1000
+     include "$(BUILD_DIR)/baserom/softsprite_matrix_static.o"
+ endseg
++
++// Mod: the mod's actor overlays, at the very end of the ROM so that no vanilla file moves (the mod's
++// spec/mod_overlays.inc, written by tools/gen_spec_overlays.py from the actor table)
++#include "spec/mod_overlays.inc"
++
++// Mod: the mod's data files, read from the ROM a piece at a time when needed and never loaded whole (the mod's
++// spec/mod_static.inc)
++#include "spec/mod_static.inc"
++
++// Mod: the mod's own scenes, each its scene file and its rooms' (the mod's spec/mod_scenes.inc, written by
++// tools/gen_scenes.py from src/mod_scenes.def)
++#include "spec/mod_scenes.inc"
++
++// Mod: the mod's own objects, each its file at segment 6 (the mod's spec/mod_objects.inc, written by
++// tools/import_model.py from src/mod_objects.def)
++#include "spec/mod_objects.inc"
+diff --git a/src/audio/lib/heap.c b/src/audio/lib/heap.c
+index ab477a0..e1c1951 100644
+--- a/src/audio/lib/heap.c
++++ b/src/audio/lib/heap.c
+@@ -1,6 +1,7 @@
+ #include "global.h"
+ #include "audio/effects.h"
+ #include "audio/heap.h"
++#include "mod_audio_room.h" // Mod: a body's voice font's room in the persistent font cache (tools/gen_soundfont.py)
+ 
+ void* AudioHeap_SearchRegularCaches(s32 tableType, s32 cache, s32 id);
+ void AudioHeap_InitSampleCaches(size_t persistentSampleCacheSize, size_t temporarySampleCacheSize);
+@@ -300,6 +301,11 @@ void AudioHeap_PopPersistentCache(s32 tableType) {
+     if (persistent->numEntries == 0) {
+         return;
+     }
++    // Mod: a body's voice font, loaded by sequence 0 after each reset, is never popped: a fanfare pops the last entry
++    // whether or not it pushed one (its font already loaded), which took Mario's voice until the next reset
++    if ((tableType == FONT_TABLE) && (persistent->entries[persistent->numEntries - 1].id == MOD_BODY_FONT_ID)) {
++        return;
++    }
+ 
+     entryAddr = persistent->entries[persistent->numEntries - 1].addr;
+     persistentHeap->curAddr = entryAddr;
+@@ -997,8 +1003,9 @@ void AudioHeap_Init(void) {
+         gAudioCtx.numNotes * 20 * gAudioCtx.audioBufferParameters.updatesPerFrame + spec->numReverbs * 30 + 800;
+ 
+     // Calculate sizes for various caches on the audio heap
+-    persistentSize =
+-        spec->persistentSeqCacheSize + spec->persistentFontCacheSize + spec->persistentSampleBankCacheSize + 0x10;
++    // Mod: the persistent font cache grows by the body's voice font's room, which the temporary sample cache gives
++    persistentSize = spec->persistentSeqCacheSize + spec->persistentFontCacheSize + MOD_BODY_FONT_CACHE +
++                     spec->persistentSampleBankCacheSize + 0x10;
+     temporarySize =
+         spec->temporarySeqCacheSize + spec->temporaryFontCacheSize + spec->temporarySampleBankCacheSize + 0x10;
+     cachePoolSize = persistentSize + temporarySize;
+@@ -1020,7 +1027,7 @@ void AudioHeap_Init(void) {
+ 
+     // Persistent Pool Split (Split into Sequences, SoundFonts, Samples)
+     gAudioCtx.persistentCommonPoolSplit.seqCacheSize = spec->persistentSeqCacheSize;
+-    gAudioCtx.persistentCommonPoolSplit.fontCacheSize = spec->persistentFontCacheSize;
++    gAudioCtx.persistentCommonPoolSplit.fontCacheSize = spec->persistentFontCacheSize + MOD_BODY_FONT_CACHE; // Mod
+     gAudioCtx.persistentCommonPoolSplit.sampleBankCacheSize = spec->persistentSampleBankCacheSize;
+     AudioHeap_InitPersistentPoolsAndCaches(&gAudioCtx.persistentCommonPoolSplit);
+ 
+@@ -1068,7 +1075,9 @@ void AudioHeap_Init(void) {
+     }
+ 
+     // Initialize two additional caches on the audio heap to store individual audio samples
+-    AudioHeap_InitSampleCaches(spec->persistentSampleCacheSize, spec->temporarySampleCacheSize);
++    // Mod: less the body's voice font's room (and MOD_SFX_MAX's raise), so the sample DMA buffers stay as many
++    AudioHeap_InitSampleCaches(spec->persistentSampleCacheSize,
++                               spec->temporarySampleCacheSize - MOD_BODY_FONT_SAMPLE_ROOM);
+     AudioLoad_InitSampleDmaBuffers(gAudioCtx.numNotes);
+ 
+     // Initialize Loads
+diff --git a/src/audio/tables/samplebank_table.c b/src/audio/tables/samplebank_table.c
+index 58ebf06..d1b1912 100644
+--- a/src/audio/tables/samplebank_table.c
++++ b/src/audio/tables/samplebank_table.c
+@@ -1,5 +1,6 @@
+ #include "attributes.h"
+ #include "z64audio.h"
++#include "mod_font_slots.h" // Mod: empty rows after the game's, for files that aren't the build's
+ 
+ // Symbol definition
+ 
+@@ -26,7 +27,7 @@ NO_REORDER AudioTableHeader sSampleBankTableHeader = {
+ #define DEFINE_SAMPLE_BANK_PTR(index, medium, cachePolicy) 1 +
+ 
+ #include "assets/audio/samplebank_table.h"
+-    0,
++    MOD_BANK_SLOTS, // Mod: was 0
+ 
+ #undef DEFINE_SAMPLE_BANK
+ #undef DEFINE_SAMPLE_BANK_PTR
+@@ -47,4 +48,5 @@ NO_REORDER AudioTableEntry sSampleBankTableEntries[] = {
+ 
+ #undef DEFINE_SAMPLE_BANK
+ #undef DEFINE_SAMPLE_BANK_PTR
++    MOD_BANK_SLOT_LINES // Mod
+ };
+diff --git a/src/audio/tables/soundfont_table.c b/src/audio/tables/soundfont_table.c
+index 85c5809..9247a0f 100644
+--- a/src/audio/tables/soundfont_table.c
++++ b/src/audio/tables/soundfont_table.c
+@@ -1,5 +1,6 @@
+ #include "attributes.h"
+ #include "z64audio.h"
++#include "mod_font_slots.h" // Mod: empty rows after the game's, for files that aren't the build's
+ 
+ // Symbol definition
+ 
+@@ -25,7 +26,7 @@ NO_REORDER AudioTableHeader sSoundFontTableHeader = {
+ #include "assets/audio/soundfont_table.h"
+ 
+ #undef DEFINE_SOUNDFONT
+-    0,
++    MOD_FONT_SLOTS, // Mod: was 0
+ 
+     0,
+     0x00000000,
+@@ -47,4 +48,5 @@ NO_REORDER AudioTableEntry sSoundFontTableEntries[] = {
+ #include "assets/audio/soundfont_table.h"
+ 
+ #undef DEFINE_SOUNDFONT
++    MOD_FONT_SLOT_LINES // Mod
+ };
+diff --git a/src/code/graph.c b/src/code/graph.c
+index 2c9efee..aba3f74 100644
+--- a/src/code/graph.c
++++ b/src/code/graph.c
+@@ -364,10 +364,17 @@ void Graph_ThreadEntry(void* arg) {
+ 
+     PRINTF(T("グラフィックスレッド実行開始\n", "Start graphic thread execution\n"));
+ 
+-    gZBufferLoRes = malloc(sizeof(*gZBufferLoRes) + sizeof(*gWorkBufferLoRes) + 64 - 1);
++    // Mod: the depth buffer alone from the system heap. The work buffer (motion blur's saved frame, wipe5's, the fault
++    // screen's) lies in the high framebuffer's spare instead: gHiBuffer.D_80784600 past the screen-sized image the lens,
++    // the screen's shrink and the coverage save write at its start, which nothing else touches but the Bombers'
++    // notebook's hi-res framebuffer (z_play.c starts a motion blur again as the notebook closes). Centred in what's
++    // left (MOD_WORK_BUFFER_GAP either side, buffers.h), so a video plugin that reads a colour image's height loosely
++    // never sees the image and the buffer, or the buffer and lo-res framebuffer 0, as one. 153,600 bytes more for
++    // play's arena in every scene (docs/how-it-works.md, "Memory")
++    gZBufferLoRes = malloc(sizeof(*gZBufferLoRes) + 64 - 1);
+     gZBufferLoRes = (void*)ALIGN64((uintptr_t)gZBufferLoRes);
+ 
+-    gWorkBufferLoRes = (void*)((u8*)gZBufferLoRes + sizeof(*gZBufferLoRes));
++    gWorkBufferLoRes = (void*)((uintptr_t)gHiBuffer.D_80784600 + MOD_WORK_BUFFER_OFFSET);
+ 
+     gGfxSPTaskOutputBufferHiRes = gGfxSPTaskOutputBufferLoRes = malloc(sizeof(*gGfxSPTaskOutputBufferLoRes));
+ 
+diff --git a/src/code/z_actor.c b/src/code/z_actor.c
+index a99b37f..245a9ea 100644
+--- a/src/code/z_actor.c
++++ b/src/code/z_actor.c
+@@ -4,6 +4,8 @@
+  */
+ 
+ #include "fault.h"
++#include "mod_hooks.h"
++#include "mod_ability.h"
+ #include "attributes.h"
+ #include "sys_cfb.h"
+ #include "libu64/loadfragment.h"
+@@ -1393,7 +1395,9 @@ f32 Player_GetHeight(Player* player) {
+     if (player->stateFlags1 & PLAYER_STATE1_800000) {
+         extraHeight = 32.0f;
+     } else {
+-        extraHeight = 0.0f;
++        // Mod: at a vehicle's wheel, the seat's height (0 on foot). The camera's height and distance follow this, so it
++        // rises and pulls back to see over the vehicle and down the road (mod_ability.h)
++        extraHeight = ModAbility_SeatHeight(player);
+     }
+ 
+     switch (player->transformation) {
+@@ -1411,7 +1415,8 @@ f32 Player_GetHeight(Player* player) {
+             return extraHeight + 36.0f;
+ 
+         case PLAYER_FORM_HUMAN:
+-            return extraHeight + 44.0f;
++            // Mod: his height at his size, while the Giant's Mask makes him giant (mod_giant.h)
++            return ModAbility_LinkHeight(player, extraHeight + 44.0f);
+     }
+ }
+ 
+@@ -2506,6 +2511,9 @@ void Actor_InitContext(PlayState* play, ActorContext* actorCtx, ActorEntry* acto
+     SET_WEEKEVENTREG(WEEKEVENTREG_92_80);
+     cycleFlags = &gSaveContext.cycleSceneFlags[Play_GetOriginalSceneId(play->sceneId)];
+ 
++    // Mod: every module's scene start (z_mod_hooks.c)
++    ModHooks_OnSceneStart(play);
++
+     bzero(actorCtx, sizeof(ActorContext));
+     ActorOverlayTable_Init();
+     Matrix_MtxFCopy(&play->billboardMtxF, &gIdentityMtxF);
+@@ -2544,6 +2552,9 @@ void Actor_InitContext(PlayState* play, ActorContext* actorCtx, ActorEntry* acto
+  * Only spawns actors based on the time flags embedded in their rotation parameters
+  */
+ void Actor_SpawnSetupActors(PlayState* play, ActorContext* actorCtx) {
++    // Mod: a pass over a room's actors (z_mod_hooks.c), before the game reads the room's list: a room with no list too
++    ModHooks_RoomActors(play);
++
+     if (play->numSetupActors > 0) {
+         ActorEntry* actorEntry = play->setupActorList;
+         s32 prevHalfDaysBitValue = actorCtx->halfDaysBit;
+@@ -2850,7 +2861,9 @@ void Actor_Draw(PlayState* play, Actor* actor) {
+         }
+     }
+ 
++    ModHooks_ActorDraw(play, actor);
+     actor->draw(actor, play);
++    ModHooks_ActorDrawn(play, actor);
+ 
+     if (actor->colorFilterTimer != 0) {
+         if (actor->colorFilterParams & COLORFILTER_BUFFLAG_XLU) {
+@@ -3629,6 +3642,7 @@ Actor* Actor_SpawnEntry(ActorContext* actorCtx, ActorEntry* actorEntry, PlayStat
+     s16 rotX = (actorEntry->rot.x >> 7) & 0x1FF;
+     s16 rotY = (actorEntry->rot.y >> 7) & 0x1FF;
+     s16 rotZ = (actorEntry->rot.z >> 7) & 0x1FF;
++    Actor* actor;
+ 
+     if (!(actorEntry->id & 0x8000)) {
+         rotY = DEG_TO_BINANG(rotY);
+@@ -3648,10 +3662,16 @@ Actor* Actor_SpawnEntry(ActorContext* actorCtx, ActorEntry* actorEntry, PlayStat
+         rotZ -= 360;
+     }
+ 
+-    return Actor_SpawnAsChildAndCutscene(actorCtx, play, actorEntry->id & 0x1FFF, actorEntry->pos.x, actorEntry->pos.y,
+-                                         actorEntry->pos.z, rotX, rotY, rotZ, actorEntry->params & 0xFFFF,
+-                                         actorEntry->rot.y & 0x7F,
+-                                         ((actorEntry->rot.x & 7) << 7) | (actorEntry->rot.z & 0x7F), NULL);
++    actor = Actor_SpawnAsChildAndCutscene(actorCtx, play, actorEntry->id & 0x1FFF, actorEntry->pos.x,
++                                          actorEntry->pos.y, actorEntry->pos.z, rotX, rotY, rotZ,
++                                          actorEntry->params & 0xFFFF, actorEntry->rot.y & 0x7F,
++                                          ((actorEntry->rot.x & 7) << 7) | (actorEntry->rot.z & 0x7F), NULL);
++
++    // Mod: what the entry's actor is to be like (z_mod_hooks.c: an NPC killed earlier in this cycle is still spawned,
++    // as other actors may expect it, but comes back dead)
++    ModHooks_EntrySpawned(play, actorEntry, actor);
++
++    return actor;
+ }
+ 
+ Actor* Actor_Delete(ActorContext* actorCtx, Actor* actor, PlayState* play) {
+diff --git a/src/code/z_collision_check.c b/src/code/z_collision_check.c
+index 448888e..adb9124 100644
+--- a/src/code/z_collision_check.c
++++ b/src/code/z_collision_check.c
+@@ -11,6 +11,7 @@
+ #include "z64frameadvance.h"
+ #include "zelda_arena.h"
+ #include "z64math.h"
++#include "mod_hooks.h"
+ 
+ typedef s32 (*ColChkResetFunc)(struct PlayState*, Collider*);
+ typedef void (*ColChkBloodFunc)(struct PlayState*, Collider*, Vec3f*);
+@@ -3030,6 +3031,11 @@ void CollisionCheck_SetOCvsOC(struct PlayState* play, Collider* leftCol, Collide
+     s32 leftMassType;
+     s32 rightMassType;
+ 
++    // Mod: what Link's body came down on or bumped from below (z_mod_link_move.c), bodies that don't push too
++    if ((leftCol->ocFlags2 | rightCol->ocFlags2) & OC2_TYPE_PLAYER) {
++        ModHooks_OnBodies(play, leftCol, leftElem, rightCol, rightElem);
++    }
++
+     leftCol->ocFlags1 |= OC1_HIT;
+     leftCol->oc = rightActor;
+     leftElem->ocElemFlags |= OCELEM_HIT;
+@@ -3511,6 +3517,9 @@ void CollisionCheck_ApplyDamage(struct PlayState* play, CollisionCheckContext* c
+             col->actor->colChkInfo.damageEffect = effect;
+         }
+         if (!(col->acFlags & AC_HARD) || ((col->acFlags & AC_HARD) && (atElem->atDmgInfo.dmgFlags == 0x20000000))) {
++            // Mod: what the blow does, as the mod's rows have it (z_mod_hooks.c: the developer kit's one hit kills)
++            finalDamage = ModHooks_Hit(play, col->actor, atCol->actor, atCol->atFlags, atElem->atDmgInfo.dmgFlags,
++                                       finalDamage);
+             if (col->actor->colChkInfo.damage < finalDamage) {
+                 col->actor->colChkInfo.damage = finalDamage;
+             }
+diff --git a/src/code/z_inventory.c b/src/code/z_inventory.c
+index 07226c4..93e8271 100644
+--- a/src/code/z_inventory.c
++++ b/src/code/z_inventory.c
+@@ -8,6 +8,7 @@
+ #include "z64player.h"
+ #include "z64save.h"
+ #include "z64scene.h"
++#include "mod_blade.h"
+ 
+ #include "assets/interface/parameter_static/parameter_static.h"
+ #include "assets/archives/icon_item_static/icon_item_static_yar.h"
+@@ -376,7 +377,10 @@ s16 gItemPrices[] = {
+ };
+ 
+ // Used to map scene indexes to their region in Termina
+-u16 gSceneIdsPerRegion[REGION_MAX][27] = {
++// Mod: the mod's own scenes after the game's in each region's row (MOD_SCENES_IN_REGION_*, written by tools/gen_scenes.py
++// from their descriptions into the mod's src/mod_scene_regions.h, which z64inventory.h includes), each row as much
++// longer as the most of them in one region
++u16 gSceneIdsPerRegion[REGION_MAX][27 + MOD_SCENE_REGION_EXTRA] = {
+     // REGION_GREAT_BAY
+     {
+         SCENE_30GYOSON,
+@@ -389,12 +393,14 @@ u16 gSceneIdsPerRegion[REGION_MAX][27] = {
+         SCENE_PIRATE,
+         SCENE_35TAKI,
+         SCENE_KINDAN2,
++        MOD_SCENES_IN_REGION_GREAT_BAY // Mod
+         0xFFFF,
+     },
+     // REGION_ZORA_HALL
+     {
+         SCENE_33ZORACITY,
+         SCENE_BANDROOM,
++        MOD_SCENES_IN_REGION_ZORA_HALL // Mod
+         0xFFFF,
+     },
+     // REGION_ROMANI_RANCH
+@@ -405,6 +411,7 @@ u16 gSceneIdsPerRegion[REGION_MAX][27] = {
+         SCENE_F01C,
+         SCENE_F01_B,
+         SCENE_KOEPONARACE,
++        MOD_SCENES_IN_REGION_ROMANI_RANCH // Mod
+         0xFFFF,
+     },
+     // REGION_DEKU_PALACE
+@@ -413,6 +420,7 @@ u16 gSceneIdsPerRegion[REGION_MAX][27] = {
+         SCENE_DEKU_KING,
+         SCENE_26SARUNOMORI,
+         SCENE_DANPEI,
++        MOD_SCENES_IN_REGION_DEKU_PALACE // Mod
+         0xFFFF,
+     },
+     // REGION_WOODFALL
+@@ -423,6 +431,7 @@ u16 gSceneIdsPerRegion[REGION_MAX][27] = {
+         SCENE_WITCH_SHOP,
+         SCENE_21MITURINMAE,
+         SCENE_KINSTA1,
++        MOD_SCENES_IN_REGION_WOODFALL // Mod
+         0xFFFF,
+     },
+     // REGION_CLOCK_TOWN
+@@ -432,7 +441,9 @@ u16 gSceneIdsPerRegion[REGION_MAX][27] = {
+         SCENE_YADOYA,      SCENE_SONCHONOIE, SCENE_MILK_BAR,       SCENE_ICHIBA,       SCENE_BOMYA,
+         SCENE_AYASHIISHOP, SCENE_8ITEMSHOP,  SCENE_DOUJOU,         SCENE_POSTHOUSE,    SCENE_TAKARAKUJI,
+         SCENE_BACKTOWN,    SCENE_CLOCKTOWER, SCENE_INSIDETOWER,    SCENE_OKUJOU,       SCENE_ALLEY,
+-        SCENE_DEKUTES,     0xFFFF,
++        SCENE_DEKUTES,
++        MOD_SCENES_IN_REGION_CLOCK_TOWN // Mod
++        0xFFFF,
+     },
+     // REGION_SNOWHEAD
+     {
+@@ -445,12 +456,14 @@ u16 gSceneIdsPerRegion[REGION_MAX][27] = {
+         SCENE_GORON_HAKA,
+         SCENE_17SETUGEN,
+         SCENE_17SETUGEN2,
++        MOD_SCENES_IN_REGION_SNOWHEAD // Mod
+         0xFFFF,
+     },
+     // REGION_IKANA_GRAVEYARD
+     {
+         SCENE_BOTI,
+         SCENE_DANPEI2TEST,
++        MOD_SCENES_IN_REGION_IKANA_GRAVEYARD // Mod
+         0xFFFF,
+     },
+     // REGION_IKANA_CANYON
+@@ -464,6 +477,7 @@ u16 gSceneIdsPerRegion[REGION_MAX][27] = {
+         SCENE_REDEAD,
+         SCENE_TOUGITES,
+         SCENE_HAKASHITA,
++        MOD_SCENES_IN_REGION_IKANA_CANYON // Mod
+         0xFFFF,
+     },
+     // REGION_GORON_VILLAGE
+@@ -472,12 +486,14 @@ u16 gSceneIdsPerRegion[REGION_MAX][27] = {
+         SCENE_11GORONNOSATO2,
+         SCENE_16GORON_HOUSE,
+         SCENE_GORONSHOP,
++        MOD_SCENES_IN_REGION_GORON_VILLAGE // Mod
+         0xFFFF,
+     },
+     // REGION_STONE_TOWER
+     {
+         SCENE_F40,
+         SCENE_F41,
++        MOD_SCENES_IN_REGION_STONE_TOWER // Mod
+         0xFFFF,
+     },
+ };
+@@ -495,7 +511,8 @@ s32 Inventory_GetBtnBItem(PlayState* play) {
+         }
+         return ITEM_NONE;
+     } else {
+-        return CUR_FORM_EQUIP(EQUIP_SLOT_B);
++        // Mod: the blade chosen on B (the blade registry's: the Great Fairy's Sword's moves for a two-handed blade)
++        return ModBlade_BItem(play, CUR_FORM_EQUIP(EQUIP_SLOT_B));
+     }
+ }
+ 
+diff --git a/src/code/z_map_exp.c b/src/code/z_map_exp.c
+index fa2c42a..66e4858 100644
+--- a/src/code/z_map_exp.c
++++ b/src/code/z_map_exp.c
+@@ -1,4 +1,5 @@
+ #include "global.h"
++#include "mod_input.h"
+ 
+ s16 sPlayerInitPosX = 0;
+ s16 sPlayerInitPosZ = 0;
+@@ -252,8 +253,10 @@ void Map_Update(PlayState* play) {
+     s16 floor;
+     s32 pad2;
+ 
++    // Mod: L only while no owner of the input arbiter has it (mod_input.h: telekinesis while it's on, the fire power's
++    // fire while its power is Link's), and the minimap stays as it is
+     if ((play->pauseCtx.state <= PAUSE_STATE_OPENING_2) && (CHECK_BTN_ALL(controller->press.button, BTN_L)) &&
+-        !Play_InCsMode(play) && !MapDisp_IsMinimapToggleBlocked(play)) {
++        !Play_InCsMode(play) && !MapDisp_IsMinimapToggleBlocked(play) && ModInput_GameMay(BTN_L)) {
+         if (!R_MINIMAP_DISABLED) {
+             Audio_PlaySfx(NA_SE_SY_CAMERA_ZOOM_UP);
+         } else {
+diff --git a/src/code/z_message.c b/src/code/z_message.c
+index 4cbd1b6..5e10a17 100644
+--- a/src/code/z_message.c
++++ b/src/code/z_message.c
+@@ -12,6 +12,8 @@
+ #include "z64horse.h"
+ #include "z64shrink_window.h"
+ #include "z64save.h"
++#include "mod_item.h"
++#include "mod_hooks.h"
+ 
+ #include "assets/interface/parameter_static/parameter_static.h"
+ 
+@@ -2781,7 +2783,10 @@ void Message_Decode(PlayState* play) {
+                 decodedBufPos--;
+             } else if (curChar == 0x22E) {
+                 digits[0] = digits[1] = digits[2] = 0;
+-                digits[3] = gItemPrices[GET_CUR_FORM_BTN_ITEM(player->heldItemButton)];
++                // Mod: the mod's items have no price (gItemPrices stops at ITEM_TINGLE_MAP, long before their ids)
++                digits[3] = ModItem_IsModItem(GET_CUR_FORM_BTN_ITEM(player->heldItemButton))
++                                ? 0
++                                : gItemPrices[GET_CUR_FORM_BTN_ITEM(player->heldItemButton)];
+ 
+                 while (digits[3] >= 1000) {
+                     digits[0]++;
+@@ -4444,6 +4449,11 @@ void Message_DrawMain(PlayState* play, Gfx** gfxP) {
+                 break;
+ 
+             case MSGMODE_OCARINA_PLAYING:
++                // Mod: a song of the mod's own, heard beside the game's (the lifecycle dispatcher, mod_hooks.h): free
++                // play has ended its way, and nothing below looks at the notes this frame
++                if (ModHooks_Ocarina(play)) {
++                    break;
++                }
+                 msgCtx->ocarinaStaff = AudioOcarina_GetPlayingStaff();
+ 
+                 if ((u32)msgCtx->ocarinaStaff->pos != 0) {
+@@ -4704,7 +4714,18 @@ void Message_DrawMain(PlayState* play, Gfx** gfxP) {
+                     }
+ 
+                     if (msgCtx->ocarinaAction == OCARINA_ACTION_FREE_PLAY_DONE) {
+-                        if (sLastPlayedSong == OCARINA_SONG_ELEGY) {
++                        // Mod: a song of the game's taken where a module of the mod's decides (the dispatcher's
++                        // onGameSong, mod_hooks.h): taken, nothing more of the game's; refused, its box
++                        s32 took = ModHooks_GameSong(play, sLastPlayedSong);
++
++                        if (took != MODHOOK_SONG_OWN) {
++                            sLastPlayedSong = 0xFF;
++                            msgCtx->lastPlayedSong = 0xFF;
++                            if (took != MODHOOK_SONG_TAKEN) {
++                                Message_StartTextbox(play, (took == MODHOOK_SONG_REFUSED) ? 0x1B95 : took, NULL);
++                                play->msgCtx.ocarinaMode = OCARINA_MODE_PROCESS_RESTRICTED_SONG;
++                            }
++                        } else if (sLastPlayedSong == OCARINA_SONG_ELEGY) {
+                             if ((play->sceneId == SCENE_F40) || (play->sceneId == SCENE_F41) ||
+                                 (play->sceneId == SCENE_IKANAMAE) || (play->sceneId == SCENE_CASTLE) ||
+                                 (play->sceneId == SCENE_IKNINSIDE) || (play->sceneId == SCENE_IKANA) ||
+diff --git a/src/code/z_message_nes.c b/src/code/z_message_nes.c
+index 83a5bda..73e548a 100644
+--- a/src/code/z_message_nes.c
++++ b/src/code/z_message_nes.c
+@@ -2,6 +2,8 @@
+ #include "message_data_fmt_nes.h"
+ #include "message_data_static.h"
+ #include "attributes.h"
++#include "mod_item.h"
++#include "mod_hooks.h"
+ 
+ f32 sNESFontWidths[160] = {
+     8.0f,  8.0f,  6.0f,  9.0f,  9.0f,  14.0f, 12.0f, 3.0f,  7.0f,  7.0f,  7.0f,  9.0f,  4.0f,  6.0f,  4.0f,  9.0f,
+@@ -24,6 +26,10 @@ void Message_FindMessageNES(PlayState* play, u16 textId) {
+     const char* foundSegment;
+     const char* nextSegment;
+ 
++    if (ModHooks_FindMessage(play, textId)) { // Mod: the people's band's messages, in their own index
++        return;
++    }
++
+     while (msgEntry->textId != 0xFFFF) {
+         if (msgEntry->textId == textId) {
+             foundSegment = msgEntry->segment;
+@@ -1617,7 +1623,10 @@ void Message_DecodeNES(PlayState* play) {
+             decodedBufPos--;
+         } else if (curChar == MESSAGE_HELD_ITEM_PRICE) {
+             digits[0] = digits[1] = digits[2] = 0;
+-            digits[3] = gItemPrices[GET_CUR_FORM_BTN_ITEM(player->heldItemButton)];
++            // Mod: the mod's items have no price (gItemPrices stops at ITEM_TINGLE_MAP, long before their ids)
++            digits[3] = ModItem_IsModItem(GET_CUR_FORM_BTN_ITEM(player->heldItemButton))
++                            ? 0
++                            : gItemPrices[GET_CUR_FORM_BTN_ITEM(player->heldItemButton)];
+ 
+             while (digits[3] >= 1000) {
+                 digits[0]++;
+diff --git a/src/code/z_parameter.c b/src/code/z_parameter.c
+index dd52e56..6028132 100644
+--- a/src/code/z_parameter.c
++++ b/src/code/z_parameter.c
+@@ -1,5 +1,10 @@
+ #include "global.h"
+ #include "PR/gs2dex.h"
++#include "mod_hooks.h"
++#include "mod_item.h"
++#include "mod_blade.h"
++#include "mod_boss.h"
++#include "mod_input.h"
+ #include "sys_cfb.h"
+ #include "sys_cmpdma.h"
+ #include "sys_ucode.h"
+@@ -935,8 +940,11 @@ void Interface_NewDay(PlayState* play, s32 day) {
+     }
+ 
+     // Loads day number from week_static for the three-day clock
+-    DmaMgr_RequestSync(play->interfaceCtx.doActionSegment + DO_ACTION_OFFSET_DAY_NUMBER,
+-                       SEGMENT_ROM_START(week_static) + i * WEEK_STATIC_TEX_SIZE, WEEK_STATIC_TEX_SIZE);
++    // Mod: the changed day's own mark in its place once changed (z_mod_world.c)
++    if (!ModHooks_DayNumber(play->interfaceCtx.doActionSegment + DO_ACTION_OFFSET_DAY_NUMBER)) {
++        DmaMgr_RequestSync(play->interfaceCtx.doActionSegment + DO_ACTION_OFFSET_DAY_NUMBER,
++                           SEGMENT_ROM_START(week_static) + i * WEEK_STATIC_TEX_SIZE, WEEK_STATIC_TEX_SIZE);
++    }
+ 
+     // i is used to store sceneId
+     for (i = 0; i < ARRAY_COUNT(gSaveContext.save.saveInfo.permanentSceneFlags); i++) {
+@@ -2048,7 +2056,8 @@ void Interface_UpdateButtonsPart2(PlayState* play) {
+                 //! dimension has only been allocated 114 elements. This leads to inconsistent behaviour when checking
+                 //! the status of empty C-buttons - for most forms, the C-buttons are enabled when empty, however for
+                 //! Deku Link only, empty C-buttons are disabled.
+-                if (!gPlayerFormItemRestrictions[GET_PLAYER_FORM][GET_CUR_FORM_BTN_ITEM(i)]) {
++                // Mod: the mod's items by their forms (z_mod_item.c), the rest by the table
++                if (!ModItem_FormCanUse(GET_PLAYER_FORM, GET_CUR_FORM_BTN_ITEM(i))) {
+                     // Item not usable in current playerForm
+                     if (gSaveContext.buttonStatus[i] != BTN_DISABLED) {
+                         gSaveContext.buttonStatus[i] = BTN_DISABLED;
+@@ -2095,6 +2104,19 @@ void Interface_UpdateButtonsPart2(PlayState* play) {
+                         restoreHudVisibility = true;
+                         gSaveContext.buttonStatus[i] = BTN_ENABLED;
+                     }
++                } else if (ModItem_IsModItem(GET_CUR_FORM_BTN_ITEM(i)) ||
++                           ModBoss_ItemBlocked(play, GET_CUR_FORM_BTN_ITEM(i))) {
++                    // Mod: the mod's items (z_mod_item.c) can be used anywhere, but where a boss fight's rules refuse
++                    // them; so can none of the game's items those refuse (the boss kit's: z_mod_boss_rules.c)
++                    if (ModBoss_ItemBlocked(play, GET_CUR_FORM_BTN_ITEM(i))) {
++                        if (gSaveContext.buttonStatus[i] != BTN_DISABLED) {
++                            gSaveContext.buttonStatus[i] = BTN_DISABLED;
++                            restoreHudVisibility = true;
++                        }
++                    } else if (gSaveContext.buttonStatus[i] == BTN_DISABLED) {
++                        restoreHudVisibility = true;
++                        gSaveContext.buttonStatus[i] = BTN_ENABLED;
++                    }
+                 } else {
+                     // End of special item cases. Apply restrictions to buttons
+                     if (interfaceCtx->restrictions.tradeItems != 0) {
+@@ -2494,6 +2516,12 @@ void Interface_InitMinigame(PlayState* play) {
+ void Interface_LoadItemIconImpl(PlayState* play, u8 btn) {
+     InterfaceContext* interfaceCtx = &play->interfaceCtx;
+ 
++    // Mod: the blade chosen on B is the blade registry's (z_mod_blade.c), the mod's items' icons the item registry's
++    // (z_mod_item.c)
++    if (ModBlade_LoadIcon(btn, &interfaceCtx->iconItemSegment[(u32)btn * ICON_ITEM_TEX_SIZE]) ||
++        ModItem_LoadIcon(GET_CUR_FORM_BTN_ITEM(btn), &interfaceCtx->iconItemSegment[(u32)btn * ICON_ITEM_TEX_SIZE])) {
++        return;
++    }
+     CmpDma_LoadFile(SEGMENT_ROM_START(icon_item_static_yar), GET_CUR_FORM_BTN_ITEM(btn),
+                     &interfaceCtx->iconItemSegment[(u32)btn * ICON_ITEM_TEX_SIZE], ICON_ITEM_TEX_SIZE);
+ }
+@@ -2548,6 +2576,12 @@ u8 Item_Give(PlayState* play, u8 item) {
+     u8 temp;
+     u8 slot;
+ 
++    // Mod: an id of the mod's own items (none of the game's), from a chest, a shop or a reward: the item registry's
++    if (MOD_ITEM_IS_OWN_ID(item)) {
++        ModItem_Give(play, item);
++        return ITEM_NONE;
++    }
++
+     slot = SLOT(item);
+     if (item >= ITEM_DEKU_STICKS_5) {
+         slot = SLOT(sExtraItemBases[item - ITEM_DEKU_STICKS_5]);
+@@ -2972,6 +3006,11 @@ u8 Item_CheckObtainabilityImpl(u8 item) {
+     u8 slot;
+     u8 bottleSlot;
+ 
++    // Mod: an id of the mod's own items: the item once Link has it, nothing until then, as for the game's
++    if (MOD_ITEM_IS_OWN_ID(item)) {
++        return ModItem_Owned(item) ? item : ITEM_NONE;
++    }
++
+     slot = SLOT(item);
+     if (item >= ITEM_DEKU_STICKS_5) {
+         slot = SLOT(sExtraItemBases[item - ITEM_DEKU_STICKS_5]);
+@@ -3292,11 +3331,15 @@ void Interface_LoadAButtonDoActionLabel(InterfaceContext* interfaceCtx, u16 doAc
+         gDoActionCheckENGTex,
+     };
+ 
+-    if (doAction >= DO_ACTION_MAX) {
++    // Mod: a label of the mod's own isn't one of the game's, but stays (mod_input.h)
++    if ((doAction >= DO_ACTION_MAX) && !ModInput_LabelTex(doAction, NULL)) {
+         doAction = DO_ACTION_NONE;
+     }
+ 
+-    if (doAction != DO_ACTION_NONE) {
++    if (ModInput_LabelTex(doAction,
++                          interfaceCtx->doActionSegment + DO_ACTION_OFFSET_A_ACTIVE + slot * DO_ACTION_TEX_SIZE)) {
++        // Mod: a label of the mod's own, spelled into the slot
++    } else if (doAction != DO_ACTION_NONE) {
+         osCreateMesgQueue(&interfaceCtx->loadQueue, &interfaceCtx->loadMsg, 1);
+         DmaMgr_RequestAsync(&interfaceCtx->dmaRequest,
+                             interfaceCtx->doActionSegment + DO_ACTION_OFFSET_A_ACTIVE + slot * DO_ACTION_TEX_SIZE,
+@@ -3344,7 +3387,9 @@ void Interface_SetBButtonPlayerDoAction(PlayState* play, s16 bButtonDoAction) {
+             interfaceCtx->bButtonPlayerDoAction = 0xFD;
+         } else {
+             interfaceCtx->bButtonPlayerDoAction = bButtonDoAction;
+-            if (interfaceCtx->bButtonPlayerDoAction != DO_ACTION_NONE) {
++            if (ModInput_LabelTex(bButtonDoAction, interfaceCtx->doActionSegment + DO_ACTION_OFFSET_B_INTERFACE)) {
++                // Mod: a label of the mod's own, spelled into B's (mod_input.h)
++            } else if (interfaceCtx->bButtonPlayerDoAction != DO_ACTION_NONE) {
+                 osCreateMesgQueue(&interfaceCtx->loadQueue, &interfaceCtx->loadMsg, 1);
+                 DmaMgr_RequestAsync(&interfaceCtx->dmaRequest,
+                                     interfaceCtx->doActionSegment + DO_ACTION_OFFSET_B_INTERFACE,
+@@ -4138,6 +4183,9 @@ void Interface_DrawItemIconTexture(PlayState* play, TexturePtr texture, s16 butt
+         24, // EQUIP_SLOT_C_DOWN
+         24, // EQUIP_SLOT_C_RIGHT
+     };
++    // Mod: B's icon squashed to half its height while the blade on it is flat (the blade registry's, mod_blade.h)
++    s32 squash = ((button == EQUIP_SLOT_B) && ModBlade_BFlat(GET_PLAYER(play))) ? sItemIconTextureDimensions[button] / 4
++                                                                                 : 0;
+ 
+     OPEN_DISPS(play->state.gfxCtx);
+ 
+@@ -4145,10 +4193,11 @@ void Interface_DrawItemIconTexture(PlayState* play, TexturePtr texture, s16 butt
+                         0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD,
+                         G_TX_NOLOD);
+ 
+-    gSPTextureRectangle(OVERLAY_DISP++, sBCButtonXPositions[button] << 2, sBCButtonYPositions[button] << 2,
++    gSPTextureRectangle(OVERLAY_DISP++, sBCButtonXPositions[button] << 2, (sBCButtonYPositions[button] + squash) << 2,
+                         (sBCButtonXPositions[button] + sItemIconTextureDimensions[button]) << 2,
+-                        (sBCButtonYPositions[button] + sItemIconTextureDimensions[button]) << 2, G_TX_RENDERTILE, 0, 0,
+-                        sItemIconTextureScales[button] << 1, sItemIconTextureScales[button] << 1);
++                        (sBCButtonYPositions[button] + sItemIconTextureDimensions[button] - squash) << 2,
++                        G_TX_RENDERTILE, 0, 0, sItemIconTextureScales[button] << 1,
++                        (sItemIconTextureScales[button] << 1) << (squash != 0));
+ 
+     CLOSE_DISPS(play->state.gfxCtx);
+ }
+@@ -4163,9 +4212,11 @@ void Interface_DrawAmmoCount(PlayState* play, s16 button, s16 alpha) {
+ 
+     i = ((void)0, GET_CUR_FORM_BTN_ITEM(button));
+ 
+-    if ((i == ITEM_DEKU_STICK) || (i == ITEM_DEKU_NUT) || (i == ITEM_BOMB) || (i == ITEM_BOW) ||
+-        ((i >= ITEM_BOW_FIRE) && (i <= ITEM_BOW_LIGHT)) || (i == ITEM_BOMBCHU) || (i == ITEM_POWDER_KEG) ||
+-        (i == ITEM_MAGIC_BEANS) || (i == ITEM_PICTOGRAPH_BOX)) {
++    // Mod: a mod item has no ammo count (its id is past AMMO's table: the item registry's, mod_item.h)
++    if (!MOD_ITEM_IS_OWN_ID(i) &&
++        ((i == ITEM_DEKU_STICK) || (i == ITEM_DEKU_NUT) || (i == ITEM_BOMB) || (i == ITEM_BOW) ||
++         ((i >= ITEM_BOW_FIRE) && (i <= ITEM_BOW_LIGHT)) || (i == ITEM_BOMBCHU) || (i == ITEM_POWDER_KEG) ||
++         (i == ITEM_MAGIC_BEANS) || (i == ITEM_PICTOGRAPH_BOX))) {
+ 
+         if ((i >= ITEM_BOW_FIRE) && (i <= ITEM_BOW_LIGHT)) {
+             i = ITEM_BOW;
+@@ -4440,6 +4491,7 @@ void Interface_DrawPauseMenuEquippingIcons(PlayState* play) {
+     InterfaceContext* interfaceCtx = &play->interfaceCtx;
+     PauseContext* pauseCtx = &play->pauseCtx;
+     s16 temp;
++    TexturePtr equipIcon = NULL; // Mod: the item registry's icon (NULL: refused this frame), or the magic arrow's
+ 
+     OPEN_DISPS(play->state.gfxCtx);
+ 
+@@ -4465,13 +4517,19 @@ void Interface_DrawPauseMenuEquippingIcons(PlayState* play) {
+         pauseCtx->cursorVtx[18].v.ob[1] = pauseCtx->cursorVtx[19].v.ob[1] =
+             pauseCtx->cursorVtx[16].v.ob[1] - (pauseCtx->equipAnimScale / 10);
+ 
+-        if (pauseCtx->equipTargetItem < 0xB5) {
++        // Mod: a mod item's id (0xD0 and up) isn't a magic arrow's (0xB5 to 0xB7), and its icon is the item registry's
++        // (z_mod_item.c): gItemIcons stops long before. The registry can refuse one for a frame (NULL: no room for its
++        // icons, or both drawn from), and then nothing is drawn that frame
++        if ((pauseCtx->equipTargetItem < 0xB5) || ModItem_IsModItem(pauseCtx->equipTargetItem)) {
++            equipIcon = ModItem_Icon(play->state.gfxCtx, pauseCtx->equipTargetItem);
+             // Normal Equip (icon goes from the inventory slot to the C button when equipping it)
+             gDPSetPrimColor(OVERLAY_DISP++, 0, 0, 255, 255, 255, pauseCtx->equipAnimAlpha);
+             gSPVertex(OVERLAY_DISP++, &pauseCtx->cursorVtx[16], 4, 0);
+-            gDPLoadTextureBlock(OVERLAY_DISP++, gItemIcons[pauseCtx->equipTargetItem], G_IM_FMT_RGBA, G_IM_SIZ_32b,
+-                                ICON_ITEM_TEX_WIDTH, ICON_ITEM_TEX_HEIGHT, 0, G_TX_NOMIRROR | G_TX_WRAP,
+-                                G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
++            if (equipIcon != NULL) {
++                gDPLoadTextureBlock(OVERLAY_DISP++, equipIcon, G_IM_FMT_RGBA, G_IM_SIZ_32b,
++                                    ICON_ITEM_TEX_WIDTH, ICON_ITEM_TEX_HEIGHT, 0, G_TX_NOMIRROR | G_TX_WRAP,
++                                    G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
++            }
+         } else {
+             // Magic Arrow Equip Effect
+             temp = pauseCtx->equipTargetItem - 0xB5;
+@@ -4494,9 +4552,12 @@ void Interface_DrawPauseMenuEquippingIcons(PlayState* play) {
+             gDPLoadTextureBlock(OVERLAY_DISP++, gMagicArrowEquipEffectTex, G_IM_FMT_IA, G_IM_SIZ_8b, 32, 32, 0,
+                                 G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK,
+                                 G_TX_NOLOD, G_TX_NOLOD);
++            equipIcon = gMagicArrowEquipEffectTex; // Mod
+         }
+ 
+-        gSP1Quadrangle(OVERLAY_DISP++, 0, 2, 3, 1, 0);
++        if (equipIcon != NULL) { // Mod: none the frame the item registry refuses its icon
++            gSP1Quadrangle(OVERLAY_DISP++, 0, 2, 3, 1, 0);
++        }
+     }
+ 
+     CLOSE_DISPS(play->state.gfxCtx);
+@@ -6399,6 +6460,7 @@ void Interface_Draw(PlayState* play) {
+         }
+ 
+         LifeMeter_Draw(play);
++        ModHooks_DrawHud(play); // Mod: the fire power's fire hearts, a boss fight's health bar (z_mod_hooks.c)
+ 
+         Gfx_SetupDL39_Overlay(play->state.gfxCtx);
+ 
+diff --git a/src/code/z_play.c b/src/code/z_play.c
+index dc076fc..c124f69 100644
+--- a/src/code/z_play.c
++++ b/src/code/z_play.c
+@@ -1,3 +1,5 @@
++#include "mod_boss.h"
++#include "mod_hooks.h"
+ #include "PR/ultratypes.h"
+ 
+ // Variables are put before most headers as a hacky way to bypass bss reordering
+@@ -1005,7 +1007,9 @@ void Play_UpdateMain(PlayState* this) {
+                     Cutscene_UpdateManual(this, &this->csCtx);
+                     Cutscene_UpdateScripted(this, &this->csCtx);
+                     Effect_UpdateAll(this);
+-                    EffectSs_UpdateAll(this);
++                    if (!ModBoss_TimeStopped()) { // Mod: a time stop stops the effects too
++                        EffectSs_UpdateAll(this);
++                    }
+                     EffFootmark_Update(this);
+                 }
+             } else {
+@@ -1471,6 +1475,11 @@ void Play_Draw(PlayState* this) {
+                 gfxCtx2->xScale = gViConfigXScale;
+                 gfxCtx2->yScale = gViConfigYScale;
+                 gfxCtx2->updateViMode = true;
++                // Mod: the work buffer, motion blur's saved frame, lies under the notebook's hi-res framebuffer
++                // (graph.c): a blur still on starts again from this frame, never blending what the notebook left
++                if (sMotionBlurStatus != MOTION_BLUR_OFF) {
++                    sMotionBlurStatus = MOTION_BLUR_SETUP;
++                }
+             }
+         }
+     }
+@@ -2102,6 +2111,8 @@ void Play_Init(GameState* thisx) {
+         return;
+     }
+ 
++    ModHooks_OnSceneEnter(); // Mod: the entrance asked before the scene's file is read (the lifecycle dispatcher)
++
+     if ((gSaveContext.nextCutsceneIndex == 0xFFEF) || (gSaveContext.nextCutsceneIndex == 0xFFF0)) {
+         scene = ((void)0, gSaveContext.save.entrance) >> 9;
+ 
+@@ -2229,8 +2240,11 @@ void Play_Init(GameState* thisx) {
+ 
+     if (gSaveContext.nextDayTime != NEXT_TIME_NONE) {
+         if (gSaveContext.nextDayTime == NEXT_TIME_DAY) {
+-            gSaveContext.save.day++;
+-            gSaveContext.save.eventDayCount++;
++            // Mod: once changed, no dawn moves the day past the first (the world state's changed day, z_mod_world.c)
++            if (ModHooks_DayAdvances()) {
++                gSaveContext.save.day++;
++                gSaveContext.save.eventDayCount++;
++            }
+             gSaveContext.dogIsLost = true;
+             gSaveContext.nextDayTime = NEXT_TIME_DAY_SET;
+         } else {
+diff --git a/src/code/z_player_lib.c b/src/code/z_player_lib.c
+index a90113c..3341364 100644
+--- a/src/code/z_player_lib.c
++++ b/src/code/z_player_lib.c
+@@ -5,6 +5,11 @@
+ 
+ #include "global.h"
+ #include "z64draw.h"
++#include "mod_blade.h"
++#include "mod_hooks.h"
++#include "mod_wear.h"
++#include "mod_body.h"
++#include "mod_body_item.h"
+ 
+ #include "assets/objects/gameplay_keep/gameplay_keep.h"
+ 
+@@ -2043,7 +2048,16 @@ void Player_DrawImpl(PlayState* play, void** skeleton, Vec3s* jointTable, s32 dL
+ 
+     D_801F59E0 = playerForm * 2;
+     sPlayerLod = lod;
+-    SkelAnime_DrawFlexLod(play, skeleton, jointTable, dListCount, overrideLimbDraw, postLimbDraw, actor, lod);
++    // Mod: what's on his limbs asked (the drawLink rows); drawn after the whole skeleton, at each limb's matrix, so
++    // its material can't affect his own (the wear kit)
++    ModHooks_DrawLink(play, actor);
++    // Mod: drawn as a body of another game's (the body kit: its skeleton, face and segment while it's his)
++    skeleton = ModBody_DrawBegin(play, actor, skeleton, eyeIndex, mouthIndex, &overrideLimbDraw);
++    if (skeleton != NULL) {
++        SkelAnime_DrawFlexLod(play, skeleton, jointTable, dListCount, overrideLimbDraw, postLimbDraw, actor, lod);
++    }
++    ModBody_DrawEnd(play, actor);
++    ModWear_DrawLink(play, actor);
+ 
+     CLOSE_DISPS(play->state.gfxCtx);
+ }
+@@ -2099,20 +2113,22 @@ void Player_AdjustSingleLeg(PlayState* play, Player* player, SkelAnime* skelAnim
+     f32 sp74;
+     f32 sp70;
+     f32 sp7C;
++    // Mod: the legs of the body he's drawn as (the body kit's: a body with none left alone)
++    s32 legs = ModBody_SkeletonForm(player);
+ 
+     if ((player->stateFlags3 & PLAYER_STATE3_1) || !(player->actor.scale.y >= 0.0f) ||
+-        (player->stateFlags1 & PLAYER_STATE1_DEAD) || play->soaringCsOrSoTCsPlaying) {
++        (player->stateFlags1 & PLAYER_STATE1_DEAD) || play->soaringCsOrSoTCsPlaying || (legs < 0)) {
+         return;
+     }
+ 
+-    sp74 = D_801C0910[player->transformation];
+-    sp70 = D_801C0924[player->transformation];
+-    sp7C = D_801C0938[player->transformation] - player->unk_AB8;
++    sp74 = D_801C0910[legs];
++    sp70 = D_801C0924[legs];
++    sp7C = D_801C0938[legs] - player->unk_AB8;
+     Matrix_Push();
+     Matrix_TranslateRotateZYX(pos, rot);
+     Matrix_MultZero(&sp90);
+-    Matrix_TranslateRotateZYX(&D_801C08C0[player->transformation], &skelAnime->jointTable[shinLimbIndex]);
+-    Matrix_Translate(D_801C08FC[player->transformation], 0.0f, 0.0f, MTXMODE_APPLY);
++    Matrix_TranslateRotateZYX(&D_801C08C0[legs], &skelAnime->jointTable[shinLimbIndex]);
++    Matrix_Translate(D_801C08FC[legs], 0.0f, 0.0f, MTXMODE_APPLY);
+     Matrix_MultZero(&sp84);
+     Matrix_MultVecY(-300.0f, &footprintPos);
+     Matrix_Pop();
+@@ -2566,6 +2582,10 @@ s32 Player_OverrideLimbDrawGameplayDefault(PlayState* play, s32 limbIndex, Gfx**
+                 }
+             }
+ 
++            // Mod: an empty fist round what the wear kit puts in it (a blade in place of his own)
++            if (ModWear_Fist(player, PLAYER_LIMB_LEFT_HAND)) {
++                leftHandDLists = &gPlayerLeftHandClosedDLs[D_801F59E0];
++            }
+             *dList = leftHandDLists[sPlayerLod];
+ 
+             if (player->transformation == PLAYER_FORM_GORON) {
+@@ -3713,6 +3733,9 @@ void Player_SetFeetPos(PlayState* play, Player* player, s32 limbIndex) {
+ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, Gfx** dList2, Vec3s* rot, Actor* actor) {
+     Player* player = (Player*)actor;
+ 
++    // Mod: the limb's matrix, for what the wear kit puts on it (only a limb drawn)
++    ModWear_Limb(play, actor, limbIndex, *dList1);
++
+     if (*dList2 != NULL) {
+         Matrix_MultZero(sPlayerCurBodyPartPos);
+     }
+@@ -3720,10 +3743,13 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
+     if (limbIndex == PLAYER_LIMB_LEFT_HAND) {
+         Math_Vec3f_Copy(&player->leftHandWorld.pos, sPlayerCurBodyPartPos);
+ 
++        // Mod: the held thing's draw framed for the body he's drawn as (the body-items kit's)
++        ModBodyItem_FrameBegin(play, player, MODBODY_SITE_HELD);
+         if ((*dList1 != NULL) && !func_801271B0(play, player, 0) && !func_80128640(play, player, *dList1) &&
+             (player->skelAnime.animation == &gPlayerAnim_pg_punchA)) {
+             func_80127488(play, player, D_801C0778[(s32)player->skelAnime.curFrame]);
+         }
++        ModBodyItem_FrameEnd(play, player, MODBODY_SITE_HELD);
+ 
+         if (player->actor.scale.y >= 0.0f) {
+             Actor* heldActor;
+@@ -3739,6 +3765,8 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
+                     if (player->transformation == PLAYER_FORM_HUMAN) {
+                         var_a0 = &D_801C0D6C;
+                     }
++                    // Mod: the nocked arrow's place for the body he's drawn as (the body-items kit's)
++                    var_a0 = ModBodyItem_Vec(player, MODBODY_SITE_ARROW, var_a0);
+ 
+                     Matrix_MultVec3f(var_a0, &heldActor->world.pos);
+                     Matrix_RotateZYX(0x69E8, -0x5708, 0x458E, MTXMODE_APPLY);
+@@ -3772,6 +3800,11 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
+                         D_801C0994->x = player->unk_B0C * 5000.0f;
+                     } else {
+                         D_801C0994->x = sMeleeWeaponLengths[Player_GetMeleeWeaponHeld(player)];
++                        // Mod: the reach of the blade in his hand (the blade registry's), the sword's otherwise
++                        if ((Player_GetMeleeWeaponHeld(player) >= PLAYER_MELEEWEAPON_SWORD_KOKIRI) &&
++                            (Player_GetMeleeWeaponHeld(player) <= PLAYER_MELEEWEAPON_SWORD_TWO_HANDED)) {
++                            D_801C0994->x = ModBlade_Reach(player, D_801C0994->x);
++                        }
+                     }
+                     func_80126B8C(play, player);
+                 }
+@@ -3793,6 +3826,8 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
+ 
+                 OPEN_DISPS(play->state.gfxCtx);
+ 
++                // Mod: the string's draw framed for the body he's drawn as (the body-items kit's)
++                ModBodyItem_FrameBegin(play, player, MODBODY_SITE_BOWSTRING);
+                 Matrix_Push();
+                 Matrix_Translate(D_801C0D98.x, D_801C0D98.y, D_801C0D98.z, MTXMODE_APPLY);
+                 if ((player->stateFlags3 & PLAYER_STATE3_40) && (player->unk_B28 >= 0) && (player->unk_ACC < 0xB)) {
+@@ -3819,6 +3854,7 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
+                 gSPDisplayList(POLY_XLU_DISP++, D_801C0D94);
+ 
+                 Matrix_Pop();
++                ModBodyItem_FrameEnd(play, player, MODBODY_SITE_BOWSTRING);
+ 
+                 CLOSE_DISPS(play->state.gfxCtx);
+             } else if (player->skelAnime.animation == &gPlayerAnim_pg_punchB) {
+@@ -3845,13 +3881,16 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
+             } else if (player->rightHandType == PLAYER_MODELTYPE_RH_HOOKSHOT) {
+                 static Vec3f D_801C0DD8 = { 50.0f, 800.0f, 0.0f };
+ 
+-                Matrix_MultVec3f(&D_801C0DD8, &player->rightHandWorld.pos);
++                // Mod: the hookshot's places for the body he's drawn as (the body-items kit's)
++                Matrix_MultVec3f(ModBodyItem_Vec(player, MODBODY_SITE_HOOKSHOT, &D_801C0DD8),
++                                 &player->rightHandWorld.pos);
+ 
+                 if (heldActor != NULL) {
+                     static Vec3f D_801C0DE4 = { 50.0f, 850.0f, 0.0f };
+                     MtxF sp1BC;
+ 
+-                    Matrix_MultVec3f(&D_801C0DE4, &heldActor->world.pos);
++                    Matrix_MultVec3f(ModBodyItem_Vec(player, MODBODY_SITE_HOOKSHOT, &D_801C0DE4),
++                                     &heldActor->world.pos);
+                     Matrix_RotateZYX(0, -0x4000, -0x4000, MTXMODE_APPLY);
+                     Matrix_Get(&sp1BC);
+                     Matrix_MtxFToYXZRot(&sp1BC, &heldActor->world.rot, false);
+@@ -3952,6 +3991,9 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
+             if (func_80127438(play, player, player->currentMask)) {
+                 s32 maskMinusOne = player->currentMask - 1;
+ 
++                // Mod: the mask framed for the face of the body he's drawn as (the body-items kit's)
++                ModBodyItem_FrameBegin(play, player, MODBODY_SITE_FACE);
++
+                 OPEN_DISPS(play->state.gfxCtx);
+ 
+                 if (player->currentMask == PLAYER_MASK_COUPLE) {
+@@ -3992,6 +4034,8 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
+                 gSPDisplayList(POLY_OPA_DISP++, D_801C0B20[maskMinusOne]);
+ 
+                 CLOSE_DISPS(play->state.gfxCtx);
++
++                ModBodyItem_FrameEnd(play, player, MODBODY_SITE_FACE);
+             }
+         } else if (player->transformation == PLAYER_FORM_DEKU) {
+             if (player->skelAnime.animation == &gPlayerAnim_pn_gurd) {
+@@ -4162,10 +4206,12 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
+             }
+         }
+     } else if (limbIndex == PLAYER_LIMB_SHEATH) {
++        // Mod: not on a body drawn on his form (its sheath list has the shield on its back: the body-items kit's)
+         if ((*dList1 != NULL) && (player->transformation == PLAYER_FORM_HUMAN) &&
+             (player->currentShield != PLAYER_SHIELD_NONE) &&
+             ((player->sheathType == PLAYER_MODELTYPE_SHEATH_14) ||
+-             (player->sheathType == PLAYER_MODELTYPE_SHEATH_15))) {
++             (player->sheathType == PLAYER_MODELTYPE_SHEATH_15)) &&
++            ModBody_Native(player)) {
+             OPEN_DISPS(play->state.gfxCtx);
+ 
+             gSPDisplayList(POLY_OPA_DISP++, gPlayerShields[2 * ((player->currentShield - 1) ^ 0)]);
+diff --git a/src/code/z_scene_table.c b/src/code/z_scene_table.c
+index e31e4b1..6534bca 100644
+--- a/src/code/z_scene_table.c
++++ b/src/code/z_scene_table.c
+@@ -2563,6 +2563,10 @@ static EntranceTableEntry* sCutsceneEntranceTable[] = {
+     sCutsceneEntrance5, sCutsceneEntrance6, sCutsceneEntrance7, sCutsceneEntrance8, sCutsceneEntrance9,
+ };
+ 
++// Mod: the spawns of the mod's own scenes (the mod's src/code/mod_scene_entrances.inc.c, written by
++// tools/gen_scenes.py)
++#include "mod_scene_entrances.inc.c"
++
+ #define SCENE_ENTRANCE(entranceTable, name) \
+     { ARRAY_COUNT(entranceTable), entranceTable, name }
+ 
+@@ -2680,6 +2684,8 @@ static SceneEntranceTableEntry sSceneEntranceTable[] = {
+     /* 0x6B */ SCENE_ENTRANCE(sNorthClockTownEntranceTable, "Z2_BACKTOWN"),
+     /* 0x6C */ SCENE_ENTRANCE(sSouthClockTownEntranceTable, "Z2_CLOCKTOWER"),
+     /* 0x6D */ SCENE_ENTRANCE(sLaundryPoolEntranceTable, "Z2_ALLEY"),
++    // Mod: the mod's own scenes, after the game's (src/mod_scenes.def, through the mod's src/mod_scene_table.h)
++#include "mod_scene_table.h"
+ };
+ 
+ /**
+diff --git a/src/code/z_sram_NES.c b/src/code/z_sram_NES.c
+index 0ac2da0..126e7b6 100644
+--- a/src/code/z_sram_NES.c
++++ b/src/code/z_sram_NES.c
+@@ -4,6 +4,8 @@
+ #include "sys_flashrom.h"
+ #include "z64horse.h"
+ #include "overlays/gamestates/ovl_file_choose/z_file_select.h"
++#include "mod_flags.h"
++#include "mod_hooks.h"
+ 
+ void Sram_SyncWriteToFlash(SramContext* sramCtx, s32 curPage, s32 numPages);
+ void func_80147314(SramContext* sramCtx, s32 fileNum);
+@@ -250,13 +252,15 @@ u16 sPersistentCycleWeekEventRegs[ARRAY_COUNT(gSaveContext.save.saveInfo.weekEve
+     /* 90 */ PERSISTENT_WEEKEVENTREG(WEEKEVENTREG_RECEIVED_GOSSIP_STONE_GROTTO_HEART_PIECE),
+     /* 91 */ 0,
+     /* 92 */ PERSISTENT_WEEKEVENTREG(WEEKEVENTREG_92_80),
+-    /* 93 */ PERSISTENT_WEEKEVENTREG(WEEKEVENTREG_93_04) | PERSISTENT_WEEKEVENTREG(WEEKEVENTREG_93_08),
+-    /* 94 */ 0,
+-    /* 95 */ 0,
+-    /* 96 */ 0,
+-    /* 97 */ 0,
+-    /* 98 */ 0,
+-    /* 99 */ 0,
++    // Mod: the mod's bits that stay through the Song of Time, from its save-flag registry (mod_flags.h)
++    /* 93 */ PERSISTENT_WEEKEVENTREG(WEEKEVENTREG_93_04) | PERSISTENT_WEEKEVENTREG(WEEKEVENTREG_93_08) |
++        MOD_FLAGS_PERSISTENT_93,
++    /* 94 */ MOD_FLAGS_PERSISTENT_94,
++    /* 95 */ MOD_FLAGS_PERSISTENT_95,
++    /* 96 */ MOD_FLAGS_PERSISTENT_96,
++    /* 97 */ MOD_FLAGS_PERSISTENT_97,
++    /* 98 */ MOD_FLAGS_PERSISTENT_98,
++    /* 99 */ MOD_FLAGS_PERSISTENT_99,
+ };
+ 
+ // Unused remnant values from OoT. Not the correct sizes in MM.
+@@ -434,6 +438,9 @@ void Sram_SaveEndOfCycle(PlayState* play) {
+     u8 slot;
+     u8 item;
+ 
++    // Mod: the mod's RAM state for the cycle starts afresh (z_mod_hooks.c)
++    ModHooks_OnCycleReset();
++
+     gSaveContext.save.timeSpeedOffset = 0;
+     gSaveContext.save.eventDayCount = 0;
+     gSaveContext.save.day = 0;
+@@ -653,7 +660,8 @@ void Sram_SaveEndOfCycle(PlayState* play) {
+ }
+ 
+ void Sram_IncrementDay(void) {
+-    if (CURRENT_DAY <= 3) {
++    // Mod: once changed, no dawn moves the day past the first (the world state's changed day, z_mod_world.c)
++    if ((CURRENT_DAY <= 3) && ModHooks_DayAdvances()) {
+         gSaveContext.save.day++;
+         gSaveContext.save.eventDayCount++;
+     }
+@@ -1169,6 +1177,10 @@ void Sram_ResetSaveFromMoonCrash(SramContext* sramCtx) {
+     s32 i;
+     s32 cutsceneIndex = gSaveContext.save.cutsceneIndex;
+ 
++    // Mod: what outlives the reload is kept (the prologue and Tatl's lines, seen this session: the flash copy may be
++    // from before them), and the mod's RAM state for the cycle starts afresh (z_mod_hooks.c)
++    ModHooks_OnMoonCrashBefore();
++
+     bzero(sramCtx->saveBuf, SAVE_BUFFER_SIZE);
+ 
+     if (SysFlashrom_Read(sramCtx->saveBuf, gFlashSaveStartPages[gSaveContext.fileNum * 2],
+@@ -1183,6 +1195,7 @@ void Sram_ResetSaveFromMoonCrash(SramContext* sramCtx) {
+         Lib_MemCpy(&gSaveContext, sramCtx->saveBuf, sizeof(Save));
+     }
+     gSaveContext.save.cutsceneIndex = cutsceneIndex;
++    ModHooks_OnMoonCrashAfter(); // Mod: and put back
+ 
+     for (i = 0; i < ARRAY_COUNT(gSaveContext.eventInf); i++) {
+         gSaveContext.eventInf[i] = 0;
+@@ -1232,6 +1245,9 @@ void Sram_OpenSave(FileSelectState* fileSelect, SramContext* sramCtx) {
+     s32 pad1;
+     s32 fileNum;
+ 
++    // Mod: a file loaded: the mod's RAM state for the cycle starts afresh, and anything per file (z_mod_hooks.c)
++    ModHooks_OnFileLoad();
++
+     if (gSaveContext.flashSaveAvailable) {
+         bzero(sramCtx->saveBuf, SAVE_BUFFER_SIZE);
+ 
+@@ -1261,6 +1277,10 @@ void Sram_OpenSave(FileSelectState* fileSelect, SramContext* sramCtx) {
+         }
+     }
+ 
++    // Mod: the file is read in (an owl save too): an older file is brought up to date before anything reads it
++    // (z_mod_hooks.c)
++    ModHooks_OnSaveRead();
++
+     gSaveContext.save.saveInfo.playerData.magicLevel = 0;
+ 
+     if (!gSaveContext.save.isOwlSave) {
+@@ -1289,6 +1309,8 @@ void Sram_OpenSave(FileSelectState* fileSelect, SramContext* sramCtx) {
+             gSaveContext.save.entrance = ENTRANCE(SOUTH_CLOCK_TOWN, 0);
+             gSaveContext.save.day = 0;
+             gSaveContext.save.time = CLOCK_TIME(6, 0) - 1;
++            // Mod: where a first cycle starts (z_mod_hooks.c: the story's prologue in Majora's Lair the first time)
++            ModHooks_OnFirstCycle();
+         } else {
+             gSaveContext.save.entrance = ENTRANCE(CUTSCENE, 0);
+             gSaveContext.nextCutsceneIndex = 0;
+@@ -1669,6 +1691,9 @@ void func_801457CC(GameState* gameState, SramContext* sramCtx) {
+                         gSaveContext.options.zTargetSetting = 0;
+                     }
+                 }
++                // Mod: the mod's own options in the same page, kept for every file (z_mod_hooks.c: the developer
++                // kit's tools), or their defaults when it couldn't be read
++                ModHooks_OptionsRead(phi_s2 ? NULL : sramCtx->saveBuf);
+                 Audio_SetFileSelectSettings(gSaveContext.options.audioSetting);
+             }
+         }
+@@ -1791,6 +1816,8 @@ void Sram_InitSave(FileSelectState* fileSelect2, SramContext* sramCtx) {
+         if (fileSelect->buttonIndex == 0) {
+             gSaveContext.save.cutsceneIndex = 0xFFF0;
+         }
++        // Mod: what a new file starts with (z_mod_hooks.c: the story's start)
++        ModHooks_OnNewFile();
+ 
+         for (phi_v0 = 0; phi_v0 < ARRAY_COUNT(gSaveContext.save.saveInfo.playerData.playerName); phi_v0++) {
+             gSaveContext.save.saveInfo.playerData.playerName[phi_v0] =
+@@ -1851,6 +1878,8 @@ void Sram_WriteSaveOptionsToBuffer(SramContext* sramCtx) {
+     if (gSaveContext.flashSaveAvailable) {
+         gSaveContext.options.language = LANGUAGE_ENG;
+         Lib_MemCpy(sramCtx->saveBuf, &gSaveContext.options, sizeof(SaveOptions));
++        // Mod: and the mod's own options, past the game's in the same page (z_mod_hooks.c)
++        ModHooks_OptionsWrite(sramCtx->saveBuf);
+     }
+ }
+ 
+diff --git a/src/overlays/actors/ovl_Arms_Hook/z_arms_hook.c b/src/overlays/actors/ovl_Arms_Hook/z_arms_hook.c
+index 0a1e353..4e25a16 100644
+--- a/src/overlays/actors/ovl_Arms_Hook/z_arms_hook.c
++++ b/src/overlays/actors/ovl_Arms_Hook/z_arms_hook.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include "z_arms_hook.h"
++#include "kit/mod_hook.inc.c"
+ #include "assets/objects/gameplay_keep/gameplay_keep.h"
+ #include "assets/objects/object_link_child/object_link_child.h"
+ 
+@@ -78,6 +79,7 @@ void ArmsHook_Wait(ArmsHook* this, PlayState* play) {
+         Actor_SetSpeeds(&this->actor, 20.0f);
+         this->actor.parent = &GET_PLAYER(play)->actor;
+         this->timer = 26;
++        ModHookshot_Fired();
+     }
+ }
+ 
+@@ -115,6 +117,7 @@ s32 ArmsHook_CheckForCancel(ArmsHook* this) {
+         if ((player->itemAction != player->heldItemAction) || (player->actor.flags & ACTOR_FLAG_TALK) ||
+             (player->stateFlags1 & (PLAYER_STATE1_DEAD | PLAYER_STATE1_4000000))) {
+             this->timer = 0;
++            ModHookshot_Unstick();
+             ArmsHook_DetachFromActor(this);
+             Math_Vec3f_Copy(&this->actor.world.pos, &player->rightHandWorld.pos);
+             return 1;
+@@ -146,13 +149,21 @@ void ArmsHook_Shoot(ArmsHook* this, PlayState* play) {
+         Actor* touchedActor = this->collider.base.at;
+ 
+         if ((touchedActor->update != NULL) &&
+-            (touchedActor->flags & (ACTOR_FLAG_HOOKSHOT_PULLS_ACTOR | ACTOR_FLAG_HOOKSHOT_PULLS_PLAYER))) {
+-            if (this->collider.elem.atHitElem->acElemFlags & ACELEM_HOOKABLE) {
+-                ArmsHook_AttachToActor(this, touchedActor);
+-                if (CHECK_FLAG_ALL(touchedActor->flags, ACTOR_FLAG_HOOKSHOT_PULLS_PLAYER)) {
+-                    ArmsHook_PullPlayer(this);
+-                }
++            (touchedActor->flags & (ACTOR_FLAG_HOOKSHOT_PULLS_ACTOR | ACTOR_FLAG_HOOKSHOT_PULLS_PLAYER)) &&
++            (this->collider.elem.atHitElem->acElemFlags & ACELEM_HOOKABLE)) {
++            // Mod: it may already be stuck in the wall behind (a Gold Skulltula token): this comes first
++            ArmsHook_DetachFromActor(this);
++            ModHookshot_Held();
++            ArmsHook_AttachToActor(this, touchedActor);
++            if (CHECK_FLAG_ALL(touchedActor->flags, ACTOR_FLAG_HOOKSHOT_PULLS_PLAYER)) {
++                ArmsHook_PullPlayer(this);
+             }
++        } else if (ModAbility_HookHolds(play, touchedActor)) {
++            // Mod: anything else it hits holds it too, and Link is pulled over to it
++            ArmsHook_DetachFromActor(this);
++            ModHookshot_Held();
++            ArmsHook_AttachToActor(this, touchedActor);
++            ArmsHook_PullPlayer(this);
+         }
+         this->timer = 0;
+         Audio_PlaySfx_AtPos(&this->actor.projectedPos, NA_SE_IT_HOOKSHOT_STICK_CRE);
+@@ -160,6 +171,24 @@ void ArmsHook_Shoot(ArmsHook* this, PlayState* play) {
+         return;
+     }
+ 
++    // Mod: whatever it went into last frame without hitting it (people, signs...): it holds, and Link is pulled over.
++    // A frame late, so what the tip hits (above) comes first; this also covers its last frame out, before a wall or at
++    // the end of its reach
++    if (this->timer != 0) {
++        Vec3f hitPos;
++        Actor* hookedActor = ModHookshot_WentInto(play, &hitPos);
++
++        if (hookedActor != NULL) {
++            ArmsHook_DetachFromActor(this);
++            Math_Vec3f_Copy(&this->actor.world.pos, &hitPos);
++            ArmsHook_AttachToActor(this, hookedActor);
++            ArmsHook_PullPlayer(this);
++            this->timer = 0;
++            Audio_PlaySfx_AtPos(&this->actor.projectedPos, NA_SE_IT_HOOKSHOT_STICK_CRE);
++            return;
++        }
++    }
++
+     if (DECR(this->timer) == 0) {
+         Actor* attachedActor = this->attachedActor;
+         Vec3f bodyDistDiffVec;
+@@ -168,6 +197,11 @@ void ArmsHook_Shoot(ArmsHook* this, PlayState* play) {
+         f32 phi_f16;
+         s32 pad;
+ 
++        // Mod: stuck in a surface, and the tip didn't grab anything on its way in: now Link's pulled to it
++        if (ModHookshot_Unstick()) {
++            ArmsHook_PullPlayer(this);
++        }
++
+         if (attachedActor != NULL) {
+             if ((attachedActor->update == NULL) ||
+                 !CHECK_FLAG_ALL(attachedActor->flags, ACTOR_FLAG_HOOKSHOT_ATTACHED)) {
+@@ -237,7 +271,7 @@ void ArmsHook_Shoot(ArmsHook* this, PlayState* play) {
+                 ArmsHook_SetupAction(this, ArmsHook_Wait);
+                 if (ArmsHook_AttachToPlayer(this, player)) {
+                     Math_Vec3f_Diff(&this->actor.world.pos, &player->actor.world.pos, &player->actor.velocity);
+-                    player->actor.velocity.y -= 20.0f;
++                    player->actor.velocity.y -= 20.0f + ModHookshot_Drop();
+                 }
+             }
+         }
+@@ -248,6 +282,8 @@ void ArmsHook_Shoot(ArmsHook* this, PlayState* play) {
+         Vec3f prevFrameDiff;
+         Vec3f sp60;
+ 
++        ModHookshot_MoveFrom(&this->actor.world.pos);
++
+         Actor_MoveWithGravity(&this->actor);
+         Math_Vec3f_Diff(&this->actor.world.pos, &this->actor.prevPos, &prevFrameDiff);
+         Math_Vec3f_Sum(&this->unk1E0, &prevFrameDiff, &this->unk1E0);
+@@ -267,27 +303,33 @@ void ArmsHook_Shoot(ArmsHook* this, PlayState* play) {
+             this->actor.world.pos.x += 10.0f * nx;
+             this->actor.world.pos.z += 10.0f * nz;
+             this->timer = 1;
+-            if (SurfaceType_IsHookshotSurface(&play->colCtx, poly, bgId)) {
+-                DynaPolyActor* dynaPolyActor;
++            if (bgId != BGCHECK_SCENE) {
++                DynaPolyActor* dynaPolyActor = DynaPoly_GetActor(&play->colCtx, bgId);
+ 
+-                if (bgId != BGCHECK_SCENE) {
+-                    dynaPolyActor = DynaPoly_GetActor(&play->colCtx, bgId);
+-                    if (dynaPolyActor != NULL) {
+-                        ArmsHook_AttachToActor(this, &dynaPolyActor->actor);
+-                    }
++                if (dynaPolyActor != NULL) {
++                    ArmsHook_AttachToActor(this, &dynaPolyActor->actor);
+                 }
++            }
++            if (SurfaceType_IsHookshotSurface(&play->colCtx, poly, bgId)) {
+                 ArmsHook_PullPlayer(this);
+-                Audio_PlaySfx_AtPos(&this->actor.projectedPos, NA_SE_IT_HOOKSHOT_STICK_OBJ);
+             } else {
+-                CollisionCheck_SpawnShieldParticlesMetal(play, &this->actor.world.pos);
+-                Audio_PlaySfx_AtPos(&this->actor.projectedPos, NA_SE_IT_HOOKSHOT_REFLECT);
++                f32 ny = COLPOLY_GET_NORMAL(poly->normal.y);
++
++                // Mod: every surface holds it, not only the targets (it used to bounce off the rest). Link's pulled
++                // next frame, so a token on the wall that the tip grabs on the way in still comes back to him. Off
++                // the floors and ceilings a little, so he lands on a floor rather than in it, and drops from a ceiling
++                // rather than landing on top of it
++                ModHookshot_Stick(ny);
++                this->actor.world.pos.y += 20.0f * ny;
+             }
++            Audio_PlaySfx_AtPos(&this->actor.projectedPos, NA_SE_IT_HOOKSHOT_STICK_OBJ);
+         } else if (CHECK_BTN_ANY(CONTROLLER1(&play->state)->press.button,
+                                  BTN_A | BTN_B | BTN_R | BTN_CUP | BTN_CLEFT | BTN_CRIGHT | BTN_CDOWN)) {
+             s32 pad;
+ 
+             this->timer = 1;
+         }
++        ModHookshot_MoveTo(&this->actor.world.pos);
+     }
+ }
+ 
+diff --git a/src/overlays/actors/ovl_En_Aob_01/z_en_aob_01.c b/src/overlays/actors/ovl_En_Aob_01/z_en_aob_01.c
+index 8ad88c8..31cc175 100644
+--- a/src/overlays/actors/ovl_En_Aob_01/z_en_aob_01.c
++++ b/src/overlays/actors/ovl_En_Aob_01/z_en_aob_01.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include "z_en_aob_01.h"
++#include "mod_ability.h"
+ #include "overlays/actors/ovl_En_Racedog/z_en_racedog.h"
+ #include "overlays/actors/ovl_En_Dg/z_en_dg.h"
+ 
+@@ -340,7 +341,7 @@ void EnAob01_BeforeRace_HandleConversation(EnAob01* this, PlayState* play) {
+             if (this->stateFlags & ENAOB01_FLAG_PLAYER_CONFIRMED_CHOICE) {
+                 this->stateFlags &= ~ENAOB01_FLAG_PLAYER_CONFIRMED_CHOICE;
+ 
+-                switch (player->transformation) {
++                switch (ModAbility_SeenForm(player->transformation)) {
+                     case PLAYER_FORM_GORON:
+                         this->textId = 0x3548; // I can't let you play. (Goron)
+                         this->stateFlags |= ENAOB01_FLAG_CONVERSATION_OVER;
+diff --git a/src/overlays/actors/ovl_En_Bji_01/z_en_bji_01.c b/src/overlays/actors/ovl_En_Bji_01/z_en_bji_01.c
+index 0fa2ab2..96b6cb5 100644
+--- a/src/overlays/actors/ovl_En_Bji_01/z_en_bji_01.c
++++ b/src/overlays/actors/ovl_En_Bji_01/z_en_bji_01.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include "z_en_bji_01.h"
++#include "mod_ability.h"
+ 
+ #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY | ACTOR_FLAG_UPDATE_CULLING_DISABLED)
+ 
+@@ -121,7 +122,7 @@ void func_809CD028(EnBji01* this, PlayState* play) {
+     switch (this->actor.params) {
+         case SHIKASHI_TYPE_DEFAULT:
+         case SHIKASHI_TYPE_FINISHED_CONVERSATION:
+-            switch (GET_PLAYER_FORM) {
++            switch (ModAbility_SeenForm(GET_PLAYER_FORM)) {
+                 case PLAYER_FORM_DEKU:
+                     if (CHECK_WEEKEVENTREG(WEEKEVENTREG_17_10)) {
+                         if (CHECK_WEEKEVENTREG(WEEKEVENTREG_74_80)) {
+@@ -162,7 +163,7 @@ void func_809CD028(EnBji01* this, PlayState* play) {
+             break;
+ 
+         case SHIKASHI_TYPE_LOOKED_THROUGH_TELESCOPE:
+-            switch (GET_PLAYER_FORM) {
++            switch (ModAbility_SeenForm(GET_PLAYER_FORM)) {
+                 case PLAYER_FORM_DEKU:
+                     if (CHECK_WEEKEVENTREG(WEEKEVENTREG_74_80)) {
+                         this->textId = 0x5F2;
+@@ -237,7 +238,7 @@ void EnBji01_DialogueHandler(EnBji01* this, PlayState* play) {
+ 
+                     case 1:
+                         Audio_PlaySfx_MessageCancel();
+-                        switch (GET_PLAYER_FORM) {
++                        switch (ModAbility_SeenForm(GET_PLAYER_FORM)) {
+                             case PLAYER_FORM_DEKU:
+                                 Message_ContinueTextbox(play, 0x5F0);
+                                 break;
+diff --git a/src/overlays/actors/ovl_En_Bombers/z_en_bombers.c b/src/overlays/actors/ovl_En_Bombers/z_en_bombers.c
+index fc3b2ed..33524dc 100644
+--- a/src/overlays/actors/ovl_En_Bombers/z_en_bombers.c
++++ b/src/overlays/actors/ovl_En_Bombers/z_en_bombers.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include "z_en_bombers.h"
++#include "mod_ability.h"
+ #include "overlays/actors/ovl_En_Bom_Bowl_Man/z_en_bom_bowl_man.h"
+ 
+ #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY)
+@@ -228,7 +229,7 @@ void EnBombers_UpdateRegularTextId(EnBombers* this, PlayState* play) {
+     Player* player = GET_PLAYER(play);
+     this->talkState = TEXT_STATE_EVENT;
+ 
+-    switch (player->transformation) {
++    switch (ModAbility_SeenForm(player->transformation)) {
+         case PLAYER_FORM_HUMAN:
+             this->actor.textId = 0x73D;
+             if (CHECK_WEEKEVENTREG(WEEKEVENTREG_84_80)) {
+diff --git a/src/overlays/actors/ovl_En_Bombers2/z_en_bombers2.c b/src/overlays/actors/ovl_En_Bombers2/z_en_bombers2.c
+index b51c1e2..127458d 100644
+--- a/src/overlays/actors/ovl_En_Bombers2/z_en_bombers2.c
++++ b/src/overlays/actors/ovl_En_Bombers2/z_en_bombers2.c
+@@ -170,6 +170,9 @@ void EnBombers2_AwaitTalk(EnBombers2* this, PlayState* play) {
+     player = GET_PLAYER(play);
+ 
+     switch (player->transformation) {
++        // Mod: the Fierce Deity is too big for the hideout's hole, as Goron and Zora Link are (his size, not whom he's
++        // taken for: ModAbility_SeenForm)
++        case PLAYER_FORM_FIERCE_DEITY:
+         case PLAYER_FORM_GORON:
+         case PLAYER_FORM_ZORA:
+             this->textIdIndex = 1;
+diff --git a/src/overlays/actors/ovl_En_Bomjima/z_en_bomjima.c b/src/overlays/actors/ovl_En_Bomjima/z_en_bomjima.c
+index bf6b0a1..79caa8f 100644
+--- a/src/overlays/actors/ovl_En_Bomjima/z_en_bomjima.c
++++ b/src/overlays/actors/ovl_En_Bomjima/z_en_bomjima.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include "z_en_bomjima.h"
++#include "mod_ability.h"
+ 
+ #include "overlays/effects/ovl_Effect_Ss_Hitmark/z_eff_ss_hitmark.h"
+ 
+@@ -235,7 +236,7 @@ void func_80BFE32C(EnBomjima* this, PlayState* play, s32 arg2) {
+                 if (!CHECK_WEEKEVENTREG(WEEKEVENTREG_73_20)) {
+                     this->actor.textId = 0x708;
+                 }
+-            } else if (player->transformation == PLAYER_FORM_HUMAN) {
++            } else if (ModAbility_SeenForm(player->transformation) == PLAYER_FORM_HUMAN) {
+                 this->actor.textId = 0x75A;
+                 if (!CHECK_WEEKEVENTREG(WEEKEVENTREG_84_80)) {
+                     this->actor.textId = 0x719;
+@@ -427,7 +428,7 @@ void func_80BFEB64(EnBomjima* this, PlayState* play) {
+             this->unk_2C8 = 11;
+             func_80BFE32C(this, play, 2);
+         }
+-    } else if (player->transformation == PLAYER_FORM_HUMAN) {
++    } else if (ModAbility_SeenForm(player->transformation) == PLAYER_FORM_HUMAN) {
+         if (CHECK_WEEKEVENTREG(WEEKEVENTREG_84_80)) {
+             this->unk_2C8 = 0;
+             func_80BFE32C(this, play, 3);
+@@ -591,7 +592,7 @@ void func_80BFF174(EnBomjima* this, PlayState* play) {
+             }
+             func_80BFE32C(this, play, 2);
+         }
+-    } else if (player->transformation == PLAYER_FORM_HUMAN) {
++    } else if (ModAbility_SeenForm(player->transformation) == PLAYER_FORM_HUMAN) {
+         if (CHECK_WEEKEVENTREG(WEEKEVENTREG_84_80)) {
+             this->unk_2C8 = 0;
+             func_80BFE32C(this, play, 3);
+diff --git a/src/overlays/actors/ovl_En_Fall/z_en_fall.c b/src/overlays/actors/ovl_En_Fall/z_en_fall.c
+index b9d5b32..07a6be3 100644
+--- a/src/overlays/actors/ovl_En_Fall/z_en_fall.c
++++ b/src/overlays/actors/ovl_En_Fall/z_en_fall.c
+@@ -16,6 +16,7 @@
+  */
+ 
+ #include "z_en_fall.h"
++#include "mod_hooks.h"
+ #include "overlays/actors/ovl_En_Clear_Tag/z_en_clear_tag.h"
+ #include "assets/objects/object_fall/object_fall.h"
+ #include "assets/objects/object_fall2/object_fall2.h"
+@@ -132,6 +133,14 @@ void EnFall_Init(Actor* thisx, PlayState* play) {
+     EnFall* this = (EnFall*)thisx;
+     s32 objectSlot;
+ 
++    // Mod: no moon in the changed day's skies, but the title screen's and the Moon's Tear (the world state,
++    // z_mod_world.c)
++    if (ModHooks_MoonGone(play) && (EN_FALL_TYPE(&this->actor) != EN_FALL_TYPE_TITLE_SCREEN_MOON) &&
++        (EN_FALL_TYPE(&this->actor) != EN_FALL_TYPE_MOONS_TEAR)) {
++        Actor_Kill(&this->actor);
++        return;
++    }
++
+     this->eyeGlowIntensity = 0.0f;
+     this->flags = 0;
+ 
+@@ -764,6 +773,8 @@ void EnFall_Moon_Draw(Actor* thisx, PlayState* play) {
+     gDPSetPrimColor(POLY_OPA_DISP++, 0, 0x80, primColor, primColor, primColor, 255);
+ 
+     gSPDisplayList(POLY_OPA_DISP++, gMoonDL);
++    // Mod: what the mod draws on it (the dispatcher's drawMoon: the hole the first boss's nuke blew in it, z_mod_truck.c)
++    ModHooks_DrawMoon(play, &this->actor);
+ 
+     CLOSE_DISPS(play->state.gfxCtx);
+ }
+diff --git a/src/overlays/actors/ovl_En_Fsn/z_en_fsn.c b/src/overlays/actors/ovl_En_Fsn/z_en_fsn.c
+index 4edcec2..2641f8d 100644
+--- a/src/overlays/actors/ovl_En_Fsn/z_en_fsn.c
++++ b/src/overlays/actors/ovl_En_Fsn/z_en_fsn.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include "z_en_fsn.h"
++#include "mod_item.h"
+ #include "attributes.h"
+ #include "assets/objects/gameplay_keep/gameplay_keep.h"
+ 
+@@ -963,7 +964,9 @@ void EnFsn_DeterminePrice(EnFsn* this, PlayState* play) {
+ 
+         if (itemAction > PLAYER_IA_NONE) {
+             buttonItem = GET_CUR_FORM_BTN_ITEM(player->heldItemButton);
+-            this->price = (buttonItem < ITEM_MOONS_TEAR) ? gItemPrices[buttonItem] : 0;
++            // Mod: a mod item's id is past gItemPrices' end (the item registry's, mod_item.h)
++            this->price = ((buttonItem < ITEM_MOONS_TEAR) && !MOD_ITEM_IS_OWN_ID(buttonItem)) ? gItemPrices[buttonItem]
++                                                                                              : 0;
+             if (this->price > 0) {
+                 player->actor.textId = 0x29EF;
+                 player->exchangeItemAction = buttonItem;
+diff --git a/src/overlays/actors/ovl_En_Ruppecrow/z_en_ruppecrow.c b/src/overlays/actors/ovl_En_Ruppecrow/z_en_ruppecrow.c
+index 26747d6..2fb53e8 100644
+--- a/src/overlays/actors/ovl_En_Ruppecrow/z_en_ruppecrow.c
++++ b/src/overlays/actors/ovl_En_Ruppecrow/z_en_ruppecrow.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include "z_en_ruppecrow.h"
++#include "mod_ability.h"
+ #include "z_en_item00.h"
+ #include "assets/objects/object_crow/object_crow.h"
+ 
+@@ -394,7 +395,7 @@ s32 EnRuppecrow_CheckPlayedMatchingSong(PlayState* play) {
+ void EnRuppecrow_UpdateSpeed(EnRuppecrow* this, PlayState* play) {
+     Player* player = GET_PLAYER(play);
+ 
+-    switch (player->transformation) {
++    switch (ModAbility_SeenForm(player->transformation)) {
+         case PLAYER_FORM_DEKU:
+             this->speedModifier = 7.0f;
+             break;
+diff --git a/src/overlays/actors/ovl_En_S_Goro/z_en_s_goro.c b/src/overlays/actors/ovl_En_S_Goro/z_en_s_goro.c
+index 1fc0735..de5223f 100644
+--- a/src/overlays/actors/ovl_En_S_Goro/z_en_s_goro.c
++++ b/src/overlays/actors/ovl_En_S_Goro/z_en_s_goro.c
+@@ -32,6 +32,7 @@ Week Event Flags:
+ */
+ 
+ #include "z_en_s_goro.h"
++#include "mod_ability.h"
+ #include "overlays/actors/ovl_En_Gk/z_en_gk.h" // Goron Elder's Son
+ #include "overlays/actors/ovl_En_Jg/z_en_jg.h" // Goron Elder
+ #include "assets/objects/object_taisou/object_taisou.h"
+@@ -515,7 +516,7 @@ u16 EnSGoro_BombshopGoron_NextTextId(EnSGoro* this, PlayState* play) {
+ 
+     switch (this->textId) {
+         case 0x0:
+-            switch (player->transformation) {
++            switch (ModAbility_SeenForm(player->transformation)) {
+                 case PLAYER_FORM_GORON:
+                     // Check if Powder Keg is in Powder Key slot.
+                     if (INV_CONTENT(ITEM_POWDER_KEG) == ITEM_POWDER_KEG) {
+diff --git a/src/overlays/actors/ovl_En_Sob1/z_en_sob1.c b/src/overlays/actors/ovl_En_Sob1/z_en_sob1.c
+index d1c1276..8c93caa 100644
+--- a/src/overlays/actors/ovl_En_Sob1/z_en_sob1.c
++++ b/src/overlays/actors/ovl_En_Sob1/z_en_sob1.c
+@@ -236,6 +236,8 @@ u16 EnSob1_GetWelcome(EnSob1* this, PlayState* play) {
+             case PLAYER_MASK_GORON:
+             case PLAYER_MASK_ZORA:
+             case PLAYER_MASK_DEKU:
++            // Mod: the Fierce Deity's Mask, worn anywhere, is greeted as the other transformation masks are
++            case PLAYER_MASK_FIERCE_DEITY:
+                 return 0x64B;
+ 
+             case PLAYER_MASK_TRUTH:
+diff --git a/src/overlays/actors/ovl_En_Stop_heishi/z_en_stop_heishi.c b/src/overlays/actors/ovl_En_Stop_heishi/z_en_stop_heishi.c
+index b8bec3a..559cf3c 100644
+--- a/src/overlays/actors/ovl_En_Stop_heishi/z_en_stop_heishi.c
++++ b/src/overlays/actors/ovl_En_Stop_heishi/z_en_stop_heishi.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include "z_en_stop_heishi.h"
++#include "mod_ability.h"
+ #include "z64quake.h"
+ 
+ #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY)
+@@ -377,7 +378,7 @@ void func_80AE7F34(EnStopheishi* this, PlayState* play) {
+     }
+ 
+     phi_a2 = 0;
+-    switch (player->transformation) {
++    switch (ModAbility_SeenForm(player->transformation)) {
+         case PLAYER_FORM_HUMAN:
+             if ((STOLEN_ITEM_1 == SLOT_SWORD_GREAT_FAIRY) || (STOLEN_ITEM_1 == ITEM_SWORD_KOKIRI) ||
+                 (STOLEN_ITEM_1 == ITEM_SWORD_RAZOR) || (STOLEN_ITEM_1 == ITEM_SWORD_GILDED) ||
+diff --git a/src/overlays/actors/ovl_En_Syateki_Man/z_en_syateki_man.c b/src/overlays/actors/ovl_En_Syateki_Man/z_en_syateki_man.c
+index 8adfa3c..6b7033f 100644
+--- a/src/overlays/actors/ovl_En_Syateki_Man/z_en_syateki_man.c
++++ b/src/overlays/actors/ovl_En_Syateki_Man/z_en_syateki_man.c
+@@ -8,6 +8,7 @@
+  */
+ 
+ #include "z_en_syateki_man.h"
++#include "mod_ability.h"
+ #include "attributes.h"
+ #include "overlays/actors/ovl_En_Syateki_Crow/z_en_syateki_crow.h"
+ #include "overlays/actors/ovl_En_Syateki_Dekunuts/z_en_syateki_dekunuts.h"
+@@ -516,7 +517,7 @@ void EnSyatekiMan_Swamp_Talk(EnSyatekiMan* this, PlayState* play) {
+ }
+ 
+ void EnSyatekiMan_Town_StartIntroTextbox(EnSyatekiMan* this, PlayState* play) {
+-    switch (GET_PLAYER_FORM) {
++    switch (ModAbility_SeenForm(GET_PLAYER_FORM)) {
+         case PLAYER_FORM_HUMAN:
+             Flags_SetAllTreasure(play, Flags_GetAllTreasure(play) + 1);
+             if (CURRENT_DAY != 3) {
+diff --git a/src/overlays/actors/ovl_En_Toto/z_en_toto.c b/src/overlays/actors/ovl_En_Toto/z_en_toto.c
+index d2fca6f..b58f176 100644
+--- a/src/overlays/actors/ovl_En_Toto/z_en_toto.c
++++ b/src/overlays/actors/ovl_En_Toto/z_en_toto.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include "z_en_toto.h"
++#include "mod_ability.h"
+ 
+ #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY)
+ 
+@@ -421,7 +422,9 @@ s32 func_80BA4204(EnToto* this, PlayState* play) {
+ 
+     if (DECR(this->unk2B1) == 0) {
+         if (!ENTOTO_WEEK_EVENT_FLAGS) {
+-            temp_v1_2 = &D_80BA50DC[gSaveContext.save.playerForm - 1];
++            // Mod: the form the game's people take Link for (the Fierce Deity auditions in Human Link's place: the
++            // table has no row for him)
++            temp_v1_2 = &D_80BA50DC[ModAbility_SeenForm(gSaveContext.save.playerForm) - 1];
+             Message_StartTextbox(play, (this->text->unk0 == 6) ? temp_v1_2->unk0 : temp_v1_2->unk4, NULL);
+         }
+         return 1;
+@@ -497,7 +500,8 @@ s32 func_80BA4530(EnToto* this, PlayState* play) {
+         return this->text->unk1;
+     }
+     if (player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+-        temp_s0 = &D_80BA50DC[gSaveContext.save.playerForm - 1];
++        // Mod: the form the game's people take Link for (Human Link's row for the Fierce Deity)
++        temp_s0 = &D_80BA50DC[ModAbility_SeenForm(gSaveContext.save.playerForm) - 1];
+         if (func_80BA44D4(temp_s0, player)) {
+             Math_Vec3s_ToVec3f(&player->actor.world.pos, &temp_s0->unk6);
+             player->actor.shape.rot.y = 0;
+@@ -510,7 +514,8 @@ s32 func_80BA4530(EnToto* this, PlayState* play) {
+                     if (this->unk2B1 < 10) {
+                         this->unk2B1++;
+                         if (this->unk2B1 >= 10) {
+-                            Message_StartTextbox(play, D_80BA50DC[GET_PLAYER_FORM - 1].unk2, NULL);
++                            // Mod: Human Link's row for the Fierce Deity
++                            Message_StartTextbox(play, D_80BA50DC[ModAbility_SeenForm(GET_PLAYER_FORM) - 1].unk2, NULL);
+                         }
+                     }
+                     return 0;
+@@ -530,7 +535,8 @@ s32 func_80BA46D8(EnToto* this, PlayState* play) {
+ 
+ s32 func_80BA4740(EnToto* this, PlayState* play) {
+     if (play->msgCtx.ocarinaMode == OCARINA_MODE_END) {
+-        if (GET_PLAYER_FORM == PLAYER_FORM_HUMAN) {
++        // Mod: the Fierce Deity plays Human Link's part
++        if (ModAbility_SeenForm(GET_PLAYER_FORM) == PLAYER_FORM_HUMAN) {
+             SET_WEEKEVENTREG(WEEKEVENTREG_56_10);
+         }
+         if (GET_PLAYER_FORM == PLAYER_FORM_DEKU) {
+@@ -565,7 +571,8 @@ s32 func_80BA47E0(EnToto* this, PlayState* play) {
+         this->unk2B3 += 8;
+     }
+     for (i = 0; i < ARRAY_COUNT(D_80BA50DC); i++) {
+-        if ((GET_PLAYER_FORM != (i + 1)) && (D_80BA5128[i] & this->unk2B3)) {
++        // Mod: no Human Link double where the Fierce Deity stands in his place
++        if ((ModAbility_SeenForm(GET_PLAYER_FORM) != (i + 1)) && (D_80BA5128[i] & this->unk2B3)) {
+             Math_Vec3s_ToVec3f(&spawnPos, &D_80BA50DC[i].unk6);
+ 
+             Actor_Spawn(&play->actorCtx, play, ACTOR_PLAYER, spawnPos.x, spawnPos.y, spawnPos.z, i + 2, 0, 0,
+diff --git a/src/overlays/actors/ovl_player_actor/z_player.c b/src/overlays/actors/ovl_player_actor/z_player.c
+index 817ce0a..e7d9e0e 100644
+--- a/src/overlays/actors/ovl_player_actor/z_player.c
++++ b/src/overlays/actors/ovl_player_actor/z_player.c
+@@ -10,6 +10,14 @@
+ #include "z64horse.h"
+ #include "z64lifemeter.h"
+ #include "zelda_arena.h"
++#include "mod_hooks.h"
++#include "mod_item.h"
++#include "mod_input.h"
++#include "mod_ability.h"
++#include "mod_blade.h"
++#include "mod_link.h"
++#include "mod_body.h"
++#include "mod_boss_rules.h"
+ #include "z64quake.h"
+ #include "z64rumble.h"
+ #include "z64shrink_window.h"
+@@ -215,6 +223,9 @@ void Player_Action_94(Player* this, PlayState* play);
+ void Player_Action_95(Player* this, PlayState* play);
+ void Player_Action_96(Player* this, PlayState* play);
+ void Player_Action_CsAction(Player* this, PlayState* play);
++void Player_Action_ModDrive(Player* this, PlayState* play);
++void Player_ModSetDriving(PlayState* play, Player* this, Actor* vehicle);
++s32 Player_ModIsDriving(Player* this);
+ 
+ s32 Player_UpperAction_0(Player* this, PlayState* play);
+ s32 Player_UpperAction_1(Player* this, PlayState* play);
+@@ -3097,6 +3108,11 @@ s8 sItemItemActions[] = {
+ };
+ 
+ PlayerItemAction Player_ItemToItemAction(Player* this, ItemId item) {
++    // Mod: the mod's items aren't used as items (the item registry's, z_mod_item.c: their ids are past the end of the
++    // table below)
++    if (ModItem_IsModItem(item)) {
++        return PLAYER_IA_NONE;
++    }
+     if (item >= ITEM_FD) {
+         return PLAYER_IA_NONE;
+     } else if (item == ITEM_FC) {
+@@ -3818,7 +3834,12 @@ void Player_ProcessItemButtons(Player* this, PlayState* play) {
+                 s32 maskIdMinusOne =
+                     GET_MASK_FROM_IA(Player_ItemToItemAction(this, GET_CUR_FORM_BTN_ITEM(this->unk_154))) - 1;
+ 
+-                if ((maskIdMinusOne < PLAYER_MASK_TRUTH - 1) || (maskIdMinusOne >= PLAYER_MASK_MAX - 1)) {
++                // Mod: the mask the game puts on by itself (the worn one gone from its button, the one given that
++                // button instead: the pause menu's equip) asks the rules a press would (a boss fight's, the body's:
++                // z_mod_boss_rules.c), which reach a press only through its button's greying; refused, the worn one
++                // comes off as if nothing were on that button
++                if ((maskIdMinusOne < PLAYER_MASK_TRUTH - 1) || (maskIdMinusOne >= PLAYER_MASK_MAX - 1) ||
++                    ModBoss_ItemBlocked(play, Player_MaskIdToItemId(maskIdMinusOne))) {
+                     maskIdMinusOne = this->currentMask - 1;
+                 }
+                 Player_UseItem(play, this, Player_MaskIdToItemId(maskIdMinusOne));
+@@ -3863,6 +3884,17 @@ void Player_ProcessItemButtons(Player* this, PlayState* play) {
+             if ((item < ITEM_FD) && (Player_ItemToItemAction(this, item) == this->heldItemAction)) {
+                 sPlayerHeldItemButtonIsHeldDown = true;
+             }
++        } else if (ModItem_IsModItem(item)) {
++            // Mod: the mod's items (the item registry, z_mod_item.c). For a cutscene of one (the shard's, eating the
++            // fruit), whatever he holds is put away at once (as a form change does), so only it is in his hands
++            if (ModItem_Press(play, this, i)) {
++                Player_StopHorizontalMovement(this);
++                this->itemAction = PLAYER_IA_NONE;
++                this->heldItemAction = PLAYER_IA_NONE;
++                this->heldItemId = ITEM_NONE;
++                Player_UseItem(play, this, ITEM_NONE);
++                Player_SetEquipmentData(play, this);
++            }
+         } else if (item == ITEM_F0) {
+             if (this->blastMaskTimer == 0) {
+                 EnBom* bomb = (EnBom*)Actor_Spawn(&play->actorCtx, play, ACTOR_EN_BOM, this->actor.focus.pos.x,
+@@ -4537,9 +4569,10 @@ void Player_UseItem(PlayState* play, Player* this, ItemId item) {
+                                                       ? PLAYER_FORM_HUMAN
+                                                       : itemAction - PLAYER_IA_MASK_FIERCE_DEITY;
+ 
++                // Mod: the Giant's Mask outside Twinmold's lair only where giant Link fits (mod_giant.h)
+                 if (((this->currentMask != PLAYER_MASK_GIANT) && (itemAction == PLAYER_IA_MASK_GIANT) &&
+                      ((gSaveContext.magicState != MAGIC_STATE_IDLE) ||
+-                      (gSaveContext.save.saveInfo.playerData.magic == 0))) ||
++                      (gSaveContext.save.saveInfo.playerData.magic == 0) || !ModAbility_GiantFits(play))) ||
+                     (!(this->stateFlags1 & PLAYER_STATE1_8000000) &&
+                      BgCheck_EntityCheckCeiling(&play->colCtx, &sp54, &this->actor.world.pos,
+                                                 sPlayerAgeProperties[playerForm].ceilingCheckHeight, &sp5C, &sp58,
+@@ -5659,6 +5692,14 @@ void func_8083375C(Player* this, PlayerMeleeWeaponAnimation meleeWeaponAnim) {
+             ? ((this->transformation == PLAYER_FORM_HUMAN) ? dmgInfo->dmgHumanStrong : dmgInfo->dmgTransformedStrong)
+             : ((this->transformation == PLAYER_FORM_HUMAN) ? dmgInfo->dmgHumanNormal : dmgInfo->dmgTransformedNormal);
+ 
++    // Mod: the damage of the blade in his hand (the blade registry's), the sword's otherwise
++    if ((dmgInfo >= &D_8085D09C[PLAYER_MELEEWEAPON_SWORD_KOKIRI]) &&
++        (dmgInfo <= &D_8085D09C[PLAYER_MELEEWEAPON_SWORD_TWO_HANDED])) {
++        damage = ModBlade_Damage(
++            this, (meleeWeaponAnim >= PLAYER_MWA_FLIPSLASH_START) && (meleeWeaponAnim <= PLAYER_MWA_ZORA_JUMPKICK_FINISH),
++            damage);
++    }
++
+     func_80833728(this, 0, dmgInfo->dmgFlags, damage);
+     func_80833728(this, 1, dmgInfo->dmgFlags, damage);
+ }
+@@ -5722,6 +5763,10 @@ s32 func_808339D4(PlayState* play, Player* this, s32 damage) {
+         damage >>= 2;
+     }
+ 
++    // Mod: Link's hurt as the mod has it (z_mod_hooks.c: the companion's guard halves it, then the fire power's fire hearts
++    // soak it up)
++    damage = ModHooks_LinkHurt(play, damage);
++
+     return Health_ChangeBy(play, damage);
+ }
+ 
+@@ -7532,6 +7577,12 @@ void func_8083827C(Player* this, PlayState* play) {
+         func_8082DD2C(play, this);
+ 
+         this->floorSfxOffset = this->prevFloorSfxOffset;
++        // Mod: a body that drives him on the ground walks off a ledge into its own fall: no hop and voice of Link's,
++        // no hang from the edge (Mario's are his moves')
++        if (ModLink_DrivesGround(play)) {
++            Player_Anim_PlayLoop(play, this, &gPlayerAnim_link_normal_landing_wait);
++            return;
++        }
+         if ((this->transformation != PLAYER_FORM_GORON) &&
+             ((this->transformation != PLAYER_FORM_DEKU) || (this->remainingHopsCounter != 0)) &&
+             (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND_LEAVE)) {
+@@ -8080,7 +8131,9 @@ s32 Player_ActionHandler_Talk(Player* this, PlayState* play) {
+             this->currentMask = sSavedCurrentMask;
+             gSaveContext.save.equippedMask = this->currentMask;
+ 
+-            Player_StartTalking(play, talkOfferActor);
++            // Mod: whom Link talks to: the person, or a voice of the mod's that speaks first or instead (the
++            // dispatcher's onTalk, mod_hooks.h)
++            Player_StartTalking(play, ModHooks_TalkStart(play, talkOfferActor));
+ 
+             return true;
+         }
+@@ -8153,6 +8206,10 @@ s32 func_80839770(Player* this, PlayState* play) {
+ }
+ 
+ s32 func_80839800(Player* this, PlayState* play) {
++    // Mod: no roll while an owner has an idle claim of A (z_mod_input.c: a mask transformation's A ability)
++    if (ModInput_IdleOwner(BTN_A) != MODINPUT_OWNER_NONE) {
++        return false;
++    }
+     if ((this->controlStickDirections[this->controlStickDataIndex] == PLAYER_STICK_DIR_FORWARD) &&
+         (sPlayerFloorType != FLOOR_TYPE_7)) {
+         func_80836B3C(play, this, 0.0f);
+@@ -8239,6 +8296,13 @@ s32 func_80839A84(PlayState* play, Player* this) {
+ }
+ 
+ s32 Player_ActionHandler_10(Player* this, PlayState* play) {
++    // Mod: not Z-targeting, no hop (the stick turned from his face) while an owner has an idle claim of A
++    // (z_mod_input.c: Mario's jump, a mask transformation's A ability), as no roll (func_80839800); the lock-on's moves
++    // stay his, but where the claim takes them too (MODINPUT_IDLE_TAKES_HOP: Mario's jumps while he's locked on)
++    if ((!Player_IsZTargeting(this) || ModInput_IdleHops(BTN_A)) &&
++        (ModInput_IdleOwner(BTN_A) != MODINPUT_OWNER_NONE)) {
++        return false;
++    }
+     if (CHECK_BTN_ALL(sPlayerControlInput->press.button, BTN_A) && (play->roomCtx.curRoom.type != ROOM_TYPE_INDOORS) &&
+         (sPlayerFloorType != FLOOR_TYPE_7) && (sPlayerFloorEffect != FLOOR_EFFECT_1)) {
+         s32 controlStickDirection = this->controlStickDirections[this->controlStickDataIndex];
+@@ -8379,7 +8443,9 @@ s32 Player_ActionHandler_6(Player* this, PlayState* play) {
+             }
+ 
+             if ((this->putAwayCooldownTimer == 0) && (this->heldItemAction >= PLAYER_IA_SWORD_KOKIRI) &&
+-                (this->transformation != PLAYER_FORM_FIERCE_DEITY)) {
++                (this->transformation != PLAYER_FORM_FIERCE_DEITY) &&
++                // Mod: not while an owner has an idle claim of A (a mask transformation's A ability)
++                (ModInput_IdleOwner(BTN_A) == MODINPUT_OWNER_NONE)) {
+                 Player_UseItem(play, this, ITEM_NONE);
+             } else {
+                 this->stateFlags2 ^= PLAYER_STATE2_100000;
+@@ -8566,6 +8632,10 @@ void func_8083A98C(Actor* thisx, PlayState* play2) {
+     Player* this = (Player*)thisx;
+     s32 camMode;
+ 
++    // Mod: the moon's mouth, through the Astral Observatory's telescope (z_mod_gather.c), and the fire power's tree
++    // (z_mod_hooks.c)
++    ModHooks_Telescope(play, this);
++
+     if (play->csCtx.state != CS_STATE_IDLE) {
+         return;
+     }
+@@ -8969,7 +9039,13 @@ void func_8083BB4C(PlayState* play, Player* this) {
+         (Player_Action_49 != this->actionFunc) &&
+         ((Player_Action_28 != this->actionFunc) || (this->actor.velocity.y < -2.0f))) {
+         if (this->ageProperties->unk_2C < this->actor.depthInWater) {
+-            if (this->transformation == PLAYER_FORM_GORON) {
++            if (ModAbility_Active(play) & MOD_SINKS) {
++                // Mod: a curse that sinks him (the fire power's: its ability line, mod_ability.h). Deep water takes
++                // Link down like the Deku form: he sinks, the screen goes dark, and he's put back on dry land
++                Player_SetAction(play, this, Player_Action_1, 0);
++                this->stateFlags1 |= PLAYER_STATE1_20000000;
++                func_8083B8D0(play, this);
++            } else if (this->transformation == PLAYER_FORM_GORON) {
+                 func_80834140(play, this, &gPlayerAnim_link_swimer_swim_down);
+                 func_808345C8();
+                 func_8083B8D0(play, this);
+@@ -9380,6 +9456,10 @@ PlayerAnimationHeader* sSlopeSlideAnims[] = {
+ };
+ 
+ s32 Player_HandleSlopes(PlayState* play, Player* this) {
++    // Mod: no slide down a slippery slope while a body with physics of its own drives him there (Mario's are his own)
++    if (ModLink_DrivesGround(play)) {
++        return false;
++    }
+     if (!Player_InBlockingCsMode(play, this) && !(this->cylinder.base.ocFlags1 & OC1_HIT) &&
+         (Player_Action_SlideOnSlope != this->actionFunc) && (Player_Action_96 != this->actionFunc) &&
+         (sPlayerFloorEffect == FLOOR_EFFECT_1)) {
+@@ -10036,7 +10116,8 @@ void Player_ChooseNextIdleAnim(PlayState* play, Player* this) {
+ 
+     if (((this->actor.id != ACTOR_PLAYER) && !(healthIsCritical = (this->actor.colChkInfo.health < 0x64))) ||
+         ((this->actor.id == ACTOR_PLAYER) &&
+-         (((this->focusActor != NULL) ||
++         // Mod: no fidget while a body drives him on the ground (Link's tunic pats and foot taps aren't its)
++         (((this->focusActor != NULL) || ModLink_DrivesGround(play) ||
+            ((this->transformation != PLAYER_FORM_FIERCE_DEITY) && (this->transformation != PLAYER_FORM_HUMAN)) ||
+            (this->currentMask == PLAYER_MASK_SCENTS)) ||
+           (!(healthIsCritical = LifeMeter_IsCritical()) && (this->idleType = ((this->idleType + 1) & 1)))))) {
+@@ -10453,7 +10534,8 @@ bool func_8083FF30(PlayState* play, Player* this) {
+ 
+ // handles razor sword health and breaking
+ bool func_8083FFEC(PlayState* play, Player* this) {
+-    if (this->heldItemAction == PLAYER_IA_SWORD_RAZOR) {
++    // Mod: a blade in his hand over the Razor Sword may keep it from dulling (the blade registry's)
++    if ((this->heldItemAction == PLAYER_IA_SWORD_RAZOR) && ModBlade_Dulls(this)) {
+         if (gSaveContext.save.saveInfo.playerData.swordHealth > 0) {
+             gSaveContext.save.saveInfo.playerData.swordHealth--;
+             if (gSaveContext.save.saveInfo.playerData.swordHealth <= 0) {
+@@ -10727,6 +10809,7 @@ s32 func_80840A30(PlayState* play, Player* this, f32* arg2, f32 arg3) {
+ 
+                 if (cylinderOc != NULL) {
+                     cylinderOc->home.rot.y = 1;
++                    ModHooks_OnBonk(play, cylinderOc); // Mod: what Link rolled into, for any actor to ask
+                 } else if (this->actor.wallBgId != BGCHECK_SCENE) { // i.e. was an actor
+                     DynaPolyActor* wallPolyActor = DynaPoly_GetActor(&play->colCtx, this->actor.wallBgId);
+ 
+@@ -11103,6 +11186,9 @@ void Player_Init(Actor* thisx, PlayState* play) {
+ 
+     play->playerInit = Player_InitCommon;
+     play->playerUpdate = Player_UpdateCommon;
++    // Mod: a vehicle puts Link at its wheel through these, which Link's kit keeps (its seat: overlays can't call each
++    // other)
++    ModHooks_PlayerInit(Player_ModSetDriving, Player_ModIsDriving);
+     play->unk_18770 = func_8085B170;
+     play->startPlayerFishing = Player_StartFishing;
+     play->grabPlayer = Player_GrabPlayer;
+@@ -11178,7 +11264,8 @@ void Player_Init(Actor* thisx, PlayState* play) {
+         }
+     }
+ 
+-    this->ageProperties = &sPlayerAgeProperties[this->transformation];
++    // Mod: the age row of the body he's drawn as (the body kit's: his form's own otherwise)
++    this->ageProperties = ModBody_Age(play, this, sPlayerAgeProperties);
+ 
+     this->itemAction = PLAYER_IA_NONE;
+     this->heldItemAction = PLAYER_IA_NONE;
+@@ -11421,7 +11508,11 @@ void Player_UpdateInterface(PlayState* play, Player* this) {
+     sp38 = func_801242B4(this) || (Player_Action_28 == this->actionFunc);
+ 
+     // Set B do action
+-    if (this->transformation == PLAYER_FORM_GORON) {
++    if (ModInput_Label(BTN_B) >= 0) {
++        // Mod: B's label, while the mod has it (z_mod_input.c): the truck's truck while Link drives, telekinesis, a
++        // mask transformation's ability
++        doActionB = ModInput_Label(BTN_B);
++    } else if (this->transformation == PLAYER_FORM_GORON) {
+         if (this->stateFlags3 & PLAYER_STATE3_80000) {
+             doActionB = DO_ACTION_NONE;
+         } else if (this->stateFlags3 & PLAYER_STATE3_1000) {
+@@ -11589,6 +11680,11 @@ void Player_UpdateInterface(PlayState* play, Player* this) {
+             }
+         }
+ 
++        // Mod: A's label, while the mod has it (z_mod_input.c): the vehicles (Enter, driving), pickpocketing (Grab),
++        // telekinesis and the like take it over, and an idle claim's (a mask transformation's A ability) where A
++        // would roll, attack, put away or do nothing
++        doActionA = ModInput_LabelFor(BTN_A, doActionA);
++
+         if (doActionA != DO_ACTION_PUTAWAY) {
+             this->putAwayCooldownTimer = 20;
+         } else if (this->putAwayCooldownTimer != 0) {
+@@ -12856,6 +12952,117 @@ void Player_UpdateCommon(Player* this, PlayState* play, Input* input) {
+ 
+ Vec3f D_8085D41C = { 0.0f, 0.0f, -30.0f };
+ 
++/**
++ * Mod: every module's frame (z_mod_hooks.c), then Link moved as the mod asks (z_mod_link.c, mod_link.h: a forced run and
++ * a speed floor put on there, a jump started here)
++ */
++void Player_UpdateModPre(Player* this, PlayState* play, Input* input) {
++    f32 jumpVelocity;
++
++    ModHooks_Frame(play, this, input);
++
++    jumpVelocity = ModLink_MoveStart(play, this, input);
++    if (jumpVelocity > 0.0f) {
++        func_80834D50(play, this, &gPlayerAnim_link_normal_jump, jumpVelocity, NA_SE_NONE);
++    } else if (ModLink_Settles(play) &&
++               ((this->actionFunc == Player_Action_5) || (this->actionFunc == Player_Action_6) ||
++                (this->actionFunc == Player_Action_7) || (this->actionFunc == Player_Action_8) ||
++                (this->actionFunc == Player_Action_9) || (this->actionFunc == Player_Action_15) ||
++                (this->actionFunc == Player_Action_16) || (this->actionFunc == Player_Action_18))) {
++        // A body's moves taking him back (ModLink_Settle, z_mod_link_move.c): out of his lock-on's walk or his shield,
++        // into his stand; his guard put down as Player_Action_18 puts it down (the item held before it given back)
++        this->stateFlags1 &= ~PLAYER_STATE1_400000;
++        if (this->itemAction <= PLAYER_IA_MINUS1) {
++            func_80123C58(this);
++        }
++        func_80836988(this, play);
++    }
++}
++
++/**
++ * Mod: driving the truck (ovl_En_Truck). Link sits at the wheel in his riding pose; the truck moves him with it,
++ * reads the controller itself, and has him lean on the horn (a one-shot riding animation) for every note.
++ */
++void Player_Action_ModDrive(Player* this, PlayState* play) {
++    // A cutscene that ended while he sat here (the second boss's, say): its END is never acted on in this action, and would
++    // hold every vehicle's controls for good
++    if (this->csAction == PLAYER_CSACTION_END) {
++        this->csAction = PLAYER_CSACTION_NONE;
++        this->unk_AA5 = PLAYER_UNKAA5_0;
++    }
++    // A hit lands as it would on foot (Player only takes hits without a parent, and the vehicle is his): it may knock
++    // him out of the seat, which the vehicles see
++    if (!Play_InCsMode(play) && ((this->unk_B75 != 0) || (this->cylinder.base.acFlags & AC_HIT))) {
++        Actor* vehicle = this->actor.parent;
++
++        this->actor.parent = NULL;
++        func_80834600(this, play);
++        if (this->actionFunc != Player_Action_ModDrive) {
++            return;
++        }
++        this->actor.parent = vehicle;
++    }
++    if (PlayerAnimation_Update(play, &this->skelAnime) && (this->skelAnime.animation != &gPlayerAnim_link_uma_wait_1)) {
++        PlayerAnimation_Change(play, &this->skelAnime, &gPlayerAnim_link_uma_wait_1, 1.0f, 0.0f,
++                               Animation_GetLastFrame(&gPlayerAnim_link_uma_wait_1), ANIMMODE_LOOP, -6.0f);
++    }
++    Player_StopHorizontalMovement(this);
++    this->actor.velocity.y = 0.0f;
++}
++
++s32 Player_ModIsDriving(Player* this) {
++    return this->actionFunc == Player_Action_ModDrive;
++}
++
++/**
++ * Mod: puts Link at the wheel of `vehicle`, his hands emptied, or (vehicle NULL) back on his feet
++ */
++void Player_ModSetDriving(PlayState* play, Player* this, Actor* vehicle) {
++    if (vehicle != NULL) {
++        func_8082DE50(play, this);
++        this->itemAction = PLAYER_IA_NONE;
++        this->heldItemAction = PLAYER_IA_NONE;
++        this->heldItemId = ITEM_NONE;
++        Player_UseItem(play, this, ITEM_NONE);
++        Player_SetEquipmentData(play, this);
++        Player_SetAction(play, this, Player_Action_ModDrive, 0);
++        PlayerAnimation_Change(play, &this->skelAnime, &gPlayerAnim_link_uma_wait_1, 1.0f, 0.0f,
++                               Animation_GetLastFrame(&gPlayerAnim_link_uma_wait_1), ANIMMODE_LOOP, -6.0f);
++        Player_StopHorizontalMovement(this);
++        this->actor.parent = vehicle;
++    } else {
++        this->actor.parent = NULL;
++        func_8085B384(this, play);
++    }
++}
++
++/**
++ * Mod: every module's end of the frame (z_mod_hooks.c), then what Link is now told to his movement requests'
++ * kit (z_mod_link.c: on his feet, standing, turning, walking or running; in his jump), the frame's requests ended
++ */
++void Player_UpdateModPost(Player* this, PlayState* play) {
++    u32 state = 0;
++
++    ModHooks_Post(play, this);
++    if ((this->actionFunc == Player_Action_Idle) || (this->actionFunc == Player_Action_TurnInPlace) ||
++        (this->actionFunc == Player_Action_13) || (this->actionFunc == Player_Action_14)) {
++        state |= MODLINK_MOVE_ON_FEET;
++    }
++    if (this->actionFunc == Player_Action_25) {
++        state |= MODLINK_MOVE_AIRBORNE;
++    }
++    // His free swim (the water's drive acts on it) and his lock-on's stand and walk (the ground's acts there too)
++    if ((this->actionFunc == Player_Action_54) || (this->actionFunc == Player_Action_57) ||
++        (this->actionFunc == Player_Action_58) || (this->actionFunc == Player_Action_59) ||
++        (this->actionFunc == Player_Action_60)) {
++        state |= MODLINK_MOVE_SWIMMING;
++    }
++    if ((this->actionFunc == Player_Action_2) || (this->actionFunc == Player_Action_3)) {
++        state |= MODLINK_MOVE_LOCKED;
++    }
++    ModLink_MoveEnd(play, this, state);
++}
++
+ void Player_Update(Actor* thisx, PlayState* play) {
+     static Vec3f sDogSpawnPos;
+     Player* this = (Player*)thisx;
+@@ -12911,7 +13118,16 @@ void Player_Update(Actor* thisx, PlayState* play) {
+         }
+     }
+ 
++    if (this == GET_PLAYER(play)) {
++        Player_UpdateModPre(this, play, &input);
++    }
++
+     Player_UpdateCommon(this, play, &input);
++
++    if (this == GET_PLAYER(play)) {
++        Player_UpdateModPost(this, play);
++    }
++
+     play->actorCtx.isOverrideInputOn = false;
+     bzero(&play->actorCtx.overrideInput, sizeof(Input));
+ 
+@@ -14243,7 +14459,10 @@ void Player_Action_2(Player* this, PlayState* play) {
+         func_8083E958(play, this);
+     }
+ 
+-    Player_DecelerateToZero(this);
++    // Mod: a body that drives him on the ground keeps its speed and way while he's locked on (Mario's strafe)
++    if (!ModLink_DrivesGround(play)) {
++        Player_DecelerateToZero(this);
++    }
+ 
+     if (Player_TryActionHandlerList(play, this, sActionHandlerList1, true)) {
+         return;
+@@ -14254,6 +14473,11 @@ void Player_Action_2(Player* this, PlayState* play) {
+         func_8083B29C(this, play);
+         return;
+     }
++    // (And on the frame ModLink_Settle put him here: kept in his stand, not walked again by the stick, so the body's
++    // moves have him from the next frame)
++    if (ModLink_DrivesGround(play) || ModLink_Settles(play)) {
++        return;
++    }
+ 
+     Player_GetMovementSpeedAndYaw(this, &speedTarget, &yawTarget, SPEED_MODE_LINEAR, play);
+ 
+@@ -14300,7 +14524,10 @@ void Player_Action_3(Player* this, PlayState* play) {
+         this->stateFlags3 &= ~PLAYER_STATE3_8;
+     }
+ 
+-    Player_DecelerateToZero(this);
++    // Mod: as in Player_Action_2
++    if (!ModLink_DrivesGround(play)) {
++        Player_DecelerateToZero(this);
++    }
+ 
+     if (Player_TryActionHandlerList(play, this, sActionHandlerList2, true)) {
+         return;
+@@ -14319,6 +14546,9 @@ void Player_Action_3(Player* this, PlayState* play) {
+         func_8083B23C(this, play);
+         return;
+     }
++    if (ModLink_DrivesGround(play) || ModLink_Settles(play)) {
++        return;
++    }
+ 
+     Player_GetMovementSpeedAndYaw(this, &speedTarget, &yawTarget, SPEED_MODE_LINEAR, play);
+ 
+@@ -14763,6 +14993,9 @@ void Player_Action_13(Player* this, PlayState* play) {
+         speedTarget *= 1.5f;
+     }
+ 
++    // Mod: his run's speed scaled as the mod asks (z_mod_link.c: a mask transformation's character)
++    speedTarget *= ModLink_MoveScale();
++
+     if (!func_8083A4A4(this, &speedTarget, &yawTarget, R_DECELERATE_RATE / 100.0f)) {
+         func_8083CB58(this, speedTarget, yawTarget);
+         func_8083C8E8(this, play);
+@@ -20238,6 +20471,7 @@ PlayerCsActionEntry sPlayerCsActionInitFuncs[PLAYER_CSACTION_MAX] = {
+     /* PLAYER_CSACTION_137 */ { PLAYER_CSTYPE_ANIM_3, { &gPlayerAnim_link_demo_return_to_past } },
+     /* PLAYER_CSACTION_138 */ { PLAYER_CSTYPE_ANIM_3, { &gPlayerAnim_link_last_hit_motion1 } },
+     /* PLAYER_CSACTION_139 */ { PLAYER_CSTYPE_ANIM_3, { &gPlayerAnim_link_last_hit_motion2 } },
++    /* PLAYER_CSACTION_MOD_HOLD */ { PLAYER_CSTYPE_ANIM_1, { NULL } }, // Stops his movement, plays nothing
+ };
+ 
+ PlayerCsActionEntry sPlayerCsActionUpdateFuncs[PLAYER_CSACTION_MAX] = {
+@@ -20383,6 +20617,7 @@ PlayerCsActionEntry sPlayerCsActionUpdateFuncs[PLAYER_CSACTION_MAX] = {
+     /* PLAYER_CSACTION_137 */ { PLAYER_CSTYPE_ACTION, { Player_CsAction_20 } },
+     /* PLAYER_CSACTION_138 */ { PLAYER_CSTYPE_ACTION, { Player_CsAction_21 } },
+     /* PLAYER_CSACTION_139 */ { PLAYER_CSTYPE_ACTION, { Player_CsAction_21 } },
++    /* PLAYER_CSACTION_MOD_HOLD */ { PLAYER_CSTYPE_ANIM_11, { NULL } },
+ };
+ 
+ void Player_CsAction_0(PlayState* play, Player* this, CsCmdActorCue* cue) {
+diff --git a/src/overlays/gamestates/ovl_daytelop/z_daytelop.c b/src/overlays/gamestates/ovl_daytelop/z_daytelop.c
+index dbe1ae8..c02fcce 100644
+--- a/src/overlays/gamestates/ovl_daytelop/z_daytelop.c
++++ b/src/overlays/gamestates/ovl_daytelop/z_daytelop.c
+@@ -8,6 +8,7 @@
+ #include "z_daytelop.h"
+ #include "z64save.h"
+ #include "z64shrink_window.h"
++#include "mod_hooks.h"
+ #include "assets/misc/daytelop_static/daytelop_static.h"
+ #include "assets/interface/icon_item_gameover_static/icon_item_gameover_static.h"
+ 
+@@ -129,6 +130,11 @@ TexturePtr sHoursLeftTextures[] = {
+ void DayTelop_Draw(DayTelopState* this) {
+     GraphicsContext* gfxCtx = this->state.gfxCtx;
+ 
++    // Mod: the changed day's own screen, in the game's own letters (the world state, z_mod_world.c)
++    if (ModHooks_DayScreen(gfxCtx, sDayLeftTextures, sDayRightTextures)) {
++        return;
++    }
++
+     OPEN_DISPS(gfxCtx);
+ 
+     Gfx_SetupDL39_Opa(this->state.gfxCtx);
+diff --git a/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c b/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c
+index 870efe2..ca17148 100644
+--- a/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c
++++ b/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c
+@@ -8,6 +8,7 @@
+ #include "z64rumble.h"
+ #include "assets/misc/title_static/title_static.h"
+ #include "assets/overlays/ovl_file_choose/ovl_file_choose.h"
++#include "mod_hooks.h"
+ 
+ void FileSelect_DrawTexQuadI4(GraphicsContext* gfxCtx, TexturePtr texture, s16 point) {
+     OPEN_DISPS(gfxCtx);
+@@ -770,6 +771,12 @@ void FileSelect_UpdateOptionsMenu(GameState* thisx) {
+         return;
+     }
+ 
++    // Mod: the mod's own row under the game's two (z_mod_hooks.c: the developer kit's): the cursor goes down to it,
++    // and on it the mod takes the stick and A
++    if (ModHooks_OptionsMenu(&this->state, this->stickAdjX, this->stickAdjY, &sSelectedSetting)) {
++        return;
++    }
++
+     if (this->stickAdjX < -30) {
+         Audio_PlaySfx(NA_SE_SY_FSEL_CURSOR);
+ 
+@@ -1053,6 +1060,9 @@ void FileSelect_DrawOptionsImpl(GameState* thisx) {
+     gSP1Quadrangle(POLY_OPA_DISP++, vtx, vtx + 2, vtx + 3, vtx + 1, 0);
+ 
+     CLOSE_DISPS(this->state.gfxCtx);
++
++    // Mod: the mod's own row, drawn as the page draws its own (z_mod_hooks.c: the developer kit's)
++    ModHooks_OptionsDraw(&this->state, this->font.fontBuf, this->titleAlpha[FS_TITLE_CUR], sSelectedSetting);
+ }
+ 
+ void FileSelect_DrawOptions(GameState* thisx) {
+diff --git a/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_item.c b/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_item.c
+index 0cfa1a5..69372f5 100644
+--- a/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_item.c
++++ b/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_item.c
+@@ -5,6 +5,9 @@
+  */
+ 
+ #include "z_kaleido_scope.h"
++#include "mod_item.h"
++#include "mod_blade.h"
++#include "kit/mod_pause_slots.inc.c" // Mod: the pouch's and blade slot's pause-only code (memory)
+ #include "assets/interface/parameter_static/parameter_static.h"
+ 
+ s16 sEquipState = EQUIP_STATE_MAGIC_ARROW_GROW_ORB;
+@@ -260,7 +263,9 @@ void KaleidoScope_DrawItemSelect(PlayState* play) {
+     gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, pauseCtx->alpha);
+     for (i = 0, j = ITEM_NUM_SLOTS * 4; i < 3; i++, j += 4) {
+         if (GET_CUR_FORM_BTN_ITEM(i + 1) != ITEM_NONE) {
+-            if (GET_CUR_FORM_BTN_SLOT(i + 1) < ITEM_NUM_SLOTS) {
++            // Mod: a pouch item is marked on the pouch's slot while that's the one it shows
++            if ((GET_CUR_FORM_BTN_SLOT(i + 1) < ITEM_NUM_SLOTS) ||
++                ((ModItem_PouchCount() > 0) && (GET_CUR_FORM_BTN_SLOT(i + 1) == ModItem_PouchSlotOf(ModItem_PouchShown())))) {
+                 gSPVertex(POLY_OPA_DISP++, &pauseCtx->itemVtx[j], 4, 0);
+                 POLY_OPA_DISP = Gfx_DrawTexQuadIA8(POLY_OPA_DISP, gEquippedItemOutlineTex, 32, 32, 0);
+             }
+@@ -275,7 +280,9 @@ void KaleidoScope_DrawItemSelect(PlayState* play) {
+     for (j = 0, i = 0; i < ITEM_NUM_SLOTS; i++, j += 4) {
+         gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, pauseCtx->alpha);
+ 
+-        if (((void)0, gSaveContext.save.saveInfo.inventory.items[i]) != ITEM_NONE) {
++        // Mod: the Great Fairy's Sword's slot is the blade slot while it's shown (the blade registry's, z_mod_blade.c)
++        if ((((void)0, gSaveContext.save.saveInfo.inventory.items[i]) != ITEM_NONE) ||
++            ((i == SLOT_SWORD_GREAT_FAIRY) && ModBlade_SlotShown())) {
+             if ((pauseCtx->mainState == PAUSE_MAIN_STATE_IDLE) && (pauseCtx->pageIndex == PAUSE_ITEM) &&
+                 (pauseCtx->cursorSpecialPos == 0) && gPlayerFormSlotRestrictions[GET_PLAYER_FORM][i]) {
+                 if ((sEquipState == EQUIP_STATE_MAGIC_ARROW_HOVER_OVER_BOW_SLOT) && (i == SLOT_ARROW_ICE)) {
+@@ -307,12 +314,52 @@ void KaleidoScope_DrawItemSelect(PlayState* play) {
+                 }
+             }
+ 
++            // Mod: the blade slot's icon, the blade chosen's (none the one frame the registry can't give one): squashed
++            // while it's flat, grey while the fight refuses it
++            if ((i == SLOT_SWORD_GREAT_FAIRY) && ModBlade_SlotShown()) {
++                TexturePtr bladeIcon = ModBlade_SlotIcon(play->state.gfxCtx);
++
++                if (ModBlade_SlotFlat()) {
++                    pauseCtx->itemVtx[j + 0].v.ob[1] = pauseCtx->itemVtx[j + 1].v.ob[1] =
++                        pauseCtx->itemVtx[j + 0].v.ob[1] - 8;
++                    pauseCtx->itemVtx[j + 2].v.ob[1] = pauseCtx->itemVtx[j + 3].v.ob[1] =
++                        pauseCtx->itemVtx[j + 2].v.ob[1] + 8;
++                }
++                if (ModBlade_SlotRefused()) {
++                    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 70, 70, 70, pauseCtx->alpha);
++                }
++                if (bladeIcon != NULL) {
++                    gSPVertex(POLY_OPA_DISP++, &pauseCtx->itemVtx[j + 0], 4, 0);
++                    KaleidoScope_DrawTexQuadRGBA32(play->state.gfxCtx, bladeIcon, 32, 32, 0);
++                }
++                continue;
++            }
+             gSPVertex(POLY_OPA_DISP++, &pauseCtx->itemVtx[j + 0], 4, 0);
+             KaleidoScope_DrawTexQuadRGBA32(
+                 play->state.gfxCtx, gItemIcons[((void)0, gSaveContext.save.saveInfo.inventory.items[i])], 32, 32, 0);
+         }
+     }
+ 
++    // Mod: the pouch's slot, in the right-hand margin: a violet frame, and the item it shows (the item registry's, z_mod_item.c), with
++    // its icon from the item registry (z_mod_item.c; none the one frame it can't give one)
++    if (ModItem_PouchCount() > 0) {
++        TexturePtr icon = ModItem_Icon(play->state.gfxCtx, ModItem_PouchShown());
++
++        j = QUAD_ITEM_MOD_POUCH * 4;
++        gDPPipeSync(POLY_OPA_DISP++);
++        gDPSetCombineMode(POLY_OPA_DISP++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
++        gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 200, 150, 255, pauseCtx->alpha);
++        gSPVertex(POLY_OPA_DISP++, &pauseCtx->itemVtx[j], 4, 0);
++        POLY_OPA_DISP = Gfx_DrawTexQuadIA8(POLY_OPA_DISP, gEquippedItemOutlineTex, 32, 32, 0);
++        gDPPipeSync(POLY_OPA_DISP++);
++        gDPSetCombineMode(POLY_OPA_DISP++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
++        gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, pauseCtx->alpha);
++        gSPVertex(POLY_OPA_DISP++, &pauseCtx->itemVtx[j], 4, 0);
++        if (icon != NULL) {
++            KaleidoScope_DrawTexQuadRGBA32(play->state.gfxCtx, icon, 32, 32, 0);
++        }
++    }
++
+     // Draw the ammo digits
+     if (pauseCtx->pageIndex == PAUSE_ITEM) {
+         if ((pauseCtx->state == PAUSE_STATE_MAIN) &&
+@@ -346,6 +393,146 @@ u8 sPlayerFormItems[PLAYER_FORM_MAX] = {
+     ITEM_NONE,              // PLAYER_FORM_HUMAN
+ };
+ 
++/**
++ * Mod: the cursor is on the pouch's slot (the item registry's, z_mod_item.c): it shows the item there, and A is enabled
++ */
++static void KaleidoScope_SetPouchCursorItem(PlayState* play) {
++    PauseContext* pauseCtx = &play->pauseCtx;
++    u8 item = ModItem_PouchShown();
++
++    pauseCtx->cursorColorSet = PAUSE_CURSOR_COLOR_SET_YELLOW;
++    pauseCtx->cursorItem[PAUSE_ITEM] = (item == ITEM_NONE) ? PAUSE_ITEM_NONE : item;
++    pauseCtx->cursorSlot[PAUSE_ITEM] = ModItem_PouchSlotOf(item);
++    if (gSaveContext.buttonStatus[EQUIP_SLOT_A] == BTN_DISABLED) {
++        gSaveContext.buttonStatus[EQUIP_SLOT_A] = BTN_ENABLED;
++        gSaveContext.hudVisibility = HUD_VISIBILITY_IDLE;
++        Interface_SetHudVisibility(HUD_VISIBILITY_ALL);
++    }
++}
++
++/**
++ * Mod: the cursor on the blade slot (the Great Fairy's Sword's slot, the blade registry's, z_mod_blade.c): A turns it
++ * to the next blade Link owns and chooses it (the decide sound; the error sound when there's none other), the C
++ * buttons refuse (the Great Fairy's Sword is a B blade now); the slot shows the blade chosen, its name grey while the
++ * fight refuses it, and A is enabled. A pause id never reaches the description or the C equip
++ */
++static void KaleidoScope_UpdateBladeSlot(PlayState* play) {
++    PauseContext* pauseCtx = &play->pauseCtx;
++    Input* input = CONTROLLER1(&play->state);
++
++    pauseCtx->cursorColorSet = PAUSE_CURSOR_COLOR_SET_YELLOW;
++    pauseCtx->cursorSlot[PAUSE_ITEM] = SLOT_SWORD_GREAT_FAIRY;
++    if ((pauseCtx->debugEditor == DEBUG_EDITOR_NONE) && (pauseCtx->state == PAUSE_STATE_MAIN) &&
++        (pauseCtx->mainState == PAUSE_MAIN_STATE_IDLE) && (play->msgCtx.msgLength == 0)) {
++        if (CHECK_BTN_ALL(input->press.button, BTN_A)) {
++            if (ModBlade_ChooseNext(play) != MOD_BLADE_NONE) {
++                pauseCtx->cursorShrinkRate = 4.0f;
++                Audio_PlaySfx(NA_SE_SY_DECIDE);
++            } else {
++                Audio_PlaySfx(NA_SE_SY_ERROR);
++            }
++        } else if (CHECK_BTN_ANY(input->press.button, BTN_CLEFT | BTN_CDOWN | BTN_CRIGHT)) {
++            Audio_PlaySfx(NA_SE_SY_ERROR);
++        }
++    }
++    pauseCtx->cursorItem[PAUSE_ITEM] = ModBlade_SlotCursorItem();
++    pauseCtx->nameColorSet = ModBlade_SlotRefused() ? PAUSE_NAME_COLOR_SET_GREY : PAUSE_NAME_COLOR_SET_WHITE;
++    if (gSaveContext.buttonStatus[EQUIP_SLOT_A] == BTN_DISABLED) {
++        gSaveContext.buttonStatus[EQUIP_SLOT_A] = BTN_ENABLED;
++        gSaveContext.hudVisibility = HUD_VISIBILITY_IDLE;
++        Interface_SetHudVisibility(HUD_VISIBILITY_ALL);
++    }
++}
++
++/**
++ * Mod: onto the pouch's slot, from the grid's right-hand column or from the page's right arrow
++ */
++static void KaleidoScope_EnterPouch(PlayState* play) {
++    ModItem_PouchSetCursorIn(true);
++    play->pauseCtx.cursorShrinkRate = 4.0f;
++    Audio_PlaySfx(NA_SE_SY_CURSOR);
++    KaleidoScope_SetPouchCursorItem(play);
++}
++
++/**
++ * Mod: whether a C button (EQUIP_SLOT_C_*) holds what Link can't have taken off it: the transformation mask in use, or
++ * the mask being worn. The pouch's slot refuses to equip over it, as the grid does
++ */
++static s32 KaleidoScope_PouchCBtnHeld(PlayState* play, s16 equipSlot) {
++    return ((GET_PLAYER_FORM != PLAYER_FORM_HUMAN) &&
++            (sPlayerFormItems[GET_PLAYER_FORM] == BUTTON_ITEM_EQUIP(0, equipSlot))) ||
++           ((Player_GetCurMaskItemId(play) != ITEM_NONE) &&
++            (Player_GetCurMaskItemId(play) == BUTTON_ITEM_EQUIP(0, equipSlot)));
++}
++
++/**
++ * Mod: the cursor on the pouch's slot. Left goes back to the grid, right to the next page; A turns the slot to the
++ * pouch's next item, and the C buttons equip the one it shows, as for any item on the page
++ */
++static void KaleidoScope_UpdatePouchCursor(PlayState* play) {
++    PauseContext* pauseCtx = &play->pauseCtx;
++    Input* input = CONTROLLER1(&play->state);
++    u8 item;
++    u16 vtxIndex;
++    s16 equipSlot;
++
++    if ((ModItem_PouchCount() == 0) || (pauseCtx->cursorSpecialPos != 0) || (pauseCtx->stickAdjX < -30)) {
++        // Back to the grid's right-hand column, on the row it was on
++        ModItem_PouchSetCursorIn(false);
++        if (pauseCtx->cursorSpecialPos == 0) {
++            pauseCtx->cursorXIndex[PAUSE_ITEM] = 5;
++            pauseCtx->cursorPoint[PAUSE_ITEM] = 5 + pauseCtx->cursorYIndex[PAUSE_ITEM] * 6;
++            pauseCtx->cursorSlot[PAUSE_ITEM] = pauseCtx->cursorPoint[PAUSE_ITEM];
++            item = gSaveContext.save.saveInfo.inventory.items[pauseCtx->cursorPoint[PAUSE_ITEM]];
++            pauseCtx->cursorItem[PAUSE_ITEM] = (item == ITEM_NONE) ? PAUSE_ITEM_NONE : item;
++            pauseCtx->cursorShrinkRate = 4.0f;
++            Audio_PlaySfx(NA_SE_SY_CURSOR);
++        }
++        return;
++    }
++    if (pauseCtx->stickAdjX > 30) {
++        ModItem_PouchSetCursorIn(false);
++        pauseCtx->cursorItem[PAUSE_ITEM] = PAUSE_ITEM_NONE;
++        KaleidoScope_MoveCursorToSpecialPos(play, PAUSE_CURSOR_PAGE_RIGHT);
++        return;
++    }
++    if (CHECK_BTN_ALL(input->press.button, BTN_A) && (ModItem_PouchCount() > 1)) {
++        ModItem_PouchShowNext();
++        pauseCtx->cursorShrinkRate = 4.0f;
++        Audio_PlaySfx(NA_SE_SY_CURSOR);
++    }
++    KaleidoScope_SetPouchCursorItem(play);
++    item = ModItem_PouchShown();
++
++    if ((pauseCtx->debugEditor != DEBUG_EDITOR_NONE) ||
++        !CHECK_BTN_ANY(input->press.button, BTN_CLEFT | BTN_CDOWN | BTN_CRIGHT)) {
++        return;
++    }
++    // Not over a transformation mask in use, nor a mask being worn
++    equipSlot = CHECK_BTN_ALL(input->press.button, BTN_CLEFT)   ? EQUIP_SLOT_C_LEFT
++                : CHECK_BTN_ALL(input->press.button, BTN_CDOWN) ? EQUIP_SLOT_C_DOWN
++                                                                : EQUIP_SLOT_C_RIGHT;
++    if (KaleidoScope_PouchCBtnHeld(play, equipSlot)) {
++        Audio_PlaySfx(NA_SE_SY_ERROR);
++        return;
++    }
++    pauseCtx->equipTargetCBtn = (equipSlot == EQUIP_SLOT_C_LEFT)   ? PAUSE_EQUIP_C_LEFT
++                                : (equipSlot == EQUIP_SLOT_C_DOWN) ? PAUSE_EQUIP_C_DOWN
++                                                                   : PAUSE_EQUIP_C_RIGHT;
++    // Each pouch item has its own slot number, so the equipping tells them apart
++    pauseCtx->equipTargetItem = item;
++    pauseCtx->equipTargetSlot = ModItem_PouchSlotOf(item);
++    pauseCtx->mainState = PAUSE_MAIN_STATE_EQUIP_ITEM;
++    vtxIndex = QUAD_ITEM_MOD_POUCH * 4;
++    pauseCtx->equipAnimX = pauseCtx->itemVtx[vtxIndex].v.ob[0] * 10;
++    pauseCtx->equipAnimY = pauseCtx->itemVtx[vtxIndex].v.ob[1] * 10;
++    pauseCtx->equipAnimAlpha = 255;
++    sEquipMagicArrowSlotHoldTimer = 0;
++    sEquipState = EQUIP_STATE_MOVE_TO_C_BTN;
++    sEquipAnimTimer = 10;
++    Audio_PlaySfx(NA_SE_SY_DECIDE);
++}
++
+ void KaleidoScope_UpdateItemCursor(PlayState* play) {
+     s32 pad1;
+     PauseContext* pauseCtx = &play->pauseCtx;
+@@ -371,6 +558,12 @@ void KaleidoScope_UpdateItemCursor(PlayState* play) {
+ 
+         cursorItem = pauseCtx->cursorItem[PAUSE_ITEM];
+ 
++        // Mod: the cursor is on the pouch's slot
++        if (ModItem_PouchCursorIn()) {
++            KaleidoScope_UpdatePouchCursor(play);
++            return;
++        }
++
+         // Move cursor left/right
+         if (pauseCtx->cursorSpecialPos == 0) {
+             // cursor is currently on a slot
+@@ -421,6 +614,10 @@ void KaleidoScope_UpdateItemCursor(PlayState* play) {
+                             pauseCtx->cursorXIndex[PAUSE_ITEM]++;
+                             pauseCtx->cursorPoint[PAUSE_ITEM]++;
+                             moveCursorResult = PAUSE_CURSOR_RESULT_SLOT;
++                        } else if ((pauseCtx->cursorXIndex[PAUSE_ITEM] == cursorXIndex) && (ModItem_PouchCount() > 0)) {
++                            // Mod: on into the pouch's slot, in the margin
++                            KaleidoScope_EnterPouch(play);
++                            return;
+                         } else {
+                             pauseCtx->cursorXIndex[PAUSE_ITEM] = cursorXIndex;
+                             pauseCtx->cursorYIndex[PAUSE_ITEM]++;
+@@ -491,6 +688,12 @@ void KaleidoScope_UpdateItemCursor(PlayState* play) {
+                 }
+             }
+         } else { // PAUSE_CURSOR_PAGE_RIGHT
++            if ((pauseCtx->stickAdjX < -30) && (ModItem_PouchCount() > 0)) {
++                // Mod: the pouch's slot is the nearest
++                KaleidoScope_MoveCursorFromSpecialPos(play);
++                KaleidoScope_EnterPouch(play);
++                return;
++            }
+             if (pauseCtx->stickAdjX < -30) {
+                 KaleidoScope_MoveCursorFromSpecialPos(play);
+                 cursorXIndex = 5;
+@@ -576,6 +779,15 @@ void KaleidoScope_UpdateItemCursor(PlayState* play) {
+                 cursorItem = gSaveContext.save.saveInfo.inventory.items[pauseCtx->cursorPoint[PAUSE_ITEM]];
+             }
+ 
++            // Mod: the cursor on the blade slot: the slot's own (nothing below it, the description or the C equip)
++            if ((cursorSlot == SLOT_SWORD_GREAT_FAIRY) && ModBlade_SlotShown()) {
++                KaleidoScope_UpdateBladeSlot(play);
++                if (oldCursorPoint != pauseCtx->cursorPoint[PAUSE_ITEM]) {
++                    Audio_PlaySfx(NA_SE_SY_CURSOR);
++                }
++                return;
++            }
++
+             if (cursorItem == ITEM_NONE) {
+                 cursorItem = PAUSE_ITEM_NONE;
+                 pauseCtx->cursorColorSet = PAUSE_CURSOR_COLOR_SET_WHITE;
+diff --git a/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_mask.c b/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_mask.c
+index 349c2cc..ec3447e 100644
+--- a/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_mask.c
++++ b/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_mask.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include "z_kaleido_scope.h"
++#include "mod_item.h"
+ #include "assets/interface/parameter_static/parameter_static.h"
+ 
+ s16 sMaskEquipState = EQUIP_STATE_MAGIC_ARROW_GROW_ORB;
+@@ -206,7 +207,9 @@ void KaleidoScope_DrawMaskSelect(PlayState* play) {
+     gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, pauseCtx->alpha);
+     for (i = 0, j = MASK_NUM_SLOTS * 4; i < 3; i++, j += 4) {
+         if (GET_CUR_FORM_BTN_ITEM(i + 1) != ITEM_NONE) {
+-            if (GET_CUR_FORM_BTN_SLOT(i + 1) >= ITEM_NUM_SLOTS) {
++            // Mod: the pouch's items (MOD_POUCH_SLOT_FIRST and up) are on the item page
++            if ((GET_CUR_FORM_BTN_SLOT(i + 1) >= ITEM_NUM_SLOTS) &&
++                (GET_CUR_FORM_BTN_SLOT(i + 1) < MOD_POUCH_SLOT_FIRST)) {
+                 gSPVertex(POLY_OPA_DISP++, &pauseCtx->maskVtx[j], 4, 0);
+                 POLY_OPA_DISP = Gfx_DrawTexQuadIA8(POLY_OPA_DISP, gEquippedItemOutlineTex, 32, 32, 0);
+             }
+diff --git a/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_scope.h b/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_scope.h
+index 63bda86..e2b5a1e 100644
+--- a/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_scope.h
++++ b/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_scope.h
+@@ -91,7 +91,8 @@ typedef enum ItemQuad {
+     /* 24 */ QUAD_ITEM_GRID_SELECTED_C_LEFT,
+     /* 25 */ QUAD_ITEM_GRID_SELECTED_C_DOWN,
+     /* 26 */ QUAD_ITEM_GRID_SELECTED_C_RIGHT,
+-    /* 27 */ QUAD_ITEM_MAX
++    /* 27 */ QUAD_ITEM_MOD_POUCH, // Mod: the pouch's slot, in the right-hand margin (the item registry's, z_mod_item.c)
++    /* 28 */ QUAD_ITEM_MAX
+ } ItemQuad;
+ 
+ // === MASK === //
+diff --git a/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_scope_NES.c b/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_scope_NES.c
+index 4a5441c..44fe2ea 100644
+--- a/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_scope_NES.c
++++ b/src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_scope_NES.c
+@@ -4,6 +4,9 @@
+  * Description: Pause Menu
+  */
+ 
++#include "mod_item.h"
++#include "mod_blade.h"
++#include "kit/mod_pause_slots.inc.c" // Mod: the pouch's and blade slot's pause-only code (memory)
+ #include "z_kaleido_scope.h"
+ 
+ #include "sys_cmpdma.h"
+@@ -261,6 +264,11 @@ void Kaleido_LoadMapNameStaticLarge(void* segment, u32 texIndex) {
+ }
+ 
+ void Kaleido_LoadItemNameStatic(void* segment, u32 texIndex) {
++    // Mod: a mod blade's name (its pause id: the blade registry's, z_mod_blade.c) and the mod's items' names (the item
++    // registry's, z_mod_item.c)
++    if (ModBlade_LoadName(texIndex, segment) || ModItem_LoadName(texIndex, segment)) {
++        return;
++    }
+     CmpDma_LoadFile(SEGMENT_ROM_START(item_name_static), texIndex, segment, 0x400);
+ }
+ 
+@@ -948,7 +956,10 @@ void KaleidoScope_DrawInfoPanel(PlayState* play) {
+ 
+     if (pauseCtx->itemDescriptionOn ||
+         ((pauseCtx->state == PAUSE_STATE_MAIN) && (pauseCtx->namedItem != PAUSE_ITEM_NONE) &&
+-         (pauseCtx->nameDisplayTimer < 40) &&
++         // Mod: on the blade slot its name stays up: no "[C] to Equip" (its C buttons refuse)
++         ((pauseCtx->nameDisplayTimer < 40) ||
++          ((pauseCtx->pageIndex == PAUSE_ITEM) && (pauseCtx->cursorSlot[PAUSE_ITEM] == SLOT_SWORD_GREAT_FAIRY) &&
++           ModBlade_SlotShown())) &&
+          (!pauseCtx->mainState || (pauseCtx->mainState == PAUSE_MAIN_STATE_SONG_PLAYBACK) ||
+           (pauseCtx->mainState == PAUSE_MAIN_STATE_UNK) ||
+           ((pauseCtx->mainState >= PAUSE_MAIN_STATE_SONG_PROMPT_INIT) &&
+@@ -2011,20 +2022,40 @@ void KaleidoScope_SetVertices(PlayState* play, GraphicsContext* gfxCtx) {
+             }
+         }
+ 
++        // Mod: QUAD_ITEM_MOD_POUCH, the pouch's slot in the right-hand margin (the item registry's, z_mod_item.c)
++        k = QUAD_ITEM_MOD_POUCH * 4;
++        pauseCtx->itemVtx[k + 0].v.ob[0] = pauseCtx->itemVtx[k + 2].v.ob[0] = MOD_POUCH_QUAD_LEFT;
++        pauseCtx->itemVtx[k + 1].v.ob[0] = pauseCtx->itemVtx[k + 3].v.ob[0] = MOD_POUCH_QUAD_LEFT + MOD_POUCH_QUAD_SIZE;
++        pauseCtx->itemVtx[k + 0].v.ob[1] = pauseCtx->itemVtx[k + 1].v.ob[1] = MOD_POUCH_QUAD_TOP + pauseCtx->offsetY;
++        pauseCtx->itemVtx[k + 2].v.ob[1] = pauseCtx->itemVtx[k + 3].v.ob[1] =
++            MOD_POUCH_QUAD_TOP + pauseCtx->offsetY - MOD_POUCH_QUAD_SIZE;
++        for (j = 0; j < 4; j++) {
++            pauseCtx->itemVtx[k + j].v.ob[2] = 0;
++            pauseCtx->itemVtx[k + j].v.flag = 0;
++            pauseCtx->itemVtx[k + j].v.tc[0] = (j & 1) ? (ITEM_GRID_QUAD_TEX_SIZE * (1 << 5)) : 0;
++            pauseCtx->itemVtx[k + j].v.tc[1] = (j & 2) ? (ITEM_GRID_QUAD_TEX_SIZE * (1 << 5)) : 0;
++            pauseCtx->itemVtx[k + j].v.cn[0] = pauseCtx->itemVtx[k + j].v.cn[1] = pauseCtx->itemVtx[k + j].v.cn[2] =
++                pauseCtx->itemVtx[k + j].v.cn[3] = 255;
++        }
++
+         // QUAD_ITEM_GRID_SELECTED_C_LEFT, QUAD_ITEM_GRID_SELECTED_C_DOWN, QUAD_ITEM_GRID_SELECTED_C_RIGHT
+ 
+         for (j = EQUIP_SLOT_C_LEFT; j <= EQUIP_SLOT_C_RIGHT; j++, i += 4) {
+             if (GET_CUR_FORM_BTN_SLOT(j) != ITEM_NONE) {
+-                k = GET_CUR_FORM_BTN_SLOT(j) * 4;
++                // Mod: a pouch item is marked on the pouch's slot, with a little more room round its smaller icon
++                k = (GET_CUR_FORM_BTN_SLOT(j) >= MOD_POUCH_SLOT_FIRST) ? (QUAD_ITEM_MOD_POUCH * 4)
++                                                                       : (GET_CUR_FORM_BTN_SLOT(j) * 4);
+ 
+                 pauseCtx->itemVtx[i + 0].v.ob[0] = pauseCtx->itemVtx[i + 2].v.ob[0] =
+-                    pauseCtx->itemVtx[k].v.ob[0] + ITEM_GRID_SELECTED_QUAD_MARGIN;
++                    pauseCtx->itemVtx[k].v.ob[0] + ITEM_GRID_SELECTED_QUAD_MARGIN -
++                    ((k == QUAD_ITEM_MOD_POUCH * 4) ? 2 : 0);
+ 
+                 pauseCtx->itemVtx[i + 1].v.ob[0] = pauseCtx->itemVtx[i + 3].v.ob[0] =
+                     pauseCtx->itemVtx[i + 0].v.ob[0] + ITEM_GRID_SELECTED_QUAD_WIDTH;
+ 
+                 pauseCtx->itemVtx[i + 0].v.ob[1] = pauseCtx->itemVtx[i + 1].v.ob[1] =
+-                    pauseCtx->itemVtx[k].v.ob[1] - ITEM_GRID_SELECTED_QUAD_MARGIN;
++                    pauseCtx->itemVtx[k].v.ob[1] - ITEM_GRID_SELECTED_QUAD_MARGIN +
++                    ((k == QUAD_ITEM_MOD_POUCH * 4) ? 2 : 0);
+ 
+                 pauseCtx->itemVtx[i + 2].v.ob[1] = pauseCtx->itemVtx[i + 3].v.ob[1] =
+                     pauseCtx->itemVtx[i + 0].v.ob[1] - ITEM_GRID_SELECTED_QUAD_WIDTH;
+@@ -2225,7 +2256,8 @@ void KaleidoScope_SetVertices(PlayState* play, GraphicsContext* gfxCtx) {
+         // QUAD_MASK_GRID_SELECTED_C_LEFT, QUAD_MASK_GRID_SELECTED_C_DOWN, QUAD_MASK_GRID_SELECTED_C_RIGHT
+ 
+         for (j = EQUIP_SLOT_C_LEFT; j <= EQUIP_SLOT_C_RIGHT; j++, i += 4) {
+-            if (GET_CUR_FORM_BTN_SLOT(j) != ITEM_NONE) {
++            // Mod: the pouch's items are on the item page
++            if ((GET_CUR_FORM_BTN_SLOT(j) != ITEM_NONE) && (GET_CUR_FORM_BTN_SLOT(j) < MOD_POUCH_SLOT_FIRST)) {
+                 k = (GET_CUR_FORM_BTN_SLOT(j) - ITEM_NUM_SLOTS) * 4;
+ 
+                 pauseCtx->maskVtx[i + 0].v.ob[0] = pauseCtx->maskVtx[i + 2].v.ob[0] =
+@@ -2472,6 +2504,14 @@ void KaleidoScope_UpdateCursorSize(PlayState* play) {
+     if (pauseCtx->cursorSpecialPos == 0) {
+         switch (pauseCtx->pageIndex) {
+             case PAUSE_ITEM:
++                if (ModItem_PouchCursorIn()) {
++                    // Mod: on the pouch's slot, in the margin
++                    pauseCtx->cursorX = MOD_POUCH_CURSOR_X;
++                    pauseCtx->cursorY = MOD_POUCH_CURSOR_Y;
++                    pauseCtx->cursorWidth = MOD_POUCH_CURSOR_SIZE;
++                    pauseCtx->cursorHeight = MOD_POUCH_CURSOR_SIZE;
++                    break;
++                }
+                 pauseCtx->cursorX = sItemMaskCursorsX[pauseCtx->cursorXIndex[PAUSE_ITEM]];
+                 pauseCtx->cursorY = sItemMaskCursorsY[pauseCtx->cursorYIndex[PAUSE_ITEM]];
+                 pauseCtx->cursorWidth = 15.0f;
+diff --git a/tools/audio/soundfont_compiler.c b/tools/audio/soundfont_compiler.c
+index 4f37baa..58734c5 100644
+--- a/tools/audio/soundfont_compiler.c
++++ b/tools/audio/soundfont_compiler.c
+@@ -1035,6 +1035,24 @@ samples_books_equal(sample_data *s1, sample_data *s2)
+     return !memcmp(*s1->aifc.book_state, *s2->aifc.book_state, 8 * (unsigned)s1_order * (unsigned)s1_npredictors);
+ }
+ 
++/**
++ * Mod: whether a sample's book is all zeros. No real sample's is: it's a hole the mod's patcher fills from another
++ * game's ROM (the mod's tools/foreign.py, MOD_FOREIGN_BOOK), so each such book is its own, never shared.
++ */
++static bool
++sample_book_is_zero(sample_data *s)
++{
++    const int16_t *state = (const int16_t *)s->aifc.book_state;
++    size_t n = 8 * (size_t)s->aifc.book.order * (size_t)s->aifc.book.npredictors;
++    size_t j;
++
++    for (j = 0; j < n; j++) {
++        if (state[j] != 0)
++            return false;
++    }
++    return true;
++}
++
+ /**
+  * Writes all samples, their codebooks and their loops to C structures.
+  */
+@@ -1059,7 +1077,7 @@ emit_c_samples(FILE *out, soundfont *sf)
+                 // Caught up to our current position, we need to write a new book.
+                 break;
+ 
+-            if (samples_books_equal(sample, sample2)) {
++            if (samples_books_equal(sample, sample2) && !sample_book_is_zero(sample)) {
+                 // A book that we've already seen is the same as this one. Since the book we are comparing to here is
+                 // the first such book, this is guaranteed to have already been written and we move the reference to
+                 // this one.

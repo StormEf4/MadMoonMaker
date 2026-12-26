@@ -1,0 +1,67 @@
+"""
+@INTRO@
+
+Kept from the template (docs/adding-things.md, "A skeleton and its animations"; 6.7):
+- A rig is a skeleton built in Python (tools/animkit.py's Rig), for a character made without Blender: its limbs, each a
+  modelkit part list at its rest pose (flat faces in a colour, or modelkit's S(...) and F(...) parts) turning about
+  its pivot, and its animations, keyed poses eased between. Its units are world units at scale=1 (here @SCALE@: the
+  stand-in drawn that many times its size), +Y up, its front +Z (as the game's actors): it's drawn at @UPPER@_SCALE
+  (0.1, its model units being world units x 10). A limb of rigid parts made about its own pivot is
+  r.part(name, parent, at, parts) (its pivot its parent's plus at); a pose held is r.pose(name, {limb: degrees}).
+- A limb only turns (the game's limbs do: Matrix_TranslateRotateZYX), by its (x, y, z) degrees applied Z, then Y, then
+  X: x tips its front down, y turns it to its left, z rolls it to its right; only the root's place moves (a key's
+  move=). Each limb's parent is a limb named before it; one has none (the root). At most 254 limbs.
+- A limb called "head" is the one tools/kit.py new-actor --skeleton turns toward Link (head= names another).
+- An animation is sampled at the game's 20 frames a second: a looping one's last key is its first again (it plays
+  round(seconds x 20) frames), one played once ends on its last key. The first is the actor's own at the start.
+- After any change here, tools/import_model.py writes its files again (tools/kit.py new-model printed how), and
+  scripts/check.sh checks they're what this makes.
+"""
+
+from animkit import Key, Rig  # noqa: F401
+from modelkit import Model, box, prism  # noqa: F401
+
+WOOD = (176, 128, 80)
+DARK = (110, 76, 46)
+FACE = (232, 196, 150)
+
+
+def rig():
+    r = Rig(head="head")
+    # A stand-in: a wooden puppet about 40 units tall. Each limb: its name, its parent, the point it turns about, and
+    # its faces where they are when it stands at rest
+    r.limb("body", None, (0, 20, 0), [(WOOD, box(-7, 7, 12, 30, -4, 4)), (DARK, box(-7.5, 7.5, 10, 13, -4.5, 4.5))])
+    r.limb("head", "body", (0, 30, 0), [(FACE, box(-5, 5, 31, 41, -5, 5)), (DARK, box(-1, 1, 34, 37, 5, 8))])
+    r.limb("arm_l", "body", (8, 28, 0), [(WOOD, box(8, 11, 15, 29, -2, 2))])
+    r.limb("arm_r", "body", (-8, 28, 0), [(WOOD, box(-11, -8, 15, 29, -2, 2))])
+    r.limb("leg_l", "body", (4, 12, 0), [(DARK, box(2, 6, 0, 12, -2.5, 2.5))])
+    r.limb("leg_r", "body", (-4, 12, 0), [(DARK, box(-6, -2, 0, 12, -2.5, 2.5))])
+    # Idle: it breathes, its arms swing a little and its head nods (2 s, looping: the last key the first again)
+    r.animation("Idle", [
+        Key(0.0, {"arm_l": (0, 0, 8), "arm_r": (0, 0, -8), "head": (0, 0, 0)}),
+        Key(1.0, {"arm_l": (10, 0, 14), "arm_r": (-10, 0, -14), "head": (8, 0, 0)}, move=(0, 1.5, 0)),
+        Key(2.0, {"arm_l": (0, 0, 8), "arm_r": (0, 0, -8), "head": (0, 0, 0)}),
+    ], loop=True)
+    # Wave: its right arm up and waving, then down again (1.5 s, once)
+    r.animation("Wave", [
+        Key(0.0, {"arm_r": (0, 0, -8)}),
+        Key(0.3, {"arm_r": (0, 0, -150)}),
+        Key(0.6, {"arm_r": (0, 0, -120)}),
+        Key(0.9, {"arm_r": (0, 0, -150)}),
+        Key(1.5, {"arm_r": (0, 0, -8)}),
+    ], loop=False)
+    return r
+
+
+def model():
+    return Model(
+        source=None,
+        scale=@SCALE@,
+        # Where it goes: "overlay" (an actor's own .inc.c: actor= names it) or "object" (an object of the mod's own,
+        # OBJECT_MOD_@UPPER@)
+        output="@OUTPUT@",
+        actor=@ACTOR@,
+        collision=None,
+        skeleton=rig(),
+        about="@ABOUT@",
+    )

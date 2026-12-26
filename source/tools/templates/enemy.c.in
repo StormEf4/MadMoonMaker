@@ -1,0 +1,528 @@
+/*
+ * File: @FILE@.c
+ * Overlay: ovl_@NAME@
+ * Description: Mod - @ABOUT@
+ *
+ * Made by tools/kit.py new-actor (--kind enemy) from tools/templates/enemy.c.in: a whole small enemy on the kit's
+ * general names for fighting (src/mod_enemy.h; docs/adding-things.md, "An enemy"). It waits where it was put until it
+ * notices Link (in front of it and in sight, not behind the Stone Mask), closes in on the kit's steering (its ground
+ * kept), warns of its bite with a ring of flames where it'll land and bites (his guard known), reads blows on it
+ * against its damage table into its health, is stunned, burnt, frozen or lit with the game's own effects, flinches, and
+ * dies the game's way with a drop (ModEnemy_Die). Its params, its place line's (MODENEMY_PARAMS), say what it drops and
+ * whether it stays dead, by a switch flag of the room's or a place flag; its own first bit hides it but to the Lens of
+ * Truth. Lock-on, the red arrow and the battle music come from its flags. Each rule it keeps is commented with the
+ * commit that paid for it: keep them as it grows.
+ */
+
+#include "@FILE@.h"
+// The overlay kit: ModEnemy's functions, compiled into this overlay (the code segment has no room to spare)
+#include "kit/mod_enemy.inc.c"
+// Its warning's mark on the ground (an overlay kit: static, in this overlay only)
+#include "kit/mod_mark.inc.c"
+// Its warning ring (the warn kit: ModWarn, an overlay kit)
+#include "kit/mod_boss_warn.inc.c"
+// Its stuns, burns and ice (the status kit: ModStatus, an overlay kit)
+#include "kit/mod_boss_status.inc.c"
+// Whom it aims at (the target kit: ModTarget, an overlay kit)
+#include "kit/mod_boss_target.inc.c"
+// Its home (the steer kit: ModHome_Update, an overlay kit)
+#include "kit/mod_boss_steer.inc.c"
+
+// Both culling flags, always: without them an actor outside its culling volume doesn't update at all (not just isn't
+// drawn), so it freezes mid-move as soon as the camera turns away (z_actor.c:2734-2741; 230e826). Targetable and
+// hostile: Link locks on to it with the red arrow, and within 500 units of him it's the battle music's enemy
+// (z_actor.c:3778-3783)
+#define FLAGS                                                                                  \
+    (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE | ACTOR_FLAG_UPDATE_CULLING_DISABLED | \
+     ACTOR_FLAG_DRAW_CULLING_DISABLED)
+
+@if skel_own
+// Its skeleton and animations in the game's own formats, written by tools/import_model.py from
+// tools/models/@SKEL_MODEL@.py (tools/kit.py new-actor started it as a stand-in rig, tools/templates/rig.py.in, unless
+// --skeleton named one): @SKEL@, and its animations @SKEL_ANIMS@ (its limbs' numbers, @SKPFX@_LIMB_..., and
+// @SKPFX@_SCALE are in its header, which this actor's includes)
+@endif
+@if body
+// Its body is the game's own skeleton, named by symbol (nothing of it is in the repo: the build reads it from the
+// user's ROM): @SKEL@ of @BODY_OBJECT@, and its animations @SKEL_ANIMS@
+@endif
+@if skeleton
+@SKEL_DATA@// The skeleton kit (src/mod_anim.h): ModSkel_Init, _Update and _Draw, ModAnim_Play and _Done, static functions
+#include "kit/mod_anim.inc.c"
+
+// The limb that turns toward Link: its head (a limb named head, @SKPFX@_HEAD), or none
+#ifdef @SKPFX@_HEAD
+#define @UPPER@_HEAD_LIMB @SKPFX@_HEAD
+#else
+#define @UPPER@_HEAD_LIMB 0
+#endif
+@endif
+
+#define THIS ((@STRUCT@*)thisx)
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play);
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play);
+void @STRUCT@_Update(Actor* thisx, PlayState* play);
+void @STRUCT@_Draw(Actor* thisx, PlayState* play);
+
+void @STRUCT@_Wait(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Chase(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Bite(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Flinch(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Return(@STRUCT@* this, PlayState* play);
+
+// ACTORCAT_ENEMY: Actor_Spawn refuses one in a room cleared this cycle, and the last one of Link's room to go clears
+// the room (its shutters open, and an opening shutter hands the music back): z_actor.c:3534-3557, 3434-3438. Its object
+// is GAMEPLAY_KEEP, always loaded: an actor whose object isn't loaded in the scene is killed every frame
+// (z_actor.c:2645-2646), so its model is its own, a generator's .inc.c in this overlay (230e826)
+ActorProfile @NAME@_Profile = {
+    /**/ @ACTOR_ID@,
+    /**/ ACTORCAT_ENEMY,
+    /**/ FLAGS,
+@unless skel_object body
+    /**/ GAMEPLAY_KEEP,
+@endif
+@if body
+    // Its body's object, the game's own: it's spawned only once the object's asked for (a room's object list, a place
+    // line, or ModObject_Request first), or the game kills it every frame (z_actor.c:2645-2646)
+    /**/ @BODY_OBJECT@,
+@endif
+@if skel_object
+    // Its skeleton's object, the mod's own: it's spawned only once the object's asked for (a room's object list, a
+    // place line, or ModObject_Request first), or the game kills it every frame (z_actor.c:2645-2646)
+    /**/ OBJECT_MOD_@OUPPER@,
+@endif
+    /**/ sizeof(@STRUCT@),
+    /**/ @STRUCT@_Init,
+    /**/ @STRUCT@_Destroy,
+    /**/ @STRUCT@_Update,
+    /**/ @STRUCT@_Draw,
+};
+
+#define @UPPER@_HEALTH 4             // Damage it takes: the Kokiri Sword's slash is 1, a jump attack or a spin 2
+#define @UPPER@_NOTICE_RANGE 400.0f  // It sees Link this far ahead of it,
+#define @UPPER@_NOTICE_FOV 0x3000    // and this far either side of where it faces (about 67 degrees)
+#define @UPPER@_LOSE_RANGE 600.0f    // Chasing, it loses him past this (or behind the Stone Mask),
+#define @UPPER@_LOSE_FRAMES 100      // for this long, and goes home
+#define @UPPER@_SPEED 2.5f
+#define @UPPER@_REACH 40.0f          // Its bite lands on a ring this wide, in front of it
+#define @UPPER@_BITE_AHEAD 35.0f
+#define @UPPER@_BITE_RANGE 90        // It bites at Link this near (its table's line)
+
+// Its damage table: the kit's lines (gModDamageTable), each the weapon's own damage with its element, copied here so a
+// line can be changed (a weakness, an immunity). A line's first number is a multiplier's, not the damage (MOD_DMG_*:
+// z_collision_check.c:53-81), its second what ModStatus makes of the blow (MOD_DMGEFF_*)
+static DamageTable sDamageTable = {
+    /* Deku Nut       */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_STUN),
+    /* Deku Stick     */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Horse trample  */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Explosives     */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Zora boomerang */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Normal arrow   */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* UNK_DMG_0x06   */ DMG_ENTRY(MOD_DMG_IMMUNE, MOD_DMGEFF_NONE),
+    /* Hookshot       */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_STUN),
+    /* Goron punch    */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Sword          */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Goron pound    */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Fire arrow     */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_FIRE),
+    /* Ice arrow      */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_FREEZE),
+    /* Light arrow    */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_LIGHT),
+    /* Goron spikes   */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Deku spin      */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_STUN),
+    /* Deku bubble    */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Deku launch    */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* UNK_DMG_0x12   */ DMG_ENTRY(MOD_DMG_IMMUNE, MOD_DMGEFF_NONE),
+    /* Zora barrier   */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_SHOCK),
+    /* Normal shield  */ DMG_ENTRY(MOD_DMG_IMMUNE, MOD_DMGEFF_NONE),
+    /* Light ray      */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_LIGHT), // Only with MOD_AC_DMGFLAGS_LIGHT
+    /* Thrown object  */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Zora punch     */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Spin attack    */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Sword beam     */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+    /* Normal Roll    */ DMG_ENTRY(MOD_DMG_IMMUNE, MOD_DMGEFF_NONE),
+    /* UNK_DMG_0x1B   */ DMG_ENTRY(MOD_DMG_IMMUNE, MOD_DMGEFF_NONE),
+    /* UNK_DMG_0x1C   */ DMG_ENTRY(MOD_DMG_IMMUNE, MOD_DMGEFF_NONE),
+    /* Unblockable    */ DMG_ENTRY(MOD_DMG_IMMUNE, MOD_DMGEFF_NONE),
+    /* UNK_DMG_0x1E   */ DMG_ENTRY(MOD_DMG_IMMUNE, MOD_DMGEFF_NONE),
+    /* Powder Keg     */ DMG_ENTRY(MOD_DMG_X1, MOD_DMGEFF_NONE),
+};
+
+// Its body: blows on it (the kit reads them), and Link and others bump into it. One cylinder: a pack of enemies shares
+// the frame's collider slots (the game takes 50 AT, 60 AC and 50 OC colliders a frame and drops the rest silently)
+static ColliderCylinderInit sCylinderInit = {
+    {
+        COL_MATERIAL_HIT0,
+        AT_NONE,
+        AC_ON | AC_TYPE_PLAYER,
+        OC1_ON | OC1_TYPE_ALL,
+        OC2_TYPE_1,
+        COLSHAPE_CYLINDER,
+    },
+    {
+        ELEM_MATERIAL_UNK0,
+        { 0x00000000, 0x00, 0x00 },
+        { MOD_AC_DMGFLAGS, 0x00, 0x00 },
+        ATELEM_NONE,
+        ACELEM_ON,
+        OCELEM_ON,
+    },
+    { 20, 40, 0, { 0, 0, 0 } },
+};
+
+// Its bite, a hit as data (the kit's ModStrike lands it the way the game would in Link's situation: his shield or guard
+// towards it takes it with a shove, damage alone on Epona, never thrown into the void): damage (0x10 a heart), how he
+// reacts, flags, knockback, lift (0: the kit's) and a guard's push (0: the knockback)
+static ModHit sBiteHit = { 0x08, MOD_REACT_HOP, 0, 5.0f, 0.0f, 0.0f, MOD_GUARDFX_NONE };
+
+// What it attacks with, as a table (the kit chooses: ModAttacks): id, weight, from which phase, when (MOD_ATK_*),
+// Link's distance (least, most: 0 any) and frames before it's chosen again. One line, its bite, at Link on its level
+// and near; more lines are more attacks
+#define @UPPER@_ATK_BITE 1
+static ModAttack sAttacks[] = {
+    { @UPPER@_ATK_BITE, 1, 0, MOD_ATK_LEVEL, 0, @UPPER@_BITE_RANGE, 0 },
+};
+
+// Its bite as a timeline (the kit runs it: ModMove): frames, pose and blend (its model's; none for the stand-in), its
+// hitbox spheres (none: its bite is a ModStrike), a lunge, its event and flags. A wind-up that turns after Link while
+// the ring of flames shows where it'll land, the bite with a lunge, and its opening after, where blows count double
+#define @UPPER@_EV_BITE 1
+static ModStep sBite[] = {
+    { 16, 0, 0, 0, 0, 0, MOD_STEP_TRACK, 0 },
+    { 4, 0, 0, 0, 8, @UPPER@_EV_BITE, 0, 0 },
+    { 16, 0, 0, 0, 0, 0, MOD_STEP_OPEN, 0 },
+    { 0, 0, 0, 0, 0, 0, 0, 0 },
+};
+
+static u8 sFlamePrim[3] = { 255, 120, 60 };
+static u8 sFlameEnv[3] = { 200, 0, 0 };
+
+static void @STRUCT@_SetAction(@STRUCT@* this, @STRUCT@ActionFunc action) {
+    this->actionFunc = action;
+    this->stateTimer = 0;
+}
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // A passive Init: it runs inside Actor_Spawn, even in stopped time and in the middle of another actor's
+    // update, and Destroy runs after an Init that kills itself. So Init only sets this instance up: nothing starts here
+    // (no cutscene, music, hold, claim or fight) (03abc77; 7d534bc)
+@unless skeleton
+    Actor_SetScale(&this->actor, 0.01f);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 20.0f);
+@endif
+@if skeleton
+    // Its skeleton's units are world units x 10 (tools/import_model.py), on the game's SkelAnime with its own joint
+    // and morph tables (its struct's), its first animation looping. The game draws the shadow at scale x shadowScale,
+    // so the shadow's scale is the stand-in's 20 at 0.01 over this scale: the same size in the world
+    Actor_SetScale(&this->actor, @SKPFX@_SCALE);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 20.0f * 0.01f / @SKPFX@_SCALE);
+    ModSkel_Init(&this->skel, play, &@SKEL@, &@SKEL_ANIM@, this->jointTable, this->morphTable, @SKPFX@_LIMB_MAX,
+                 @UPPER@_HEAD_LIMB);
+@endif
+    this->actor.gravity = -2.0f;
+    this->actor.colChkInfo.mass = MASS_HEAVY;
+    this->actor.colChkInfo.damageTable = &sDamageTable;
+    Collider_InitAndSetCylinder(play, &this->collider, &this->actor, &sCylinderInit);
+    // Its body for the Postman's revolver, which aims at colChkInfo's cylinder, not at colliders: its own cylinder's
+    ModHurt_SetBody(&this->actor, 20, 40, 0);
+    // An enemy's health: damage, not blows, and its killing blow never held back for a boss's cutscene
+    ModHealth_InitEnemy(&this->hp, @UPPER@_HEALTH);
+    ModStatus_Init(&this->status);
+    this->status.size = 0.35f; // The game's effects over a body about half Link's size
+    // Its body for its steering (the kit's feelers): as its collider, walking with its own gravity, and stopping short
+    // of Link, where its bite reaches
+    ModSteer_Init(&this->steer, &this->actor, 20.0f, 40.0f);
+    this->steer.nearDist = @UPPER@_BITE_AHEAD;
+    ModAttacks_Init(&this->attacks, 30);
+    this->body[0] = this->body[1] = this->actor.world.pos;
+    // What keeps it dead, from its params: a switch flag of the room's or a place flag, set as it dies (ModEnemy_Die);
+    // none, and it's back whenever its room loads, as the game's enemies are (unless the room's been cleared)
+    this->stayDead.kind = MODENEMY_STAY_KIND(&this->actor);
+    this->stayDead.id = MODENEMY_GET_FLAG(&this->actor);
+    // Its own first bit: hidden but to the Lens of Truth (drawn only in its pass; still hurt and hurting)
+    if (this->actor.params & @UPPER@_HIDDEN) {
+        ModEnemy_SetHidden(&this->actor, true);
+    }
+    // Tatl's hint, on C-up while Link targets it: its own, once it has one (actor.hintId: one of the game's
+    // TATL_HINT_ID_*, or the mod's from MOD_BOSS_HINTS_FIRST, each its message 0x1900 plus it: ModTatl_SetHint)
+    @STRUCT@_SetAction(this, @STRUCT@_Wait);
+    // Killed before, and its flag still set (for the visit, the cycle or for ever, by its kind): it isn't there. Last,
+    // so its Destroy (which still runs) finds it set up like any other
+    if (ModFlag_Get(play, &this->stayDead)) {
+        Actor_Kill(&this->actor);
+    }
+}
+
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Whatever it started ends here, and only what it started: safe while the scene is being taken down (a883bc7,
+    // 518b83d). A pointer to it kept in the code segment would be cleared here, if it's still this one (353de84,
+    // 5e1cd8d)
+    Collider_DestroyCylinder(play, &this->collider);
+}
+
+/**
+ * After Link from now on: whom it goes for (the kit's: the Stone Mask hides Link from it, and an Elegy shell nearer it
+ * than Link draws it, and it waits by the shell while he's out of its reach), and its steering after him, stopping
+ * where its bite reaches
+ */
+static void @STRUCT@_StartChase(@STRUCT@* this, PlayState* play) {
+    ModTarget_Init(&this->target, play, MOD_TARGET_STONE_BLIND | MOD_TARGET_DECOYS);
+    ModSteer_Set(&this->steer, MOD_STEER_CHASE, @UPPER@_SPEED);
+    this->steer.nearDist = @UPPER@_BITE_AHEAD;
+    this->lost = 0;
+    @STRUCT@_SetAction(this, @STRUCT@_Chase);
+}
+
+/**
+ * Whether it notices Link now (the overlay kit's: in front of it, in sight, not hidden from it), asked every third
+ * frame: it's a line through the scene's collision. Then it goes for him, with a cry
+ */
+static s32 @STRUCT@_Notice(@STRUCT@* this, PlayState* play) {
+    if (((this->timer % 3) != 0) ||
+        !ModEnemy_Notices(&this->actor, play, @UPPER@_NOTICE_RANGE, @UPPER@_NOTICE_FOV)) {
+        return false;
+    }
+    Actor_PlaySfx(&this->actor, NA_SE_EN_RIZA_CRY);
+    @STRUCT@_StartChase(this, play);
+    return true;
+}
+
+/**
+ * Where it was put, facing the way it was put, until it notices Link
+ */
+void @STRUCT@_Wait(@STRUCT@* this, PlayState* play) {
+    this->actor.speed = 0.0f;
+    Math_SmoothStepToS(&this->actor.world.rot.y, this->actor.home.rot.y, 4, 0x400, 0x40);
+    this->actor.shape.rot.y = this->actor.world.rot.y;
+    @STRUCT@_Notice(this, play);
+}
+
+/**
+ * After him: on the kit's steering (it turns off walls, ledges, pits and deep water, never a turn and a speed by hand
+ * that walk it into the void), and when its wait is done (counted only while Link can be attacked: not in text, a
+ * cutscene or dying) the kit's choice from its table. Lost too long, it goes home
+ */
+void @STRUCT@_Chase(@STRUCT@* this, PlayState* play) {
+    Vec3f front;
+
+    // Whom it goes for this frame: Link, a shell nearer it, or where it last saw him
+    ModTarget_Update(&this->target, play, &this->actor, @UPPER@_LOSE_RANGE);
+    this->lost = this->target.visible ? 0 : (this->lost + 1);
+    if (this->lost > @UPPER@_LOSE_FRAMES) {
+        this->steer.nearDist = 10.0f;
+        @STRUCT@_SetAction(this, @STRUCT@_Return);
+        return;
+    }
+    ModSteer_Update(&this->steer, play, &this->actor, &this->target.pos);
+    this->actor.shape.rot.y = this->actor.world.rot.y;
+    if (ModAttacks_Update(&this->attacks, play) &&
+        (ModAttacks_Choose(&this->attacks, play, &this->actor, sAttacks, ARRAY_COUNT(sAttacks), 0, 40) ==
+         @UPPER@_ATK_BITE)) {
+        ModMove_Start(&this->move, sBite, 1.0f);
+        // Its tell: a ring of flames on the ground where its bite will land, closing in over its wind-up (the kit's)
+        ModBoss_Offset(&front, &this->actor.world.pos, this->actor.shape.rot.y, @UPPER@_BITE_AHEAD, 0.0f, 0.0f);
+        ModWarn_Place(&this->warn, play, &front, @UPPER@_REACH, sBite[0].frames);
+        @STRUCT@_SetAction(this, @STRUCT@_Bite);
+    }
+}
+
+/**
+ * Its bite, on its timeline (the kit's: it turns after Link in its wind-up, lunges, and hands back its event). The ring
+ * follows where it faces until the bite; Link inside it then is bitten. Blows in its opening count double
+ */
+void @STRUCT@_Bite(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    const ModStep* step = ModMove_Update(&this->move, &this->actor);
+    Vec3f front;
+
+    ModBoss_Offset(&front, &this->actor.world.pos, this->actor.shape.rot.y, @UPPER@_BITE_AHEAD, 0.0f, 0.0f);
+    if ((step != NULL) && (step->flags & MOD_STEP_TRACK)) {
+        ModWarn_Move(&this->warn, play, &front);
+    }
+    if (this->move.event == @UPPER@_EV_BITE) {
+        MODWARN_CLEAR(&this->warn);
+        Actor_PlaySfx(&this->actor, NA_SE_EN_RIZA_ATTACK);
+        // His real place, not a guess: within the ring across the ground and about its height (the kit's ModStrike
+        // knows his guard, his situation and the void)
+        if ((Math_Vec3f_DistXZ(&front, &player->actor.world.pos) < @UPPER@_REACH) &&
+            (fabsf(this->actor.playerHeightRel) < 50.0f)) {
+            ModStrike(play, &this->actor, &sBiteHit, &this->actor.world.pos, this->actor.shape.rot.y);
+        }
+    }
+    this->hp.scale = ((step != NULL) && (step->flags & MOD_STEP_OPEN)) ? 2.0f : 1.0f;
+    if (step == NULL) {
+        this->hp.scale = 1.0f;
+        @STRUCT@_SetAction(this, @STRUCT@_Chase);
+    }
+}
+
+/**
+ * A blow's jolt: pushed back along it, easing off, then after Link (a blow from behind, before it noticed him, turns it
+ * on him all the same)
+ */
+void @STRUCT@_Flinch(@STRUCT@* this, PlayState* play) {
+    Math_StepToF(&this->actor.speed, 0.0f, 0.6f);
+    if (this->stateTimer >= 12) {
+        this->actor.speed = 0.0f;
+        @STRUCT@_StartChase(this, play);
+    }
+}
+
+/**
+ * Back where it was put, after losing him. It notices him again on the way
+ */
+void @STRUCT@_Return(@STRUCT@* this, PlayState* play) {
+    ModSteer_Update(&this->steer, play, &this->actor, &this->actor.home.pos);
+    this->actor.shape.rot.y = this->actor.world.rot.y;
+    if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) < 20.0f) {
+        this->actor.speed = 0.0f;
+        @STRUCT@_SetAction(this, @STRUCT@_Wait);
+        return;
+    }
+    @STRUCT@_Notice(this, play);
+}
+
+/**
+ * Whatever it was doing ends: its bite's timeline and its warning
+ */
+static void @STRUCT@_Drop(@STRUCT@* this) {
+    this->move.steps = NULL;
+    this->hp.scale = 1.0f;
+    MODWARN_CLEAR(&this->warn);
+}
+
+/**
+ * What a blow or its burning did (its health says): dead, it dies the game's way (the overlay kit: the finishing blow,
+ * a puff, its drop from its params' table bent by what killed it, its flag set, the room's clear); hurt, it cries out.
+ * The red flash, the blood and its moment of invincibility are the kit's, on itself only (other actors use their own
+ * colour filter as a stun timer, 353de84)
+ */
+static void @STRUCT@_Hurt(@STRUCT@* this, PlayState* play, s32 result) {
+    if (!(result & MODHEALTH_HIT)) {
+        return;
+    }
+    if (result & MODHEALTH_DEFEAT) {
+        ModEnemy_Die(&this->actor, play, &this->hurt, MODENEMY_GET_DROP(&this->actor), &this->stayDead);
+        return;
+    }
+    Actor_PlaySfx(&this->actor, NA_SE_EN_RIZA_DAMAGE);
+}
+
+/**
+ * Blows on it: read by the kit before its collider is set again (CollisionCheck_SetAC clears what the game found), its
+ * health first, then its element (stunned, burning, frozen, lit: what it was doing is dropped): a nut's stun is a blow
+ * too (its table's X1: the nut's point), and the stun's blue filter goes on over the blow's red flash, never under it
+ * (the play test's "the trial's enemy: the kit" saw the red flash alone); a blow that hurt it makes it flinch back
+ * along the blow (stunned or frozen, it stays where it is). Its collider is put up again where it now stands; none for
+ * blows while it can't be hurt (its moment after a blow)
+ */
+static void @STRUCT@_UpdateDamage(@STRUCT@* this, PlayState* play) {
+    ModHurt hurt;
+    s32 result;
+
+    if (ModHurt_Read(&hurt, play, &this->actor, &this->collider.base) == MOD_HURT_HIT) {
+        this->hurt = hurt;
+        result = ModHealth_TakeHit(&this->hp, play, &this->actor, &hurt);
+        @STRUCT@_Hurt(this, play, result);
+        if (this->actor.update == NULL) {
+            return; // Dead
+        }
+        if (ModStatus_Apply(&this->status, play, &this->actor, &hurt)) {
+            @STRUCT@_Drop(this);
+        }
+        if ((result & MODHEALTH_HIT) && !MODSTATUS_CANT_ACT(&this->status)) {
+            @STRUCT@_Drop(this);
+            this->actor.world.rot.y = hurt.yaw;
+            this->actor.speed = 6.0f;
+            @STRUCT@_SetAction(this, @STRUCT@_Flinch);
+        }
+    }
+    Collider_UpdateCylinder(&this->actor, &this->collider);
+    CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
+    if (this->hp.invincible == 0) {
+        CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
+    }
+}
+
+void @STRUCT@_Update(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Everything it does runs from here, never from Draw or anywhere else: a time stop freezes an
+    // actor by holding its freeze timer, which stops this update, so all of it freezes with it (7d534bc; da47a91: what
+    // ran from a draw kept moving)
+    this->timer++;
+    this->stateTimer++;
+    // Link came down on it: ModLink_Stomped(play, &this->actor) (mod_link.h, his contacts: this frame, it updates after
+    // him), never his place or speed read by hand; one that must never be stomped (a mini-boss) has NO_STOMP in its
+    // traits row
+    // The kit's timers: its health's invincibility and flinch, its warning ring, and its stun, burning and ice (burning
+    // hurts it as a blow does, and can kill it)
+    ModHealth_Update(&this->hp);
+    ModWarn_Update(&this->warn);
+    @STRUCT@_Hurt(this, play, ModStatus_Update(&this->status, play, &this->actor, &this->hp));
+    if (this->actor.update == NULL) {
+        return; // Burnt to death
+    }
+    // Stunned, frozen or electrocuted: it stands there (what it was doing was dropped when it happened)
+    if (MODSTATUS_CANT_ACT(&this->status)) {
+        this->actor.speed = 0.0f;
+    } else {
+        this->actionFunc(this, play);
+    }
+    Actor_MoveWithGravity(&this->actor);
+    Actor_UpdateBgCheckInfo(play, &this->actor, 20.0f, 20.0f, 40.0f, UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_4);
+    // Knocked over the void or into deep water: back where it last stood, in a puff (the kit's leash)
+    ModHome_Update(&this->home, play, &this->actor, &this->steer, 20);
+    // Its body's points (the game's effects are drawn over them), and its focus on the upper one (the lock-on, its
+    // eyes)
+    this->body[0] = this->body[1] = this->actor.world.pos;
+    this->body[0].y += 12.0f;
+    this->body[1].y += 30.0f;
+    this->actor.focus.pos = this->body[1];
+@if skeleton
+    // Its animations (the skeleton kit's, src/kit/mod_anim.inc.c): its first looping, its second as it bites
+    // (stand-ins: make them what it does), a frame on from here, so a time stop freezes them; stunned or frozen, it
+    // holds its pose
+    if (!MODSTATUS_CANT_ACT(&this->status)) {
+        ModAnim_Play(&this->skel.skelAnime, (this->actionFunc == @STRUCT@_Bite) ? &@SKEL_ANIM2@ : &@SKEL_ANIM@, true,
+                     3.0f);
+        ModSkel_Update(&this->skel, &this->actor, play);
+    }
+@endif
+    // Blows on it, last of all
+    @STRUCT@_UpdateDamage(this, play);
+}
+
+void @STRUCT@_Draw(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+    Vec3f pos = this->body[1];
+
+    // Only drawing here: nothing that moves, counts or changes state (da47a91). Its warning ring, over its mark on the
+    // ground filling in
+    ModMark_Draw(&this->warn, play);
+    ModWarn_Draw(&this->warn, play);
+@unless skeleton
+    // A stand-in until its model is generated (a generator in tools/ on modelkit, its .inc.c included at the top of
+    // this file): one of the kit's flames, flaring as it bites and jolted by a blow
+    pos.x += 2.0f * this->hp.flinch * Math_SinS(this->timer * 0x4000);
+    ModFx_DrawFlame(play, &pos, (this->actionFunc == @STRUCT@_Bite) ? 0.03f : 0.022f, sFlamePrim, sFlameEnv,
+                    this->timer);
+@endif
+@if skeleton
+    // Its skeleton where it stands, turned as it faces, jolted by a blow
+    pos = this->actor.world.pos;
+    pos.x += 2.0f * this->hp.flinch * Math_SinS(this->timer * 0x4000);
+@endif
+@if skel_own
+    ModSkel_DrawEx(&this->skel, &this->actor, play, &pos, this->actor.shape.rot.y, this->actor.scale.x, NULL);
+@endif
+@if body
+    ModSkel_DrawExSetup(&this->skel, &this->actor, play, &pos, this->actor.shape.rot.y, this->actor.scale.x,
+                        @BODY_SETUP@, NULL);
+@endif
+    // Stunned, burning, frozen or lit: the game's own effects over its body
+    ModStatus_Draw(&this->status, play, &this->actor, this->body, @UPPER@_BODY_POINTS);
+}

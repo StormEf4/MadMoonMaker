@@ -1,0 +1,476 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "people.schema.json",
+ "description": "The people part (makerkit/parts/people.py)",
+ "$defs": {
+  "person": {
+   "type": "object",
+   "description": "A person of the game's look",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "look": {
+     "description": "Its look",
+     "enum": [
+      "man",
+      "woman",
+      "child",
+      "old_woman",
+      "goron",
+      "zora",
+      "deku",
+      "scholar"
+     ],
+     "default": "man"
+    },
+    "model": {
+     "$ref": "things.schema.json#/$defs/model",
+     "description": "Or any of the game's models as its look"
+    },
+    "model_look": {
+     "$ref": "things.schema.json#/$defs/modelLook"
+    },
+    "turns": {
+     "type": "boolean",
+     "description": "It turns to Link (a model's look)",
+     "default": true
+    },
+    "scale": {
+     "type": "number",
+     "description": "Its size",
+     "minimum": 0.1,
+     "maximum": 10,
+     "default": 1.0
+    },
+    "range": {
+     "type": "integer",
+     "description": "How near Link talks to it (0: the usual)",
+     "minimum": 0,
+     "maximum": 1000,
+     "default": 0
+    },
+    "act": {
+     "$ref": "cutscenes.schema.json#/$defs/move",
+     "description": "A move it does over and over as it stands (a palette's look)"
+    },
+    "talk": {
+     "description": "What it says: its own nodes, or one of the project's \"talks\" by name",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/talk"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "hours": {
+     "type": "array",
+     "description": "When (and where) it's here: none, always",
+     "items": {
+      "type": "object",
+      "description": "A stretch of the clock when (and where) it's here",
+      "properties": {
+       "from": {
+        "$ref": "common.schema.json#/$defs/time",
+        "description": "From"
+       },
+       "to": {
+        "$ref": "common.schema.json#/$defs/time",
+        "description": "Up to (across midnight when earlier; the same: all day)"
+       },
+       "days": {
+        "type": "array",
+        "description": "Which of the three days (all by default)",
+        "items": {
+         "type": "integer",
+         "description": "1 to 3",
+         "minimum": 1,
+         "maximum": 3
+        },
+        "minItems": 1,
+        "maxItems": 3
+       },
+       "at": {
+        "$ref": "common.schema.json#/$defs/pos",
+        "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+       },
+       "walk": {
+        "type": "array",
+        "description": "Two to four points walked from \"from\" to \"to\"",
+        "items": {
+         "$ref": "common.schema.json#/$defs/pos",
+         "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+        },
+        "minItems": 2
+       },
+       "when": {
+        "$ref": "common.schema.json#/$defs/flag",
+        "description": "Only while this flag is set"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "shop": {
+     "type": "object",
+     "description": "What it sells across its counter",
+     "properties": {
+      "items": {
+       "type": "array",
+       "description": "Its items",
+       "items": {
+        "type": "object",
+        "description": "An item on sale",
+        "properties": {
+         "item": {
+          "$ref": "common.schema.json#/$defs/item",
+          "description": "What it sells"
+         },
+         "price": {
+          "type": "integer",
+          "description": "Its price in rupees",
+          "minimum": 0
+         },
+         "text": {
+          "$ref": "common.schema.json#/$defs/message",
+          "description": "Its box: a {three-choice} message (buy, something else, no thanks)"
+         },
+         "once": {
+          "$ref": "common.schema.json#/$defs/flag",
+          "description": "Sold once: set as it's sold"
+         }
+        },
+        "required": [
+         "item",
+         "price",
+         "text"
+        ],
+        "additionalProperties": false
+       },
+       "minItems": 1
+      },
+      "welcome": {
+       "$ref": "common.schema.json#/$defs/message",
+       "description": "The counter's welcome box (the part's own plain words by default)"
+      },
+      "no_room": {
+       "$ref": "common.schema.json#/$defs/message",
+       "description": "The counter's no room box (the part's own plain words by default)"
+      },
+      "no_money": {
+       "$ref": "common.schema.json#/$defs/message",
+       "description": "The counter's no money box (the part's own plain words by default)"
+      },
+      "thanks": {
+       "$ref": "common.schema.json#/$defs/message",
+       "description": "The counter's thanks box (the part's own plain words by default)"
+      },
+      "sold_out": {
+       "$ref": "common.schema.json#/$defs/message",
+       "description": "The counter's sold out box (the part's own plain words by default)"
+      }
+     },
+     "required": [
+      "items"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "sign": {
+   "type": "object",
+   "description": "A signpost, read with A",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "text": {
+     "$ref": "common.schema.json#/$defs/message",
+     "description": "Its message (best a \"sign\" box)"
+    },
+    "talk": {
+     "description": "What it says: its own nodes, or one of the project's \"talks\" by name",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/talk"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "node": {
+   "type": "object",
+   "description": "A node of a talk: one of say, ask, if, give, pay, rupees, heal, set, clear and shop",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "Its name (other nodes go to it by name)"
+    },
+    "say": {
+     "$ref": "common.schema.json#/$defs/message",
+     "description": "A box"
+    },
+    "ask": {
+     "$ref": "common.schema.json#/$defs/message",
+     "description": "A question: its message has {two-choice} or {three-choice}"
+    },
+    "choices": {
+     "type": "array",
+     "description": "The node each choice goes to",
+     "items": {
+      "description": "Another node, by its name or its place in the talk (\"end\" or none: the talk ends)",
+      "type": [
+       "string",
+       "integer",
+       "null"
+      ]
+     },
+     "minItems": 2,
+     "maxItems": 3
+    },
+    "if": {
+     "$ref": "common.schema.json#/$defs/flag",
+     "description": "A flag's branch: \"then\" while it's set, else \"else\""
+    },
+    "then": {
+     "description": "Another node, by its name or its place in the talk (\"end\" or none: the talk ends)",
+     "type": [
+      "string",
+      "integer",
+      "null"
+     ]
+    },
+    "else": {
+     "description": "Another node, by its name or its place in the talk (\"end\" or none: the talk ends)",
+     "type": [
+      "string",
+      "integer",
+      "null"
+     ]
+    },
+    "next": {
+     "description": "Another node, by its name or its place in the talk (\"end\" or none: the talk ends)",
+     "type": [
+      "string",
+      "integer",
+      "null"
+     ]
+    },
+    "give": {
+     "$ref": "common.schema.json#/$defs/item",
+     "description": "An item given, held up"
+    },
+    "pay": {
+     "type": "integer",
+     "description": "Rupees taken (\"else\": too few)",
+     "minimum": 1
+    },
+    "rupees": {
+     "type": "integer",
+     "description": "Rupees given",
+     "minimum": 1
+    },
+    "heal": {
+     "description": "Health given: 16 a heart, or \"full\"",
+     "anyOf": [
+      {
+       "type": "integer",
+       "description": "1 to 320",
+       "minimum": 1,
+       "maximum": 320
+      },
+      {
+       "description": "All of it",
+       "enum": [
+        "full"
+       ]
+      }
+     ]
+    },
+    "set": {
+     "$ref": "common.schema.json#/$defs/flag",
+     "description": "A flag set"
+    },
+    "clear": {
+     "$ref": "common.schema.json#/$defs/flag",
+     "description": "A flag cleared"
+    },
+    "shop": {
+     "type": "boolean",
+     "description": "Its shop's welcome (a person with a shop)",
+     "default": true
+    },
+    "do": {
+     "type": "array",
+     "description": "Actions done before its box (a say's or an ask's)",
+     "items": {
+      "description": "An action, done as the talk passes it",
+      "anyOf": [
+       {
+        "type": "object",
+        "description": "Rupees given",
+        "properties": {
+         "rupees": {
+          "type": "integer",
+          "description": "How many",
+          "minimum": 1
+         }
+        },
+        "required": [
+         "rupees"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "description": "Health given",
+        "properties": {
+         "heal": {
+          "description": "Health given: 16 a heart, or \"full\"",
+          "anyOf": [
+           {
+            "type": "integer",
+            "description": "1 to 320",
+            "minimum": 1,
+            "maximum": 320
+           },
+           {
+            "description": "All of it",
+            "enum": [
+             "full"
+            ]
+           }
+          ]
+         }
+        },
+        "required": [
+         "heal"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "description": "A flag set",
+        "properties": {
+         "set": {
+          "$ref": "common.schema.json#/$defs/flag",
+          "description": "The flag"
+         }
+        },
+        "required": [
+         "set"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "description": "A flag cleared",
+        "properties": {
+         "clear": {
+          "$ref": "common.schema.json#/$defs/flag",
+          "description": "The flag"
+         }
+        },
+        "required": [
+         "clear"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "description": "An item given",
+        "properties": {
+         "give": {
+          "$ref": "common.schema.json#/$defs/item",
+          "description": "The item"
+         }
+        },
+        "required": [
+         "give"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "talk": {
+   "type": "array",
+   "description": "A talk: its nodes, the first its start",
+   "items": {
+    "$ref": "#/$defs/node"
+   },
+   "minItems": 1
+  },
+  "talks": {
+   "type": "object",
+   "description": "Talks the project shares, by name",
+   "additionalProperties": {
+    "$ref": "#/$defs/talk"
+   }
+  }
+ }
+}

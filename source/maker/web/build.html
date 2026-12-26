@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MadMoonMaker: build a patch</title>
+<!--
+  MadMoonMaker's build page (maker/README.md, "The build page"). maker/web/make-page.py writes its folder: this
+  page (as build.html; the site's front page is make-site.py's index.html), makerkit as one file (makerkit.zip), runtime.bps and runtime.json from the runtime's out folder, and the sample
+  projects (samples/, samples.json); nothing from a ROM. A project's check lists each of its problems where it is
+  (makerkit/api.py's place), errors first, and the meter's reading of each room. Everything runs here: the player's ROM is read by the page and
+  never sent anywhere. Python is Pyodide, from cdn.jsdelivr.net, pinned to one version (PYODIDE_VERSION, and its
+  script's hash, PYODIDE_SRI, which change together), or a local copy of the same version (?pyodide=/path/, a path on
+  this page's own server: maker/web/test-page.js uses one). The page's Python (page-glue) calls makerkit/api.py.
+-->
+<style>
+  :root {
+    --bg: #f6f3ee; --panel: #fffdf9; --ink: #26221d; --muted: #6b645a; --line: #ddd5c9;
+    --accent: #2f6f5e; --accent-ink: #ffffff; --ok: #2f7d4a; --bad: #b3261e; --warn: #8a5a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151a18; --panel: #1e2422; --ink: #e8efec; --muted: #9fb0aa; --line: #34403c;
+      --accent: #6fcfb4; --accent-ink: #151a18; --ok: #6fcf8f; --bad: #ff8a80; --warn: #f0c060;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 2rem 16px 4rem; }
+  h1 { font-size: 1.7rem; margin: 0 0 .25rem; letter-spacing: -.01em; }
+  h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  .lede { color: var(--muted); margin: 0 0 1.5rem; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.25rem;
+           margin: 0 0 1rem; }
+  .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+  .say { margin: .5rem 0 0; color: var(--muted); min-height: 1.5em; overflow-wrap: anywhere; }
+  .say.ok { color: var(--ok); }
+  .say.bad { color: var(--bad); }
+  .problems { list-style: none; margin: .5rem 0 0; padding: 0; font-size: .95rem; }
+  .problems:empty { display: none; }
+  .problems li { margin: .35rem 0; padding-left: .8rem; border-left: 3px solid var(--warn); }
+  .problems li.error { border-left-color: var(--bad); }
+  .problems .where { display: block; font-weight: 600; }
+  .problems .level { color: var(--warn); }
+  .problems li.error .level { color: var(--bad); }
+  #meter h3 { font-size: .95rem; margin: 1rem 0 .25rem; }
+  #meter .rooms { list-style: none; margin: 0; padding: 0; font-size: .92rem; font-variant-numeric: tabular-nums; }
+  #meter .rooms li.high { color: var(--warn); }
+  #meter .rooms li.over { color: var(--bad); }
+  button, a.button { font: inherit; padding: .55rem 1.15rem; border-radius: 999px; border: 0; cursor: pointer;
+                     background: var(--accent); color: var(--accent-ink); text-decoration: none; }
+  button:disabled { opacity: .45; cursor: default; }
+  a.button.quiet { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+  select, input[type=file] { font: inherit; max-width: 100%; }
+  .or { color: var(--muted); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1rem; margin: .75rem 0 0; font-size: .92rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .fine { color: var(--muted); font-size: .9rem; margin-top: 2rem; }
+  .home { margin: 0 0 .75rem; font-weight: 600; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <p class="home"><a href="index.html">MadMoonMaker</a></p>
+  <h1>Build a patch</h1>
+  <p class="lede">Builds the patch for a MadMoonMaker project file, here in your browser. Your ROM never leaves your
+    computer. To make a project, <a href="editor/">open the maker</a>.</p>
+
+  <section class="panel" id="step-rom">
+    <h2>1. Your ROM</h2>
+    <p>Majora's Mask, US 1.0 (.z64, .v64 or .n64).</p>
+    <input type="file" id="rom" accept=".z64,.v64,.n64,.rom,.bin" disabled>
+    <p class="say" id="rom-say">Loading Python...</p>
+    <p>Ocarina of Time, US 1.0, only for a project with models of that game.</p>
+    <input type="file" id="oot" accept=".z64,.v64,.n64,.rom,.bin" disabled>
+    <p class="say" id="oot-say"></p>
+  </section>
+
+  <section class="panel" id="step-project">
+    <h2>2. A project</h2>
+    <div class="row">
+      <input type="file" id="project" accept=".json,application/json" disabled>
+      <span class="or">or a sample:</span>
+      <select id="sample" disabled><option value="">(none)</option></select>
+    </div>
+    <p class="say" id="project-say"></p>
+    <ul class="problems" id="problems"></ul>
+    <div id="meter" hidden>
+      <h3>The game's memory</h3>
+      <ul class="problems" id="meter-problems"></ul>
+      <ul class="rooms" id="meter-rooms"></ul>
+    </div>
+  </section>
+
+  <section class="panel" id="step-build">
+    <h2>3. The patch</h2>
+    <div class="row">
+      <button id="build" disabled>Build the patch</button>
+      <a class="button" id="save-patch" hidden>Save the patch</a>
+      <a class="button quiet" id="save-rom" hidden>Save the ROM, for an emulator</a>
+    </div>
+    <p class="say" id="build-say"></p>
+    <dl id="numbers" hidden></dl>
+  </section>
+
+  <p class="fine">Apply the patch to your own Majora's Mask US 1.0 ROM with any BPS patcher (Floating IPS, or an
+    emulator that takes patches). The ROM it makes is from your ROM: keep it to yourself. This page loads Python
+    (Pyodide <span id="pyver"></span>, about 10 MB, once) from cdn.jsdelivr.net; the runtime it builds on is
+    <span id="runtime-id">?</span>.</p>
+</main>
+
+<script type="text/x-python" id="page-glue">
+# The page's Python: makerkit (makerkit.zip, unpacked into Pyodide's files) and the calls the page makes. Each returns
+# a dict; bytes come back to the page as Uint8Arrays.
+import json
+import sys
+
+sys.path.insert(0, "/home/pyodide/maker")
+from makerkit import api, oot  # noqa: E402
+from makerkit import rom as romkit  # noqa: E402
+from makerkit.base import MakerError  # noqa: E402
+
+S = {"plain": None, "bps": None, "manifest": None, "oot": None}
+
+
+def _bytes(buf):
+    return bytes(buf.to_py()) if hasattr(buf, "to_py") else bytes(buf)
+
+
+def page_load(bps, manifest_text):
+    S["bps"] = _bytes(bps)
+    S["manifest"] = json.loads(str(manifest_text))
+    return {"runtime": S["manifest"]["id"], "parts": list(S["manifest"].get("parts", []))}
+
+
+def page_rom(buf):
+    S["plain"] = None
+    try:
+        S["plain"] = romkit.plain_rom(_bytes(buf))
+    except MakerError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "size": len(S["plain"])}
+
+
+def page_oot(buf):
+    S["oot"] = None
+    try:
+        S["oot"] = oot.plain_rom(_bytes(buf))
+    except MakerError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "size": len(S["oot"])}
+
+
+def _project(text):
+    try:
+        return json.loads(str(text)), None
+    except ValueError as e:
+        return None, f"the project isn't JSON: {e}"
+
+
+def page_check(text):
+    project, error = _project(text)
+    if error:
+        return {"ok": False, "error": error, "warnings": []}
+    return api.check(project, S["manifest"], oot=S["oot"])
+
+
+def page_build(text):
+    project, error = _project(text)
+    if error:
+        return {"ok": False, "error": error, "warnings": []}
+    if S["plain"] is None:
+        return {"ok": False, "error": "choose your ROM first", "warnings": []}
+    return api.build(S["plain"], S["bps"], project, S["manifest"], oot=S["oot"])
+</script>
+<script>
+"use strict";
+const PYODIDE_VERSION = "314.0.8";
+const PYODIDE_SRI = "sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo";
+const local = new URLSearchParams(location.search).get("pyodide");
+// A local copy only from this page's own server (a path, never another site)
+const PYODIDE_INDEX = local && /^\/[\w\-./]*\/$/.test(local) && !local.startsWith("//") ? local
+  : "https://cdn.jsdelivr.net/npm/pyodide@" + PYODIDE_VERSION + "/";
+
+const $ = (id) => document.getElementById(id);
+let py = null;
+let project = null; // { text, name }
+const saved = {};
+// What the page has done, and how long each took (ms): read by maker/web/test-page.js
+const page = window.makerPage = { ready: false, error: null, times: {}, rom: null, check: null, builds: [] };
+
+function say(id, text, kind) {
+  $(id).textContent = text;
+  $(id).className = "say" + (kind ? " " + kind : "");
+}
+
+function toJs(proxy) {
+  const out = proxy.toJs({ dict_converter: Object.fromEntries });
+  proxy.destroy();
+  return out;
+}
+
+function call(name, ...args) {
+  return toJs(py.globals.get(name)(...args));
+}
+
+const pause = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+function loadScript(src, integrity) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.integrity = integrity;
+    s.crossOrigin = "anonymous";
+    s.onload = resolve;
+    s.onerror = () => reject(new Error("couldn't load " + src));
+    document.head.appendChild(s);
+  });
+}
+
+async function fetchBytes(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + ": " + r.status);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+async function start() {
+  $("pyver").textContent = PYODIDE_VERSION;
+  try {
+    let t = performance.now();
+    await loadScript(PYODIDE_INDEX + "pyodide.js", PYODIDE_SRI);
+    py = await loadPyodide({ indexURL: PYODIDE_INDEX });
+    page.times.pyodide = performance.now() - t;
+    t = performance.now();
+    const [bundle, bps, manifest, samples] = await Promise.all([
+      fetchBytes("makerkit.zip"), fetchBytes("runtime.bps"),
+      fetch("runtime.json").then((r) => r.text()), fetch("samples.json").then((r) => r.ok ? r.json() : []),
+    ]);
+    py.unpackArchive(bundle, "zip", { extractDir: "/home/pyodide/maker" });
+    py.runPython($("page-glue").textContent);
+    const info = call("page_load", bps, manifest);
+    page.times.load = performance.now() - t;
+    $("runtime-id").textContent = info.runtime + " (" + info.parts.join(", ") + ")";
+    for (const s of samples) {
+      const o = document.createElement("option");
+      o.value = s.file;
+      o.textContent = s.name;
+      $("sample").appendChild(o);
+    }
+  } catch (e) {
+    page.error = String(e);
+    say("rom-say", "The page couldn't load (" + e + ").", "bad");
+    return;
+  }
+  for (const id of ["rom", "oot", "project", "sample"]) $(id).disabled = false;
+  say("rom-say", "Choose your ROM.");
+  page.ready = true;
+}
+
+async function chooseRom(file) {
+  if (!file) return;
+  say("rom-say", "Reading " + file.name + "...");
+  await pause();
+  const t = performance.now();
+  const res = call("page_rom", new Uint8Array(await file.arrayBuffer()));
+  page.times.rom = performance.now() - t;
+  page.rom = res;
+  if (res.ok) say("rom-say", file.name + ": Majora's Mask US 1.0.", "ok");
+  else say("rom-say", file.name + ": " + res.error, "bad");
+  refresh();
+}
+
+// Ocarina of Time's ROM; the project that's chosen is checked again with it
+async function chooseOot(file) {
+  if (!file) return;
+  say("oot-say", "Reading " + file.name + "...");
+  await pause();
+  const res = call("page_oot", new Uint8Array(await file.arrayBuffer()));
+  page.oot = res;
+  if (res.ok) say("oot-say", file.name + ": Ocarina of Time US 1.0.", "ok");
+  else say("oot-say", file.name + ": " + res.error, "bad");
+  if (page.last) checkProject(page.last.text, page.last.name);
+}
+
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+// Each problem where it is (its place in words: makerkit/api.py's place), errors first as makerkit gives them
+function showProblems(id, diagnostics) {
+  const list = $(id);
+  list.textContent = "";
+  for (const d of diagnostics) {
+    const li = document.createElement("li");
+    li.className = d.level;
+    const where = document.createElement("span");
+    where.className = "where";
+    where.textContent = d.place || d.path || "the project";
+    const level = document.createElement("span");
+    level.className = "level";
+    level.textContent = d.level === "error" ? "Error: " : "Warning: ";
+    const what = document.createElement("span");
+    what.className = "what";
+    what.textContent = d.message;
+    li.append(where, level, what);
+    list.appendChild(li);
+  }
+}
+
+// The meter (makerkit/meter.py): its own warnings, then a line for each room, its heap and its object space each a
+// share of what the game has
+function showMeter(measures, diagnostics) {
+  const rooms = [];
+  for (const s of (measures && measures.scenes) || []) {
+    for (const r of s.rooms || []) rooms.push([s, r]);
+  }
+  $("meter").hidden = !rooms.length && !diagnostics.length;
+  showProblems("meter-problems", diagnostics);
+  const list = $("meter-rooms");
+  list.textContent = "";
+  const pct = (m) => (m && typeof m.share === "number" ? Math.round(m.share * 100) + "%" : "?");
+  for (const [s, r] of rooms) {
+    const heap = r.heap_door || r.heap;
+    const top = Math.max((heap && heap.share) || 0, (r.objects && r.objects.share) || 0);
+    const li = document.createElement("li");
+    li.className = top > 1 ? "over" : top > ((measures && measures.warn_share) || 0.8) ? "high" : "";
+    li.textContent = "scene " + s.name + ", room " + r.name + ": heap " + pct(r.heap) +
+      (r.heap_door ? " (" + pct(r.heap_door) + " with the room through a door)" : "") + ", objects " + pct(r.objects);
+    list.appendChild(li);
+  }
+}
+
+function checkProject(text, name) {
+  page.last = { text, name };
+  project = { text, name: name.replace(/\.json$/i, "") };
+  const t = performance.now();
+  let res;
+  try {
+    res = call("page_check", text);
+  } catch (e) {
+    res = { ok: false, error: String(e), warnings: [], diagnostics: [] };
+  }
+  res.ms = performance.now() - t;
+  res.name = name;
+  page.check = res;
+  const all = res.diagnostics || [];
+  const metered = (d) => (d.code || "").startsWith("meter.");
+  showProblems("problems", all.filter((d) => !metered(d)));
+  const meter = all.filter(metered);
+  showMeter(res.measures, meter);
+  const errors = all.filter((d) => d.level === "error").length, warnings = all.length - errors;
+  if (res.ok) {
+    say("project-say", name + ": fine. " + res.files + " scene and room files, " + res.messages + " messages, " +
+        res.records + " records" + (warnings ? "; " + plural(warnings, "warning") + " below." : "."), "ok");
+  } else {
+    say("project-say", name + ": " + (errors ? plural(errors, "error") + (warnings ? " and " +
+        plural(warnings, "warning") : "") + ", below: fix them to build its patch." : res.error), "bad");
+    project = null;
+  }
+  refresh();
+}
+
+async function chooseProject(file) {
+  if (!file) return;
+  $("sample").value = "";
+  checkProject(await file.text(), file.name);
+}
+
+async function chooseSample(name) {
+  if (!name) return;
+  $("project").value = "";
+  checkProject(await (await fetch("samples/" + name)).text(), name);
+}
+
+function refresh() {
+  $("build").disabled = !(page.rom && page.rom.ok && project);
+}
+
+function offer(id, data, name, label) {
+  if (saved[id]) URL.revokeObjectURL(saved[id]);
+  saved[id] = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
+  const a = $(id);
+  a.href = saved[id];
+  a.download = name;
+  a.textContent = label + " (" + name + ")";
+  a.hidden = false;
+}
+
+const KB = (n) => (n / 1024).toFixed(1) + " KB";
+
+async function build() {
+  $("build").disabled = true;
+  $("save-patch").hidden = $("save-rom").hidden = $("numbers").hidden = true;
+  say("build-say", "Building...");
+  await pause();
+  const t = performance.now();
+  let res;
+  try {
+    res = call("page_build", project.text);
+  } catch (e) {
+    res = { ok: false, error: String(e) };
+  }
+  const ms = performance.now() - t;
+  page.builds.push({ name: project.name, ok: res.ok, error: res.error || null, ms, times: res.times || {},
+                     sizes: res.sizes || {}, diagnostics: res.diagnostics || [] });
+  if (!res.ok) {
+    say("build-say", "It couldn't be built: " + res.error, "bad");
+    if ((res.diagnostics || []).length) showProblems("problems", res.diagnostics);
+    refresh();
+    return;
+  }
+  offer("save-patch", res.patch, project.name + ".bps", "Save the patch");
+  offer("save-rom", res.rom, project.name + ".z64", "Save the ROM, for an emulator");
+  say("build-say", "Built in " + (ms / 1000).toFixed(1) + " s.", "ok");
+  const n = res.sizes;
+  const rows = [["The patch", KB(n.patch)], ["The project in the ROM", KB(n.project) + " (its pool " + KB(n.pool) +
+    ", " + n.files + " scene and room files: " + KB(n.files_size) + ", " + KB(n.files_packed) + " compressed)"],
+    ["The ROM", (n.rom / 1048576).toFixed(0) + " MB"]];
+  const dl = $("numbers");
+  dl.textContent = "";
+  for (const [k, v] of rows) {
+    const dt = document.createElement("dt");
+    dt.textContent = k;
+    const dd = document.createElement("dd");
+    dd.textContent = v;
+    dl.append(dt, dd);
+  }
+  dl.hidden = false;
+  refresh();
+}
+
+$("rom").addEventListener("change", (e) => chooseRom(e.target.files[0]));
+$("oot").addEventListener("change", (e) => chooseOot(e.target.files[0]));
+$("project").addEventListener("change", (e) => chooseProject(e.target.files[0]));
+$("sample").addEventListener("change", (e) => chooseSample(e.target.value));
+$("build").addEventListener("click", build);
+start();
+</script>
+</body>
+</html>

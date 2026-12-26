@@ -1,0 +1,196 @@
+/* The editor as the game's own menus (look/look.js; README.md, "The game's look"): on while <html data-look> is a game's
+   key ("mm", "oot"), over the shapes ui/theme.css and ui/ornament.css give. No picture is here, only where each goes:
+   they're variables (--g-...) look/dress.js draws from the maker's own copy. The frame is the pause screen's stone, a
+   dialog its page, a button one of its plates (Play the A button's colour, Build the C buttons'), a slot the outline of
+   what's equipped, the panels the Bombers' Notebook's paper by day (data-shade="light") and the pause screen's dark wells
+   by night, a note the message box, and every word the message letters. */
+
+:root[data-look] {
+  --title: var(--g-letters), "Alegreya Sans", system-ui, sans-serif;
+  --font: var(--g-letters), "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  --display: var(--font);
+  --corner: round;
+  --r-fine: 2px; --r-control: 3px; --r-card: 3px; --r-dialog: 4px; --radius: 2px; --r-pill: 4px;
+  --gold: #fff04a; --gold-hi: #fff88f; --gold-deep: #8a7a1c; --gold-ink: #1c1a04; --gold-soft: #fff04a38;
+  --gold-glow: 0 0 0 2px #fff04a66;
+  --stage: #0b0d09; --glass: #0f110ce6; --glass-hover: #2b2d1ff2; --glass-line: #d8d89040; --glass-ink: #ffffff;
+  --glass-ink-2: #c9c9a6;
+  --message: #000000c4; --message-ink: #ffffff; --message-line: transparent;
+  --grain-paper: none; --filigree: none;
+  --press: none; --frame-shadow: 0 1px 0 #ffffd270; --word-shadow: none;
+  --heart-full: var(--g-heart-full); --heart-half: var(--g-heart-half); --heart-empty: var(--g-heart-empty);
+  --easy-full-ok: #00c800; --easy-full-warn: #fafa00; --easy-full-over: #ff3c28;
+}
+
+/* By day: the notebook's paper in a bright stone frame, its words cut into the stone */
+:root[data-look][data-shade="light"] {
+  --night: #a9a870; --night-2: #b9b881; --night-3: #cccb93; --night-line: #6d6c43; --night-ink: #14140a;
+  --night-ink-2: #22220f; --night-ink-3: #3a3a20; --night-good: #06400f; --night-warn: #5a3000; --night-bad: #6d0f06;
+  --bg: #cbc89f; --panel: #dedbb6; --surface: #efedcf; --sunk: #c9c69d; --ink: #1b1a0d; --ink-2: #37351f; --ink-3: #54512f;
+  --line: #89865a; --line-2: #b0ad80; --accent: #0f4f86; --accent-ink: #ffffff; --accent-soft: #c3dce6; --accent-line: #4f8fb4;
+  --error: #9b1c12; --error-soft: #efc9b4; --warn: #6d4600; --warn-soft: #f0dd96; --good: #17582a; --fill: #3f8a5a;
+  --plate: #efedcf; --map-paper: #d9d5ac; --map-ink: #2d2b16; --shadow: 0 6px 22px #00000059;
+  --g-frame: var(--g-stone); --g-frame-page: var(--g-page); --g-inside: var(--g-paper) 0 0 / 160px, #e4e2c0;
+  --slot: radial-gradient(ellipse at 50% 42%, #7d8263, #3b3f2c 58%, #191b12 96%); --slot-flat: #3b3f2c; --slot-edge: none;
+}
+:root[data-look="oot"][data-shade="light"] {
+  --night: #7f9dbd; --night-2: #92aecb; --night-3: #aac3da; --night-line: #46617e; --night-ink: #060d18;
+  --night-ink-2: #101c2c; --night-ink-3: #22364c;
+  --bg: #cfcabb; --panel: #dfdaca; --surface: #f0ecdf; --sunk: #cbc6b5; --ink: #17181c; --ink-2: #34363d; --ink-3: #4e5058;
+  --line: #85847c; --line-2: #b0aea2; --plate: #f0ecdf; --map-paper: #d9d3c0; --map-ink: #26282e;
+  --g-inside: var(--g-paper) 0 0 / 160px, #e2ddcf; --frame-shadow: 0 1px 0 #d8ecff70;
+  --slot: radial-gradient(ellipse at 50% 42%, #6d8096, #344252 58%, #151b23 96%); --slot-flat: #344252;
+}
+/* By night: the pause screen's dark wells, in stone gone dark */
+:root[data-look][data-shade="dark"] {
+  --night: #3d3c26; --night-2: #4a4930; --night-3: #5d5b3c; --night-line: #7d7b52; --night-ink: #ffffff;
+  --night-ink-2: #ecead0; --night-ink-3: #c6c49e; --night-good: #9dff8a; --night-warn: #ffd24a; --night-bad: #ffa294;
+  --bg: #0f110c; --panel: #161810; --surface: #212418; --sunk: #0b0d08; --ink: #ffffff; --ink-2: #dedcc2; --ink-3: #b0ae8c;
+  --line: #66653f; --line-2: #3f4029; --accent: #7fd2ff; --accent-ink: #04202e; --accent-soft: #17394b; --accent-line: #4b93b8;
+  --error: #ff9b8c; --error-soft: #47211a; --warn: #ffd24a; --warn-soft: #403510; --good: #9dff8a; --fill: #58b877;
+  --plate: #dcdab0; --map-paper: #b9b588; --map-ink: #1f1e10; --shadow: 0 8px 28px #000000a6;
+  --frame-shadow: 0 1px 2px #000000d0; --word-shadow: 0 1px 1px #000000b0;
+  --g-frame: var(--g-stone-dark); --g-frame-page: var(--g-page-dark); --g-inside: #14160ff5;
+  --slot: radial-gradient(ellipse at 50% 42%, #676b50, #2e3122 58%, #0f110b 96%); --slot-flat: #2e3122; --slot-edge: none;
+}
+:root[data-look="oot"][data-shade="dark"] {
+  --night: #26364a; --night-2: #30445c; --night-3: #415a76; --night-line: #5f7d9c; --night-ink-2: #dbe8f4; --night-ink-3: #aec4d8;
+  --bg: #0c0f14; --panel: #12161d; --surface: #1c222c; --sunk: #090c10; --ink-2: #d3dbe4; --ink-3: #9fadbb; --line: #46586b;
+  --line-2: #2b3745; --plate: #cfdae4; --map-paper: #b8b29c; --g-inside: #0f131af5; --stage: #090b0e;
+  --slot: radial-gradient(ellipse at 50% 42%, #596a7e, #273240 58%, #0d1218 96%); --slot-flat: #273240;
+}
+
+:root[data-look] {
+  body, .easy { letter-spacing: 0; }
+  .mono, code, pre, kbd { font-family: var(--mono); }
+  .art-game, .icon-game { display: inline-block; flex: none; stroke: none; }
+  .icon-pic { transform: scale(1.18); }
+
+  /* ------------------------------------------------------------------------------------------------- the frame: stone */
+  .easy-top, .pv-top, .top, .easy-strip, .rc-rail { background: var(--g-frame) 0 0 / auto; color: var(--night-ink);
+    text-shadow: var(--frame-shadow); }
+  .easy-top, .pv-top, .top { border-bottom: 1px solid #0c0c06; box-shadow: inset 0 2px 0 #ffffff45, inset 0 -3px 0 #00000059;
+    }
+  .easy-strip { border-top: 1px solid #0c0c06; box-shadow: inset 0 2px 0 #ffffff45, inset 0 -3px 0 #00000059; }
+  .rc-rail { border-right: 1px solid #0c0c06; box-shadow: inset 2px 0 0 #ffffff2e, inset -3px 0 0 #00000047; }
+  .moon, .ez-moon { filter: drop-shadow(0 1px 2px #000000a0); }
+
+  /* ------------------------------------------------------------------------------------------------ buttons: its plates */
+  .ez-btn, .rc-btn, .pv-btn, .wb-btn, .ch-btn, .ch-back, .ct-btn, .ct-chip, .em-add, .ez-tour-go, .ez-show, .es-dungeon-btn, .es-tile,
+  .ez-tb.ez-build, .ez-tb.ez-play, .pv-play-tb.ez-tb, .btn-primary, .top .btn-primary, .btn-play, .top .btn-play,
+  .ez-tb:hover:not(:disabled), .ez-tb.on, .ez-light, .top .btn:hover:not(:disabled) {
+    background: none; border: 1px solid transparent; border-image: var(--g-plate) 15 fill / 7px stretch; border-radius: 0;
+    box-shadow: none; color: #14140a; text-shadow: 0 1px 0 #ffffd270; }
+  .ez-btn:hover:not(:disabled), .rc-btn:hover, .pv-btn:hover, .wb-btn:hover, .ch-btn:hover, .ct-btn:hover, .em-add:hover, .ch-back:hover,
+  .ct-chip:hover,   .es-dungeon-btn:hover, .es-tile:hover, .ez-light:hover, .ez-show:hover { background: none; filter: brightness(1.12);
+    color: #14140a; }
+  .ez-btn:active:not(:disabled), .ez-tb:active:not(:disabled), .pv-btn:active { filter: brightness(0.86); }
+  &[data-shade="dark"] :is(.ez-btn, .rc-btn, .pv-btn, .wb-btn, .ch-btn, .ch-back, .ct-btn, .ct-chip, .ez-show, .es-dungeon-btn,
+    .es-tile, .ez-light,
+    .ez-tb:hover:not(:disabled), .ez-tb.on, .top .btn:hover:not(:disabled)) {
+    border-image-source: var(--g-plate-dark); color: #ffffff; text-shadow: 0 1px 2px #000000d0; }
+  /* A: go on, and Play */
+  .ez-tb.ez-play, .pv-play-tb.ez-tb, .btn-play, .top .btn-play, .ez-btn.ez-primary, .pv-btn.pv-primary, .wb-btn.primary,
+  .ch-btn.go, .ct-btn.big, .ez-tour-go, .em-add,
+  &[data-shade="dark"] :is(.ez-btn.ez-primary, .pv-btn.pv-primary, .wb-btn.primary, .ch-btn.go, .ct-btn.big) {
+    border-image-source: var(--g-a); color: #ffffff; text-shadow: 0 1px 2px #000000, 0 0 3px #00000090; }
+  /* C: Build */
+  .ez-tb.ez-build, .btn-primary, .top .btn-primary, .top .btn-primary:hover:not(:disabled), .ez-tb.on,
+  &[data-shade="dark"] .ez-tb.on { border-image-source: var(--g-c); color: #1c1a04; text-shadow: 0 1px 0 #ffffc080; }
+
+  /* --------------------------------------------------------------------------------------------- panels: paper, or wells */
+  .rc-palette, .ez-help, .rc-pop, .et-card, .pv-card, .ez-pop, .wb, .wb-gone, .wb-drawer, .wr-pop, .em-card, .rc-hand,
+  .ch-sec, .easy-middle, .tree, .inspector, .middle, .bottom, .menu-list { background: var(--g-inside); }
+  .ez-pop, .rc-pop, .wr-pop, .rc-hand, .et-card, .menu-list, .em-card { border: 6px solid transparent;
+    background-clip: padding-box; border-image: var(--g-slot) 15 / 9px / 2px; border-radius: 0; }
+
+  /* A dialog: a page of the pause screen, its title cut into the stone over it */
+  .ez-dialog, .pv-card { border: 0 solid transparent; border-width: 58px 26px 26px; background: var(--g-inside);
+    background-clip: padding-box; border-image: var(--g-frame-page) 60 60 60 60 / 58px 28px 28px; border-radius: 0;
+    corner-shape: round; box-shadow: 0 12px 40px #000000b0; }
+  .ez-dialog::after, .et-card::after, .pv-card::after { content: none; }
+  .ez-dialog > .ez-dialog-head { height: 58px; margin: -58px -14px 0; padding: 4px 8px 0 14px; }
+  .ez-dialog > .ez-dialog-head h2 { text-align: center; color: #14140a; text-shadow: var(--frame-shadow);
+    text-transform: uppercase; font-size: 24px; letter-spacing: 0.02em; }
+  &[data-shade="dark"] .ez-dialog > .ez-dialog-head h2 { color: #ffffff; }
+  .ez-dialog-body { margin: 0; padding-top: 18px; }
+  .ez-night, .ez-night-moon, .ez-night-hills { display: none; }
+
+  /* --------------------------------------------------------------------------------------------- slots, and the cursor */
+  .rc-tile, .wb-pick, .wb-item, .ch-tile, .look-tile, .use-tile { background: var(--slot); border: 1px solid transparent;
+    border-image: var(--g-slot) 15 / 6px; border-radius: 0; box-shadow: none; color: #ffffff; --ink: #ffffff; --ink-2: #e6e4cc;
+    --ink-3: #b0ae8c; --accent: #7fd2ff; text-shadow: 0 1px 1px #000000; }
+  .rc-tile:hover, .wb-pick:hover, .wb-item:hover, .ch-tile:hover:not(:disabled), .look-tile:hover, .use-tile:hover {
+    background: var(--slot); border-color: transparent; color: #ffffff; filter: brightness(1.18); }
+  .rc-tile.on, .wb-pick.on, .wb-item.on, .ch-tile.on, .look-tile.on, .use-tile.on { background: var(--slot); color: #fff04a;
+    border-image-source: var(--g-chosen); box-shadow: none; }
+  .rc-cat > .art { background-color: var(--slot-flat); border-radius: 0; box-shadow: 0 0 0 1px #00000080; }
+  .rc-cat { color: var(--night-ink-2); }
+  .rc-cat:hover { background: none; color: var(--night-ink); filter: brightness(1.15); }
+  .rc-cat.on { background: none; border-color: transparent; color: var(--night-ink); font-weight: 700; }
+
+  /* What's chosen: Majora's Mask's four dots going round it, or Ocarina of Time's four yellow corners */
+  .rc-tile.on::after, .wb-pick.on::after, .wb-item.on::after, .rc-cat.on > .art::after, .es-tile.here::after,
+  .ez-steps li.on button::after, .em-kind.on::after, .ch-tile.on::after, .look-tile.on::after, .use-tile.on::after {
+    z-index: 2; inset: -8px; border: 0; border-image: none; animation: look-round 4.3s linear infinite;
+    --x: calc(50% + 50% * cos(var(--look-turn))); --y: calc(50% + 50% * sin(var(--look-turn)));
+    background: var(--g-dot) var(--x) var(--y) / 13px no-repeat, var(--g-dot) calc(100% - var(--x)) calc(100% - var(--y)) / 13px no-repeat,
+      var(--g-dot) calc(50% - 50% * sin(var(--look-turn))) calc(50% + 50% * cos(var(--look-turn))) / 13px no-repeat,
+      var(--g-dot) calc(50% + 50% * sin(var(--look-turn))) calc(50% - 50% * cos(var(--look-turn))) / 13px no-repeat; }
+  .rc-cat.on > .art::after { inset: -9px -9px -2px; background-size: 11px; }  /* (clear of its name) */
+  &[data-look="oot"] :is(.rc-tile.on, .wb-pick.on, .wb-item.on, .rc-cat.on > .art, .es-tile.here, .ez-steps li.on button,
+    .em-kind.on, .ch-tile.on, .look-tile.on, .use-tile.on)::after { inset: -6px; background: none; animation: none;
+    border: 14px solid transparent; border-image: var(--g-corners) 48 / 14px; }
+  .ch-back { padding: 0 14px 0 10px; }
+  .pv-note { color: #b9b790; }
+  .ct-chip.on { border-image-source: var(--g-a) !important; color: #ffffff; text-shadow: 0 1px 2px #000000; }
+  &[data-look="mm"] .ch-sun, &[data-look="mm"] .ch-moon { width: 16px; height: 16px; border-radius: 0; box-shadow: none;
+    background: var(--g-sun) center / contain no-repeat; }
+  &[data-look="mm"] .ch-moon { background-image: var(--g-moon); }
+  .es-tile.here { filter: brightness(1.12); }
+  .es-tile.here .es-tile-name { color: inherit; font-weight: 700; }
+  .ez-x { color: inherit; }
+  .ez-x .art, .rc-stop .art { width: 32px !important; height: 32px !important; }
+  .es-dungeon-btn > .art { background-color: transparent; }
+  .es-dungeon-words small { color: inherit; }
+  .ez-chev, .es-chev, .es-dungeon-btn .es-chev { color: inherit; }
+  .rc-zoom button, .em-zoom button { color: #ffffff; background: var(--glass); }
+  .rc-zoom button:hover, .em-zoom button:hover { color: #ffffff; background: var(--glass-hover); }
+  .rc-views button[aria-pressed="true"] { color: #1c1a04; background: var(--gold); }
+
+  /* --------------------------------------------------------------------------------------------- notes: the message box */
+  .toast, .rc-tip, .ui-tip { background: var(--message); color: #ffffff; border: 0; border-radius: 14px;
+    text-shadow: 0 1px 2px #000000; box-shadow: none; }
+
+  /* ------------------------------------------------------------------------------------- the hearts and the magic meter */
+  .ez-lamp { width: 22px; height: 20px; }
+  .es-full { height: 11px; border-radius: 0; background: none; box-shadow: none; overflow: visible; padding: 0;
+    border: 1px solid transparent; border-image: var(--g-meter) 12 18 fill / 4px 5px; }
+  .es-full-fill, .es-full.warn .es-full-fill, .es-full.over .es-full-fill { top: 2px; bottom: 2px; border-radius: 0;
+    margin-left: 2px; max-width: calc(100% - 4px); background: var(--g-fill-ok) 0 0 / 100% 100%; }
+  .es-full.warn .es-full-fill { background-image: var(--g-fill-warn); }
+  .es-full.over .es-full-fill { background-image: var(--g-fill-over); }
+
+  /* What people say, as the game says it: its box, its letters at its own size, and its blue mark at the end */
+  .mp { background: #26301f; border-radius: 0; font-family: var(--g-letters), sans-serif; }
+  .mp-head { font-family: var(--font); }
+  .mp-box { background: var(--g-box) 0 0 / 100% 100% !important; border-radius: 0; }
+  .mp[data-type="1"] .mp-box { background: var(--g-sign) 0 0 / 100% 100% !important; border-radius: calc(var(--mp-s) * 6px); }
+  .mp[data-type="2"] .mp-box, .mp[data-type="8"] .mp-box { background-image: var(--g-box-2) !important; }
+  .mp-box.mp-none { background: none !important; }
+  .mp-i { justify-content: flex-start; font-size: calc(var(--mp-s) * 0.75px * var(--g-em)); font-weight: 400;
+    text-shadow: calc(var(--mp-s) * 0.8px) calc(var(--mp-s) * 0.8px) 0 #000000a0; }
+  .mp-end { width: calc(var(--mp-s) * 9px); height: calc(var(--mp-s) * 9px); overflow: hidden; text-indent: 100px;
+    background: var(--g-more-blue) center / contain no-repeat; }
+  .mp-boxwrap:last-child .mp-end { background-image: var(--g-end-blue); }
+
+  @media (max-width: 620px) { .ez-dialog > .ez-dialog-head h2 { font-size: 17px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .rc-tile.on::after, .wb-pick.on::after, .wb-item.on::after, .rc-cat.on > .art::after, .es-tile.here::after,
+    .ez-steps li.on button::after, .em-kind.on::after, .ch-tile.on::after, .look-tile.on::after, .use-tile.on::after {
+      animation: none; }
+  }
+}
+
+@property --look-turn { syntax: "<angle>"; inherits: false; initial-value: 45deg; }
+@keyframes look-round { from { --look-turn: 45deg; } to { --look-turn: 405deg; } }

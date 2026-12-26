@@ -1,0 +1,406 @@
+/*
+ * File: @FILE@.c
+ * Overlay: ovl_@NAME@
+ * Description: Mod - @ABOUT@
+ *
+ * Made by tools/kit.py new-actor (--kind event) from tools/templates/event.c.in: a puzzle or an event on the kit's
+ * general names (src/mod_event.h; docs/adding-things.md, "A puzzle or event"). Each rule it keeps is commented with the
+ * commit that paid for it: keep them as it grows.
+@unless solid
+ * Unseen where its place line puts it, it waits for its switch flag (a ModTrigger: a line crossed, a song, a room's
+ * clear are the same with another setter); then, once a cutscene that isn't a boss's can start (the side gate: never
+ * mid-fight) and Link can be held, a short cutscene shows a chest appearing, its place flag is set (its saved state, a
+ * row of the save-flag registry), and the chest stays there. Back later, the chest is there (opened or not, by its own
+ * flag) and nothing waits.
+@endif
+@if solid
+ * An event Link walks into (new-actor --solid): a seal standing where its place line puts it, its collision put on
+ * from its update while it stands. Its collision is its shape in tools/gen_solid_pieces.py,
+ *     @SHAPE@, written to @FILE@_piece.inc.c.
+ * It waits for its switch flag (a ModTrigger: a blow read with ModHurt_Read, a song, a room's clear are the same with
+ * another setter); then, once a cutscene that isn't a boss's can start (the side gate) and Link can be held, a short
+ * cutscene shows it giving way: its collision taken off, its place flag set (its saved state, a row of the save-flag
+ * registry). Back later, it's gone and nothing waits. A seal the scene has no room for keeps asking (never killed, never
+ * given way by itself): a seal that fails open lets Link through what it seals.
+@endif
+@if keep
+ * Its place flag is a keep row (new-actor --keep): what it did outlives the Song of Time.
+@endif
+ */
+
+#include "@FILE@.h"
+#include "mod_event.h"
+#include "mod_actor.h"
+@unless solid
+#include "overlays/actors/ovl_En_Box/z_en_box.h"
+// The room kit, an overlay kit (static functions compiled into its own overlay, what it doesn't call left out): its
+// chest (ModReward_Chest), and its room and adds (ModRoom, ModSpawns) if it grows them
+#include "kit/mod_boss_room.inc.c"
+@endif
+// Its triggers (the trigger kit: ModTrigger, an overlay kit)
+#include "kit/mod_boss_trigger.inc.c"
+@if object
+// Its object, OBJECT_MOD_@OUPPER@ (src/mod_objects.def, its model tools/models/@OBJECT@.py): gMod@OPASCAL@DL and
+// gMod@OPASCAL@XluDL at segment 6, and OBJECT_MOD_@OUPPER@_SCALE
+#include "objects/object_mod_@OBJECT@/object_mod_@OBJECT@.h"
+@endif
+@if foreign
+// Its object is a piece of another game's, OBJECT_MOD_@OUPPER@ (src/mod_foreign.def's @FOREIGN@, made from
+// tools/fills/@FOREIGN@.py): a hole of zeros in the patch, filled by the patcher from the player's own ROM. The places
+// in it the code names are offsets in it, FOREIGN_@OUPPER@_*, written from its program; every use of one sits in a
+// function that asks ModForeign_Has(MOD_FOREIGN_@OUPPER@) before it (tools/check_foreign.py)
+#include "foreign/@FOREIGN@.h"
+#include "mod_foreign.h"
+@endif
+@if solid
+// Its model and collision, the material every piece draws after (sSolidSetupDL) and the camera list its collision
+// names: generated, never edited here
+#include "@FILE@_piece.inc.c"
+@endif
+
+// Both culling flags, always: an actor outside its culling volume doesn't update at all, so it would miss its switch
+@unless drawn
+// (z_actor.c:2734-2741; 230e826). Unseen: no draw, so telekinesis and the gathering pass it by
+@endif
+@if drawn
+// (z_actor.c:2734-2741; 230e826)
+@endif
+#define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
+
+#define THIS ((@STRUCT@*)thisx)
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play);
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play);
+void @STRUCT@_Update(Actor* thisx, PlayState* play);
+@if drawn
+void @STRUCT@_Draw(Actor* thisx, PlayState* play);
+@endif
+
+void @STRUCT@_Wait(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Ready(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Cutscene(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Done(@STRUCT@* this, PlayState* play);
+
+@unless object foreign
+// Its object is GAMEPLAY_KEEP, always loaded (an actor whose object isn't is killed every frame: 230e826), so its place
+// line (an ADD) needs none of its own
+@endif
+@if object foreign
+// Its object is OBJECT_MOD_@OUPPER@: the one exception to "every actor of the mod's is GAMEPLAY_KEEP" (230e826). The
+// game points segment 6 at it for this actor, whose Init waits for it (z_actor.c:2613) and which is killed whenever it
+// isn't loaded (z_actor.c:2645-2646), so it's spawned only once its object is asked for: by a room whose object list
+// names it, by a place line (its object is the profile's: ModObject_Request), or by ModObject_Request(play,
+// OBJECT_MOD_@OUPPER@) before it's spawned
+@endif
+@if foreign
+// Where the player's ROMs didn't fill the piece, ModObject_Request refuses its object (ModForeign_ObjectAbsent: the
+// hole is zeros), so the actor never comes and nothing of the piece is drawn
+@endif
+@if solid
+// ACTORCAT_BG: solid actors update before Player, so Link meets where it is this frame, and the game moves its
+// collision once they all have (DynaPoly_UpdateContext, z_actor.c)
+@endif
+ActorProfile @NAME@_Profile = {
+    /**/ @ACTOR_ID@,
+    /**/ @CATEGORY@,
+    /**/ FLAGS,
+@unless object foreign
+    /**/ GAMEPLAY_KEEP,
+@endif
+@if object foreign
+    /**/ OBJECT_MOD_@OUPPER@,
+@endif
+    /**/ sizeof(@STRUCT@),
+    /**/ @STRUCT@_Init,
+    /**/ @STRUCT@_Destroy,
+    /**/ @STRUCT@_Update,
+@unless drawn
+    /**/ NULL,
+@endif
+@if drawn
+    /**/ @STRUCT@_Draw,
+@endif
+};
+
+@unless solid
+// The cutscene: the chest appears at its frame, and it's over at the last
+@endif
+@if solid
+// The cutscene: it gives way at its frame, and it's over at the last
+@endif
+#define @UPPER@_CS_CHEST 20
+#define @UPPER@_CS_END 60
+// Frames in a row its cutscene must have been able to start before its trigger is asked (the way into the room over)
+#define @UPPER@_SETTLE 10
+@unless solid
+// The chest: a small one, holding a red rupee
+#define @UPPER@_CHEST_TYPE ENBOX_TYPE_SMALL
+#define @UPPER@_CHEST_ITEM GI_RUPEE_RED
+@endif
+
+@unless keep
+// Its saved state: a place flag (MOD_FLAG_SAVED), a row of the save-flag registry (tools/mod_flags.py, written by
+// new-actor: for the cycle, as the scene's own flags are), never a week event bit or a latch of its own
+@endif
+@if keep
+// Its saved state: a place flag (MOD_FLAG_SAVED), a row of the save-flag registry (tools/mod_flags.py, written by
+// new-actor --keep: a keep row, so the Song of Time leaves it set), never a week event bit or a latch of its own
+@endif
+static ModFlag sSolved = { MOD_FLAG_SAVED, MOD_PLACE_FLAG_@UPPER@_DONE };
+
+#define @UPPER@_EV_CHEST 1
+static ModBossCue sCues[] = {
+    { @UPPER@_CS_CHEST, MODBOSSCUE_EVENT, 0, @UPPER@_EV_CHEST },
+    { @UPPER@_CS_END, MODBOSSCUE_END, 0, 0 },
+};
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+    ModFlag switchFlag;
+
+    // A passive Init: it runs inside Actor_Spawn, in stopped time too, and Destroy runs after an Init that kills
+    // itself. Nothing starts here: no cutscene, hold or claim (03abc77, 7d534bc)
+@if solid
+    // Its scale is its model's and its collision's (MODSOLID_SCALE: the game scales a solid actor's collision with
+    // it), and its collision isn't put on here: it runs before the room's own actors when a place line put it in, so
+    // Update asks the kit, counting theirs (ModSolid_Attach)
+    Actor_SetScale(&this->dyna.actor, MODSOLID_SCALE);
+    DynaPolyActor_Init(&this->dyna, 0);
+@endif
+@if object_plain
+    // Its object's units are world units x 10 (tools/import_model.py)
+    Actor_SetScale(&this->actor, OBJECT_MOD_@OUPPER@_SCALE);
+@endif
+@if foreign_plain
+    // Its piece's lists drawn at a scale of the stand-in's: make it what its own game drew them at
+    Actor_SetScale(&this->actor, 0.01f);
+@endif
+    ModBossCam_Init(&this->cs.cam);
+    // Its trigger: the switch flag in its params. Waiting on the side gate (ModTrigger_ForCutscene, after the setter):
+    // an event's cutscene never starts mid-fight, where it would hold Link while a boss goes on attacking (353de84)
+    switchFlag.kind = MOD_FLAG_SWITCH;
+    switchFlag.id = @UPPER@_GET_SWITCH(&this->@SELF@);
+    ModTrigger_Flag(&this->trigger, &switchFlag);
+    ModTrigger_ForCutscene(&this->trigger, @UPPER@_SETTLE);
+@unless solid
+    // Solved (its place flag): only the chest is put out
+@endif
+@if solid
+    // Solved (its place flag): it's given way, and never stands again
+@endif
+    if (ModFlag_Get(play, &sSolved)) {
+        this->solved = true;
+        this->actionFunc = @STRUCT@_Done;
+    } else {
+@if solid
+        this->standing = true;
+@endif
+        this->actionFunc = @STRUCT@_Wait;
+    }
+}
+
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Whatever it started ends here, and only what it started: safe in stopped time and while the scene is being taken
+    // down (a883bc7, 518b83d). A room change mid-cutscene lets Link go
+    ModBossCs_End(&this->cs, play, &this->@SELF@);
+@if solid
+    // Its collision off as it goes (a room change): nothing if it isn't on
+    if (ModSolid_IsAttached(&this->dyna)) {
+        ModSolid_Detach(&this->dyna, play);
+    }
+@endif
+}
+
+@unless solid
+/**
+ * Its chest, at its home, once the chest's object is in (the kit loads it where the scene lacks it): opened or not by
+ * its own chest flag, which the game keeps for the cycle
+ */
+static void @STRUCT@_PutChest(@STRUCT@* this, PlayState* play) {
+    if (this->chestOut) {
+        return;
+    }
+    this->chestOut = (ModReward_Chest(play, this->actor.room, &this->actor.home.pos, this->actor.home.rot.y,
+                                      @UPPER@_CHEST_TYPE, @UPPER@_CHEST_ITEM,
+                                      @UPPER@_GET_CHEST_FLAG(&this->actor)) != NULL);
+}
+@endif
+@if solid
+/**
+ * It gives way: its collision off (the kit's ModSolid_Detach, its bgId forgotten so it's never taken off twice), and
+ * it stands no more (Update never puts it on again, Draw draws nothing)
+ */
+static void @STRUCT@_GiveWay(@STRUCT@* this, PlayState* play) {
+    if (ModSolid_IsAttached(&this->dyna)) {
+        ModSolid_Detach(&this->dyna, play);
+        this->dyna.bgId = BGACTOR_NEG_ONE;
+    }
+    this->standing = false;
+}
+@endif
+
+/**
+ * Waiting for its switch. The trigger is asked only once a cutscene that isn't a boss's could have started for a few
+ * frames in a row (the kit's side gate), so it never fires mid-fight
+ */
+void @STRUCT@_Wait(@STRUCT@* this, PlayState* play) {
+    if (!ModTrigger_Update(&this->trigger, play)) {
+        return;
+    }
+@unless solid
+    // The chest's object, asked for now so it's in by the cutscene's frame
+    ModObject_Request(play, OBJECT_BOX);
+@endif
+    // Link waited for, never pulled off Epona or out of a vehicle for a cutscene (freeAfter -1)
+    ModBossCsGate_Init(&this->gate, 0, -1);
+    this->actionFunc = @STRUCT@_Ready;
+}
+
+/**
+ * Its cutscene begins on the frame both gates say so: the side gate (no boss fight on, which ModBossCs_Begin doesn't
+ * ask) and Link where a hold begins (e4fd13a: a cutscene on Epona crashed the game). False changes nothing: asked again
+ * next frame
+ */
+void @STRUCT@_Ready(@STRUCT@* this, PlayState* play) {
+    if (!ModEvent_CanStartCutscene(play) || !ModBossCsGate_Update(&this->gate, play, &this->cs.cam)) {
+        return;
+    }
+    if (!ModBossCs_Begin(&this->cs, play, &this->@SELF@, 0)) {
+        return;
+    }
+    this->actionFunc = @STRUCT@_Cutscene;
+}
+
+void @STRUCT@_Cutscene(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    s32 t = ModBossCs_Tick(&this->cs, play);
+
+    if (t == 0) {
+        return;
+    }
+    // Its shot is the kit's rig, placed from Link and its spot as they stand (6e2f4b1, 40007fe)
+    if (t == 1) {
+        ModBossCam_TwoShot(&this->cs.cam, play, &player->actor, &this->@SELF@, 0, 80.0f, 60.0f, 1.0f);
+    }
+@unless solid
+    if (this->solved) {
+        @STRUCT@_PutChest(this, play);
+    }
+@endif
+    switch (ModBossCs_Cues(&this->cs, play, &this->@SELF@, sCues, ARRAY_COUNT(sCues))) {
+        case @UPPER@_EV_CHEST:
+@unless solid
+            // Solved: its place flag set before anything can stop it (a game over, a room change), and the chest out
+            ModFlag_Set(play, &sSolved);
+            this->solved = true;
+            Audio_PlaySfx(NA_SE_SY_CORRECT_CHIME);
+            @STRUCT@_PutChest(this, play);
+@endif
+@if solid
+            // Solved: its place flag set before anything can stop it (a game over, a room change), and it gives way
+            ModFlag_Set(play, &sSolved);
+            this->solved = true;
+            Audio_PlaySfx(NA_SE_SY_CORRECT_CHIME);
+            @STRUCT@_GiveWay(this, play);
+@endif
+            break;
+
+        case MODBOSSCS_DONE:
+            ModBossCs_End(&this->cs, play, &this->@SELF@);
+            this->actionFunc = @STRUCT@_Done;
+            break;
+    }
+}
+
+/**
+@unless solid
+ * Solved: the chest stays (asked again until its object is in). A reward that's one of the mod's items is ModItem_Give
+ * (mod_item.h), given before Link is let go
+@endif
+@if solid
+ * Solved: given way, nothing left to do. A reward that's one of the mod's items is ModItem_Give (mod_item.h), given
+ * before Link is let go
+@endif
+ */
+void @STRUCT@_Done(@STRUCT@* this, PlayState* play) {
+@unless solid
+    @STRUCT@_PutChest(this, play);
+@endif
+}
+
+void @STRUCT@_Update(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Everything it does runs from here, so a time stop freezes it all, its trigger and its cutscene's clock with it
+    // (7d534bc; da47a91)
+@if solid
+    // Its collision on while it stands, once the scene's solid budget has room for it (ModSolid_Fits). Refused (the
+    // budget full: MODSOLID_REFUSED) or waiting (two rooms up: MODSOLID_WAIT), it asks again next frame: never killed,
+    // never given way by itself, so the seal never fails open
+    if (this->standing && !ModSolid_IsAttached(&this->dyna)) {
+        ModSolid_Attach(&this->dyna, play, &sSolid@SHAPE@Col);
+    }
+@endif
+    this->actionFunc(this, play);
+    if (MODBOSSCS_IS_ON(&this->cs)) {
+        ModBossCam_Update(&this->cs.cam, play);
+    }
+}
+@if drawn
+
+void @STRUCT@_Draw(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Only drawing here: nothing that moves, counts or changes state (da47a91). The game has set the matrix to its
+    // place, rotation and scale (Actor_Draw)
+@endif
+@if solid
+    // Drawn while it stands, put on or still asking: given way, it's gone
+    if (!this->standing) {
+        return;
+    }
+@endif
+@if solid_bare
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL25_Opa(play->state.gfxCtx);
+    gSPDisplayList(POLY_OPA_DISP++, sSolidSetupDL);
+    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+    gSPDisplayList(POLY_OPA_DISP++, sSolid@SHAPE@DL);
+    CLOSE_DISPS(play->state.gfxCtx);
+@endif
+@if object
+    OPEN_DISPS(play->state.gfxCtx);
+@endif
+@if solid_object
+    // Its object at its own scale, under the collision's (MODSOLID_SCALE, the actor's)
+    Matrix_Scale(OBJECT_MOD_@OUPPER@_SCALE / MODSOLID_SCALE, OBJECT_MOD_@OUPPER@_SCALE / MODSOLID_SCALE,
+                 OBJECT_MOD_@OUPPER@_SCALE / MODSOLID_SCALE, MTXMODE_APPLY);
+@endif
+@if object
+    // Its solid faces, then its see-through ones (each material sets itself up after the game's setup display list)
+    Gfx_SetupDL25_Opa(play->state.gfxCtx);
+    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+    gSPDisplayList(POLY_OPA_DISP++, gMod@OPASCAL@DL);
+    Gfx_SetupDL25_Xlu(play->state.gfxCtx);
+    MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+    gSPDisplayList(POLY_XLU_DISP++, gMod@OPASCAL@XluDL);
+    CLOSE_DISPS(play->state.gfxCtx);
+@endif
+@if foreign
+    // Nothing of the piece unless the patcher filled it (its object is refused without it, so this actor never comes
+    // then; the ask is the fill's rule, tools/check_foreign.py). Segment 6 is its object; its lists are its game's,
+    // drawn as they are after the game's setup display list
+    if (!ModForeign_Has(MOD_FOREIGN_@OUPPER@)) {
+        return;
+    }
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL25_Opa(play->state.gfxCtx);
+    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+@FDRAW_SEGMENTS@    gSPDisplayList(POLY_OPA_DISP++, MOD_FOREIGN_ADDR(6, FOREIGN_@OUPPER@_@FROOT@));
+    CLOSE_DISPS(play->state.gfxCtx);
+@endif
+@if drawn
+}
+@endif

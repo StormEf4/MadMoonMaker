@@ -1,0 +1,28 @@
+"""@ABOUT@"""
+# @ID@: a sound effect of the mod's own, in the @LOWER@ bank.
+# Its line is in src/mod_sfx.def and its sound here, written into sequence 0 by tools/gen_sfx.py (scripts/check.sh
+# checks sequence 0 has it under the same id as C).
+#
+# Made by tools/kit.py new-sfx from tools/templates/sfx.py.in with a stand-in sound (two short notes on the bank's
+# font's first instrument): make it what it is, then run tools/gen_sfx.py. A sound is layers playing at once, each
+# one of
+#   s.layer(instrument=N)         an instrument of the bank's font, by its program number: `tools/kit.py font 0`
+#                                 (or 1) lists each with its samples and the game's sounds that use it, from your
+#                                 extracted ROM (without one, their `instr SF<font>_INST_N` in seq_0.prg.seq);
+#   s.layer(effect=N)             one of that font's effects (SF<font>_EFFECT_N, numbered by `tools/kit.py font`), a
+#                                 sample played as it was made;
+#   s.layer(instrument="NAME")    an instrument of the mod's own (tools/instruments/, tools/kit.py new-instrument): a
+#                                 voice, its font loaded with sequence 0 and kept;
+# with transpose (semitones), pan (0-127, 64 the middle) and envelope ([(delay, level)...], levels up to 32700,
+# about 240 delays a second; an effect's layer without one is held flat). Then its notes: note("C4", ticks, velocity),
+# rest(ticks), slide_from("G4", ticks) (the next note slides into its own pitch from there over its first ticks, never
+# more than the note), repeat(times, body). Sequence 0 plays 96 ticks a second, notes from
+# A0 to C6 (seqkit.pitch); the sound lasts as long as its longest layer (20 seconds at most).
+#
+# This bank's font: Soundfont_@FONT@ (SF@FONT@_*). Its layers at once: @MOST@ at most (its channels clear that many).
+
+
+def sound(s):
+    blip = s.layer(instrument=0)
+    blip.note("C4", 12, 90)
+    blip.note("G4", 18, 80)

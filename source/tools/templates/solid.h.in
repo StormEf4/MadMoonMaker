@@ -1,0 +1,12 @@
+#ifndef @GUARD@
+#define @GUARD@
+
+#include "global.h"
+#include "mod_solid.h"
+
+typedef struct @STRUCT@ {
+    DynaPolyActor dyna; // Its collision (dyna.bgId, on once it fits: ModSolid_Attach)
+    s16 timer;          // Frames since it was spawned
+} @STRUCT@;
+
+#endif

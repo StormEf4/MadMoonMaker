@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Icons: the icon painter (the editor's dev page)</title>
+<!-- The items part's icon page (maker/README.md, "Text and icons in the editor"): each item of the items sample in
+     IconPainter, its value as the project would hold it. Served as the build page's folder is
+     (dist/editor/dev/icon.html): ../../samples/items.json. -->
+<style>
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #f6f7f9; color: #1d2330; }
+  .page { display: grid; grid-template-columns: 200px 1fr; min-height: 100vh; }
+  nav { background: #fff; border-right: 1px solid #d8dde4; padding: 10px; }
+  nav button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 4px 6px;
+    border-radius: 4px; font: inherit; font-size: 13px; cursor: pointer; color: inherit; }
+  nav button[aria-current=true] { background: #e3ebfb; color: #1f4fae; }
+  main { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+  h1 { font-size: 16px; margin: 0; }
+  pre { font-size: 11px; background: #fff; border: 1px solid #d8dde4; border-radius: 6px; padding: 8px; max-width: 760px;
+    max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-all; margin: 0; }
+</style>
+</head>
+<body>
+<div id="app">Loading…</div>
+<script type="module" src="./icon-page.js"></script>
+</body>
+</html>

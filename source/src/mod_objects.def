@@ -1,0 +1,23 @@
+/*
+ * The mod's own objects: a line each, read into the game's object table after the game's own lines by
+ * src/mod_object_table.h (docs/how-it-works.md, "Imported models, and objects of the mod's own"). tools/kit.py
+ * new-model --object writes a line, and `tools/kit.py list objects` shows them.
+ *
+ *   DEFINE_MOD_OBJECT(object_mod_<name>, OBJECT_MOD_<NAME>)
+ *
+ * with the game's DEFINE_OBJECT's fields:
+ * - object_mod_<name>: its file, src/objects/object_mod_<name>/object_mod_<name>.c, written by tools/import_model.py
+ *   from its model's description (tools/models/<name>.py, its output "object") with its header (.h, the names an actor
+ *   uses), and its segment in the ROM layout (spec/mod_objects.inc, linked at segment 6): the game's object table
+ *   names the segment by it;
+ * - OBJECT_MOD_<NAME>: its id, 0x283 on (the game's end at 0x282), which an actor's profile names: the game loads the
+ *   object into the object space (a room's object list, or ModObject_Request) and points segment 6 at it for the
+ *   actor (and kills an actor whose object isn't loaded).
+ *
+ * Append only: a line's place is its id, which a scene's object lists and the actors' profiles name, so a line never
+ * moves and never goes. scripts/check.sh (tools/check_objects.py) checks every line: its id unused and in range, its
+ * files written and in the ROM layout, and that each object's file is only its own data and links on its own at
+ * segment 6.
+ */
+
+// (The end of the list: tools/kit.py new-model --object adds new lines above this one)

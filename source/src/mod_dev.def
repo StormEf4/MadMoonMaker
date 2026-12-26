@@ -1,0 +1,37 @@
+/*
+ * Mod: the developer kit's tools, one line each (see mod_dev.h): what helps build and try the mod's new things, each
+ * turned on and off on the title screen's Options page (before a file's loaded, for every file) or with the Developer
+ * Kit in the pouch, and asked with ModDev_On(MOD_DEV_X) wherever it acts. Each file that needs a column defines
+ * MOD_DEV to pick it out and includes this file.
+ *
+ * Append only. A line's place is its tool's bit in what the flash keeps for every file (the options page's: z_mod_dev.c),
+ * so a line is never moved or taken out, and a new tool goes at the end: tools/kit.py new-devtool writes it, and its two
+ * boxes.
+ *
+ * MOD_DEV(tool, name, on, offText, onText)
+ * - tool:    its name (MOD_DEV_*), what everything that acts on it asks: ModDev_On(MOD_DEV_X)
+ * - name:    its name on the title screen's Options page, in the file select's font (letters, digits, space, - . :),
+ *            at most MOD_DEV_NAME_MAX of them (tools/kit.py list devtools checks it)
+ * - on:      whether it's on in a flash that has never kept the tools (a new cartridge or emulator save): 0 or 1
+ * - offText, onText: its box in the Developer Kit's menu while it's off and while it's on, a question of three
+ *            choices (turn it on or off, the next tool, close: new-text --choices, its defines in mod_dev.h)
+ */
+// clang-format off
+
+// One hit kills: any blow of Link's takes all of an enemy's health, a boss's down to its next phase
+MOD_DEV(MOD_DEV_ONE_HIT_KILL, "One hit kills", 0, MOD_DEV_TEXT_ONE_HIT_KILL_OFF, MOD_DEV_TEXT_ONE_HIT_KILL_ON)
+// Boss blows: the boss whose fight is on takes a sword blow of Link's every MOD_DEV_BLOW_EVERY frames, read through the
+// kit's hit reading (ModHurt_Read, its damage its own, never bounced) and taken as any blow: what a play test can't
+// land by hand
+MOD_DEV(MOD_DEV_BOSS_BLOWS, "Boss blows", 0, MOD_DEV_TEXT_BOSS_BLOWS_OFF, MOD_DEV_TEXT_BOSS_BLOWS_ON)
+// All blades: every blade the blade slot offers counts as owned while it's on (nothing saved changes): the Master
+// Swords before their story gives them (mod_blade.h)
+MOD_DEV(MOD_DEV_ALL_BLADES, "All blades", 0, MOD_DEV_TEXT_ALL_BLADES_OFF, MOD_DEV_TEXT_ALL_BLADES_ON)
+// Head marker: a marker on human Link's head (MOD_WEAR_HEAD_MARKER, asked from the developer kit's drawLink row), for
+// the play test's wear on a limb other than a hand and its hiding in first person (mod_wear.h)
+MOD_DEV(MOD_DEV_HEAD_MARKER, "Head marker", 0, MOD_DEV_TEXT_HEAD_MARKER_OFF, MOD_DEV_TEXT_HEAD_MARKER_ON)
+// All songs: every song of the mod's counts as learned while it's on (ModSong_Learned; nothing saved changes): a song
+// tried before the story that gives it, and the play test's way to play one a hollow ROM can't give (mod_song.h)
+MOD_DEV(MOD_DEV_ALL_SONGS, "All songs", 0, MOD_DEV_TEXT_ALL_SONGS_OFF, MOD_DEV_TEXT_ALL_SONGS_ON)
+
+// clang-format on

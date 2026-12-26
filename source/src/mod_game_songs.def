@@ -1,0 +1,38 @@
+/*
+ * Mod: songs of the game's taken in one place, one line each (see mod_song.h, "A song of the game's taken"): the game's
+ * own song played in free play where a line holds is the mod's, that playing only. The message system asks the
+ * dispatcher's onGameSong point once a song of the game's has been heard (its chime played and its box shown, before
+ * the game decides what it does), and the songs' row walks these lines: the first that holds wins; with none, the song
+ * is the game's as ever (the next playing is asked again). Never a change to the game's song table or a hook of its
+ * own. Each file that needs a column defines MOD_GAME_SONG to pick it out and includes this file.
+ *
+ * Its place is the line's id in the ability registry (MOD_ABILITY_GAME_SONG, its fight rule), so a line may go
+ * anywhere (the first that holds wins: a scene's line above an ANY_SCENE one for the same song); tools/kit.py
+ * new-game-song adds one at the end, tools/kit.py list game-songs shows them.
+ *
+ * MOD_GAME_SONG(name, song, scene, when, does, text, entrance, onSong, fight)
+ * - name:     its name (MOD_GAME_SONG_*): its line in the ability registry, which a boss's rules name.
+ * - song:     the game's song (OCARINA_SONG_*, one of the songs Link plays in free play: never the scarecrow's, the
+ *             Termina Field wall's or the Ballad of the Wind Fish, which the game writes or hears only as it runs).
+ * - scene:    where (SCENE_*, a scene of the mod's own's SCENE_MOD_*, or MODSONG_ANY_SCENE).
+ * - when:     a code-segment query, s32 (*)(PlayState*), that must hold too (its header included by z_mod_song.c), or
+ *             NULL. A pure question: it's asked as the message system draws.
+ * - does:     MODSONG_NOTE (heard: ModNote_Song(song) for whoever listens, an event or a boss; no game actor hears it),
+ *             MODSONG_WARP (the game's warp fade to `entrance`), MODSONG_MODULE (`onSong`, once), each once Link is
+ *             free and time moves; or MODSONG_REFUSE (the game's restricted-song box, `text` shown in it: a text of
+ *             tools/kit.py new-text, or 0 for the game's own "you can't play that here"). A line that takes it (NOTE,
+ *             WARP, MODULE) leaves it the game's while that song's own restriction is raised (the scene's, a
+ *             minigame's, a fight's MODBOSSFIGHT_NO_SONGS), and a WARP while the Song of Soaring's is, so the game
+ *             refuses it as ever.
+ * - text:     MODSONG_REFUSE's box (0: the game's own); 0 otherwise.
+ * - entrance: MODSONG_WARP's ENTRANCE(scene, spawn) (never into a scene of the mod's whose way out is the way back);
+ *             0 otherwise.
+ * - onSong:   MODSONG_MODULE's function, void (*)(PlayState*), in its module; NULL otherwise.
+ * - fight:    its fight rule (MOD_FIGHT_*): refused in a boss fight, the line doesn't hold (the song is the game's).
+ *
+ * The scenes' own lines come with their pieces (the adult's Temple of Time, phase 2's); the trial build writes its
+ * own into its throwaway checkout.
+ */
+// clang-format off
+
+// clang-format on

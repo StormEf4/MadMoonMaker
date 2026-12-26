@@ -1,0 +1,40 @@
+/*
+ * Mod: the mod's own ocarina songs, one line each (see mod_song.h): melodies Link learns and plays in free play beside
+ * the game's own, each doing something when it's played. Each file that needs a column defines MOD_SONG to pick it out
+ * and includes this file.
+ *
+ * Append only. A line's place is its song's id, MOD_SONG_FIRST (0x40) plus its place: what the message system's
+ * lastPlayedSong holds when it's played (what a listener waits for: ModNote_Song, a boss's MODBOSS_ENC_SONG, a
+ * trigger's MOD_TRIGGER_SONG), and its line in the ability registry, which a boss's rules name. A line is never moved
+ * or taken out, and a new song goes at the end. tools/kit.py new-song adds one; tools/kit.py list ocarina shows them.
+ *
+ * MOD_SONG(song, title, notes, instrument, learned, fight, can, does, entrance, onSong)
+ * - song:     its name (MOD_SONG_*). This line is the only place its id is given.
+ * - title:    what it's called, in words (tools/kit.py's lists and its teaching text; never in the game's code).
+ * - notes:    its notes, a string of the ocarina's buttons: A (A), v (C-Down), > (C-Right), < (C-Left), ^ (C-Up); 5 to
+ *             8 of them (free play keeps the last eight). Never a song of the game's, one inside it or it inside one,
+ *             nor another line's of the same instrument either way (the game checks every learned song at each note,
+ *             and so does the mod: the shorter would always be heard first): tools/check_songs.py. One of the nine
+ *             songs of Ocarina of Time's the Termina Field wall may show is allowed as itself only: titled as it
+ *             (check_songs.OOT_WALL_TITLES: "Prelude of Light"...), on MODSONG_OCARINA.
+ * - instrument: what it's played on. MODSONG_OCARINA: Link's own ocarina, in whatever form he plays it (the game's free
+ *             play, beside the game's songs). Or an OCARINA_INSTRUMENT_* (z64ocarina.h): heard only in that
+ *             instrument's free play, which an actor of the mod's opens (ModSong_OpenFreePlay: a horn, an organ), never
+ *             on the ocarina; its notes are checked against that instrument's other lines, and the game's songs.
+ * - learned:  its place flag (MOD_PLACE_FLAG_*, a keep row of tools/mod_flags.py), set when it's taught
+ *             (ModSong_Teach, its text MOD_SONG_TEXT_<NAME>), or for an untaught line (no teaching text: new-song
+ *             --untaught) when the story that gives it calls ModSong_Recall, its notes told by no text or README
+ *             line of the mod's; or MODSONG_KNOWN for one Link knows from the start.
+ * - fight, can: its line in the ability registry (mod_ability.h, kind MOD_ABILITY_SONG): whether a boss fight refuses
+ *             it (MOD_FIGHT_*: songs work in boss fights, the user's decision, unless one would break the fight or its
+ *             story), and what it can do (MOD_CAN_*: a warp takes Link to another scene, MOD_CAN_TRAVEL).
+ * - does:     what playing it does, besides handing it to whoever listens: MODSONG_NOTE (nothing more), MODSONG_WARP
+ *             (the game's warp fade to `entrance`) or MODSONG_MODULE (its module's `onSong`), once Link is free.
+ * - entrance: a warp's ENTRANCE(scene, spawn) (a scene of the mod's own too: ENTRANCE(MOD_<NAME>, spawn), but never one
+ *             whose way out is the way back: only a door marking it may lead in); 0 otherwise.
+ * - onSong:   a module song's function, in its module (void onSong(PlayState* play), its header included by
+ *             z_mod_song.c); NULL otherwise.
+ */
+// clang-format off
+
+// clang-format on

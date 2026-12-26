@@ -1,0 +1,32 @@
+#ifndef @MGUARD@
+#define @MGUARD@
+
+#include "ultra64.h"
+
+struct PlayState;
+struct Player;
+
+/**
+ * Mod: @ABOUT@ (see z_mod_@MODULE@.c).
+ *
+ * A module of the code segment (made by tools/kit.py new-module from tools/templates/module.h.in): the game calls it
+ * only through its row in the lifecycle dispatcher (sModules, z_mod_hooks.c), and the mod's overlays can call it
+ * (they can't call each other). What it keeps is in every scene's memory: a helper an actor calls, with no state of
+ * its own here, is an overlay kit instead (src/kit/<name>.inc.c; z_mod_@MODULE@.c says why).
+ */
+
+// What it keeps in RAM. Each field says how long it lasts: until the scene changes (reset in OnSceneStart), the cycle
+// (OnCycleReset, which a loaded file runs too), or for good (then it belongs in the save: a row of tools/mod_flags.py,
+// or, by default now, a field of SaveInfo.modSave, mod_save.h)
+typedef struct @MSTRUCT@State {
+    /* 0x00 */ s16 timer; // Frames since the scene started (scene)
+} @MSTRUCT@State;
+
+extern @MSTRUCT@State @GLOBAL@;
+
+// The dispatcher's (z_mod_hooks.c)
+void @MPREFIX@_OnSceneStart(struct PlayState* play);
+void @MPREFIX@_OnCycleReset(void);
+void @MPREFIX@_UpdateWorld(struct PlayState* play, struct Player* player);
+
+#endif

@@ -1,0 +1,255 @@
+// The make lane's palette (EASY.md, "Shared pieces": src/rooms/palette.js): every category of simple mode's palette, in
+// its order (the other lanes put their parts in theirs), and the parts this lane owns: the things (chest, pot, crate,
+// sign, pickup, crystal), one enemy for each enemy the format offers, the scenery (the kit's pieces) and the puzzles
+// (switch, torch, push block: each in one place, the puzzles, as the parts a maker connects). Each is put through the store as one step of the undo,
+// with defaults that check clean (model.js's newThing), and answers the pointer of what it made.
+import { lookArt } from "../boss/body.js";
+import { creatureName, creatureOf } from "../boss/fighters.js";
+import { join } from "../lib/pointer.js";
+import { hasArt } from "../ui/art.js";
+import { schemaFiles } from "../forms/schema.js";
+import { store } from "../store.js";
+import { itemArt } from "../items/pics.js";
+import { modelArt, modelName } from "../models/catalog.js";
+import { ENEMIES } from "../people/words.js";
+import { registerCategory, registerPart } from "./palette.js";
+import { PIECE_KINDS, brushParts, cellMiddle, gridOf, isCell, letterAt, newThing, spawnHere } from "./model.js";
+
+export const CATEGORIES = [
+  { id: "ground", label: "Ground", order: 10, tip: "Floors at a height, pits, water, stairs, slopes and walls" },
+  { id: "scenery", label: "Scenery", order: 20, tip: "Ruins, statues, trees, fountains, furniture" },
+  { id: "things", label: "Things", order: 30, tip: "Chests, pots, crates, signs, pickups and crystals" },
+  { id: "enemies", label: "Enemies", order: 40, tip: "Creatures that fight Link" },
+  { id: "puzzles", label: "Puzzles", order: 50, tip: "Switches, torches, push blocks and rules: the parts you " +
+    "connect to what they open" },
+  { id: "doors", label: "Doors", order: 60, tip: "Doors, bars and where Link starts" },
+  { id: "people", label: "People", order: 70, tip: "People to talk to" },
+  { id: "boss", label: "Boss", order: 80, tip: "The dungeon's boss" },
+  { id: "items", label: "Items", order: 90, tip: "Your own items",
+    // (a project with none yet: what an item of its own is, and the button that makes one)
+    empty: { when: (p) => !(p && Array.isArray(p.items) && p.items.length), part: "item:new", button: "Make an item",
+             line: "No items of your own yet: make one, put it where Link finds it, then paint it and say what it does." } },
+];
+for (const c of CATEGORIES) registerCategory({ ...c, art: `cat:${c.id}` });
+
+// The things and the puzzles, each in the palette's order: [kind, name, tip]. A part is in one category only: the
+// switch, the torch and the push block are puzzles, the parts a maker connects to what they open or change
+export const THING_PARTS = [
+  ["chest", "Chest", "Holds a treasure: Link opens it"],
+  ["pot", "Pot", "Link lifts it and throws it; it breaks"],
+  ["crate", "Crate", "A wooden crate Link lifts, throws and breaks"],
+  ["sign", "Sign", "A signpost with words to read"],
+  ["pickup", "Pickup", "A Rupee, a heart or a key lying on the floor"],
+  ["thing", "Crystal", "A glowing crystal that spins or bobs: touching it can heal Link, hurt him or give him Rupees"],
+];
+export const PUZZLE_PARTS = [
+  ["switch", "Switch", "A floor switch Link steps on. It's a puzzle: connect it to the door, bars or chest it opens"],
+  ["torch", "Torch", "A torch on a stand, lit or waiting for Link to light it. It's a puzzle: connect it to what " +
+    "lighting it opens"],
+  ["block", "Push block", "A heavy block Link pushes along the floor. It's a puzzle: a switch can make it appear or " +
+    "go away"],
+];
+
+// The enemies the format offers (puzzles.schema.json's), each its name and what it does
+export const ENEMY_PARTS = Object.fromEntries(Object.entries(ENEMIES).map(([k, e]) => [k, [e.name, e.about]]));
+
+export const SCENERY_PARTS = {
+  column: ["Column", "A stone column"],
+  broken_column: ["Broken column", "A column snapped off"],
+  block: ["Stone block", "A rough block of stone to climb on or hide behind"],
+  wall: ["Ruined wall", "A crumbling stretch of wall"],
+  arch: ["Arch", "A stone arch Link walks under"],
+  stairs: ["Steps", "A short flight of stone steps"],
+  spire: ["Spire", "A tall twisting spire"],
+  hut: ["Hut", "A small round hut with a doorway"],
+  statue: ["Statue", "A hooded watcher of stone, leaning on a sword"],
+  obelisk: ["Obelisk", "A tall stone needle, carved all over"],
+  pedestal: ["Pedestal", "A carved stand of stone"],
+  fountain: ["Fountain", "A fountain with water in its bowl and its basin"],
+  well: ["Well", "A round well under a small roof"],
+  pavilion: ["Pavilion", "A ring of columns under a roof, open to walk through"],
+  tree: ["Tree", "A tree, every one with boughs of its own; without its leaves, a dead one"],
+  boulder: ["Boulder", "A big rough rock"],
+  crystals: ["Crystals", "Crystals growing out of the floor"],
+  mushroom: ["Mushroom", "A mushroom taller than Link"],
+  fence: ["Fence", "A stretch of wooden fence"],
+  lamp: ["Lamp post", "A lamp on an iron post"],
+  table: ["Table", "A wooden table"],
+  bookcase: ["Bookcase", "A bookcase full of books"],
+};
+
+// (read when the palette is shown: the format's files are loaded after the parts register)
+function enemyKinds() {
+  try {
+    return schemaFiles().get("puzzles.schema.json").$defs.enemy.properties.enemy.enum;
+  } catch (e) {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Where a part can go
+
+const isGrid = (room) => Array.isArray(room.cells) || !Array.isArray(room.box);
+const sameCell = (a, b) => Array.isArray(a) && Array.isArray(b) && a[0] === b[0] && a[1] === b[1];
+const SNAP = 10;
+const snap = (v) => Math.round(v / SNAP) * SNAP;
+
+// Whether something already stands on a cell (a thing, a piece, a start point), besides ctx.self (the part moved there,
+// the start point put again)
+function taken(ctx) {
+  const { room, cell, project, si, ri, self } = ctx;
+  const g = gridOf(room);
+  const on = (v) => {
+    if (!v || typeof v !== "object" || v === self) return false;
+    if (Array.isArray(v.cell)) return sameCell(v.cell, cell);
+    const p = Array.isArray(v.pos) ? [v.pos[0], v.pos[2]] : Array.isArray(v.at) ? v.at : null;
+    return !!p && Math.floor((p[0] - g.at[0]) / g.cell) === cell[0] && Math.floor((p[1] - g.at[1]) / g.cell) === cell[1];
+  };
+  const spawns = (((project.scenes || [])[si] || {}).spawns) || [];
+  return (room.put || []).some(on) || (room.pieces || []).some(on) ||
+    spawns.some((s) => spawnHere(s, room, ri) && on(s));
+}
+
+// A spot on a floor, inside the room (null: it is; else why not)
+export function onFloor(ctx) {
+  const { room, cell, at } = ctx;
+  if (!isGrid(room)) {
+    const b = room.box;
+    const [x0, z0, x1, z1] = [Math.min(b[0], b[2]), Math.min(b[1], b[3]), Math.max(b[0], b[2]), Math.max(b[1], b[3])];
+    return at[0] < x0 + 20 || at[0] > x1 - 20 || at[1] < z0 + 20 || at[1] > z1 - 20 ? "Put it inside the room" : null;
+  }
+  if (!cell) return "Put it inside the room";
+  const ch = letterAt(gridOf(room).cells, cell[0], cell[1]);
+  if (!isCell(ch)) return "That's solid wall: put it on a floor";
+  const v = (room.legend || {})[ch];
+  if (v !== undefined && brushParts(v).kind === "pit") return "That's a pit: put it on a floor";
+  return null;
+}
+
+// A thing's spot: on a floor, inside the room, with nothing else there (null: it fits; else why not)
+export function fitsThing(ctx) {
+  return onFloor(ctx) || (isGrid(ctx.room) && taken(ctx) ? "Something's already there" : null);
+}
+
+// Scenery stands on flat, dry floor
+export function fitsPiece(ctx) {
+  const why = fitsThing(ctx);
+  if (why) return why;
+  const ch = letterAt(gridOf(ctx.room).cells, ctx.cell[0], ctx.cell[1]);
+  const v = (ctx.room.legend || {})[ch];
+  const p = v === undefined ? null : brushParts(v);
+  if (p && (p.kind !== "floor" || p.water !== undefined || p.exit !== undefined)) {
+    return "Scenery stands on flat, dry floor";
+  }
+  return null;
+}
+
+// Where Link starts: on a floor with nothing else there, and off a way out (rooms.py's spawn-on-exit)
+export function fitsStart(ctx) {
+  const why = fitsThing(ctx);
+  if (why || !isGrid(ctx.room)) return why;
+  const v = (ctx.room.legend || {})[letterAt(gridOf(ctx.room).cells, ctx.cell[0], ctx.cell[1])];
+  return v !== undefined && brushParts(v).exit !== undefined ? "Link can't start on a way out: put it on a floor" :
+    null;
+}
+
+// Where a part already put can be moved: the same as putting it there ("piece", "spawn" or "thing"; ctx.self, the part)
+export function fitsMove(ctx, type) {
+  return (type === "piece" ? fitsPiece : type === "spawn" ? fitsStart : fitsThing)(ctx);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Putting a part
+
+function append(listPtr, value, label) {
+  const list = store.get(listPtr);
+  if (Array.isArray(list)) store.insert(join(listPtr, "-"), value, label);
+  else store.set(listPtr, [value], label);
+  return join(listPtr, store.get(listPtr).length - 1);
+}
+
+// A thing of a kind put where the maker clicked: by its cell in a room on a grid, by its spot in a box room
+export function putThing(kind, name, extra = null) {
+  return (ctx) => {
+    const { ptr, si, room, cell, at } = ctx;
+    const g = isGrid(room) ? gridOf(room) : null;
+    const where = g ? { cell, middle: cellMiddle(g, cell[0], cell[1]) } : { pos: [snap(at[0]), ctx.y, snap(at[1])] };
+    const n = newThing(kind, store.project, si, where, g ? g.cell : 100);
+    if (extra) Object.assign(n.thing, extra);
+    return store.batch("put a " + name.toLowerCase(), () => {
+      if (n.text) store.set("/text", { ...(store.get("/text") || {}), ...n.text });
+      for (const f of n.flags) append("/flags", f);
+      if (n.cards) store.set("/cards", { ...(store.get("/cards") || {}), ...n.cards });
+      return append(join(ptr, "put"), n.thing);
+    });
+  };
+}
+
+export function putPiece(kind, name) {
+  return (ctx) => store.batch("put a " + name.toLowerCase(), () => append(join(ctx.ptr, "pieces"),
+    { piece: kind, cell: ctx.cell }));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The parts
+
+THING_PARTS.forEach(([kind, label, tip], i) => registerPart({
+  id: kind, category: "things", label, art: kind, tip, order: 10 + 10 * i,
+  place: putThing(kind, label), fits: fitsThing,
+}));
+
+PUZZLE_PARTS.forEach(([kind, label, tip], i) => registerPart({
+  id: kind, category: "puzzles", label, art: kind, tip, order: 10 + 10 * i,
+  place: putThing(kind, label), fits: fitsThing,
+}));
+
+Object.entries(ENEMY_PARTS).forEach(([kind, [label, tip]], i) => registerPart({
+  id: "enemy:" + kind, category: "enemies", label, art: "enemy:" + kind, tip, order: 10 + 10 * i,
+  place: putThing("enemy", label, { enemy: kind }), fits: fitsThing,
+  shown: () => (enemyKinds() || [kind]).includes(kind),
+}));
+
+PIECE_KINDS.forEach((kind, i) => {
+  const [label, tip] = SCENERY_PARTS[kind] || [kind, "A piece of scenery"];
+  registerPart({ id: "piece:" + kind, category: "scenery", label, art: "piece:" + kind, tip, order: 10 + 10 * i,
+                 place: putPiece(kind, label), fits: fitsPiece, shown: (project, room) => !!room && isGrid(room) });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A part on the plan: its picture, and its name in words
+
+const OTHER_ART = { event: "cat:puzzles", actor: "cat:things", person: "cat:people", boss: "cat:boss",
+                    item: "cat:items" };
+
+export function artOf(v, type) {
+  if (!v || typeof v !== "object") return "cat:things";
+  if (type === "piece") return `piece:${v.piece}`;
+  if (type === "spawn") return hasArt("start") ? "start" : "cat:doors";
+  const kind = typeof v.kind === "string" ? v.kind : "thing";
+  if (v.model && (kind === "thing" || kind === "person")) return modelArt(v.model, v.model_look);
+  if (kind === "boss") return lookArt(v.look);
+  if (kind === "creature") return lookArt(creatureOf(v).look);
+  const tries = kind === "enemy" ? [`enemy:${v.enemy}`] : kind === "person" ? [`look:${v.look || "man"}`, "person"] :
+    kind === "item" ? [itemArt(store.project, v.item), "item"] :
+      kind === "chest" && v.size === "ornate" ? ["chest:ornate", kind] :
+        kind === "switch" && v.big ? ["switch:big", kind] : [kind];
+  return tries.find((n) => hasArt(n)) || OTHER_ART[kind] || "cat:things";
+}
+
+const NAMES = { person: "A person", boss: "The boss", item: "An item", event: "A rule (when... then...)",
+                actor: "A thing from the game" };
+
+export function wordsOf(v, type) {
+  if (!v || typeof v !== "object") return "A part";
+  if (type === "spawn") return "Where Link comes in";
+  if (type === "piece") return (SCENERY_PARTS[v.piece] || ["Scenery"])[0];
+  if (type === "way") return "A door";
+  const kind = v.kind;
+  if (kind === "thing" && v.model) return modelName(v.model);
+  if (kind === "enemy") return (ENEMY_PARTS[v.enemy] || ["An enemy"])[0];
+  if (kind === "creature") return creatureName(v);
+  const t = [...THING_PARTS, ...PUZZLE_PARTS].find(([k]) => k === kind);
+  const name = typeof v.name === "string" && v.name ? ` (${v.name})` : "";
+  return (t ? t[1] : NAMES[kind] || "A part") + name;
+}

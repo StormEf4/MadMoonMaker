@@ -1,0 +1,37 @@
+/*
+ * Mod: the body kit's lines (see mod_body.h): each body drawn on Link, by its id (its place after MODBODY_LINK). Only
+ * z_mod_body.c expands MOD_BODY into a table (mod_body.h reads the ids and the numbers the play test reads; IDO has no
+ * variadic macros, so each reader defines it with all its parameters). Append only. A line is file scope: it never
+ * names a place in a piece of another game (tools/check_foreign.py), its `places` function does, after
+ * ModForeign_Has. A line, its look's wear line and its places function are written by tools/kit.py new-body (from
+ * tools/templates/body_line.def.in and body_places.c.in), never by hand; tools/kit.py list bodies lists them;
+ * tools/check_bodies.py checks every column.
+ *
+ * MOD_BODY(body, kind, piece, look, form, skeletonForm, sizeNum, sizeDen, taller, tunicR, tunicG, tunicB, home,
+ *          wearBody, places, rules, actor, voice)
+ * - body:         its id, MODBODY_*
+ * - kind:         MODBODY_KIND_LIMBS (a skeleton limb for limb like its form's, drawn by Player's own draw: 21 limbs,
+ *                 flex 18, the piece's description says so) or MODBODY_KIND_OWN (its own draw: phase 8)
+ * - piece:        MOD_FOREIGN_* (mod_foreign.def), an OBJECT piece packed for MODBODY_SEGMENT (its out_seg)
+ * - look:         the wear line (MOD_WEAR_*, mod_wears.def) whose look streams the piece's object while he's drawn as
+ *                 it: MODWEAR_STORY | MODWEAR_BODY, no places
+ * - form:         the PLAYER_FORM_* it's drawn on (his form stays it: every item is that form's)
+ * - skeletonForm: the PLAYER_FORM_* whose skeleton its own matches (its age row and leg lengths), or -1 for none
+ * - sizeNum, sizeDen: a LIMBS body's age row's lengths are skeletonForm's times sizeNum / sizeDen (unk_08 1.0: the
+ *                 root at the animations' own size), actor scale staying the game's; an OWN body's drawn height in
+ *                 world units over its own height in its game's units (its age row is the human's, unscaled)
+ * - taller:       how much taller than the human it is (the camera's height)
+ * - tunicR, G, B: its lists' environment colour (OoT's tunic is the environment colour)
+ * - home:         the only scene it's his in (SCENE_*), or MODBODY_ANYWHERE
+ * - wearBody:     the MODWEAR_BODY_* things are placed on while he's drawn as it (each used by one line)
+ * - places:       a function of z_mod_body.c answering its ModBodyPlaces (NULL when its piece isn't in)
+ * - rules:        the address of its standing rules (a const ModBossBodyRules, mod_boss_rules.h), or NULL. Never the
+ *                 Song of Time's nor the time stop's
+ * - actor:        an OWN body's drawing actor (ACTOR_*: spawned by the kit's code while he's shown as it),
+ *                 MODBODY_NO_ACTOR for a LIMBS body
+ * - voice:        the first id of its 32-line voice block in the voice bank (NA_SE_MOD_*: his voice calls play its
+ *                 lines, the age row's voiceSfxIdOffset), or 0 for the form's own voice
+ */
+// clang-format off
+
+// clang-format on

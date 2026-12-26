@@ -1,0 +1,60 @@
+"""
+The piece @NAME@ (src/mod_foreign.def): @ABOUT@. Read from the user's own Super Mario 64 ROM.
+
+A description, written by tools/kit.py new-foreign from tools/templates/foreign_sm64.py.in, and read by
+tools/foreign.py (write and verify, with the user's own ROM: its program, tools/fills/@NAME@.fill, and header,
+src/foreign/@NAME@.h) through the Mario 64 reader (tools/romio/sm64.py). It holds names, switch cases and part numbers
+only (what tools/kit.py sm64 geo and anims show): never a byte of the ROM, and never an address the reader can find.
+@if object
+
+A body (sm64.BodyPiece): the cases it keeps (each switch's case taken, the first its own: its parts and joints), and
+the lists the code names, each (root, part, case): the one list that part draws in that case. Its lists are converted
+from Fast3D to F3DEX2 as they're filled (fillkit's f3d_to_f3dex2), its joints read from its geo layout (geo_joints:
+the root JOINTS), and the parts' parents and count are its header's numbers (PARENT_<n>, PARTS). Every use of them asks
+ModForeign_Has(MOD_FOREIGN_@UPPER@) first (tools/check_foreign.py).
+@endif
+@if data
+
+Animations (sm64.AnimPiece): the def whose lines name them (their SM64 ids), each read as one 128-byte row a frame as
+it's filled (fillkit's sm64_anim_rows), a root each (its head's offset in the file). Every use of them asks
+ModForeign_Has(MOD_FOREIGN_@UPPER@) first (tools/check_foreign.py).
+@endif
+@if voice
+
+A voice (sm64.VoicePiece): the samples it keeps of a sound bank, each two lines, @NAME@_<short> (its frames, a hole in
+the mod's sample bank) and @NAME@_<short>_book (its book's predictors, a hole in its instrument's font), the holes the
+placeholders tools/gen_soundfont.py writes for the instruments whose SAMPLES name them. Every play of one asks
+ModForeign_Has(MOD_FOREIGN_@UPPER@_<SHORT>) first.
+@endif
+
+Then: tools/foreign.py write @NAME@ (with your SM64 ROM), tools/foreign.py table, scripts/check.sh.
+"""
+
+from romio import sm64
+
+GAME = "sm64"
+@if object
+
+# The switches' cases each variant takes, by name (the first, its own)
+CASES = {"own": {}}
+
+PIECE = sm64.BodyPiece(
+    "@NAME@", CASES, out_seg=0x0E, pass2=1,
+    # (root, part, case): the list the part draws in that case (tools/kit.py sm64 geo)
+    lists=[],
+    about="@ABOUT@")
+@endif
+@if data
+
+PIECE = sm64.AnimPiece(
+    "@NAME@", "src/mod_mario_anims.def",
+    about="@ABOUT@")
+@endif
+@if voice
+
+# (short name, the bank's sample: tools/kit.py sm64 sounds @BANK@; or, of another bank, (short, sample, bank)): a sample
+# line and its book's each
+PIECE = sm64.VoicePiece(
+    "@NAME@", @BANK@, [@SAMPLES@],
+    about="@ABOUT@")
+@endif

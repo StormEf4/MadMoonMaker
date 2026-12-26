@@ -1,0 +1,118 @@
+/*
+ * File: @FILE@.c
+ * Overlay: ovl_@NAME@
+ * Description: Mod - @ABOUT@
+ *
+ * Made by tools/kit.py new-actor (--kind solid) from tools/templates/solid.c.in: a solid piece with a behaviour of its
+ * own (docs/adding-things.md, "A solid piece"), something Link stands on or walks into, on the kit's helpers
+ * (mod_solid.h). Its model and collision are its shape, @SHAPE@, in tools/gen_solid_pieces.py (written to
+ * @FILE@_piece.inc.c: make the shape what it is there). The stand-in sinks a little while Link stands on it and comes
+ * back up when he's off. A piece that only stays, moves, turns, rises on a flag, drops away or is a switch is a line of
+ * src/mod_solids.def instead (tools/kit.py new-solid), run by the kit's overlay. Each rule it keeps is commented with
+ * the commit that paid for it: keep them as it grows.
+ */
+
+#include "@FILE@.h"
+#include "mod_solid.h"
+
+// Both culling flags, always: an actor outside its culling volume doesn't update at all, so a platform would stop
+// with Link on it when the camera turns away (z_actor.c:2734-2741; 230e826). A solid that asks for Tatl's line
+// (ModTatl_Say) or waits on a text box adds ACTOR_FLAG_FREEZE_EXCEPTION: ACTORCAT_BG is frozen while Link talks
+// (sCategoryFreezeMasks), so it never sees the line up and asks again once she's done, for ever (Obj_Tot_Barrier,
+// Obj_Mystery_Block). A time stop still freezes it (its freeze timer)
+#define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
+
+#define THIS ((@STRUCT@*)thisx)
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play);
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play);
+void @STRUCT@_Update(Actor* thisx, PlayState* play);
+void @STRUCT@_Draw(Actor* thisx, PlayState* play);
+
+// Its model and collision (sSolid@SHAPE@DL, sSolid@SHAPE@Col), the material every piece draws after (sSolidSetupDL)
+// and the camera list its collision names: generated, never edited here
+#include "@FILE@_piece.inc.c"
+
+// ACTORCAT_BG: solid actors update before Player, so Link stands on where it is this frame, and the game moves its
+// collision once they all have (DynaPoly_UpdateContext, z_actor.c). Its object is GAMEPLAY_KEEP, always loaded
+// (230e826): its model and collision are in this overlay
+ActorProfile @NAME@_Profile = {
+    /**/ @ACTOR_ID@,
+    /**/ @CATEGORY@,
+    /**/ FLAGS,
+    /**/ GAMEPLAY_KEEP,
+    /**/ sizeof(@STRUCT@),
+    /**/ @STRUCT@_Init,
+    /**/ @STRUCT@_Destroy,
+    /**/ @STRUCT@_Update,
+    /**/ @STRUCT@_Draw,
+};
+
+#define @UPPER@_SINK (-10.0f)    // How far it sinks with Link on it
+#define @UPPER@_SINK_SPEED 0.5f  // A frame
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // A passive Init: it runs inside Actor_Spawn, in stopped time too, and before the room's own actors when a place
+    // line put it in, so its collision isn't put on here (Update asks the kit, counting theirs: ModSolid_Attach). Its
+    // scale is its model's and its collision's (MODSOLID_SCALE: the game scales a solid actor's collision with it)
+    Actor_SetScale(&this->dyna.actor, MODSOLID_SCALE);
+    // What stands on it moves and turns with it: the game carries Link by what it moved since the frame before
+    // (DynaPolyActor_TransformCarriedActor, z_bg_collect.c), so in stopped time he stays where he is
+    DynaPolyActor_Init(&this->dyna, DYNA_TRANSFORM_POS | DYNA_TRANSFORM_ROT_Y);
+}
+
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Its collision off as it goes (a room change, killed because it didn't fit): nothing if it was never on
+    ModSolid_Detach(&this->dyna, play);
+}
+
+void @STRUCT@_Update(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+    f32 target;
+
+    // Everything it does runs from here, so a time stop freezes it (7d534bc; da47a91): it stops with Link on it, and
+    // who stood on it in stopped time counts once time moves (the game keeps it until this update)
+    this->timer++;
+    // Landed on or hit from below: ModLink_Stomped(play, &this->dyna.actor), ModLink_Bumped (mod_link.h, his contacts),
+    // the frame after (a solid updates before Link): never his place or speed read by hand
+    // Its collision on, if the scene's solid budget has room for it (ModSolid_Fits): otherwise it goes, rather than
+    // the game stopping when the room's own solid actors come in ("MoveBG OSUGI"). It waits while two rooms are up
+    if (!ModSolid_IsAttached(&this->dyna)) {
+        s32 attach = ModSolid_Attach(&this->dyna, play, &sSolid@SHAPE@Col);
+
+        if (attach == MODSOLID_REFUSED) {
+            Actor_Kill(&this->dyna.actor);
+            return;
+        }
+        if (attach == MODSOLID_WAIT) {
+            return;
+        }
+    }
+    // Link on top, as the game told it since its last update (interactFlags: cleared after each update)
+    target = this->dyna.actor.home.pos.y;
+    if (DynaPolyActor_IsPlayerOnTop(&this->dyna)) {
+        target += @UPPER@_SINK;
+    }
+    Math_StepToF(&this->dyna.actor.world.pos.y, target, @UPPER@_SINK_SPEED);
+}
+
+void @STRUCT@_Draw(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Drawn only once it's solid: never something Link sees but walks through. Only drawing here: nothing that moves,
+    // counts or changes state (da47a91). The game has set the matrix from its place, rotation and scale, as its
+    // collision is laid
+    if (!ModSolid_IsAttached(&this->dyna)) {
+        return;
+    }
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL25_Opa(play->state.gfxCtx);
+    gSPDisplayList(POLY_OPA_DISP++, sSolidSetupDL);
+    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+    gSPDisplayList(POLY_OPA_DISP++, sSolid@SHAPE@DL);
+    CLOSE_DISPS(play->state.gfxCtx);
+}

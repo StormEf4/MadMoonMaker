@@ -1,0 +1,32 @@
+#ifndef @GUARD@
+#define @GUARD@
+
+#include "global.h"
+#include "mod_boss.h"
+#include "mod_look.h"
+@if skel_object
+// Its skeleton's limbs' numbers (@SKPFX@_LIMB_MAX: its joint tables' length), head and scale, in its object's header
+#include "@SKEL_HEADER@"
+@endif
+
+struct @STRUCT@;
+
+typedef void (*@STRUCT@ActionFunc)(struct @STRUCT@*, PlayState*);
+
+typedef struct @STRUCT@ {
+    Actor actor;
+@if skel_object
+    ModSkel skel;                         // Its skeleton, set up on its look once it's in (right after the actor,
+                                          // where the play test reads its frame)
+    Vec3s jointTable[@SKPFX@_LIMB_MAX];   // Its pose this frame: the root's place, then each limb's turn
+    Vec3s morphTable[@SKPFX@_LIMB_MAX];   // The pose it blends from when its animation changes
+@endif
+    @STRUCT@ActionFunc actionFunc;
+    ColliderCylinder collider;
+    ModLook look;       // Its object, streamed into a buffer of its own while it's wanted (freed in Destroy)
+    ModBossCam cam;     // Its cutscene's camera, if it has one (ended in Destroy whether or not it started)
+    s16 timer;          // Frames since it was spawned
+    s16 stateTimer;     // Frames into what it's doing (one clock per state, owned by the state)
+} @STRUCT@;
+
+#endif

@@ -1,0 +1,23 @@
+
+// @ABOUT@ (src/mod_bodies.def's @BODY@): its places in @PIECE_NAME@, after the ask (NULL: not in
+// this ROM)
+const ModBodyPlaces* @PLACES@(void) {
+    if (!ModForeign_Has(@PIECE@)) {
+        return NULL;
+    }
+    {
+@if limbs
+        // Its skeleton (21 limbs, flex 18: Player's), then its eyes and mouths one stride apart (MM's PLAYER_EYES_* and
+        // PLAYER_MOUTH_* orders: its description's EYES and MOUTHS)
+        static const ModBodyPlaces sPlaces = {
+            @PREFIX@SKEL, @PREFIX@EYES, @PREFIX@MOUTHS, @EYE_STRIDE@, @MOUTH_STRIDE@,
+        };
+@endif
+@if own
+        // Its own draw (MODBODY_KIND_OWN, its line's actor) reads none of these: all zero
+        static const ModBodyPlaces sPlaces = { 0, 0, 0, 0, 0 };
+@endif
+
+        return &sPlaces;
+    }
+}

@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""
+The mod's own soundfont (docs/how-it-works.md, "Sound effects and the mod's soundfont"): its instruments, a
+description each in tools/instruments/<name>.py (tools/kit.py new-instrument), built by the decomp's own audio tools as
+the game's fonts are (sampleconv, sbc and sfc: the Makefile reads assets/audio/{samples,samplebanks,soundfonts} beside
+what it extracts from the ROM). When there's at least one instrument this writes:
+- assets/audio/soundfonts/Soundfont_Mod.xml: the font, index 0x29 (after the game's 41), kept in the audio heap's
+  permanent pool (CACHE_LOAD_PERMANENT);
+- assets/audio/samplebanks/SampleBank_Mod.xml: its samples' bank, index 3, streamed from the ROM as the game's are
+  (MEDIUM_CART, never loaded whole: CACHE_LOAD_EITHER_NOSYNC);
+- assets/audio/samples/Mod/<name>.wav: an instrument's sample when its description makes one (its sample()); a
+  recording of your own is its SAMPLE instead, a WAV file you put there (mono, 16-bit), played as it is when its own
+  loop (a smpl chunk, which is all sampleconv reads) is LOOP, and otherwise as assets/audio/samples/Mod/<name>.build.wav,
+  a copy of it with LOOP's loop (or none) written here;
+- spec/mod_soundfonts.inc and spec/mod_samplebanks.inc: the two in the ROM layout, at the end of the Audiobank and
+  Audiotable segments (the patch includes them);
+- assets/audio/sequences/mod_seq0_fonts.inc: sequence 0's include of the font, before its own two (the patch includes
+  it), so the font is loaded with sequence 0 as the game starts and never leaves: sound effects on its instruments
+  (voices) and songs that name it (seqkit's fonts) find it there, whatever a scene's music has loaded. It takes the
+  permanent pool's free room (MOD_FONT_MAX, which scripts/check.sh holds it to once sfc has built it).
+With none, the three includes are their headers alone and nothing else is written: the game's fonts, sample banks and
+sequence 0 as they were.
+
+The instruments whose FONT is "body" (tools/kit.py new-instrument --font body) are a second font instead, a body's
+voice: assets/audio/soundfonts/Soundfont_ModBody.xml, index 0x2A, CACHE_LOAD_PERSISTENT, its programs from
+seqkit.MOD_BODY_FONT_FIRST_PROGRAM, its samples in the same bank; in the ROM layout after the mod's own font, and in
+sequence 0's list before it (seqkit.MOD_BODY_FONT_IN_SEQ0: sequence 0 loads it again after every audio heap reset). Its
+room in the persistent font cache is src/mod_audio_room.h's (always written: its numbers 0 while the font has no
+instrument), which the patch's lines in AudioHeap_Init add to the persistent font cache and take from the temporary
+sample cache (seqkit.MOD_BODY_FONT_MAX and MOD_BODY_FONT_ROOM).
+
+An instrument's description (tools/templates/instrument.py.in): RATE (its samples a second), BASE_NOTE (the note it
+sounds at its own rate), LOOP ((start, end) in samples, held while the note is, or None: it plays once; a recording's
+too, whatever its WAV has), ENVELOPE (its volume's points [(delay, level)...], then held until the note ends), RELEASE
+(how fast it fades then), and either SAMPLE (a WAV file of your own) or sample() (its frames, -1.0 to 1.0, made with
+seqkit's tone, bell, pluck, noise). Or another game's samples: SAMPLES (low, normal, high: the names of three sample
+lines of src/mod_foreign.def, a voice's) key-ranged by RANGES (the low one's last note, the high one's first;
+each sounds at RATE on its own note: RANGES' first, BASE_NOTE, RANGES' second), SAMPLE None and LOOP None. Each is a
+placeholder this writes (assets/audio/samples/Mod/<piece>.aifc, read by sbc and sfc as it is: seqkit's
+foreign_placeholder), its frames zeros as long as its piece's BYTES (its program's number root) and its book zeros:
+those are the holes the patcher fills from the player's own ROM (tools/foreign.py's MOD_FOREIGN_SAMPLE and _BOOK).
+
+Usage: gen_soundfont.py                  writes everything in its place
+       gen_soundfont.py --list           every file it writes, as PATH OPTION (scripts/check.sh checks each)
+       gen_soundfont.py OPTION OUT       one of them, into OUT: --font, --body-font, --bank, --spec-fonts,
+                                         --spec-banks, --seq0, --audio-room, --sample NAME
+"""
+
+import sys
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+import seqkit  # noqa: E402
+
+MOD = TOOLS.parent
+SAMPLES = seqkit.MOD_SAMPLES
+FILES = {
+    "--font": "assets/audio/soundfonts/Soundfont_Mod.xml",
+    "--body-font": "assets/audio/soundfonts/Soundfont_ModBody.xml",
+    "--bank": "assets/audio/samplebanks/SampleBank_Mod.xml",
+    "--spec-fonts": "spec/mod_soundfonts.inc",
+    "--spec-banks": "spec/mod_samplebanks.inc",
+    "--seq0": "assets/audio/sequences/mod_seq0_fonts.inc",
+    "--audio-room": "src/mod_audio_room.h",
+}
+# Each font's file, by its key (seqkit.MOD_FONTS)
+FONT_OPTIONS = {"mod": "--font", "body": "--body-font"}
+HEADER = "Generated by tools/gen_soundfont.py from tools/instruments/; edit those instead of this file."
+
+
+def instruments():
+    """[(name, its description)...] in tools/instruments/' order"""
+    return [(name, seqkit.instrument(name)) for name in seqkit.mod_instruments()]
+
+
+def fonts(found):
+    """{font key: [(name, its description, its program number)...]} of the fonts that have instruments, the mod's own
+    first (the ROM layout's order: their indices)"""
+    out = {}
+    for font in seqkit.MOD_FONTS:
+        programs = dict(seqkit.font_instruments(font, [n for n, _m in found]))
+        mine = [(n, m, programs[n]) for n, m in found if n in programs]
+        if mine:
+            out[font] = mine
+    if out and "mod" not in out:
+        raise SystemExit("error: tools/instruments/: a body's voice font (FONT = \"mario\") is beside the mod's own "
+                         "font, never alone (sequence 0's voices count the fonts from its list's end)")
+    return out
+
+
+def sample_path(name, module):
+    return seqkit.instrument_sample(name, module)
+
+
+def font_xml(font, found):
+    envs, samples, instrs, shared = [], [], [], {}
+    index, sfc_name, _header, _in_seq0, _first = seqkit.MOD_FONTS[font]
+    for name, module, program in found:
+        sample = name.upper()
+        # Instruments with the same envelope and release share one, the first's (16 bytes of the font's room each)
+        key = (tuple(map(tuple, module.ENVELOPE)), module.RELEASE)
+        if key not in shared:
+            shared[key] = f"ENV_{sample}"
+            envs.append(f'        <Envelope Name="ENV_{sample}" Release="{module.RELEASE}">')
+            envs += [f'            <Point Delay="{d}" Arg="{v}"/>' for d, v in module.ENVELOPE]
+            envs += ["            <Hang/>", "        </Envelope>"]
+        env = shared[key]
+        foreign = seqkit.foreign_samples(module)
+        if len(foreign) == 1:
+            # One sample alone, on every note (at RATE on BASE_NOTE)
+            samples.append(f'        <Sample Name="{foreign[0].upper()}" SampleRate="{module.RATE}" '
+                           f'BaseNote="{module.BASE_NOTE}"/>')
+            instrs.append(f'        <Instrument ProgramNumber="{program}" Name="{sample}" Envelope="{env}" '
+                          f'Sample="{foreign[0].upper()}"/>')
+            continue
+        if foreign:
+            low, mid, high = (s.upper() for s in foreign)
+            for s, note in zip((low, mid, high), (module.RANGES[0], module.BASE_NOTE, module.RANGES[1])):
+                samples.append(f'        <Sample Name="{s}" SampleRate="{module.RATE}" BaseNote="{note}"/>')
+            # The game plays the low sample below RangeLo and the high one above RangeHi (AudioPlayback_GetInstrument-
+            # TunedSample): so the note past the low one's last, and the note before the high one's first
+            lo, hi = seqkit.pitch(module.RANGES[0]) + 1, seqkit.pitch(module.RANGES[1]) - 1
+            instrs.append(f'        <Instrument ProgramNumber="{program}" Name="{sample}" Envelope="{env}" '
+                          f'SampleLo="{low}" RangeLo="{lo}" Sample="{mid}" RangeHi="{hi}" SampleHi="{high}"/>')
+            continue
+        samples.append(f'        <Sample Name="{sample}" SampleRate="{module.RATE}" BaseNote="{module.BASE_NOTE}"/>')
+        instrs.append(f'        <Instrument ProgramNumber="{program}" Name="{sample}" Envelope="{env}" '
+                      f'Sample="{sample}"/>')
+    about = ("The mod's own soundfont: loaded with sequence 0 and kept, its instruments SF41_<NAME> in sequences"
+             if font == "mod" else "A body's voice: loaded with sequence 0 into the persistent font cache, again after "
+             f"every audio heap reset, its instruments SF{index}_<NAME> in sequence 0's voices")
+    policy = "CACHE_LOAD_PERMANENT" if font == "mod" else "CACHE_LOAD_PERSISTENT"
+    return "\n".join([
+        f"<!-- {HEADER} -->",
+        f"<!-- {about} -->",
+        f'<Soundfont Name="{sfc_name}" Index="{index}" Medium="MEDIUM_CART" '
+        f'CachePolicy="{policy}" SampleBank="$(BUILD_DIR)/assets/audio/samplebanks/SampleBank_Mod.xml" '
+        'LoopsHaveFrames="true">',
+        "    <Envelopes>", *envs, "    </Envelopes>",
+        "    <Samples>", *samples, "    </Samples>",
+        "    <Instruments>", *instrs, "    </Instruments>",
+        "</Soundfont>", ""])
+
+
+def bank_xml(found):
+    samples = []
+    for name, module in found:
+        # Another game's: its placeholder as it is (the decomp's own copy, setup.sh's), never through sampleconv
+        samples += [f'    <Sample Name="{s.upper()}" Path="{seqkit.MOD_SAMPLES}/{s}.aifc"/>'
+                    for s in seqkit.foreign_samples(module)]
+        if not seqkit.foreign_samples(module):
+            path = sample_path(name, module)[:-4]
+            samples.append(f'    <Sample Name="{name.upper()}" Path="$(BUILD_DIR)/{path}.aifc"/>')
+    return "\n".join([
+        f"<!-- {HEADER} -->",
+        "<!-- The mod's own samples, streamed from the ROM as the game's are -->",
+        f'<SampleBank Name="SampleBank_Mod" Index="{seqkit.MOD_SAMPLE_BANK}" Medium="MEDIUM_CART" '
+        'CachePolicy="CACHE_LOAD_EITHER_NOSYNC">',
+        *samples, "</SampleBank>", ""])
+
+
+def spec_text(paths, what, segment):
+    head = [f"// {HEADER}", f"// The mod's own {what}, when it has instruments (none: nothing), at the end of the "
+            f"{segment} segment;", "// spec/spec includes this, setup.sh copies it into the decomp's spec/."]
+    body = [f'    include "$(BUILD_DIR)/{path[:-4]}.o"' for path in paths]
+    return "\n".join(head + body) + "\n"
+
+
+def seq0_text(found):
+    head = [f"// {HEADER}", "// Sequence 0 loads the mod's own soundfont first, when it has one (none: nothing), so it's "
+            "in the audio heap's", "// permanent pool from the start; sequence 0's own two fonts keep their indices "
+            "from the end (1 and 0) and the", f"// mod's is {seqkit.MOD_FONT_IN_SEQ0} (seqkit.MOD_FONT_IN_SEQ0, what "
+            "its voices' font command names). A body's voice font, when", "// there's one, comes before it (its "
+            f"voices' font {seqkit.MOD_BODY_FONT_IN_SEQ0}, seqkit.MOD_BODY_FONT_IN_SEQ0), in the persistent font cache."]
+    # (The list's first is the furthest from its end)
+    body = [f'#include "{seqkit.MOD_FONTS[font][2]}"' for font in sorted(found, key=lambda f: -seqkit.MOD_FONTS[f][3])]
+    return "\n".join(head + body) + "\n"
+
+
+def audio_room_text(found):
+    """src/mod_audio_room.h: the room the body's voice font has in the persistent font cache, and what the temporary
+    sample cache gives for it (0 and 0 with no such font)"""
+    body = "body" in found
+    return "\n".join([
+        f"// {HEADER}",
+        "// The persistent font cache's room for a body's voice font (seqkit.MOD_BODY_FONT_MAX, held by scripts/check.sh)",
+        "// and what the temporary sample cache gives up for it (seqkit.MOD_BODY_FONT_ROOM): the patch's lines in",
+        "// AudioHeap_Init (src/audio/lib/heap.c) add the one and take the other, so the misc pool keeps its sample DMA",
+        "// buffers. Both 0 while no instrument is in that font. Its id (-1 with none): the patch's line in",
+        "// AudioHeap_PopPersistentCache never pops it, as a fanfare's pop would when the fanfare pushed nothing above",
+        "// it (its font already loaded): docs/how-it-works.md, \"Sound effects and the mod's soundfont\".",
+        "#ifndef MOD_AUDIO_ROOM_H", "#define MOD_AUDIO_ROOM_H", "",
+        f"#define MOD_BODY_FONT_CACHE 0x{seqkit.MOD_BODY_FONT_MAX if body else 0:X}",
+        f"#define MOD_BODY_FONT_SAMPLE_ROOM 0x{seqkit.MOD_BODY_FONT_ROOM if body else 0:X}",
+        f"#define MOD_BODY_FONT_ID {('0x%X' % seqkit.MOD_BODY_FONT) if body else '-1'}", "", "#endif", ""])
+
+
+def outputs(found):
+    """{option: (path, writer)} for every file it writes"""
+    by_font = fonts(found)
+    font_paths = [FILES[FONT_OPTIONS[f]] for f in by_font]
+    out = {"--spec-fonts": (FILES["--spec-fonts"], lambda: spec_text(font_paths, "soundfonts", "Audiobank")),
+           "--spec-banks": (FILES["--spec-banks"], lambda: spec_text([FILES["--bank"]] if found else [],
+                                                                     "samples' bank", "Audiotable")),
+           "--seq0": (FILES["--seq0"], lambda: seq0_text(by_font)),
+           "--audio-room": (FILES["--audio-room"], lambda: audio_room_text(by_font))}
+    for font, mine in by_font.items():
+        out[FONT_OPTIONS[font]] = (FILES[FONT_OPTIONS[font]], lambda font=font, mine=mine: font_xml(font, mine))
+    if found:
+        out["--bank"] = (FILES["--bank"], lambda: bank_xml(found))
+        for name, module in found:
+            for s in seqkit.foreign_samples(module):
+                out[f"--sample {s}"] = (f"{seqkit.MOD_SAMPLES}/{s}.aifc",
+                                        lambda s=s, m=module: seqkit.foreign_placeholder(seqkit.foreign_sample_bytes(s), m.RATE))
+            if seqkit.foreign_samples(module):
+                continue
+            if module.SAMPLE is None:
+                out[f"--sample {name}"] = (sample_path(name, module), lambda m=module: seqkit.wav(
+                    m.sample(), m.RATE, m.LOOP))
+            elif sample_path(name, module) != module.SAMPLE:
+                # A recording whose own loop isn't LOOP: the build plays a copy of it with LOOP's (sampleconv takes a
+                # loop only from the WAV), the recording kept as it is
+                out[f"--sample {name}"] = (sample_path(name, module), lambda m=module: seqkit.recording_copy(
+                    (MOD / m.SAMPLE).read_bytes(), m.LOOP))
+    return out
+
+
+def write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(data, str):
+        path.write_text(data)
+    else:
+        path.write_bytes(data)
+
+
+def main():
+    found = instruments()
+    outs = outputs(found)
+    args = sys.argv[1:]
+    if args == ["--list"]:
+        for option, (path, _) in outs.items():
+            print(f"{path} {option}")
+        return
+    if not args:
+        for path, writer in outs.values():
+            write(MOD / path, writer())
+        # (A sample is never taken away: a WAV no instrument has is tools/check_sfx.py's to point out)
+        for option in ("--font", "--body-font", "--bank"):
+            if option not in outs:
+                (MOD / FILES[option]).unlink(missing_ok=True)
+        return
+    option = " ".join(args[:-1])
+    if option not in outs:
+        raise SystemExit(f"error: gen_soundfont.py: {option}: not one of its files ({', '.join(outs)})")
+    write(Path(args[-1]), outs[option][1]())
+
+
+if __name__ == "__main__":
+    main()

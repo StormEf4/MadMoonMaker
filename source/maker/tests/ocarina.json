@@ -1,0 +1,88 @@
+{
+  "format": "maker-2",
+  "name": "Friends from Hyrule",
+  "about": "A yard of Ocarina of Time's people and things, a wall, a song and an item of its, for the tests that have that game's ROM too (MOD_OOT_ROM): not one of the samples, which anyone can build",
+  "text": {
+    "glade_title": {"text": "Friends from Hyrule"},
+    "saria_hello": {"text": "You came a long way!\nWe came further.{break}Mind the old horse."}
+  },
+  "items": [{"id": "boomerang", "name": "Boomerang", "icon": "oot:boomerang", "use": "throw", "model": "oot:gi_boomerang/boomerang"}],
+  "start": {"scene": "glade", "spawn": 0},
+  "scenes": [
+    {
+      "name": "glade",
+      "title": "glade_title",
+      "kind": "normal",
+      "music": "oot:lon_lon_ranch",
+      "rooms": [
+        {
+          "name": "yard",
+          "at": [0, 0],
+          "cell": 120,
+          "height": 420,
+          "ceiling": false,
+          "cells": ["aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "...x..."],
+          "legend": {"a": 0, "x": {"exit": "back"}},
+          "look": {
+            "floor": {"texture": "grass", "color": [120, 150, 80]},
+            "wall": "oot:forest_temple/wall_2"
+          },
+          "put": [
+            {
+              "kind": "person",
+              "name": "saria",
+              "model": "oot:sa/gSariaSkel",
+              "cell": [2, 2],
+              "yaw": 20,
+              "talk": [{"say": "saria_hello"}]
+            },
+            {
+              "kind": "thing",
+              "model": "oot:horse/gEponaSkel",
+              "cell": [5, 1],
+              "yaw": 330,
+              "motion": "face",
+              "solid": "round"
+            },
+            {
+              "kind": "thing",
+              "model": "oot:link_boy/gLinkAdultSkel",
+              "cell": [1, 1],
+              "yaw": 0,
+              "model_look": {"anim": "Walk"}
+            },
+            {
+              "kind": "thing",
+              "model": "oot:link_boy/gLinkAdultSkel",
+              "cell": [0, 1],
+              "yaw": 0,
+              "model_look": {"anim": "Stand", "faces": ["Eyes closed", null]}
+            },
+            {
+              "kind": "thing",
+              "model": "oot:timeblock/gSongOfTimeBlockDL",
+              "cell": [6, 3],
+              "scale": 0.5,
+              "solid": "box"
+            },
+            {"kind": "thing", "model": "oot:toki_objects/@1BD0", "cell": [3, 1]},
+            {
+              "kind": "thing",
+              "model": "oot:tr/gKotakeSkel",
+              "cell": [3, 2],
+              "motion": "circle",
+              "radius": 90,
+              "raise": 80,
+              "model_look": {"anim": "Fly"}
+            },
+            {"kind": "thing", "model": "oot:ma2/gMalonAdultSkel", "cell": [4, 2]},
+            {"kind": "thing", "model": "oot:zl2/gZelda2Skel", "cell": [2, 1]},
+            {"kind": "thing", "model": "cow/gCowSkel", "cell": [6, 1]}
+          ]
+        }
+      ],
+      "doors": [],
+      "spawns": [{"room": "yard", "cell": [3, 4], "yaw": 180, "mode": "walk"}]
+    }
+  ]
+}

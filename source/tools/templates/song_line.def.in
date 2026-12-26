@@ -1,0 +1,25 @@
+// @ABOUT@: @TITLE@, @NOTES_WORDS@.
+// Its notes (A v > < ^) are checked against every song of the game's and every line above played on @INSTRUMENT@
+// (tools/check_songs.py); its id is MOD_SONG_FIRST plus this line's place, so lines are only ever added at the end
+@if taught
+// Taught by its teacher's text (ModSong_Teach, @TEXT@: its notes in the buttons' glyphs)
+@endif
+@if untaught
+// Untaught: Link knows it from his own story (ModSong_Recall, from the actor whose story gives it); no text or README
+// line of the mod's tells its notes (tools/check_songs.py), so the player works them out by ear
+@endif
+@if known
+// Known from the start
+@endif
+@if note
+// Played, it's handed to whoever listens (ModNote_Song(@SONG@): an event, a boss), and does nothing more
+@endif
+@if warp
+// Played, it's handed to whoever listens, and takes Link to its entrance with the game's warp fade and the blue warp's
+// sound once he's free (refused at the note where the Song of Soaring is, or where its scene's pieces aren't in the ROM)
+@endif
+@if module
+// Played, it's handed to whoever listens, and its module's @ON_SONG@ runs once Link is free (and time moves)
+@endif
+MOD_SONG(@SONG@, "@TITLE@", "@NOTES@", @INSTRUMENT@, @LEARNED@,
+         @FIGHT@, @CAN@, @DOES@, @ENTRANCE@, @ON_SONG@)

@@ -1,0 +1,35 @@
+/*
+ * Mod: the body-items kit's lines (see mod_body_item.h): what a body drawn on Link (mod_bodies.def) holds and wears in
+ * place of the human's lists. Every reader defines all six macros (IDO has no variadic macros) and includes it;
+ * mod_body_item.h reads the roots (MODBODY_ROOT_*), the kit's actor (ovl_En_Mod_Body_Items) the rest. Append only
+ * within a body. A line is file scope: it never names a place in a piece of another game (tools/check_foreign.py),
+ * only a root by name, its offset read inside the kit's list map after ModForeign_Has. tools/check_body_items.py
+ * checks every column.
+ *
+ * MOD_BODY_ROOT(body, root)                             a root of the body's piece, by the piece header's name
+ *                                                       (<PIECE>_<root>, its FOREIGN_<PIECE>_<root>): its id
+ *                                                       MODBODY_ROOT_<PIECE>_<root>
+ * MOD_BODY_LIST(body, table, index, cond, root)         a list Player picked for the human -> the body's root
+ *   - table: one of the game's Gfx* tables (gPlayerLeftHandClosedDLs...), or one list's symbol (index
+ *            MODBODY_KEY_LIST: first person)
+ *   - index: MODBODY_KEY_FORM (the human's pair, near and far), an equip index (2 * (value - 1)), or MODBODY_KEY_LIST
+ *   - cond:  MODBODY_IF_* (the first line that matches wins)
+ * MOD_BODY_SHEATH(body, back, sheathed, root)           the sheath limb's state -> the body's root
+ *   - back:     MODBODY_BACK_* (the shield on his back)
+ *   - sheathed: MODBODY_SHEATHED_* (the sword in the sheath: none, the Master Sword, another)
+ * MOD_BODY_FRAME(body, site, rsp, sx, sy, sz, x, y, z)  a frame round the game's own draw at a site (MODBODY_SITE_*):
+ *                                                       sizes in thousandths, a place in the limb's units; rsp
+ *                                                       MODBODY_FRAME_RSP when the game's draw doesn't load its own
+ *                                                       matrix (the mask lists), 0 otherwise
+ * MOD_BODY_VEC(body, site, mode, x, y, z)               a vector site (MODBODY_SITE_ARROW, _HOOKSHOT):
+ *                                                       MODBODY_VEC_SET (that place) or MODBODY_VEC_SCALE (by x
+ *                                                       thousandths)
+ * MOD_BODY_BLADE(body, blade, wear)                     a blade's whole look on this body (MOD_WEAR_*, or
+ *                                                       MOD_WEAR_NONE: none, the list map's own); never a flat look
+ *
+ * `body` is the body's wear body (MODWEAR_BODY_*), such as MODWEAR_BODY_HUMAN_ADULT. A body with no lines holds
+ * nothing of the human's: its skeleton's own lists (phase 8's Mario).
+ */
+// clang-format off
+
+// clang-format on

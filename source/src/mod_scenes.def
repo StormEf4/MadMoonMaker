@@ -1,0 +1,27 @@
+/*
+ * The mod's own scenes: a line each, read into the game's scene and entrance tables after the game's own lines by
+ * src/mod_scene_table.h (docs/how-it-works.md, "Scenes of the mod's own"). tools/kit.py new-scene writes a line, and
+ * `tools/kit.py list scenes` shows them.
+ *
+ *   DEFINE_MOD_SCENE(name, SCENE_MOD_<NAME>, title, draw config, restrictions, cycle flags)
+ *
+ * with the game's DEFINE_SCENE's fields:
+ * - name: the scene's files, src/scenes/<name>/<name>.c and <name>_room_NN.c, written by tools/gen_scenes.py from its
+ *   description, tools/scenes/<name>.py, and its segments in the ROM layout (spec/mod_scenes.inc): the game's scene
+ *   table names the segment by it;
+ * - SCENE_MOD_<NAME>: its scene id, 0x71 on (the game's end at 0x70), for which the save keeps the game's switch,
+ *   chest, clear and collectible flags as for any scene (permanentSceneFlags and cycleSceneFlags have 120: seven
+ *   scenes of the mod's at most), and its entrance scene, named after it: ENTR_SCENE_MOD_<NAME>, 0x6E on (an
+ *   entrance is ENTRANCE(MOD_<NAME>, spawn), 7 bits of scene), its spawns' list written by tools/gen_scenes.py into
+ *   src/code/mod_scene_entrances.inc.c;
+ * - title: its title card's text (a MOD_SCENE_TEXT_*_TITLE of src/mod_scene_titles.h), or 0 for none;
+ * - draw config, restrictions and cycle flags: as the game's lines have them (SCENE_DRAW_CFG_DEFAULT,
+ *   RESTRICTIONS_NONE, PERSISTENT_CYCLE_FLAGS_NONE).
+ *
+ * Append only: a line's place is its scene id and its entrance scene, and the save keeps flags by the one and the
+ * respawn data (and an owl save) the other, so a line never moves and never goes (as the pouch's items).
+ * scripts/check.sh (tools/check_scenes.py) checks every line: its ids fit and are unused, its files are written and in
+ * the ROM layout, its exits lead somewhere.
+ */
+
+// (The end of the list: tools/kit.py new-scene adds new lines above this one)

@@ -1,0 +1,96 @@
+/* The theme's ornaments, put on the shapes that wear them (ui/theme.css has each one's picture and its colours): the
+   carved frame, the plaques' scooped corners, the slots a part or an item is picked from, the cursor's four gold corners
+   round what's chosen, a dialog's filigree, the message boxes, and the heart and the magic meter of the frame. The
+   screens' own stylesheets lay these elements out; what an element's made of is here, in one place, for all of them,
+   inside :root so that it's kept whichever stylesheet a part adds after it. */
+
+@keyframes cursor-in { from { inset: -16px; opacity: 0; } }
+
+:root {
+  /* ---------------------------------------------------------------------------------------------- the carved frame */
+  .easy-top, .easy-strip, .rc-rail, .pv-top { background: var(--grain-stone), var(--night); }
+  .easy-top, .pv-top { background: var(--grain-stone), linear-gradient(var(--night-2), var(--night) 80%);
+    border-bottom: 1px solid var(--gold-deep); box-shadow: inset 0 -4px 0 -1px var(--night), inset 0 -4px 0 #a87a2466; }
+  .easy-strip { background: var(--grain-stone), linear-gradient(var(--night), var(--night-2));
+    border-top: 1px solid var(--gold-deep); box-shadow: inset 0 4px 0 -1px var(--night), inset 0 4px 0 #a87a2466; }
+  .rc-rail { border-right: 1px solid var(--gold-deep); }
+
+  /* Vellum: the panels, the drawers, the dialogs and the popovers */
+  .rc-palette, .ez-help, .rc-pop, .ez-dialog, .et-card, .pv-card, .ez-pop, .wb, .wb-gone, .wb-drawer, .wr-pop, .em-card,
+  .rc-hand, .ch-sec { background-image: var(--grain-paper); }
+  .easy-middle { background: var(--grain-paper), var(--surface); }
+
+  /* ------------------------------------------------------------------------------------------------------- plaques */
+  /* (a plain rounded corner where a browser hasn't corner-shape) */
+  .ez-btn, .ez-tb.ez-build, .em-add, .ez-tour-go, .ez-dialog, .et-card, .ez-card, .ez-choice, .ez-alt, .ez-tour-start,
+  .es-tile, .es-add, .es-dungeon-btn, .rc-hand, .em-card, .pv-btn, .pv-card, .ez-help-tour, .ez-help-manual,
+  .ez-steps button, .ez-share, .ez-way-in, .pv-play-tb.ez-tb, .ch-sec, .ch-btn, .ct-card, .ct-btn {
+    corner-shape: var(--corner); }
+
+  /* Gold: Build, a dialog's first choice, + Room */
+  .ez-tb.ez-build, .ez-btn.ez-primary, .em-add, .ez-tour-go, .pv-btn.pv-primary, .wb-btn.primary, .ch-btn.go,
+  .ct-btn.big {
+    background: linear-gradient(var(--gold-hi), var(--gold) 46%, #dda42c); border-color: var(--gold-deep);
+    color: var(--gold-ink); text-shadow: 0 1px 0 #fff2b87a; }
+  .ez-tb.ez-build:hover:not(:disabled), .ez-btn.ez-primary:hover:not(:disabled), .em-add:hover,
+  .pv-btn.pv-primary:hover:not(:disabled), .wb-btn.primary:hover:not(:disabled), .ch-btn.go:hover:not(:disabled),
+  .ct-btn.big:hover:not(:disabled) {
+    background: linear-gradient(#ffeaa6, var(--gold-hi) 46%, #eeb93f); border-color: var(--gold-deep); }
+
+  /* A screen's titles */
+  .ct-list-head h2, .ct .ch-sec h3, .ct-card-title { font-family: var(--title); font-weight: 700; }
+  .ct-list-head h2 { font-size: 31px; line-height: 1.15; }
+  .ct .ch-sec h3, .ct-card-title { font-size: 20px; line-height: 1.2; }
+
+  /* -------------------------------------------------------------------------------------------- slots, and the cursor */
+  /* (a slot's vellum in both themes, for the pictures' ink outlines to read: so is its words' ink) */
+  .rc-tile, .wb-pick, .wb-item, .ch-tile, .look-tile, .use-tile { position: relative; background: var(--slot);
+    border-color: transparent; box-shadow: var(--slot-edge); color: var(--ink); --ink: #2a2010; --ink-2: #4f3f22; --accent: #1c5a92;
+    --ink-3: #65512d; }
+  .rc-tile:hover, .wb-pick:hover, .wb-item:hover, .ch-tile:hover:not(:disabled), .look-tile:hover, .use-tile:hover {
+    background: var(--slot); border-color: var(--gold-deep); color: var(--ink); }
+  .rc-tile.on, .wb-pick.on, .wb-item.on, .ch-tile.on, .look-tile.on, .use-tile.on { background: var(--slot);
+    border-color: transparent; color: var(--ink); box-shadow: var(--slot-edge), 0 0 14px #ffd75e73; }
+  .rc-cat > .art { background: var(--slot); box-shadow: var(--slot-edge); }
+  .rc-cat.on > .art { position: relative; box-shadow: var(--slot-edge); }
+
+  .rc-tile.on::after, .wb-pick.on::after, .wb-item.on::after, .rc-cat.on > .art::after, .es-tile.here::after,
+  .ez-steps li.on button::after, .em-kind.on::after, .ch-tile.on::after, .look-tile.on::after, .use-tile.on::after {
+    content: ""; position: absolute; inset: -6px; border: 13px solid transparent; border-image: var(--cursor) 24 / 13px;
+    pointer-events: none; animation: cursor-in var(--dur-pop) var(--ease-spring); }
+  .rc-cat.on > .art::after { inset: -5px; border-width: 10px; border-image-width: 10px; }
+  .wb-item.on::after { inset: -4px; border-width: 9px; border-image-width: 9px; }
+  .es-tile.here, .em-kind.on, .ez-steps button { position: relative; }
+
+  /* What kind of place, on the map's head: slots in a tray */
+  .em-kind.on { border-color: transparent; }
+
+  /* ----------------------------------------------------------------------------------------------------- filigree */
+  .ez-dialog, .et-card, .pv-card { position: relative; border: 1px solid var(--gold-deep); }
+  .et-card { position: fixed; }
+  .ez-dialog::after, .et-card::after, .pv-card::after {
+    content: ""; position: absolute; inset: 3px; border: 48px solid transparent; border-image: var(--filigree) 48 / 48px;
+    pointer-events: none; }
+
+  /* ------------------------------------------------------------------------------------- message boxes: a note, a tip */
+  .rc-tip { background: var(--message); color: var(--message-ink); border: 1px solid var(--message-line);
+    border-radius: 12px; }
+
+  /* ------------------------------------------------------------------------ the frame's heart, and the magic meter */
+  /* The hints' light: a full heart (all good), half a one (something to look at), an empty one (it can't be built yet) */
+  .ez-lamp { width: 20px; height: 20px; border-radius: 0; box-shadow: none; }
+  .ez-lamp, .ez-light.good .ez-lamp { background: var(--heart-full) center / contain no-repeat; }
+  .ez-light.warn .ez-lamp { background: var(--heart-half) center / contain no-repeat; }
+  .ez-light.error .ez-lamp { background: var(--heart-empty) center / contain no-repeat; }
+  /* How full a room is: a magic meter in its gold setting */
+  .es-full { height: 9px; border-radius: 3px; background: #06100b; box-shadow: inset 0 0 0 1px #06100b, 0 0 0 1px var(--gold-deep); }
+  .es-full-fill { border-radius: 2px; background: linear-gradient(#b6f7a4, #45c74f 45%, #1f8a35); }
+  .es-full.warn .es-full-fill { background: linear-gradient(#ffe0a1, #ffa23e 45%, #c26c12); }
+  .es-full.over .es-full-fill { background: linear-gradient(#ffc0b5, #ff5f50 45%, #b3261e); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rc-tile.on::after, .wb-pick.on::after, .wb-item.on::after, .rc-cat.on > .art::after, .es-tile.here::after,
+    .ez-steps li.on button::after, .em-kind.on::after, .ch-tile.on::after, .look-tile.on::after, .use-tile.on::after {
+      animation: none; }
+  }
+}

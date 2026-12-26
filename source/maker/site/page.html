@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="{{description}}">
+<title>{{title}}</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="{{root}}icon.svg" type="image/svg+xml">
+{{head}}
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="{{kind}}">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="{{root}}index.html"><span class="sh-mark" aria-hidden="true">{{mark}}</span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="{{root}}manual/index.html"{{here_manual}}>Manual</a>
+    <a href="{{root}}play/">Play a dungeon</a>
+    <a class="sh-open" href="{{root}}editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+{{body}}
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker {{version}}</span><a href="{{root}}manual/index.html">The manual</a><a
+    href="{{root}}licenses/index.html">Licenses</a><a href="{{root}}build.html">The build page</a></p>
+</footer>
+</body>
+</html>

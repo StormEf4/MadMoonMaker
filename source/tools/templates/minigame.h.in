@@ -1,0 +1,42 @@
+#ifndef @GUARD@
+#define @GUARD@
+
+#include "global.h"
+#include "mod_game.h"
+#include "mod_give.h"
+#include "mod_talk.h"
+
+struct @STRUCT@;
+
+typedef void (*@STRUCT@ActionFunc)(struct @STRUCT@*, PlayState*);
+
+typedef struct @STRUCT@ {
+    Actor actor;
+    @STRUCT@ActionFunc actionFunc;
+    ColliderCylinder collider;
+    ModGame game;       // Its minigame (mod_game.h): its settings filled in Init, its run the kit's
+    ModGive give;       // A mod item it gives, held up (mod_give.h): ended in Destroy
+    ModTalk talk;       // Its conversation (src/mod_talk.h): its offer and its say, run by the kit; ended in Destroy
+    ModTrigger goal;    // Its mark: Link inside it while the game's on is its goal
+    Vec3f mark;         // Where the mark is
+    u8 won;             // The last game ended at its goal
+    s16 timer;          // Frames since it was spawned
+    s16 stateTimer;     // Frames into what it's doing (one clock per state, owned by the state)
+} @STRUCT@;
+
+// Its line of src/mod_games.def (its best score's slot in the save), and the quest it belongs to (src/mod_quests.def;
+// MOD_QUEST_NONE: none). tools/kit.py new-actor --kind minigame [--quest NAME] wrote them
+#define @UPPER@_GAME @GAME@
+#define @UPPER@_QUEST @QUEST@
+// The mark: this far ahead of where it was placed, the way it faced
+#define @UPPER@_MARK_DIST 700.0f
+#define @UPPER@_MARK_RADIUS 40.0f
+// The time Link has to reach it
+#define @UPPER@_SECONDS 30
+
+// Its text (assets/text/mod_message_data.h, written by tools/kit.py new-actor)
+#define @TEXT@_OFFER @TEXT_OFFER_ID@ // The offer: a question, yes (the game begins as the box closes) or no
+#define @TEXT@_WON @TEXT_WON_ID@   // Reached in time
+#define @TEXT@_LOST @TEXT_LOST_ID@  // Not
+
+#endif

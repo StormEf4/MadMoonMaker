@@ -1,0 +1,889 @@
+#!/usr/bin/env bash
+# ROM-free checks of the mod, usable locally and in CI:
+#   1. the patches apply to the pinned decomp commit (scripts/setup.sh), generated files are up to date, the ROM
+#      layout (spec) lists every module, actor overlay and song of the mod, and the mod's registries and lints pass
+#      (tools/check_*.py, mod_flags.py --check: CLAUDE.md lists what they enforce)
+#   2. every C file of the mod, and every decomp C file the patches touch, passes the decomp's host-compiler check
+#      (using stub asset headers generated from the decomp's asset XMLs)
+#   3. the same files compile with IDO 7.1, the compiler the ROM is built with
+#   4. relocation sections can be generated for the mod's overlays, and the music assembles
+#   5. the mod's own scenes' files have their headers first and link on their own, and the game's scene tables take
+#      them at their ids (with the template's stand-in scene, when the mod has none)
+#   6. the scenes' binary backend (tools/binkit.py) writes every scene's files byte for byte as IDO compiles them
+#
+# Usage: scripts/check.sh [decomp_dir]   (default: ./decomp)
+# Building the actual ROM still requires a ROM, see scripts/build.sh.
+set -euo pipefail
+
+MOD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DECOMP_DIR="${1:-$MOD_DIR/decomp}"
+IDO_URL="https://github.com/decompals/ido-static-recomp/releases/download/v1.2/ido-7.1-recomp-linux.tar.gz"
+# How many compiles and tests run at once (the CPUs by default; CHECK_JOBS=1 for one at a time)
+export CHECK_JOBS="${CHECK_JOBS:-$(nproc 2>/dev/null || echo 4)}"
+
+"$MOD_DIR/scripts/setup.sh" "$DECOMP_DIR"
+
+echo "==> Generated files are up to date"
+GENERATED="$(mktemp)"
+CHECKED=()
+# Every file in the mod's tree with its time and size, to see that the generators write only where they're told
+# (.claude/ is the coding assistant's own: its worktrees, other checkouts being edited while this one is checked)
+mod_files_stamped() {
+    find "$MOD_DIR" \( -path "$MOD_DIR/.git" -o -path "$MOD_DIR/.claude" -o -path "$MOD_DIR/decomp" -o -path "$DECOMP_DIR" \
+        -o -name __pycache__ \) \
+        -prune -o -type f -printf '%p %T@ %s\n' | sort
+}
+STAMPS_BEFORE="$(mod_files_stamped)"
+check_generated() {
+    local script="$1" file="$2"
+    shift 2
+    # shellcheck disable=SC2086
+    python3 "$MOD_DIR/tools/"$script "$@" "$GENERATED" >/dev/null
+    if ! cmp -s "$GENERATED" "$MOD_DIR/$file"; then
+        echo "error: $file is out of date, run tools/$script" >&2
+        exit 1
+    fi
+    CHECKED+=("${script%% *} $file")
+}
+check_generated gen_mod_water_texture.py src/overlays/actors/ovl_Obj_Mod_Water/mod_water_tex.inc.c
+check_generated gen_item_textures.py src/code/mod_item_textures.inc.c
+check_generated gen_spec_overlays.py spec/mod_overlays.inc --decomp "$DECOMP_DIR"
+check_generated mod_flags.py src/mod_flags.h
+check_generated gen_solid_pieces.py src/overlays/actors/ovl_Obj_Mod_Solid/solid_pieces.inc.c
+check_generated "gen_scenes.py --entrances" src/code/mod_scene_entrances.inc.c
+check_generated "gen_scenes.py --spec" spec/mod_scenes.inc
+check_generated "gen_scenes.py --regions" src/mod_scene_regions.h
+check_generated "gen_scenes.py --names" src/mod_scene_names.h
+check_generated "import_model.py --spec" spec/mod_objects.inc
+check_generated gen_quest_textures.py src/static/mod_quest_notice.inc.c
+check_generated gen_sfx.py assets/audio/sequences/mod_sfx.inc
+check_generated "gen_solid_pieces.py --shape ObjModIce,ObjModIceEncase,ObjModIceFalls" src/overlays/actors/ovl_Obj_Mod_Ice/z_obj_mod_ice_piece.inc.c
+check_generated "gen_solid_pieces.py --shape ObjModShockCoil,ObjModShockPost,ObjModShockLift" src/overlays/actors/ovl_Obj_Mod_Shock/z_obj_mod_shock_piece.inc.c
+# The fill's files (tools/foreign.py: the ROM's fill table, each piece's hole and header, the data pieces' ROM layout),
+# from src/mod_foreign.def and the committed programs in tools/fills/, with no ROM
+while read -r file option; do
+    # shellcheck disable=SC2086
+    check_generated "foreign.py $option" "$file"
+done < <(python3 "$MOD_DIR/tools/foreign.py" list-generated)
+# The mod's own soundfont's files (none but its three includes until it has instruments), each one it writes
+while read -r file option; do
+    # shellcheck disable=SC2086
+    check_generated "gen_soundfont.py $option" "$file"
+done < <(python3 "$MOD_DIR/tools/gen_soundfont.py" --list)
+rm -f "$GENERATED"
+
+echo "==> Every generator writes only where it's told, and every generated file is checked above"
+# Given an output path, a generator writes there and nowhere else (otherwise its check above compares the repo's
+# file with itself, freshly overwritten)
+if [ "$(mod_files_stamped)" != "$STAMPS_BEFORE" ]; then
+    echo "error: a generator wrote into the mod's tree while checked above (it must write only the path it's given):" >&2
+    diff <(echo "$STAMPS_BEFORE") <(mod_files_stamped) | sed -n 's/^> \([^ ]*\) .*/  \1/p' >&2
+    exit 1
+fi
+# A generated file says so in its first lines ("Generated by tools/<script>"): each one is checked above, by that
+# script, and every generator is (gen_stub_asset_headers.py writes the build's stand-ins, not files of the mod)
+while IFS= read -r f; do
+    rel="${f#"$MOD_DIR"/}"
+    script="$(head -n 3 "$f" | sed -n 's|.*Generated by tools/\([A-Za-z0-9_]*\.py\).*|\1|p' | head -n 1)"
+    [ -n "$script" ] || continue
+    if ! printf '%s\n' "${CHECKED[@]}" | grep -xF "$script $rel" >/dev/null; then
+        echo "error: $rel is generated by tools/$script but isn't checked: add a check_generated line to" \
+            "scripts/check.sh" >&2
+        exit 1
+    fi
+done < <(find "$MOD_DIR/src" "$MOD_DIR/assets" "$MOD_DIR/spec" -type f)
+for f in "$MOD_DIR"/tools/gen_*.py "$MOD_DIR"/tools/convert_*.py; do
+    [ -e "$f" ] || continue  # (A pattern that matches nothing)
+    script="$(basename "$f")"
+    [ "$script" = gen_stub_asset_headers.py ] && continue
+    if ! printf '%s\n' "${CHECKED[@]}" | grep "^$script " >/dev/null; then
+        echo "error: tools/$script has no check_generated line in scripts/check.sh" >&2
+        exit 1
+    fi
+done
+
+echo "==> The ROM layout has every module, overlay, song and scene of the mod"
+# The spec as the Makefile preprocesses it, with the mod's spec/*.inc pulled in
+SPEC_OUT="$(cd "$DECOMP_DIR" && gcc -E -P -xc -fno-dollars-in-identifiers -DMM_VERSION=N64_US -I. spec/spec)"
+while IFS= read -r f; do
+    rel="${f#"$MOD_DIR"/}"
+    obj="${rel%.*}.o"
+    if ! grep -qF "include \"\$(BUILD_DIR)/$obj\"" <<< "$SPEC_OUT"; then
+        echo "error: $rel isn't in the ROM layout: list it in spec/mod_code.inc (a module), spec/mod_sequences.inc" \
+            "(a song) or spec/mod_static.inc (a data file), or run tools/gen_spec_overlays.py (an actor)," \
+            "tools/gen_scenes.py --spec (a scene's file), tools/import_model.py --spec (an object's)," \
+            "tools/foreign.py spec (a piece of another game's data file) or tools/gen_soundfont.py (the mod's" \
+            "soundfont)" >&2
+        exit 1
+    fi
+done < <(find "$MOD_DIR/src/code" "$MOD_DIR/src/overlays" "$MOD_DIR/src/static" -name '*.c' ! -name '*.inc.c'
+    if [ -d "$MOD_DIR/src/scenes" ]; then find "$MOD_DIR/src/scenes" -name '*.c'; fi
+    if [ -d "$MOD_DIR/src/objects" ]; then find "$MOD_DIR/src/objects" -name '*.c'; fi
+    if [ -d "$MOD_DIR/src/foreign" ]; then find "$MOD_DIR/src/foreign" -name '*.c'; fi
+    find "$MOD_DIR/assets/audio/sequences" -name '*.seq'
+    for d in soundfonts samplebanks; do
+        if [ -d "$MOD_DIR/assets/audio/$d" ]; then find "$MOD_DIR/assets/audio/$d" -name '*.xml'; fi
+    done)
+
+# ...and each line of the mod's own in it has the file it's made from (a module's, a scene's or a data file's .c, a
+# song's .seq, a soundfont's .xml): a line left behind by a file taken out links only where an old build's object is
+# still lying around, and fails in a fresh checkout
+while IFS= read -r obj; do
+    base="${obj%.o}"
+    case "$base" in *_reloc) continue ;; esac  # (an overlay's relocations: the build makes them)
+    found=0
+    for ext in c s seq xml; do
+        if [ -e "$MOD_DIR/$base.$ext" ]; then found=1; fi
+    done
+    if [ "$found" = 0 ]; then
+        echo "error: spec/: $obj is in the ROM layout, but the mod has no file it's made from ($base.c, .seq or" \
+            ".xml): take its line out of spec/" >&2
+        exit 1
+    fi
+done < <(cat "$MOD_DIR"/spec/*.inc | sed -n 's/^[[:space:]]*include "\$(BUILD_DIR)\/\(.*\.o\)"$/\1/p')
+
+# The data files are read a piece at a time (DmaMgr_RequestSync), which the game's DMA can't do in a compressed file
+if grep -qE '^[[:space:]]*compress' "$MOD_DIR/spec/mod_static.inc"; then
+    echo "error: spec/mod_static.inc: a data file is read from the ROM a piece at a time, so it can't be compressed" >&2
+    exit 1
+fi
+
+echo "==> Every module has a row in the lifecycle dispatcher, the music arbiter's last"
+# The game calls the mod's modules only through ModHooks (src/code/z_mod_hooks.c): one row each, by file name
+while IFS= read -r f; do
+    name="$(basename "$f" .c)"
+    name="${name#z_mod_}"
+    [ "$name" = hooks ] && continue
+    if ! grep -qE "^ *MOD_MODULE\(\"$name\"\)" "$MOD_DIR/src/code/z_mod_hooks.c"; then
+        echo "error: src/code/z_mod_$name.c has no row in sModules (src/code/z_mod_hooks.c): a module gets its scene" \
+            "start, cycle reset, frame and HUD calls there, never from a new hook in a vanilla file" >&2
+        exit 1
+    fi
+done < <(find "$MOD_DIR/src/code" -name 'z_mod_*.c' ! -name '*.inc.c')
+# The music arbiter's row is the last: it looks at what every row above it wanted (tools/kit.py new-module puts a new
+# module's row above it)
+last_row="$(sed -n '/^static const ModHook sModules\[\] = {/,/^};/s/^ *MOD_MODULE("\([a-z0-9_]*\)").*/\1/p' \
+    "$MOD_DIR/src/code/z_mod_hooks.c" | tail -n 1)"
+if [ "$last_row" != music ]; then
+    echo "error: sModules' last row (src/code/z_mod_hooks.c) is \"$last_row\", not the music arbiter's: move \"music\"" \
+        "back to the end (it looks at what every row above it wanted)" >&2
+    exit 1
+fi
+# Each row's points in the points' order (ModHooks_Frame runs a row's onSceneSettled, frameInput and onDied as its
+# entries come), each once, and every one a point of mod_hooks.h's: read by kit.py's list of the modules, which fails
+python3 "$MOD_DIR/tools/kit.py" list modules > /dev/null
+
+echo "==> Every item, power, form and transformation is in the ability registry, its fight rule asked where it's used"
+python3 "$MOD_DIR/tools/check_abilities.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> The blade registry's lines make sense, and only it names the game's swords"
+# tools/check_blades.py: src/mod_blades.def's columns, ids (line 0 Link's own sword, append only, at most
+# MOD_BLADE_MAX), owners, icons and names (their blade modules), flags, wears, numbers and hit sources
+python3 "$MOD_DIR/tools/check_blades.py" "$MOD_DIR"
+
+echo "==> The bodies drawn on Link make sense: their pieces, looks, wear bodies, places and rules"
+# tools/check_bodies.py: src/mod_bodies.def's columns, readers (z_mod_body.c the only table), append only, its piece an
+# object packed for MODBODY_SEGMENT (a skeleton of Player's for a LIMBS body), its look a STORY | BODY wear with no
+# places, its places asking ModForeign_Has first, and its rules never refusing the time stop or the Song of Time
+python3 "$MOD_DIR/tools/check_bodies.py" "$MOD_DIR"
+# tools/check_body_items.py: src/mod_body_items.def's readers and lines (roots in the body's piece header, lists, the
+# sheath's states, frames, vectors and blade looks placed on the body)
+python3 "$MOD_DIR/tools/check_body_items.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> Every actor of the mod's is in the actor traits table"
+python3 "$MOD_DIR/tools/check_actor_traits.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> Every save bit of the mod's is in the save-flag registry, and the game uses none of them"
+python3 "$MOD_DIR/tools/mod_flags.py" --check "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> Calls only the kit makes are made only by the kit"
+python3 "$MOD_DIR/tools/check_kit_calls.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> The scene additions table's lines name real scenes, actors, objects, entrances and exits"
+python3 "$MOD_DIR/tools/check_places.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> The numbers measured from the ROM still match it (with your ROM: skipped without)"
+# The kit's flame's size, a warning mark's disc and the moon's scar over the moon against the game's own assets
+# (tools/check_measured.py)
+python3 "$MOD_DIR/tools/check_measured.py" "$DECOMP_DIR"
+
+echo "==> The boss kit's encounters, save lines and arena spots make sense (and, with your ROM, stand on its ground)"
+python3 "$MOD_DIR/tools/check_encounters.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> The mod's ocarina songs are heard only as themselves"
+# Each line of src/mod_songs.def: its notes never a song of the game's (read from the decomp's own table) or another
+# line's, inside or out (but one of the Termina Field wall's songs of Ocarina of Time's as itself), its learned flag a
+# kept place flag, an untaught line never taught nor its notes told, its warp's entrance or its module's function
+# real; and each line of src/mod_game_songs.def taking a song of the game's: a free-play song, its scene, query, text,
+# warp or module real, never hidden by a line above it
+python3 "$MOD_DIR/tools/check_songs.py" "$MOD_DIR" "$DECOMP_DIR"
+# tools/test_songs.py: its rules on stand-in lines and texts: a wall song of Ocarina of Time's only as itself, an
+# untaught line never taught nor its notes spelled by a message or the README, new-song --untaught's refusals
+python3 "$MOD_DIR/tools/test_songs.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> A game person's talk goes through the onTalk rows: its reactions and voices for people of the game's"
+# The onTalk rows in their order (squash, item, voice), each line of src/mod_voices.def and src/mod_reactions.def for a
+# person of the game's, every voice's table in ovl_En_Voice/voices.inc.c stepping only MODVOICE_STEP_THEIRS, and the
+# reactions' old hook gone (tools/check_hooks.py keeps a game actor's own lines off the item registry)
+python3 "$MOD_DIR/tools/check_voices.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> The mod's own scenes: their ids, files, exits and way in"
+python3 "$MOD_DIR/tools/check_scenes.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> Walls back to back in a scene of the mod's own are found, and a way's stood apart by the generator"
+# tools/check_scenes.py's walls_back_to_back (the game pushes Link off a wall within his radius on either side of it,
+# so two walls back to back closer than his push put him through) on scenes made up by the test, the template's scene
+# with each kind of way and the trial's dungeon, with no ROM
+python3 "$MOD_DIR/tools/test_scenes.py"
+
+echo "==> The pieces of other games: their lines, programs, headers and holes, each use asking ModForeign_Has"
+# tools/check_foreign.py: src/mod_foreign.def's lines (append only), each piece's program (fillkit's ops, every byte
+# written once, its put32s under budget) and header (integers inside the piece), the call rule, every hole's file
+# uncompressed and every other object's compressed; with a built ROM, its fill table, holes and room. The call rule is
+# tried first on C it makes up (--selftest)
+python3 "$MOD_DIR/tools/check_foreign.py" --selftest
+python3 "$MOD_DIR/tools/check_foreign.py" "$MOD_DIR" "$DECOMP_DIR"
+# The leak scan's reading of the tracked files' literals (tools/foreign.py leakscan --literals, the build's and CI's)
+# on a made-up piece planted each way C and Python write bytes: integers with a sign or a suffix, s16 both orders, u64,
+# strings' escapes; each found, and text that only looks like it not
+python3 "$MOD_DIR/tools/foreign.py" leakscan --selftest
+
+echo "==> The mod's own objects and imported models: their lines, descriptions and files"
+python3 "$MOD_DIR/tools/check_objects.py" "$MOD_DIR" "$DECOMP_DIR"
+# The lifted-texture rule (a look of the game's included from the decomp's build, never its bytes) and the ROM-less
+# check's zero-filled stand-in for it, on files it makes up
+python3 "$MOD_DIR/tools/check_objects.py" --selftest
+
+echo "==> The model importer reads and refuses as it should"
+# tools/modelio.py's readers (OBJ and MTL, glTF and GLB, PNG) on models made by the test itself, texkit's texture
+# encoders, and the importer's refusals (a texture past TMEM, a vertex past s16, a JPEG...), with no ROM
+python3 "$MOD_DIR/tools/test_models.py" "$DECOMP_DIR"
+
+echo "==> No model lays a face a hair over another"
+# In each display list of every model file under src/, no two faces of different colours turned the same way lie
+# closer than a twentieth of their size where they show: the N64's depth buffer flickers one through the other. A
+# detail on a surface is painted into it (modelkit.paint, split), a face under a part glued onto it left out
+# (docs/adding-things.md, "A model")
+python3 "$MOD_DIR/tools/check_layers.py"
+
+echo "==> The map survey measures the open space as it should"
+# tools/survey_scenes.py's OpenSpace (the room round each point a fight that flies has: what closes it, how far a
+# point is clear, its roomiest spots) on a field the test makes, with no ROM
+python3 "$MOD_DIR/tools/test_survey.py"
+
+echo "==> The flags a room's actors name are read as their headers say"
+# scenekit.flag_decoders (from the actors' own headers: every actor that calls Flags_*Switch decoded or written by hand)
+# and flags_used on a scene the test makes, and check_places' note on a line's switch flag, with no ROM
+python3 "$MOD_DIR/tools/test_flags.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> The input arbiter gives each button to its owner, frame by frame"
+# src/code/z_mod_input.c built on the host against stub headers and played frame by frame: claims and priorities, held
+# buttons and the stick only to their owner (this frame's or the last's), the game's own use waiting on any claim or
+# take, the idle claim of A only where Player's own A is idle, used-up presses, with no ROM
+python3 "$MOD_DIR/tools/test_input.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> Link's jumps, contacts, falls and dash, frame by frame"
+# src/code/z_mod_link_move.c built on the host against stub headers and played as the game plays Link's part of a
+# frame (the collision pass, frameWorld, the asks, Player's update between ModLink_MoveStart and _MoveEnd): a jump's
+# rise and its cut, stomps and bumps (bodies and solids), the bounce, the window through stopped time, scaled falls,
+# the fall landed from its peak, the dash
+python3 "$MOD_DIR/tools/test_link_moves.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> The actor table's lines match their actors, and the text its defines and the font"
+python3 "$MOD_DIR/tools/check_mod.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> The quest log's quests and the minigames fit the save, and their steps name real messages"
+python3 "$MOD_DIR/tools/check_quests.py" "$MOD_DIR" "$DECOMP_DIR"
+echo "==> The shops' stock: the game's items with their own models, every item's box a three-choice box"
+python3 "$MOD_DIR/tools/check_shops.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> The patch reaches the mod only through the dispatcher and the registries"
+python3 "$MOD_DIR/tools/check_hooks.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> No table of the game's is read by an item id that can be a mod item's without a guard"
+python3 "$MOD_DIR/tools/check_item_ids.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> No actor of the game's decides by Link's form with nothing for the Fierce Deity"
+python3 "$MOD_DIR/tools/check_forms.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> The mod's own sound effects: their ids the same in C and in sequence 0, which is the game's without them"
+python3 "$MOD_DIR/tools/check_sfx.py" "$MOD_DIR" "$DECOMP_DIR"
+
+echo "==> Every pointer to a doc's section names a heading it has, and every link between the docs leads somewhere"
+# tools/check_doc_refs.py: a path to a .md, a comma and a quoted heading (in code, scripts, templates and docs), and
+# each relative markdown link's file and #anchor, with no ROM
+python3 "$MOD_DIR/tools/check_doc_refs.py" "$MOD_DIR"
+
+echo "==> The player's manual has every change the player meets, written, and its booklet page builds"
+# tools/check_manual.py: docs/guide/'s entries against the mod's lists and the README's sections (docs/adding-things.md,
+# "The player's manual"), with no ROM
+python3 "$MOD_DIR/tools/check_manual.py" "$MOD_DIR"
+
+echo "==> tools/kit.py's lists still read the lists they show"
+# docs/adding-things.md points at them rather than copying the lists; each fails when it finds nothing to show
+python3 "$MOD_DIR/tools/kit.py" list all --decomp "$DECOMP_DIR" >/dev/null
+
+echo "==> The patcher (tools/fillkit.py): the standard library only, Python 3.9's syntax"
+# It's shipped to players as mm-mod-patcher.py and run in their browser under Pyodide: its imports only
+# tools/test_fill.py's ALLOWED_IMPORTS (never a file of the mod's), its syntax the oldest Python it supports (a fast
+# pre-check: check.yml runs its tests on a real Python 3.9)
+python3 "$MOD_DIR/tools/test_fill.py" --static
+
+echo "==> The patcher rebuilds, refuses and recognises as it should"
+# tools/test_fill.py on ROMs it makes up (no ROM): the Yaz0 and MIO0 decoders, BPS with all four actions and its CRC
+# refusals, the CIC-6105 checksum against ipl3checksum, identify, the fill table and programs, the interpreter's
+# refusals, the fill (partial, idempotent, another revision's files gated by range), the player's paths and the
+# browser page's Python entry
+python3 "$MOD_DIR/tools/test_fill.py" "$DECOMP_DIR"
+
+echo "==> The ROM fetcher never prints a link"
+# tools/download_rom.py (CI's ROM_URL, OOT_ROM_URL and SM64_ROM_URL) on made-up links, with no network: one that isn't a
+# web link refused before any fetch, and every way a fetch fails told by its kind, never with the link
+python3 -I "$MOD_DIR/tools/test_download_rom.py"
+
+echo "==> The built ROM's files are the game's, but for what the mod means to change"
+# tools/check_rom_files.py (also a step of scripts/build.sh): each file of the built ROM against the base ROM's by name,
+# rule by rule (docs/how-it-works.md, "Checking changes without a ROM"); its rules' own test needs no ROM
+python3 "$MOD_DIR/tools/test_rom_files.py"
+if [ -f "$DECOMP_DIR/build/n64-us/mm-n64-us.z64" ]; then
+    python3 "$MOD_DIR/tools/check_rom_files.py" "$DECOMP_DIR" "$MOD_DIR"
+else
+    echo "== skipped: no built ROM (scripts/build.sh runs it)"
+fi
+
+echo "==> The readers of other games' ROMs read, pack and refuse as they should (and, with your ROMs, their numbers)"
+# tools/romio/ (docs/how-it-works.md, "The readers of other games' ROMs"): its codecs, display-list walkers (F3DEX2 and
+# Fast3D), programs, packer, OoT's formats and Mario 64's (level scripts, geo layouts, animations, sound banks) on data
+# the test makes; with MOD_OOT_ROM, the Temple of Time's and adult Link's numbers and the proof piece packed, applied
+# and walked again; with MOD_SM64_ROM, Mario's parts, triangles, animations and voice (numbers only)
+python3 "$MOD_DIR/tools/test_romio.py"
+
+cd "$DECOMP_DIR"
+
+# Regenerate the stubs every run so they follow the decomp's XMLs
+rm -rf .mod_stub_assets
+python3 "$MOD_DIR/tools/gen_stub_asset_headers.py" . .mod_stub_assets
+# With a ROM extracted, the real headers (extracted/n64-us) come first in every include path, so the stand-ins are used
+# only without one (CI's Check): a stand-in laxer than its real header would pass there and fail only in the ROM's build
+if [ -d extracted/n64-us/assets ]; then
+    python3 "$MOD_DIR/tools/gen_stub_asset_headers.py" --compare . .mod_stub_assets
+else
+    echo "== stand-ins against the real headers: skipped (no ROM extracted: the stand-ins are used)"
+fi
+
+echo "==> The game's skeletons the mod draws: in their objects, of their kind, their joint tables long enough"
+# tools/objkit.py reads the asset XMLs (no ROM) and, with the user's extracted ROM, each skeleton's limb count
+python3 "$MOD_DIR/tools/check_game_objects.py" "$MOD_DIR" . .mod_stub_assets
+python3 "$MOD_DIR/tools/test_objkit.py"
+
+mod_files=()
+while IFS= read -r f; do
+    mod_files+=("${f#"$MOD_DIR"/}")
+done < <(find "$MOD_DIR/src" -name '*.c' ! -name '*.inc.c' | sort)
+
+patched_files=()
+while IFS= read -r f; do
+    patched_files+=("$f")
+done < <(sed -n 's|^+++ b/\(.*\.c\)$|\1|p' "$MOD_DIR"/patches/*.patch | grep -v '^tools/' | sort -u)
+# (A patched host tool of the decomp's, tools/: the audio tools' sfc, is built by its own make in the soundfont's check
+# below and by scripts/build.sh, never with the game's flags)
+# The actor table is compiled as part of this file
+patched_files+=("src/code/z_actor_dlftbls.c")
+
+echo "==> Host compiler check"
+"$MOD_DIR/tools/syntax_check.sh" . "${mod_files[@]}" "${patched_files[@]}"
+
+echo "==> IDO 7.1 compile"
+# (Absolute: the trial's files below compile from its own decomp)
+IDO_DIR="$(pwd)/tools/ido_recomp/linux/7.1"
+if [ ! -x "$IDO_DIR/cc" ]; then
+    mkdir -p "$IDO_DIR"
+    curl -sSL "$IDO_URL" | tar xz -C "$IDO_DIR"
+fi
+# The scenes' own link (check_scenes.py) uses the decomp's mkldscript, which only the decomp's setup builds: a fresh
+# checkout (CI's Check) has its source and not the program, so it's built here when it's missing
+if [ ! -x tools/buildtools/mkldscript ]; then
+    make -s -C tools/buildtools mkldscript
+fi
+OBJ_DIR="$(mktemp -d)"
+trap 'rm -rf "$OBJ_DIR"' EXIT
+# The code segment's own files' flags (no loop unrolling), from their one home, src/mod_build.mk, which the decomp's
+# Makefile includes: its files compiled here as the build compiles them, or the size table would misstate the code
+# segment (held against the Makefile's and check_memory.py's own below)
+MOD_CODE_IDO_OPT="$(sed -n 's/^MOD_CODE_IDO_OPT[[:space:]]*:=[[:space:]]*//p' "$MOD_DIR/src/mod_build.mk")"
+export MOD_CODE_IDO_OPT
+# Same flags as the decomp's Makefile for IDO builds (a code segment file of the mod's, src/code/z_mod_*.c, the trial's
+# too, with MOD_CODE_IDO_OPT)
+ido_cc() {
+    local opt=""
+    case "$2" in
+        *src/code/z_mod_*) opt="$MOD_CODE_IDO_OPT" ;;
+    esac
+    # shellcheck disable=SC2086
+    "$IDO_DIR/cc" -c -G 0 -non_shared -Xcpluscomm -nostdinc -Wab,-r4300_mul -fullwarn -verbose \
+        -woff 624,649,838,712,516,513,596,564,594,807,609,613 \
+        -D_MIPS_SZLONG=32 -DF3DEX_GBI_2 -DF3DEX_GBI_PL -DGBI_DOWHILE -DMM_VERSION=N64_US -D_LANGUAGE_C \
+        -DNON_MATCHING -DAVOID_UB -mips2 -EB -O2 -g3 $opt \
+        ${IDO_INCLUDE:+-I"$IDO_INCLUDE"} -Iinclude -Iinclude/libc -Isrc -Ibuild/n64-us -I. -Iextracted/n64-us \
+        -I.mod_stub_assets -o "$1" "$2"
+}
+# Compiles each pair of an object and its C file given on stdin (one per line, "OBJECT FILE") with ido_cc,
+# CHECK_JOBS at a time, "== FILE" (or the third word on its line, when there is one) before each one's diagnostics; the
+# first failure stops the rest and fails the check
+export IDO_DIR
+export -f ido_cc
+ido_each() {
+    xargs -P "$CHECK_JOBS" -L 1 bash -c '
+        out="$(ido_cc "$1" "$2" 2>&1)" && rc=0 || rc=$?
+        printf "== %s\n%s" "${3:-$2}" "${out:+$out
+}"
+        [ "$rc" = 0 ] || { echo "error: IDO 7.1 failed on $2" >&2; exit 255; }' _
+}
+for f in "${mod_files[@]}" "${patched_files[@]}"; do
+    echo "$OBJ_DIR/$(basename "${f%.c}").o $f"
+done | ido_each
+
+echo "==> The code segment's IDO flags have one home"
+# src/mod_build.mk's MOD_CODE_IDO_OPT, three times: what the decomp's Makefile adds for a code segment file of the
+# mod's beside a game file of the same folder (make's own dry run of each, into a build folder of the check's, so it
+# reads the same with a build or without), ido_cc's above and tools/check_memory.py --static's. They must agree, or
+# the size table and the static account misstate the code segment (docs/how-it-works.md, "Memory")
+make_ido_cmd() {
+    make -s -n -C "$DECOMP_DIR" BUILD_DIR="$OBJ_DIR/make_probe" -W "$1" "$OBJ_DIR/make_probe/${1%.c}.o" 2>/dev/null |
+        grep -m1 'ido_recomp/.*/cc ' || true
+}
+# Holds one line of src/mod_build.mk (its name and what it's for given) to the Makefile's, ido_cc's and check_memory.py's
+# for a file of the mod's, and to none for a game file beside it
+same_ido_flags() {
+    python3 - "$(make_ido_cmd "$1")" "$(make_ido_cmd "$2")" "$3" \
+        "$(python3 "$MOD_DIR/tools/check_memory.py" --code-ido-opt "$1")" \
+        "$(python3 "$MOD_DIR/tools/check_memory.py" --code-ido-opt "$2")" "$1" "$2" "$4" "$5" <<'PYEOF'
+import shlex
+import sys
+
+mod_cmd, game_cmd, check_sh, memory, memory_game, mod_file, game_file, name, what = sys.argv[1:]
+if not mod_cmd or not game_cmd:
+    sys.exit(f"error: make's dry run gave no IDO command for {mod_file} or {game_file}: {what}'s flags "
+             "(src/mod_build.mk) can't be checked against the Makefile's")
+game = shlex.split(game_cmd)
+by = {
+    "the decomp's Makefile (src/mod_build.mk, included in its IDO block)":
+        [t for t in shlex.split(mod_cmd) if t.startswith("-") and t not in game],
+    "scripts/check.sh's ido_cc": check_sh.split(),
+    "tools/check_memory.py --static": memory.split(),
+}
+if len({tuple(sorted(v)) for v in by.values()}) != 1 or memory_game.split():
+    sys.exit(f"error: {what}'s IDO flags disagree (one home, src/mod_build.mk's {name}):\n" +
+             "\n".join(f"  {who}: {' '.join(v) or '(none)'}" for who, v in by.items()) +
+             (f"\n  tools/check_memory.py --static for a game file: {memory_game}" if memory_game.split() else ""))
+print(f"== {what}: {check_sh or '(no flags of their own)'}, the same in the Makefile, check.sh and check_memory.py; a "
+      "game file none")
+PYEOF
+}
+same_ido_flags src/code/z_mod_boss.c src/code/z_actor.c "$MOD_CODE_IDO_OPT" MOD_CODE_IDO_OPT \
+    "the code segment's own files"
+
+echo "==> No two of the mod's files define one symbol"
+# Every module, overlay and scene file is linked into the one ELF, so a global defined in two of them stops the build's
+# link (check.sh never links): an overlay kit (src/kit/*.inc.c, included by each actor that uses it) has only static
+# functions and data (CLAUDE.md, "Code and memory"). Common and weak symbols the linker merges
+global_twice() {
+    for f in "$@"; do
+        mips-linux-gnu-nm --defined-only -g "$OBJ_DIR/$(basename "${f%.c}").o" |
+            awk -v f="$f" '$2 !~ /^[CWVvw]$/ {print $3, f}'
+    done | sort | awk '$1 == last {print $1 " (" lastf " and " $2 ")"} {last = $1; lastf = $2}'
+}
+twice="$(global_twice "${mod_files[@]}")"
+if [ -n "$twice" ]; then
+    echo "error: defined in two of the mod's files, which the build's link refuses (a kit's function or data that" \
+        "isn't static, included by two actors?):" >&2
+    echo "$twice" | sed 's/^/  /' >&2
+    exit 1
+fi
+
+echo "==> The play test reads the game where its headers have it"
+# tools/playtest/mm.py's LAYOUT (every offset and number the play test reads the game's RAM by) compiled by IDO against
+# the decomp's headers and compared with the harness's own; then the play test's own tests, with no emulator and no
+# ROM (tools/playtest/test_playtest.py: its reading of the game on a RAM of its own, and both routes against a
+# simulation of what each step waits on). The emulator itself is check.yml's (scripts/playtest.sh --selftest)
+python3 "$MOD_DIR/tools/playtest/mm.py" --layout-c "$OBJ_DIR/playtest_layout.c"
+ido_cc "$OBJ_DIR/playtest_layout.o" "$OBJ_DIR/playtest_layout.c"
+python3 "$MOD_DIR/tools/playtest/mm.py" --check-layout "$OBJ_DIR/playtest_layout.o"
+python3 "$MOD_DIR/tools/playtest/test_playtest.py"
+
+echo "==> The mod's own soundfont, built by the decomp's audio tools, fits the room it has"
+# The game's parameter table with the mod's sound effects in it (sfx_params.c, in the code segment: 4 bytes a sound),
+# then the mod's soundfont (tools/gen_soundfont.py), when it has one, built as the Makefile builds the game's
+# (sampleconv, sbc and sfc, then IDO and the soundfont linker script) and held to what the audio heap's permanent pool
+# has free for it (seqkit.MOD_FONT_MAX: it's loaded with sequence 0 and never leaves). Its function is used again for
+# the trial's copy below. The mod's own font is held to that less the room kept for the trial build's bell
+# (seqkit.TRIAL_FONT_ROOM), and the trial's bell, its copy's font past the mod's, to that room: so a mod within its
+# room passes the trial's copy too, and the error is where the room went
+ido_cc "$OBJ_DIR/sfx_params.o" src/audio/sfx_params.c
+FONT_SIZE=0
+mod_font() {
+    local mod="$1" decomp="$2" out="$3" trial="${4:-}" max size wav kept room
+    FONT_SIZE=0
+    if [ ! -f "$mod/assets/audio/soundfonts/Soundfont_Mod.xml" ]; then
+        echo "== no soundfont of the mod's own (tools/instruments/ is empty)"
+        return
+    fi
+    make -C "$decomp/tools/audio" >/dev/null
+    mkdir -p "$out"
+    while IFS= read -r wav; do
+        mkdir -p "$out/$(dirname "$wav")"
+        "$decomp/tools/audio/sampleconv/sampleconv" vadpcm "$decomp/$wav" "$out/${wav%.wav}.aifc" >/dev/null
+    done < <(cd "$decomp" && find assets/audio/samples/Mod -name '*.wav')
+    for xml in samplebanks/SampleBank_Mod soundfonts/Soundfont_Mod; do
+        mkdir -p "$out/assets/audio/$(dirname "$xml")"
+        sed "s|\$(BUILD_DIR)|$out|g" "$decomp/assets/audio/$xml.xml" > "$out/assets/audio/$xml.xml"
+    done
+    # (--matching, as the Makefile runs them)
+    "$decomp/tools/audio/sbc" --matching "$out/assets/audio/samplebanks/SampleBank_Mod.xml" "$out/SampleBank_Mod.s"
+    "$decomp/tools/audio/sfc" --matching "$out/assets/audio/soundfonts/Soundfont_Mod.xml" "$out/Soundfont_Mod.c" \
+        "$out/Soundfont_Mod.h" "$out/Soundfont_Mod.name"
+    (cd "$decomp" && IDO_INCLUDE=include/audio ido_cc "$out/Soundfont_Mod.tmp" "$out/Soundfont_Mod.c")
+    mips-linux-gnu-ld -r -T "$decomp/linker_scripts/soundfont.ld" "$out/Soundfont_Mod.tmp" -o "$out/Soundfont_Mod.o"
+    size=$((0x$(mips-linux-gnu-nm "$out/Soundfont_Mod.o" | sed -n 's/^\([0-9a-f]*\) A __LEN__$/\1/p')))
+    FONT_SIZE=$size
+    max=$(cd "$mod/tools" && python3 -c 'import seqkit; print(seqkit.MOD_FONT_MAX)')
+    kept=$(cd "$mod/tools" && python3 -c 'import seqkit; print(seqkit.TRIAL_FONT_ROOM)')
+    if [ -n "$trial" ]; then
+        # The trial's copy: the whole font in the pool's room, and the trial's bell (what it adds to the mod's own,
+        # $trial bytes) in the room kept for it
+        echo "== Soundfont_Mod: $(grep -c '<Instrument ' "$decomp/assets/audio/soundfonts/Soundfont_Mod.xml")" \
+            "instruments, $size bytes of the $max it has (the trial's bell $((size - trial)) of the $kept kept for it)"
+        if [ $((size - trial)) -gt "$kept" ]; then
+            echo "error: the trial build's bell adds $((size - trial)) bytes to the mod's soundfont, past the $kept" \
+                "kept for it (seqkit.TRIAL_FONT_ROOM): raise that and say what it costs the mod's own" >&2
+            exit 1
+        fi
+    else
+        room=$((max - kept))
+        echo "== Soundfont_Mod: $(grep -c '<Instrument ' "$decomp/assets/audio/soundfonts/Soundfont_Mod.xml")" \
+            "instruments, $size bytes of the $room it has ($max, less $kept kept for the trial build's bell)"
+        max=$room
+    fi
+    if [ "$size" -gt "$max" ]; then
+        echo "error: the mod's soundfont is $size bytes, past the $max the audio heap's permanent pool has for it" \
+            "(seqkit.MOD_FONT_MAX less seqkit.TRIAL_FONT_ROOM, the trial build's bell's): fewer or shorter" \
+            "instruments (docs/how-it-works.md)" >&2
+        exit 1
+    fi
+    # A body's voice font (its instruments' FONT "body"), when there's one: built the same way against the same bank,
+    # and held to the room the patch's AudioHeap_Init lines give it in the persistent font cache
+    # (seqkit.MOD_BODY_FONT_MAX, src/mod_audio_room.h): past it, it wouldn't load and the body's voice would be silent
+    if [ -f "$mod/assets/audio/soundfonts/Soundfont_ModBody.xml" ]; then
+        sed "s|\$(BUILD_DIR)|$out|g" "$decomp/assets/audio/soundfonts/Soundfont_ModBody.xml" \
+            > "$out/assets/audio/soundfonts/Soundfont_ModBody.xml"
+        "$decomp/tools/audio/sfc" --matching "$out/assets/audio/soundfonts/Soundfont_ModBody.xml" \
+            "$out/Soundfont_ModBody.c" "$out/Soundfont_ModBody.h" "$out/Soundfont_ModBody.name"
+        (cd "$decomp" && IDO_INCLUDE=include/audio ido_cc "$out/Soundfont_ModBody.tmp" "$out/Soundfont_ModBody.c")
+        mips-linux-gnu-ld -r -T "$decomp/linker_scripts/soundfont.ld" "$out/Soundfont_ModBody.tmp" \
+            -o "$out/Soundfont_ModBody.o"
+        size=$((0x$(mips-linux-gnu-nm "$out/Soundfont_ModBody.o" | sed -n 's/^\([0-9a-f]*\) A __LEN__$/\1/p')))
+        max=$(cd "$mod/tools" && python3 -c 'import seqkit; print(seqkit.MOD_BODY_FONT_MAX)')
+        echo "== Soundfont_ModBody: $(grep -c '<Instrument ' "$decomp/assets/audio/soundfonts/Soundfont_ModBody.xml")" \
+            "instruments, $size bytes of the $max it has in the persistent font cache"
+        if [ "$size" -gt "$max" ]; then
+            echo "error: the body's voice font is $size bytes, past the $max the persistent font cache has for it" \
+                "(seqkit.MOD_BODY_FONT_MAX, src/mod_audio_room.h): fewer samples, or raise it on purpose with" \
+                "MOD_BODY_FONT_ROOM (docs/how-it-works.md)" >&2
+            exit 1
+        fi
+    fi
+}
+mod_font "$MOD_DIR" "$DECOMP_DIR" "$OBJ_DIR/mod_font"
+MOD_FONT_SIZE=$FONT_SIZE
+
+echo "==> The kit's templates compile"
+# What tools/kit.py new-actor, new-module and new-place write (tools/templates/), filled in with a stand-in name and
+# actor id for every kind of actor, a boss, a module and a line of each kind in the scene additions table (checked by
+# tools/check_places.py too), so a template can't rot: GCC, IDO 7.1 and an actor's relocations
+TPL_DIR="$OBJ_DIR/templates"
+python3 "$MOD_DIR/tools/kit.py" templates "$TPL_DIR" --decomp "$DECOMP_DIR" > "$OBJ_DIR/templates.list"
+tpl_files=()
+while IFS= read -r f; do
+    tpl_files+=("$f")
+done < "$OBJ_DIR/templates.list"
+# (Its stand-in object of the mod's own and the list naming it, tools/kit.py templates' object_tables/, searched first)
+TPL_OBJ="$TPL_DIR/object_tables"
+SYNTAX_INCLUDE="$TPL_OBJ" "$MOD_DIR/tools/syntax_check.sh" . "${tpl_files[@]}"
+make -C tools/fado >/dev/null
+for f in "${tpl_files[@]}"; do
+    echo "${f%.c}.o $f IDO:${f#"$TPL_DIR"/}"
+done | IDO_INCLUDE="$TPL_OBJ" ido_each
+for f in "${tpl_files[@]}"; do
+    case "$f" in
+        */ovl_*/*.c) tools/fado/fado.elf "${f%.c}.o" -n "$(basename "$(dirname "$f")")" -o "${f%.c}.reloc.s" ;;
+    esac
+done
+# An overlay kit that no template, no actor and no other kit includes yet (a kit built ahead of the features that will
+# use it) is compiled on its own, included after global.h, so it can't rot before its first user: GCC and IDO 7.1 (one
+# another kit includes is compiled with that one, wherever it's compiled)
+KIT_ALONE_DIR="$OBJ_DIR/kits_alone"
+mkdir -p "$KIT_ALONE_DIR"
+kit_alone=()
+for f in "$MOD_DIR"/src/kit/*.inc.c; do
+    kit="$(basename "$f")"
+    if ! grep -rqs --include='*.c' --include='*.in' "^#include \"kit/$kit\"" "$MOD_DIR/src/overlays" "$MOD_DIR/src/code" \
+        "$MOD_DIR/src/kit" "$MOD_DIR/tools/templates"; then
+        printf '#include "global.h"\n#include "kit/%s"\n' "$kit" > "$KIT_ALONE_DIR/${kit%.inc.c}_alone.c"
+        kit_alone+=("$KIT_ALONE_DIR/${kit%.inc.c}_alone.c")
+    fi
+done
+if [ "${#kit_alone[@]}" -gt 0 ]; then
+    "$MOD_DIR/tools/syntax_check.sh" . "${kit_alone[@]}"
+    for f in "${kit_alone[@]}"; do
+        echo "== IDO: $(basename "$f") (an overlay kit no actor includes yet)"
+        ido_cc "${f%.c}.o" "$f"
+    done
+fi
+# The shopkeeper template's stock: its items' models (its texts are stand-ins here; the trial's are checked whole)
+python3 "$MOD_DIR/tools/check_shops.py" --models "$TPL_DIR" "$DECOMP_DIR"
+# The templates' models (a person's, a puppet's, a crate's, a room's...): a thing started from one has no face laid
+# over another either (tools/check_layers.py)
+python3 "$MOD_DIR/tools/check_layers.py" --under "$TPL_DIR"
+
+echo "==> The object table, with an object of the mod's in it"
+# The template's stand-in object (an imported model, tools/kit.py templates' object_tables/): only its own data, linked
+# on its own at segment 6, and the game's object table compiled with it at its id (tools/check_objects.py); then the
+# mod's own objects (none: the game's table as it was)
+IDO_INCLUDE="$TPL_OBJ" ido_cc "$TPL_OBJ/object_table.o" src/code/object_table.c
+python3 "$MOD_DIR/tools/check_objects.py" --objects "$TPL_OBJ/mod_objects.inc" "$TPL_OBJ" --table "$TPL_OBJ/object_table.o" \
+    "$TPL_OBJ/mod_objects.def"
+ido_cc "$OBJ_DIR/object_table.o" src/code/object_table.c
+python3 "$MOD_DIR/tools/check_objects.py" --objects "$MOD_DIR/spec/mod_objects.inc" "$OBJ_DIR" --table \
+    "$OBJ_DIR/object_table.o" "$MOD_DIR/src/mod_objects.def" --foreign "$MOD_DIR"
+
+echo "==> The scene tables, with a scene of the mod's in them"
+# The template's stand-in scene (tools/kit.py templates: a stand-in src/mod_scenes.def and what the generator writes for
+# it, in scene_tables/, searched first) in the game's tables: the files that expand the list compile with it, its line
+# is at its ids in each table, and its scene's and room's files have their headers first and link on their own, as the
+# spec names them. The same for the mod's own scenes and its real tables (the game's lines where they were). The world
+# map's region rows too (z_inventory.c, and the two files that read them with the rows' new length)
+SCN="$TPL_DIR/scene_tables"
+REGION_FILES=(src/code/z_inventory.c src/code/z_scene.c src/overlays/kaleido_scope/ovl_kaleido_scope/z_kaleido_map.c)
+tables=("$SCN/z_scene_table.c" src/code/z_parameter.c src/code/z_sram_NES.c "${REGION_FILES[@]}")
+SYNTAX_INCLUDE="$SCN" "$MOD_DIR/tools/syntax_check.sh" . "${tables[@]}"
+for f in "${tables[@]}"; do
+    echo "== IDO: $f, with the stand-in scene"
+    IDO_INCLUDE="$SCN" ido_cc "$SCN/$(basename "${f%.c}").o" "$f"
+done
+preprocess() {
+    gcc -E -P -m32 -std=gnu89 -funsigned-char -DNON_MATCHING -DAVOID_UB -DCC_CHECK=1 -D_LANGUAGE_C -D_MIPS_SZLONG=32 \
+        -DF3DEX_GBI_2 -DF3DEX_GBI_PL -DGBI_DOWHILE -DMM_VERSION=N64_US -DMIPSEB -D_MIPS_FPSET=16 -D_MIPS_ISA=2 \
+        -D_ABIO32=1 -D_MIPS_SIM=_ABIO32 -D_MIPS_SZINT=32 -D_MIPS_SZPTR=32 "$@" -Iinclude -Iinclude/libc -Isrc \
+        -Ibuild/n64-us -I. -Iextracted/n64-us -I.mod_stub_assets
+}
+preprocess -I"$SCN" "$SCN/z_scene_table.c" > "$SCN/z_scene_table.i"
+preprocess -I"$SCN" src/code/z_inventory.c > "$SCN/z_inventory.i"
+python3 "$MOD_DIR/tools/check_scenes.py" --tables "$SCN/z_scene_table.i" "$SCN/mod_scenes.def" "$SCN/z_inventory.i" \
+    "$SCN/descriptions"
+python3 "$MOD_DIR/tools/check_scenes.py" --objects "$SCN/mod_scenes.inc" "$TPL_DIR/scenes" "$DECOMP_DIR"
+preprocess src/code/z_scene_table.c > "$OBJ_DIR/z_scene_table.i"
+preprocess src/code/z_inventory.c > "$OBJ_DIR/z_inventory.i"
+python3 "$MOD_DIR/tools/check_scenes.py" --tables "$OBJ_DIR/z_scene_table.i" "$MOD_DIR/src/mod_scenes.def" \
+    "$OBJ_DIR/z_inventory.i" "$MOD_DIR/tools/scenes"
+python3 "$MOD_DIR/tools/check_scenes.py" --objects "$MOD_DIR/spec/mod_scenes.inc" "$OBJ_DIR" "$DECOMP_DIR"
+
+echo "==> The trial build's scenes, written into a copy of the mod and checked"
+# What the CI build's trial_scene writes (tools/kit.py trial; docs/github-build.md, "A trial build"): the kit's own
+# commands, run as a user runs them, into a copy of the mod and a decomp of its own (a local clone of this one, the
+# patch applied by setup.sh), so the trial can't rot: its lists pass the mod's checks, its files compile in GCC and
+# IDO, and its scenes sit at their ids in the game's tables and link on their own. Its door's spot (and its arrival's)
+# is read from the user's ROM: the clone has no extracted/ (git leaves it out), so with the ROM extracted here the
+# trial and the places check read it from this decomp (--rom-from, never a link or a copy into the clone), and its
+# real lines are checked against the scenes; without it, a stand-in spot, as CI's checks have
+TRIAL="$OBJ_DIR/trial"
+mkdir -p "$TRIAL/mod" "$TRIAL/obj"
+(cd "$MOD_DIR" && tar --exclude=./.git --exclude=./decomp --exclude=./out --exclude=./rom --exclude=__pycache__ \
+    -cf - .) | tar -xf - -C "$TRIAL/mod"
+git clone --quiet --shared "$DECOMP_DIR" "$TRIAL/decomp" 2>/dev/null
+"$TRIAL/mod/scripts/setup.sh" "$TRIAL/decomp" >/dev/null
+ROM_FROM=()
+if [ -d "$DECOMP_DIR/extracted/n64-us/baserom" ]; then
+    ROM_FROM=(--rom-from "$DECOMP_DIR")
+    echo "== the trial's door: its real spot, from your ROM"
+else
+    echo "== the trial's door: a stand-in spot (no extracted ROM)"
+fi
+python3 "$TRIAL/mod/tools/kit.py" trial --scratch --decomp "$TRIAL/decomp" ${ROM_FROM[@]+"${ROM_FROM[@]}"} | sed -n 's/^trial: /== /p'
+for check in check_scenes.py check_encounters.py check_actor_traits.py check_mod.py; do
+    python3 "$TRIAL/mod/tools/$check" "$TRIAL/mod" "$TRIAL/decomp"
+done
+python3 "$TRIAL/mod/tools/check_places.py" "$TRIAL/mod" "$TRIAL/decomp" ${ROM_FROM[@]+"${ROM_FROM[@]}"}
+# The trial's quest and minigame (6.10) in the save's room (in the last slots, kept for them: --trial), their steps'
+# messages
+python3 "$TRIAL/mod/tools/check_quests.py" "$TRIAL/mod" "$TRIAL/decomp" --trial
+python3 "$TRIAL/mod/tools/mod_flags.py" --check "$TRIAL/mod" "$TRIAL/decomp"
+# The kit's calls only in the kit, in what the trial writes too (its actors are the templates', overlay kits included)
+python3 "$TRIAL/mod/tools/check_kit_calls.py" "$TRIAL/mod" "$TRIAL/decomp"
+python3 "$TRIAL/mod/tools/check_objects.py" "$TRIAL/mod" "$TRIAL/decomp"
+# The trial's ocarina song (tools/kit.py new-song) and its songs of the game's taken (new-game-song): their lines pass
+# the songs' and the ability registry's checks; its voice (new-voice) the voices'
+python3 "$TRIAL/mod/tools/check_songs.py" "$TRIAL/mod" "$TRIAL/decomp"
+python3 "$TRIAL/mod/tools/check_voices.py" "$TRIAL/mod" "$TRIAL/decomp"
+python3 "$TRIAL/mod/tools/check_abilities.py" "$TRIAL/mod" "$TRIAL/decomp"
+python3 "$TRIAL/mod/tools/check_sfx.py" "$TRIAL/mod" "$TRIAL/decomp"
+# tools/kit.py's lists on a mod with models, an object of its own, a skeleton object and a rig in it (the mod itself has
+# none yet, so the lists check above never reads one)
+python3 "$TRIAL/mod/tools/kit.py" list all --decomp "$TRIAL/decomp" >/dev/null
+python3 "$TRIAL/mod/tools/check_shops.py" "$TRIAL/mod" "$TRIAL/decomp"
+cp -R .mod_stub_assets "$TRIAL/decomp/"
+trial_files=()
+# (Every scene's files, the user's own too: the spec the scenes are checked against below names them all; of the
+# actors, only the trial's)
+while IFS= read -r f; do
+    case "${f#"$TRIAL/mod"/}" in
+        src/scenes/*|*trial*) trial_files+=("${f#"$TRIAL/mod"/}") ;;
+    esac
+done < <(find "$TRIAL/mod/src/scenes" "$TRIAL/mod/src/overlays/actors" -name '*.c' ! -name '*.inc.c' | sort)
+trial_files+=(src/code/z_mod_place.c src/code/z_mod_actor.c src/code/z_actor_dlftbls.c src/code/z_scene_table.c
+    src/code/z_parameter.c src/code/z_sram_NES.c "${REGION_FILES[@]}")
+# The trial's object of the mod's own (an imported model), and the game's object table with it
+while IFS= read -r f; do
+    trial_files+=("${f#"$TRIAL/mod"/}")
+done < <(if [ -d "$TRIAL/mod/src/objects" ]; then find "$TRIAL/mod/src/objects" -name '*.c' | sort; fi)
+trial_files+=(src/code/object_table.c)
+# The files that read the trial's song's line (the songs' registry, the ability registry)
+trial_files+=(src/code/z_mod_song.c src/code/z_mod_ability.c)
+# The quest log with the trial's quest in its table (6.10)
+trial_files+=(src/code/z_mod_quest.c)
+"$MOD_DIR/tools/syntax_check.sh" "$TRIAL/decomp" "${trial_files[@]}"
+for f in "${trial_files[@]}"; do
+    echo "$TRIAL/obj/$(basename "${f%.c}").o $f trial:$f"
+done | (cd "$TRIAL/decomp" && ido_each)
+for f in "${trial_files[@]}"; do
+    case "$f" in
+        src/overlays/actors/ovl_*/*.c)
+            tools/fado/fado.elf "$TRIAL/obj/$(basename "${f%.c}").o" -n "$(basename "$(dirname "$f")")" \
+                -o "$TRIAL/obj/$(basename "${f%.c}").reloc.s"
+            ;;
+    esac
+done
+python3 "$MOD_DIR/tools/check_objects.py" --objects "$TRIAL/mod/spec/mod_objects.inc" "$TRIAL/obj" --table \
+    "$TRIAL/obj/object_table.o" "$TRIAL/mod/src/mod_objects.def" --foreign "$TRIAL/mod"
+# The trial's soundfont (its bell, the voice of its chime, beside the mod's own): built and held to its room
+mod_font "$TRIAL/mod" "$TRIAL/decomp" "$TRIAL/obj/mod_font" "$MOD_FONT_SIZE"
+# The trial's scene numbers as the play test's trial route works them out (from src/mod_scenes.def), against IDO's
+python3 "$MOD_DIR/tools/playtest/mm.py" --layout-c "$TRIAL/obj/playtest_layout.c" --trial "$TRIAL/mod"
+(cd "$TRIAL/decomp" && ido_cc "$TRIAL/obj/playtest_layout.o" "$TRIAL/obj/playtest_layout.c")
+python3 "$MOD_DIR/tools/playtest/mm.py" --check-layout "$TRIAL/obj/playtest_layout.o" --trial "$TRIAL/mod"
+(cd "$TRIAL/decomp" && preprocess src/code/z_scene_table.c) > "$TRIAL/z_scene_table.i"
+(cd "$TRIAL/decomp" && preprocess src/code/z_inventory.c) > "$TRIAL/z_inventory.i"
+python3 "$MOD_DIR/tools/check_scenes.py" --tables "$TRIAL/z_scene_table.i" "$TRIAL/mod/src/mod_scenes.def" \
+    "$TRIAL/z_inventory.i" "$TRIAL/mod/tools/scenes"
+# (the mod's own scenes, which the copy carries too, are the main checks' objects: only the trial's are built here)
+python3 "$MOD_DIR/tools/check_scenes.py" --objects "$TRIAL/mod/spec/mod_scenes.inc" "$TRIAL/obj" "$DECOMP_DIR" \
+    "$OBJ_DIR"
+
+echo "==> The scenes' binary backend: byte for byte what IDO makes of their C"
+# tools/binkit.py and scenekit.scene_files (docs/how-it-works.md, "Scenes of the mod's own"): its own tests, its
+# display list macros the decomp's, then the scenes: the Zelda maker runtime's four stand-in halls and the test scene
+# with every part (tools/test_binkit.py), written and compiled here with ido_cc; the template's, the trial's and the
+# mod's own, compiled above. Each linked on its own as the spec links it, against the backend's bytes from the same
+# description
+python3 "$MOD_DIR/tools/test_binkit.py" | tail -n 1
+python3 "$MOD_DIR/tools/check_scene_binary.py" --gbi "$DECOMP_DIR"
+BIN_DIR="$OBJ_DIR/binary"
+python3 "$MOD_DIR/tools/check_scene_binary.py" --write "$BIN_DIR" "$DECOMP_DIR" > "$OBJ_DIR/binary.list"
+while IFS= read -r f; do
+    echo "${f%.c}.o $f binary:${f#"$BIN_DIR"/}"
+done < "$OBJ_DIR/binary.list" | ido_each >/dev/null
+python3 "$MOD_DIR/tools/check_scene_binary.py" --compare "$BIN_DIR/mod_scenes.inc" "$BIN_DIR" "$DECOMP_DIR" \
+    "$BIN_DIR/descriptions"
+python3 "$MOD_DIR/tools/check_scene_binary.py" --compare "$SCN/mod_scenes.inc" "$TPL_DIR/scenes" "$DECOMP_DIR" \
+    "$SCN/descriptions"
+python3 "$MOD_DIR/tools/check_scene_binary.py" --compare "$MOD_DIR/spec/mod_scenes.inc" "$OBJ_DIR" "$DECOMP_DIR" \
+    "$MOD_DIR/tools/scenes"
+python3 "$MOD_DIR/tools/check_scene_binary.py" --compare "$TRIAL/mod/spec/mod_scenes.inc" "$TRIAL/obj" \
+    "$DECOMP_DIR" "$TRIAL/mod/tools/scenes" "$OBJ_DIR" --names "$TRIAL/decomp"
+
+echo "==> Size budget"
+# The quest log as the trial compiles it, with a quest in its table: mod_quests.def ships empty, and with no line IDO
+# drops the code behind its count, so the mod's own object is the quest log with none (6.10)
+python3 "$MOD_DIR/tools/check_sizes.py" "$MOD_DIR" "$OBJ_DIR" "$TRIAL/obj/z_mod_quest.o"
+
+echo "==> The memory budget's numbers are the decomp's, and the build's map is read right"
+# tools/mod_memory.py (the RAM the game shares out, the margin, the budgets set from the play test's measurement): its
+# vanilla numbers against the decomp's own tables and sources; tools/check_memory.py (the CI build's account of the
+# linked map) on a map in GNU ld's own format. (The static account without a ROM, tools/check_memory.py --static, takes
+# a vanilla copy of the decomp and every C file of the code segment compiled twice: run it by hand)
+python3 "$MOD_DIR/tools/mod_memory.py" --check "$DECOMP_DIR"
+python3 "$MOD_DIR/tools/check_memory.py" --selftest
+# (its --unused, the mod's code-segment functions nothing reaches, on objects IDO compiles here: the report itself needs
+# a build and isn't a check)
+mkdir -p "$OBJ_DIR/unused"
+python3 "$MOD_DIR/tools/check_memory.py" --unused-selftest "$IDO_DIR/cc" "$OBJ_DIR/unused"
+
+echo "==> Overlay relocations"
+make -C tools/fado >/dev/null
+FADO_PAIRS=()
+for f in "${mod_files[@]}"; do
+    case "$f" in
+        src/overlays/actors/ovl_*/*.c)
+            ovl="$(basename "$(dirname "$f")")"
+            tools/fado/fado.elf "$OBJ_DIR/$(basename "${f%.c}").o" -n "$ovl" -o "$OBJ_DIR/$ovl.reloc.s"
+            echo "== $ovl: $(sed -n 's/^.word \([0-9]*\) # relocCount$/\1/p' "$OBJ_DIR/$ovl.reloc.s") relocations"
+            FADO_PAIRS+=("$OBJ_DIR/$(basename "${f%.c}").o=$OBJ_DIR/$ovl.reloc.s")
+            ;;
+    esac
+done
+# The static account (tools/check_memory.py --static) counts an overlay's relocation table as fado writes it
+python3 "$MOD_DIR/tools/check_memory.py" --fado "${FADO_PAIRS[@]}"
+
+echo "==> Music"
+# Assembled like the Makefile does, against stand-ins for the soundfonts' headers (made from the ROM in real builds):
+# every game font's, from the decomp's own lists of their programs (so a song naming one its font hasn't got fails
+# here, as in the build), and the mod's own, from tools/instruments/ (seqkit's fonts)
+SEQ_TMP="$OBJ_DIR/seq"
+mkdir -p "$SEQ_TMP"
+python3 "$MOD_DIR/tools/check_sfx.py" --fonts "$DECOMP_DIR" "$SEQ_TMP"
+# With the ROM extracted, the font listing (tools/kit.py font) runs over every font, so it can't rot; without, nothing
+if [ -d "$DECOMP_DIR/extracted/n64-us/assets/audio/soundfonts" ]; then
+    python3 "$MOD_DIR/tools/kit.py" font --decomp "$DECOMP_DIR" > /dev/null
+    python3 "$MOD_DIR/tools/kit.py" font 3 --decomp "$DECOMP_DIR" > /dev/null
+    echo "== tools/kit.py font: the game's $(ls "$DECOMP_DIR"/extracted/n64-us/assets/audio/soundfonts/*.xml | wc -l) soundfonts listed"
+fi
+for f in "$MOD_DIR"/assets/audio/sequences/*.seq; do
+    [ -e "$f" ] || continue  # (a mod with no songs of its own: the kit's start)
+    gcc -E -x assembler-with-cpp -fno-dollars-in-identifiers -D_LANGUAGE_ASEQ -DMML_VERSION=MML_VERSION_MM \
+        -I include -I include/audio -I include/tables/sfx -I "$SEQ_TMP" "$f" -o "$SEQ_TMP/seq.s"
+    mips-linux-gnu-as -march=vr4300 -32 -no-pad-sections -I "$SEQ_TMP" -I include/audio "$SEQ_TMP/seq.s" \
+        -o "$SEQ_TMP/seq.o"
+    mips-linux-gnu-objcopy -O binary -j .data "$SEQ_TMP/seq.o" "$SEQ_TMP/seq.bin"
+    echo "== $(basename "$f"): $(stat -c %s "$SEQ_TMP/seq.bin") bytes"
+done
+
+echo "==> Messages"
+# Encoded like the Makefile does, with the mod's empty stand-in for the text extracted from the ROM
+MSG_TMP="$OBJ_DIR/msg"
+mkdir -p "$MSG_TMP"
+gcc -E -P -xc -fno-dollars-in-identifiers -I "$DECOMP_DIR/.mod_stub_assets" "$DECOMP_DIR/assets/text/message_data.h" |
+    python3 "$DECOMP_DIR/tools/text/msgenc.py" --encoding nes --charmap "$DECOMP_DIR/assets/text/charmap.txt" - \
+        "$MSG_TMP/message_data.enc.h"
+# (Its first message of the mod's own, by its id in mod_message_data.h, encoded)
+MSG_FIRST="$(sed -n 's/^DEFINE_MESSAGE(\(0x[0-9A-Fa-f]*\),.*/\1/p' "$MOD_DIR/assets/text/mod_message_data.h" | head -1)"
+if [ -n "$MSG_FIRST" ] && ! grep -qi "DEFINE_MESSAGE($MSG_FIRST," "$MSG_TMP/message_data.enc.h"; then
+    echo "error: the mod's message $MSG_FIRST did not encode" >&2
+    exit 1
+fi
+echo "== message_data.enc.h: $(grep -c DEFINE_MESSAGE "$MSG_TMP/message_data.enc.h") messages"
+# The text box's measure (tools/textkit.py, which check_mod.py holds every line to): its own test always, and its
+# widths against the game's own text once a build has extracted it (numbers only)
+python3 "$MOD_DIR/tools/textkit.py" --selftest "$DECOMP_DIR"
+if [ -f "$DECOMP_DIR/extracted/n64-us/text/message_data.h" ]; then
+    python3 "$MOD_DIR/tools/textkit.py" --measure "$DECOMP_DIR/extracted/n64-us/text/message_data.h" "$DECOMP_DIR" \
+        --check | grep 'BOX_LINE_MAX'
+else
+    echo "== the game's own lines not measured: no ROM's text extracted (textkit.BOX_LINE_MAX as it is)"
+fi
+# The mod's ids (and the trial copy's) against the game's own, once a build has extracted the game's text (each prints
+# 'skipped' without it): no id shared, no game message in the mod's ranges, the one game id the mod names a message
+python3 "$MOD_DIR/tools/check_game_text_ids.py" "$MOD_DIR/assets/text/mod_message_data.h" \
+    "$DECOMP_DIR/extracted/n64-us/text/message_data.h"
+python3 "$MOD_DIR/tools/check_game_text_ids.py" "$TRIAL/mod/assets/text/mod_message_data.h" \
+    "$DECOMP_DIR/extracted/n64-us/text/message_data.h"
+
+echo "==> All checks passed"

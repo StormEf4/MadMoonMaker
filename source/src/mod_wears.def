@@ -1,0 +1,41 @@
+/*
+ * Mod: the wear kit's lines (see mod_wear.h): each thing that's put on Link's limbs, by its id, and where it goes on
+ * each of his bodies. Every file that reads it defines both MOD_WEAR and MOD_WEAR_AT (each with all its parameters:
+ * IDO has no variadic macros) and includes it.
+ *
+ * Append only (a wear's place is its id). Everything a line names is the code segment's or an object's: a wear asked
+ * from an actor's Draw is kept by its id, never by a pointer into the actor's overlay, which can be freed before Link
+ * is next drawn (the kit draws it at Link's next draw: the grace of an actor's ask).
+ *
+ * MOD_WEAR(wear, object, flags, dl, draw)
+ * - wear:   its id, MOD_WEAR_*: what's asked (ModWear_On(play, MOD_WEAR_X, scale))
+ * - object: OBJECT_MOD_* streamed in while it's worn (segment 6 its buffer while it's drawn); MODWEAR_NO_OBJECT, a
+ *           display list of gameplay_keep's or the code segment's (nothing streamed); MODWEAR_HOLDER_OBJECT, one of
+ *           its wearer's own object (segment 6 left as it is: Link's own, his blades' display lists among them)
+ * - flags:  MODWEAR_STORY (a look the story gave Link: begun wherever a block holds it; without it, a look Link
+ *           puts on himself, begun at the press only if the margin's kept: ModWear_Start), MODWEAR_XLU (its dl on the
+ *           translucent list)
+ * - dl:     drawn at its place (a segment 6 address of its object, or gameplay_keep's), or NULL: its draw. Never a
+ *           place in a piece of another game (a line is file scope: tools/check_foreign.py); its draw names one
+ * - draw:   a function of the code segment's drawing it at the current matrix (segment 6 its object's), or NULL. A
+ *           piece's object streams only when the ROM has the piece (ModObjStream), and its draw asks ModForeign_Has
+ *           before it names a place in it
+ *
+ * MOD_WEAR_AT(wear, body, limb, flags, sx, sy, sz, x, y, z, rz, ry, rx): where `wear` goes on `body`
+ * (MODWEAR_BODY_*: a body it has no line for doesn't wear it)
+ * - limb:      the limb it's on (PLAYER_LIMB_*), drawn at that limb's matrix after the whole skeleton
+ * - flags:     MODWEAR_FIST (the limb, a hand, drawn as an empty fist round it, whatever it held),
+ *              MODWEAR_ON_SWORD_HAND (worn only while that hand holds a sword, drawn as an empty fist then: a blade
+ *              drawn in place of the game's)
+ * - sx, sy, sz: its size along each of the limb's axes, thousandths of its made size (a blade squashed flat)
+ * - x, y, z:   where it sits on the limb, in the limb's units
+ * - rz, ry, rx: how it's turned there (binary angles, applied Z, Y, X)
+ */
+// clang-format off
+
+// A marker on human Link's head: the developer kit's head marker (MOD_DEV_HEAD_MARKER) and the trial's wearer ask it,
+// so the play test sees a wear on a limb other than a hand, its first-person hiding, and an actor's ask. His own Gilded
+// Sword's blade from his own object, squashed flat and laid across his crown: a game blade's flat look as a data line
+MOD_WEAR(MOD_WEAR_HEAD_MARKER, MODWEAR_HOLDER_OBJECT, 0, gLinkHumanGildedSwordBladeDL, NULL)
+
+// clang-format on

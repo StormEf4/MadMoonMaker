@@ -1,0 +1,560 @@
+# Builds the mod on GitHub's servers and publishes it as a .bps patch and the patcher that fills it, so nothing has to
+# be installed on your PC. Setup and usage: docs/github-build.md
+name: Build patch
+
+on:
+  workflow_dispatch:
+    inputs:
+      trial_scene:
+        description: "Trial build: adds a test scene of the mod's own and a door to it (a separate TRIAL patch)"
+        type: boolean
+        default: false
+      play_test:
+        description: "Play test: boot the built ROM in an emulator and play a short route; numbers and pass or fail only"
+        type: boolean
+        default: true
+      play_test_frames:
+        description: "Also upload the frames the play test looked at. They are pictures of the game made from your ROM: off by default"
+        type: boolean
+        default: false
+      play_test_render:
+        description: "Also play the route a second time with a real video plugin (the rendered pass): numbers only, a warning if it fails, never the verdict"
+        type: boolean
+        default: false
+      play_test_sweep:
+        description: "Also sweep every scene of the game's (warped into at two times, measured): numbers only, a warning if it fails, never the verdict"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  # Floating IPS, used to create the .bps patch
+  FLIPS_COMMIT: ff216a75df0987047a67d7923567dc4482ce07ac
+  # A trial build's patch has a name of its own (docs/github-build.md, "A trial build"), never the normal one
+  PATCH_NAME: ${{ inputs.trial_scene && 'mm-mod-trial' || 'mm-mod' }}
+  ARTIFACT_NAME: ${{ inputs.trial_scene && 'mm-mod-TRIAL-patch' || 'mm-mod-patch' }}
+  # The play test's emulator: Ubuntu 24.04's own mupen64plus packages, pinned (docs/github-build.md, "The play test")
+  M64P_CORE_VERSION: 2.5.9+341+gf82b37bf-1build3
+  M64P_RSP_VERSION: 2.5.9+32+gca917ce-2
+  M64P_RICE_VERSION: 2.5.9+30+g97e0acf-2build2
+
+jobs:
+  build:
+    name: Build ROM and patch
+    # Pinned: ubuntu-latest is Ubuntu 26.04 now, which no longer has the MIPS binutils (binutils-mips-linux-gnu)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    outputs:
+      # The play test's verdict, for the job that shows it (below): pass, fail or not-run
+      playtest_result: ${{ steps.playtest_result.outputs.result }}
+      playtest_message: ${{ steps.playtest_result.outputs.message }}
+      # The RAM the build leaves (tools/check_memory.py): success, or failure when under the system heap's floor
+      memory_result: ${{ steps.memory.outcome }}
+      # The OoT and Mario 64 parts (docs/github-build.md, "The secrets"): pass when this run had both ROMs and filled
+      # and checked every piece, else fail, with what was missing (never a link)
+      parts_result: ${{ steps.parts.outputs.result }}
+      parts_message: ${{ steps.parts.outputs.message }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          scripts/install-deps.sh
+          git clone --quiet https://github.com/Alcaro/Flips "$RUNNER_TEMP/flips"
+          git -C "$RUNNER_TEMP/flips" checkout --quiet "$FLIPS_COMMIT"
+          make -C "$RUNNER_TEMP/flips" TARGET=cli CFLAGS=-O2 -j"$(nproc)" >/dev/null
+          echo "$RUNNER_TEMP/flips" >> "$GITHUB_PATH"
+
+      - name: Download your ROM
+        env:
+          ROM_URL: ${{ secrets.ROM_URL }}
+        run: python3 tools/download_rom.py --kind mm "$RUNNER_TEMP/your-rom"
+
+      # Your Ocarina of Time and Super Mario 64 ROMs (OOT_ROM_URL, SM64_ROM_URL: optional). Never the build's failure:
+      # without them (a fork, a secret not set, a link that fails) the patch is the same, the fill isn't checked, the
+      # play test plays without those parts, and the job "OoT and Mario 64 parts" below is red, saying what's missing.
+      # Into $RUNNER_TEMP, never an upload path; what each is, by name and version, in its own file for that job
+      - name: "Download your Ocarina of Time ROM (optional)"
+        id: oot_rom
+        continue-on-error: true
+        shell: bash
+        env:
+          OOT_ROM_URL: ${{ secrets.OOT_ROM_URL }}
+        run: python3 tools/download_rom.py --kind oot --optional "$RUNNER_TEMP/oot-rom" 2>&1 | tee "$RUNNER_TEMP/oot-rom.txt"
+
+      - name: "Download your Super Mario 64 ROM (optional)"
+        id: sm64_rom
+        continue-on-error: true
+        shell: bash
+        env:
+          SM64_ROM_URL: ${{ secrets.SM64_ROM_URL }}
+        run: python3 tools/download_rom.py --kind sm64 --optional "$RUNNER_TEMP/sm64-rom" 2>&1 | tee "$RUNNER_TEMP/sm64-rom.txt"
+
+      - name: Keep the compilers between builds
+        # GitHub's release downloads fail now and then; once fetched, the IDO archives come from this cache
+        uses: actions/cache@v4
+        with:
+          path: decomp/tools/compiler_archives/archives
+          key: ido-recomp-v1.2-linux
+
+      - name: Build the modded ROM
+        env:
+          # A trial build: tools/kit.py trial writes its scene and door into this run's checkout only, once the ROM is
+          # extracted (the door's spot is read from it); nothing of it is committed
+          MOD_TRIAL: ${{ inputs.trial_scene && '1' || '0' }}
+          # Lets the build fetch the compilers through GitHub's API when the plain release link fails
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          # The other games' ROMs this run downloaded: the build checks each piece's program against them, fills a copy
+          # of the ROM as the patcher would (decomp/build, never out/: the play test's) and checks the player's path
+          if [ -f "$RUNNER_TEMP/oot-rom" ]; then
+            export MOD_OOT_ROM="$RUNNER_TEMP/oot-rom"
+          fi
+          if [ -f "$RUNNER_TEMP/sm64-rom" ]; then
+            export MOD_SM64_ROM="$RUNNER_TEMP/sm64-rom"
+          fi
+          scripts/build.sh "$RUNNER_TEMP/your-rom"
+
+      - name: "Memory: the RAM this build leaves"
+        id: memory
+        # tools/check_memory.py on the linked map (docs/github-build.md, "Memory"): the code segment, dmadata, the
+        # system heap and the mod's overlays against the vanilla game's, as numbers. Under the system heap's floor
+        # (tools/mod_memory.py; a trial build's is that less TRIAL_ROOM, --trial) it fails this step and the Memory job
+        # below, never the patch
+        continue-on-error: true
+        run: |
+          python3 tools/check_memory.py decomp/build/n64-us/mm-n64-us.map --json out/memory.json \
+            --summary out/memory.md --run "Build patch run ${{ github.run_number }}, commit ${GITHUB_SHA::7}, $(date -u +%F)" \
+            ${{ inputs.trial_scene && '--trial' || '' }}
+
+      - name: List the game's instruments
+        # For composing music: which samples each soundfont's instruments and drums use, and which soundfonts the
+        # vanilla boss themes load. Printed to this step's log only.
+        continue-on-error: true
+        run: |
+          cd decomp/extracted/n64-us/assets/audio
+          for f in soundfonts/*.xml; do
+            echo "=== $f"
+            grep -E "<(Soundfont|Instrument|Drum|Effect|Sample|Envelope) " "$f" | sed -e 's/^ *//' | cut -c1-200
+          done
+          for n in 27 56 35 33 30 31 32 49; do
+            f=$(ls sequences/seq_${n}.seq sequences/seq_${n}.*.seq 2>/dev/null | head -1)
+            [ -n "$f" ] && { echo "=== $f"; head -30 "$f"; }
+          done
+
+      - name: Keep only the patch
+        run: |
+          # The build made the .bps from your ROM's .z64 form (the patcher puts any byte order right itself) and the
+          # patcher into out/patcher/ (the .bps beside it too). Only those are published, never a ROM (the filled one is
+          # never in out/)
+          test -f "out/$PATCH_NAME.bps"
+          rm -f out/*.z64 out/*.v64 out/*.n64
+
+      - name: "OoT and Mario 64 parts: what this run filled"
+        id: parts
+        # For the job of that name below (red when a ROM was missing, never this job's failure) and the summary
+        continue-on-error: true
+        env:
+          HAVE_OOT: ${{ secrets.OOT_ROM_URL != '' }}
+          HAVE_SM64: ${{ secrets.SM64_ROM_URL != '' }}
+          OOT_DOWNLOAD: ${{ steps.oot_rom.outcome }}
+          SM64_DOWNLOAD: ${{ steps.sm64_rom.outcome }}
+        run: |
+          record=decomp/build/n64-us/mm-mod-fill.json
+          missing=()
+          for game in oot sm64; do
+            case $game in
+              oot) have=$HAVE_OOT; got=$OOT_DOWNLOAD; secret=OOT_ROM_URL; name="Ocarina of Time (US 1.0)" ;;
+              sm64) have=$HAVE_SM64; got=$SM64_DOWNLOAD; secret=SM64_ROM_URL; name="Super Mario 64 (US)" ;;
+            esac
+            if [ "$have" != true ]; then
+              missing+=("the $secret secret isn't set (your $name ROM)")
+            elif [ "$got" != success ] || [ ! -f "$RUNNER_TEMP/$game-rom" ]; then
+              why="$(grep -m1 '^error:' "$RUNNER_TEMP/$game-rom.txt" 2>/dev/null | cut -c8-300 || true)"
+              missing+=("the $secret download failed: ${why:-see its step}")
+            fi
+          done
+          filled="$(python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); print(", ".join(r["filled"]) or "nothing")' "$record" 2>/dev/null || echo "nothing")"
+          hollow="$(python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); print(", ".join(r["hollow"]))' "$record" 2>/dev/null || echo "unknown")"
+          if [ ${#missing[@]} -eq 0 ] && [ -z "$hollow" ]; then
+            result=pass
+            message="This run had your Ocarina of Time and Super Mario 64 ROMs: every piece of those games was checked against them, filled ($filled) and played, and the player's path gives the same game."
+          else
+            result=fail
+            what="a piece was left hollow: $hollow"
+            if [ ${#missing[@]} -gt 0 ]; then
+              what="${missing[0]}"
+              for m in "${missing[@]:1}"; do
+                what="$what; $m"
+              done
+            fi
+            message="$what. The patch and the patcher are complete; this run didn't check every piece of those games (filled: $filled), and the play test played without them. See docs/github-build.md, \"The secrets\"."
+          fi
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          echo "message=$(echo "$message" | head -c 900 | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+          echo "$message"
+          if [ "$result" != pass ]; then
+            echo "::warning title=OoT and Mario 64 parts::$message"
+          fi
+
+      - name: "Leak scan: nothing to be published holds a piece of another game"
+        # tools/foreign.py leakscan (docs/how-it-works.md, "Pieces of other games: the fill"): every file uploaded below
+        # scanned stride 1 against every 32-byte window of each piece this run filled, and the repo's integer
+        # literals read as bytes. Names a piece, an offset and a hash, never data. Fails this job, so a file that
+        # holds one is never uploaded. With no other game's ROM in this run there's nothing of theirs to leak
+        run: |
+          filled=decomp/build/n64-us/mm-mod-filled.z64
+          if [ ! -f "$filled" ]; then
+            echo "No piece of another game was filled in this run: nothing of theirs is on this machine to leak."
+            exit 0
+          fi
+          files=("out/$PATCH_NAME.bps" out/build-log.txt out/patcher/*)
+          for f in out/trial.md out/memory.json out/memory.md; do
+            if [ -f "$f" ]; then
+              files+=("$f")
+            fi
+          done
+          python3 tools/foreign.py leakscan --filled "$filled" --literals "${files[@]}"
+
+      - name: Upload the patch
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: |
+            out/${{ env.PATCH_NAME }}.bps
+            out/patcher/
+            out/build-log.txt
+            out/trial.md
+            out/memory.json
+            out/memory.md
+          retention-days: 30
+
+      - name: Summary
+        run: |
+          {
+            if [ -f out/trial.md ]; then
+              echo "## TRIAL patch ready (a test build, not the game to keep)"
+            else
+              echo "## Patch ready"
+            fi
+            echo
+            echo "1. Download **$ARTIFACT_NAME** under *Artifacts* below and unzip it."
+            echo "2. Open \`patcher/mm-mod-patcher.html\` in your browser and give it \`$PATCH_NAME.bps\` and your three ROMs (Majora's Mask US, Ocarina of Time US 1.0, Super Mario 64 US: any names, any byte order), then click **Make the game** and save \`mm-mod.z64\`. Nothing is uploaded: it runs in your browser. Or, with Python 3.9 or newer: put your three ROMs in the \`patcher\` folder (the .bps is there too) and run \`mm-mod-patcher.py\` there (\`Patch-Windows.bat\` on Windows)."
+            echo "3. Load the patched ROM in your emulator."
+            echo "4. The instruction booklet and player's guide, built from \`docs/guide/\` in this run: \`patcher/Instruction-Booklet.html\` (open it in your browser, or print it)."
+            echo
+            if [ "${{ steps.parts.outputs.result }}" = pass ]; then
+              echo "**OoT and Mario 64 parts:** checked in this run. ${{ steps.parts.outputs.message }}"
+            else
+              echo "**OoT and Mario 64 parts:** not checked in this run (the job *OoT and Mario 64 parts* says why). The patch and the patcher are the same either way."
+            fi
+            if [ -f out/trial.md ]; then
+              echo
+              cat out/trial.md
+            fi
+            if [ -f out/memory.md ]; then
+              echo
+              cat out/memory.md
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The play test (docs/github-build.md, "The play test"): the ROM just built (decomp/build, never uploaded), booted
+      # in an emulator and played along a route (tools/playtest/route.py: a new file, the prologue, South Clock Town,
+      # then warps, or the trial's door and dungeon in a trial build). After the patch is uploaded, so it never withholds
+      # it: its steps can't fail this job, and its verdict is the "Play test" job's below
+      - name: "Play test: install the emulator"
+        id: playtest_install
+        if: inputs.play_test
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          packages=(libmupen64plus2="$M64P_CORE_VERSION" libmupen64plus-dev="$M64P_CORE_VERSION"
+                    mupen64plus-rsp-hle="$M64P_RSP_VERSION")
+          if [ "${{ inputs.play_test_frames }}" = true ] || [ "${{ inputs.play_test_render }}" = true ]; then
+            packages+=(mupen64plus-video-rice="$M64P_RICE_VERSION" xvfb libgl1-mesa-dri)
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+
+      - name: "Play test: play the route"
+        id: playtest
+        if: inputs.play_test && steps.playtest_install.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          args=(--out "$RUNNER_TEMP/playtest")
+          if [ "${{ inputs.trial_scene }}" = true ]; then
+            args+=(--route trial)
+          fi
+          if [ "${{ inputs.play_test_frames }}" = true ]; then
+            args+=(--frames)
+          fi
+          scripts/playtest.sh "${args[@]}"
+
+      # The rendered pass (play_test_render, off by default; docs/github-build.md, "The play test"): the same route a
+      # second time with Rice's video plugin under xvfb, the screen's brightness at each checkpoint and a black screen
+      # failing it. Numbers only (no --frames: those stay behind play_test_frames, whose run is rendered already). A
+      # warning when it fails, never the Play test job's verdict, until enough CI runs agree with the headless one. Its
+      # summary and warning come after the leak scan below
+      - name: "Play test: the rendered pass (play_test_render, a warning only)"
+        id: playtest_render
+        if: inputs.play_test && inputs.play_test_render && !inputs.play_test_frames && steps.playtest_install.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          args=(--render --out "$RUNNER_TEMP/playtest-render")
+          if [ "${{ inputs.trial_scene }}" = true ]; then
+            args+=(--route trial)
+          fi
+          set +e
+          scripts/playtest.sh "${args[@]}"
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+
+      # The sweep (play_test_sweep, off by default; docs/how-it-works.md, "The play test"): the normal build's ROM warped
+      # into every scene of the game's at noon on day 1 and 22:00 on day 3, each arrival measured (the heaps, the object
+      # space, the engine's lists). Numbers only, a warning when it fails, never the Play test job's verdict. Its summary
+      # and warning come after the leak scan below
+      - name: "Play test: the sweep (play_test_sweep, a warning only)"
+        id: playtest_sweep
+        if: inputs.play_test && inputs.play_test_sweep && !inputs.trial_scene && steps.playtest_install.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          set +e
+          scripts/playtest.sh --route sweep --out "$RUNNER_TEMP/playtest-sweep"
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+
+      - name: "Play test: leak scan of its files"
+        id: playtest_leakscan
+        # The same scan as the patch's, over every play test file that's published (its numbers, its summaries and
+        # verdicts, which go on the run's page): before any of them is, so the summaries below and the uploads follow
+        # only when it passes. The frames (opt-in) are pictures of the game and aren't scanned; they're withheld too
+        # when it fails
+        if: inputs.play_test && steps.playtest_install.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          filled=decomp/build/n64-us/mm-mod-filled.z64
+          shopt -s nullglob
+          files=("$RUNNER_TEMP"/playtest*/playtest.json "$RUNNER_TEMP"/playtest*/playtest.md
+                 "$RUNNER_TEMP"/playtest*/verdict.txt)
+          if [ ! -f "$filled" ] || [ ${#files[@]} -eq 0 ]; then
+            echo "Nothing to scan: no piece of another game was filled in this run, or the play test wrote nothing."
+            exit 0
+          fi
+          python3 tools/foreign.py leakscan --filled "$filled" "${files[@]}"
+
+      - name: "Play test: its result"
+        id: playtest_result
+        if: inputs.play_test
+        # (Never fails the build job: the verdict is the Play test job's.) Its summary and verdict on the run's page only
+        # once the leak scan above passed
+        continue-on-error: true
+        env:
+          INSTALLED: ${{ steps.playtest_install.outcome }}
+          SCANNED: ${{ steps.playtest_leakscan.outcome }}
+        run: |
+          report="$RUNNER_TEMP/playtest/playtest.json"
+          if [ "$INSTALLED" != success ]; then
+            result=not-run
+            message="The play test couldn't run: the emulator's packages didn't install (see that step). The patch above is fine."
+          elif [ "$SCANNED" != success ]; then
+            result=fail
+            message="The play test's files were withheld: its leak scan found a run of a piece of another game in them (see the step 'Play test: leak scan of its files'). The patch above was scanned on its own and is fine."
+          elif [ ! -f "$report" ]; then
+            result=not-run
+            message="The play test couldn't run: it wrote no report (see the step 'Play test: play the route'). The patch above is fine."
+          else
+            result="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["result"])' "$report" ||
+              echo unreadable)"
+            message="$(cat "$RUNNER_TEMP/playtest/verdict.txt" 2>/dev/null || echo "The play test's report is unreadable.")"
+            if [ "$result" = "not run" ]; then
+              result=not-run
+            fi
+          fi
+          {
+            echo
+            if [ "$SCANNED" = success ] && [ -f "$RUNNER_TEMP/playtest/playtest.md" ]; then
+              cat "$RUNNER_TEMP/playtest/playtest.md"
+            else
+              if [ "$INSTALLED" = success ] && [ "$SCANNED" != success ]; then
+                echo "## Play test: withheld"
+              else
+                echo "## Play test: not run"
+              fi
+              echo
+              echo "$message"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          echo "message=$(echo "$message" | head -c 900 | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+          echo "$message"
+
+      - name: "Play test: the rendered pass's and the sweep's summaries"
+        if: inputs.play_test && steps.playtest_install.outcome == 'success' && steps.playtest_leakscan.outcome == 'success' && (steps.playtest_render.outcome != 'skipped' || steps.playtest_sweep.outcome != 'skipped')
+        continue-on-error: true
+        env:
+          RENDER: ${{ steps.playtest_render.outcome }}
+          RENDER_STATUS: ${{ steps.playtest_render.outputs.status }}
+          SWEEP: ${{ steps.playtest_sweep.outcome }}
+          SWEEP_STATUS: ${{ steps.playtest_sweep.outputs.status }}
+        run: |
+          if [ "$RENDER" != skipped ]; then
+            {
+              echo
+              echo "## The rendered pass (a warning only)"
+              echo
+              if [ -f "$RUNNER_TEMP/playtest-render/playtest.md" ]; then
+                cat "$RUNNER_TEMP/playtest-render/playtest.md"
+              else
+                echo "It wrote no report (exit ${RENDER_STATUS:-?})."
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "${RENDER_STATUS:-1}" != 0 ]; then
+              echo "::warning title=Rendered pass::$(cat "$RUNNER_TEMP/playtest-render/verdict.txt" 2>/dev/null || echo "exit ${RENDER_STATUS:-?}") (the headless run is the verdict)"
+            fi
+          fi
+          if [ "$SWEEP" != skipped ]; then
+            {
+              echo
+              echo "## The sweep (a warning only)"
+              echo
+              if [ -f "$RUNNER_TEMP/playtest-sweep/playtest.md" ]; then
+                sed -n '/^The sweep/,$p' "$RUNNER_TEMP/playtest-sweep/playtest.md"
+                cat "$RUNNER_TEMP/playtest-sweep/verdict.txt" 2>/dev/null
+              else
+                echo "It wrote no report (exit ${SWEEP_STATUS:-?})."
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "${SWEEP_STATUS:-1}" != 0 ]; then
+              echo "::warning title=Sweep::$(cat "$RUNNER_TEMP/playtest-sweep/verdict.txt" 2>/dev/null || echo "exit ${SWEEP_STATUS:-?}") (the route's run is the verdict)"
+            fi
+          fi
+
+      - name: "Play test: upload the sweep's numbers (play_test_sweep)"
+        if: inputs.play_test && inputs.play_test_sweep && !inputs.trial_scene && steps.playtest_install.outcome == 'success' && steps.playtest_leakscan.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          # Numbers and pass or fail only, as the route's
+          name: playtest-sweep
+          path: |
+            ${{ runner.temp }}/playtest-sweep/playtest.json
+            ${{ runner.temp }}/playtest-sweep/playtest.md
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: "Play test: upload its numbers"
+        if: inputs.play_test && steps.playtest_install.outcome == 'success' && steps.playtest_leakscan.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          # Numbers and pass or fail only (playtest.json, playtest.md): nothing of the game's pictures or data
+          name: playtest-${{ inputs.trial_scene && 'trial' || 'normal' }}
+          path: |
+            ${{ runner.temp }}/playtest/playtest.json
+            ${{ runner.temp }}/playtest/playtest.md
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: "Play test: upload the rendered pass's numbers (play_test_render)"
+        if: inputs.play_test && inputs.play_test_render && !inputs.play_test_frames && steps.playtest_install.outcome == 'success' && steps.playtest_leakscan.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          # Numbers and pass or fail only, as the headless run's
+          name: playtest-render-${{ inputs.trial_scene && 'trial' || 'normal' }}
+          path: |
+            ${{ runner.temp }}/playtest-render/playtest.json
+            ${{ runner.temp }}/playtest-render/playtest.md
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: "Play test: upload the frames (play_test_frames, off by default)"
+        # (Not scanned, being pictures; withheld with the rest when the scan of the play test's files found a piece)
+        if: inputs.play_test && inputs.play_test_frames && steps.playtest_install.outcome == 'success' && steps.playtest_leakscan.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          # Pictures of the game made from your ROM: only because the input asked for them
+          name: playtest-frames-${{ inputs.trial_scene && 'trial' || 'normal' }}
+          path: ${{ runner.temp }}/playtest/frames/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: "Leak scan: the build log, on failure"
+        id: log_leakscan
+        if: failure()
+        run: |
+          filled=decomp/build/n64-us/mm-mod-filled.z64
+          if [ -f "$filled" ] && [ -f out/build-log.txt ]; then
+            python3 tools/foreign.py leakscan --filled "$filled" out/build-log.txt
+          fi
+
+      - name: Keep the build log on failure
+        if: failure() && steps.log_leakscan.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: out/build-log.txt
+          retention-days: 30
+
+  memory:
+    # The RAM the build leaves, on its own line of the run: red when the system heap is under its floor (or the map
+    # couldn't be read), while the build above (and its patch) stays green
+    name: Memory
+    needs: build
+    if: needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The build's RAM against its floor
+        env:
+          RESULT: ${{ needs.build.outputs.memory_result }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            echo "The system heap is above its floor (or has none yet): the numbers are in the build job's summary"
+            echo "and in out/memory.json in the patch's artifact."
+            exit 0
+          fi
+          echo "The build's system heap is under its floor (tools/mod_memory.py), or its map couldn't be read: see the"
+          echo "step 'Memory: the RAM this build leaves' of the build job."
+          exit 1
+
+  parts:
+    # The pieces of Ocarina of Time and Super Mario 64 on their own line of the run: red when a ROM was missing (its
+    # secret not set, or its download failed: the message names which) or a piece was left hollow, while the build,
+    # its patch and the play test stay green. A stale committed program fails the build itself (tools/foreign.py verify)
+    name: OoT and Mario 64 parts
+    needs: build
+    if: needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The pieces of other games, filled and checked
+        env:
+          RESULT: ${{ needs.build.outputs.parts_result }}
+          MESSAGE: ${{ needs.build.outputs.parts_message }}
+        run: |
+          echo "${MESSAGE:-The build left no word on them: see its step 'OoT and Mario 64 parts: what this run filled'.}"
+          [ "$RESULT" = pass ]
+
+  play-test:
+    # The play test's verdict on its own line of the run: red when it failed or couldn't run, while the build above (and
+    # its patch) stays green
+    name: Play test
+    needs: build
+    if: inputs.play_test && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The play test's verdict
+        env:
+          RESULT: ${{ needs.build.outputs.playtest_result }}
+          MESSAGE: ${{ needs.build.outputs.playtest_message }}
+        run: |
+          echo "${MESSAGE:-The play test left no verdict: see the play test steps of the build job.}"
+          echo "(The numbers: the build job's summary, and its playtest artifact)"
+          [ "$RESULT" = pass ]

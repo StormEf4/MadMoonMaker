@@ -1,0 +1,324 @@
+/*
+ * File: @FILE@.c
+ * Overlay: ovl_@NAME@
+ * Description: Mod - @ABOUT@
+ *
+ * Made by tools/kit.py new-actor (--kind @KIND@) from tools/templates/actor.c.in. The rules it starts from are each
+ * commented with the commit that paid for them: keep them as the actor grows.
+ */
+
+#include "@FILE@.h"
+#include "mod_boss.h"
+#include "mod_actor.h"
+#include "mod_link.h"
+@if model
+// Its model, made in Blender and imported (tools/models/@MODEL@.py, written by tools/import_model.py): s@MPASCAL@DL
+// (its solid and cut-out faces), s@MPASCAL@XluDL (its see-through ones) and @MUPPER@_SCALE (model units are world
+// units x 10)
+#include "@MODEL@_model.inc.c"
+@endif
+@if object
+// Its object, OBJECT_MOD_@OUPPER@ (src/mod_objects.def, its model tools/models/@OBJECT@.py): gMod@OPASCAL@DL and
+// gMod@OPASCAL@XluDL at segment 6, and OBJECT_MOD_@OUPPER@_SCALE
+#include "objects/object_mod_@OBJECT@/object_mod_@OBJECT@.h"
+@endif
+@if foreign
+// Its object is a piece of another game's, OBJECT_MOD_@OUPPER@ (src/mod_foreign.def's @FOREIGN@, made from
+// tools/fills/@FOREIGN@.py): a hole of zeros in the patch, filled by the patcher from the player's own ROM. The places
+// in it the code names are offsets in it, FOREIGN_@OUPPER@_*, written from its program; every use of one sits in a
+// function that asks ModForeign_Has(MOD_FOREIGN_@OUPPER@) before it (tools/check_foreign.py)
+#include "foreign/@FOREIGN@.h"
+#include "mod_foreign.h"
+@endif
+@if skel_own
+// Its skeleton and animations in the game's own formats, written by tools/import_model.py from
+// tools/models/@SKEL_MODEL@.py:
+//   @SKEL@, and its animations @SKEL_ANIMS@
+// (its limbs' numbers, @SKPFX@_LIMB_..., and @SKPFX@_SCALE are in its header, which this actor's includes)
+@endif
+@if body
+// Its body is the game's own skeleton, named by symbol (nothing of it is in the repo: the build reads it from the
+// user's ROM; tools/kit.py object prints what it has), a self-contained one (new-actor --body refuses a skeleton
+// whose lists need segments its vanilla actor sets):
+//   @SKEL@ of @BODY_OBJECT@, and its animations @SKEL_ANIMS@
+// (its limbs' number, @SKPFX@_LIMB_MAX, and @SKPFX@_SCALE are in this actor's header)
+@endif
+@if skeleton
+@SKEL_DATA@// The skeleton kit (src/mod_anim.h): ModSkel_Init, _Update and _Draw, ModAnim_Play and _Done, static functions
+#include "kit/mod_anim.inc.c"
+
+// The limb that turns toward Link: its head (a limb named head, @SKPFX@_HEAD), or none
+#ifdef @SKPFX@_HEAD
+#define @UPPER@_HEAD_LIMB @SKPFX@_HEAD
+#else
+#define @UPPER@_HEAD_LIMB 0
+#endif
+// Frames between the plays of its second animation (a stand-in: make it what it does)
+#define @UPPER@_SHOW_EVERY 100
+@endif
+
+// Both culling flags, always: without them an actor outside its culling volume doesn't update at all (not just isn't
+// drawn), so it freezes mid-move as soon as the camera turns away (z_actor.c:2734-2741). Every actor of the mod's has
+// had both since its first boss (230e826)
+#define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
+
+#define THIS ((@STRUCT@*)thisx)
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play);
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play);
+void @STRUCT@_Update(Actor* thisx, PlayState* play);
+void @STRUCT@_Draw(Actor* thisx, PlayState* play);
+
+void @STRUCT@_Idle(@STRUCT@* this, PlayState* play);
+
+@unless object skel_object body foreign
+// Its object is GAMEPLAY_KEEP, which is always loaded, and its model is its own (a generator's .inc.c in this
+// overlay): an actor whose object isn't loaded in the scene is killed every frame (z_actor.c:2645-2646), so every
+// actor of the mod's is GAMEPLAY_KEEP (230e826), but one whose model is an object of the mod's own
+@endif
+@if object skel_object
+// Its object is the mod's own, OBJECT_MOD_@OUPPER@: the one exception to "every actor of the mod's is GAMEPLAY_KEEP"
+// (230e826). The game loads it into the object space and points segment 6 at it for this actor, whose Init waits for
+// it (z_actor.c:2613) and which is killed whenever it isn't loaded (z_actor.c:2645-2646), and Actor_Spawn refuses it
+// until the object has a slot. So it's spawned only once its object is asked for: by a room whose object list names
+// it, by a place line (its object is the profile's: ModObject_Request), or by whatever spawns it calling
+// ModObject_Request(play, OBJECT_MOD_@OUPPER@) first (and ModObject_Ready before the spawn). In a full scene (35
+// objects, or the object space's bytes) it isn't loaded, and the actor never comes
+@endif
+@if body
+// Its object is the game's own, @BODY_OBJECT@: like an object of the mod's own, the exception to "every actor of the
+// mod's is GAMEPLAY_KEEP" (230e826). The game loads it into the object space and points segment 6 at it for this
+// actor, whose Init waits for it (z_actor.c:2613) and which is killed whenever it isn't loaded (z_actor.c:2645-2646).
+// So it's spawned only once its object is asked for: by a room whose object list names it, by a place line (its
+// object is the profile's: ModObject_Request), or by whatever spawns it calling ModObject_Request(play,
+// @BODY_OBJECT@) first (and ModObject_Ready before the spawn). tools/kit.py object @BODY_OBJECT@ --scene SCENE_X says
+// what it costs of a scene's object space
+@endif
+@if foreign
+// Its object is a piece of another game's: like an object of the mod's own, the exception to "every actor of the
+// mod's is GAMEPLAY_KEEP" (230e826). The game points segment 6 at it for this actor, whose Init waits for it
+// (z_actor.c:2613), and it's spawned only once its object is asked for: by a place line (its object is the
+// profile's: ModObject_Request) or ModObject_Request(play, OBJECT_MOD_@OUPPER@) before it's spawned. Where the
+// player's ROMs didn't fill the piece, ModObject_Request refuses its object (ModForeign_ObjectAbsent: the hole is
+// zeros), so the actor never comes and nothing of the piece is drawn
+@endif
+ActorProfile @NAME@_Profile = {
+    /**/ @ACTOR_ID@,
+    /**/ @CATEGORY@,
+    /**/ FLAGS,
+@unless object skel_object body foreign
+    /**/ GAMEPLAY_KEEP,
+@endif
+@if body
+    /**/ @BODY_OBJECT@,
+@endif
+@if object skel_object foreign
+    /**/ OBJECT_MOD_@OUPPER@,
+@endif
+    /**/ sizeof(@STRUCT@),
+    /**/ @STRUCT@_Init,
+    /**/ @STRUCT@_Destroy,
+    /**/ @STRUCT@_Update,
+    /**/ @STRUCT@_Draw,
+};
+
+static ColliderCylinderInit sCylinderInit = {
+    {
+        COL_MATERIAL_HIT3,
+        AT_NONE,
+        AC_NONE,
+        OC1_ON | OC1_TYPE_ALL,
+        OC2_TYPE_1,
+        COLSHAPE_CYLINDER,
+    },
+    {
+        ELEM_MATERIAL_UNK0,
+        { 0x00000000, 0x00, 0x00 },
+        { 0xF7CFFFFF, 0x00, 0x00 },
+        ATELEM_NONE,
+        ACELEM_NONE,
+        OCELEM_ON,
+    },
+    { 20, 50, 0, { 0, 0, 0 } },
+};
+
+static u8 sFlamePrim[3] = { 200, 230, 255 };
+static u8 sFlameEnv[3] = { 0, 80, 255 };
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // A passive Init: it runs inside Actor_Spawn, even in stopped time and in the middle of another
+    // actor's update, and Destroy runs after an Init that kills itself. So Init only sets this instance up: nothing
+    // starts here (no cutscene, music, hold, claim or fight) and nothing global is taken but a pointer to itself,
+    // which Destroy clears (03abc77: a duplicate killed in Init must never have begun anything; 7d534bc)
+@unless model object skeleton
+    Actor_SetScale(&this->actor, 0.01f);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 20.0f);
+@endif
+@if model
+    // Its model's units are world units x 10 (tools/import_model.py). The game draws the shadow at scale x
+    // shadowScale, so the shadow's scale is the stand-in's 20 at 0.01 over this scale: the same size in the world
+    Actor_SetScale(&this->actor, @MUPPER@_SCALE);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle,
+                    20.0f * 0.01f / @MUPPER@_SCALE);
+@endif
+@if object
+    // Its object's units are world units x 10 (tools/import_model.py). The game draws the shadow at scale x
+    // shadowScale, so the shadow's scale is the stand-in's 20 at 0.01 over this scale: the same size in the world
+    Actor_SetScale(&this->actor, OBJECT_MOD_@OUPPER@_SCALE);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle,
+                    20.0f * 0.01f / OBJECT_MOD_@OUPPER@_SCALE);
+@endif
+@if skeleton
+    // Its skeleton's units are world units x 10 (tools/import_model.py), on the game's SkelAnime with its own joint
+    // and morph tables (its struct's), its first animation looping. The game draws the shadow at scale x shadowScale,
+    // so the shadow's scale is the stand-in's 20 at 0.01 over this scale: the same size in the world
+    Actor_SetScale(&this->actor, @SKPFX@_SCALE);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 20.0f * 0.01f / @SKPFX@_SCALE);
+    ModSkel_Init(&this->skel, play, &@SKEL@, &@SKEL_ANIM@, this->jointTable,
+                 this->morphTable, @SKPFX@_LIMB_MAX, @UPPER@_HEAD_LIMB);
+@endif
+    Collider_InitAndSetCylinder(play, &this->collider, &this->actor, &sCylinderInit);
+    // Ended in Destroy, started only from Update (once ModBoss_CanStartCutscene says so)
+    ModBossCam_Init(&this->cam);
+    this->actionFunc = @STRUCT@_Idle;
+}
+
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Whatever it started ends here, as it goes (a room change, a scene change, killed in Init), and only what it
+    // started: the kit's End calls do nothing for a cutscene or a fight that isn't this actor's, and are safe while
+    // the scene is being taken down (a883bc7, 518b83d: never another's hold; 34a39a9: a theme handed back at teardown
+    // swallowed the next scene's music, so the kit stops it there instead)
+    Collider_DestroyCylinder(play, &this->collider);
+    ModBossCam_End(&this->cam, play, &this->actor);
+    // A pointer to it kept in the code segment (gModX.thing = &this->actor) is cleared here, if it's still this one:
+    // one left behind is read after the memory has gone to another actor (353de84: the telekinesis cursor's; 5e1cd8d:
+    // a follower a room change had deleted)
+}
+
+/**
+ * What it does while nothing else is going on
+ */
+void @STRUCT@_Idle(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+
+    this->stateTimer++;
+    // Bobbing where it was put, and turning slowly towards Link
+    this->actor.world.pos.y = this->actor.home.pos.y + 6.0f * Math_SinS(this->timer * 0x400);
+    Math_SmoothStepToS(&this->actor.shape.rot.y, Math_Vec3f_Yaw(&this->actor.world.pos, &player->actor.world.pos), 8,
+                       0x200, 0x20);
+@if skelprop
+    // A skeleton stands where it was put: its animations are what move it
+    this->actor.world.pos.y = this->actor.home.pos.y;
+@endif
+@if skeleton
+    // Its animations (src/kit/mod_anim.inc.c: ModAnim_Play blends from the pose it's in into another, ModAnim_Done
+    // says one played once has ended): its first loops, and every few seconds its second plays once (a stand-in: make
+    // it what it does)
+    if (this->skel.skelAnime.animation != &@SKEL_ANIM@) {
+        if (ModAnim_Done(&this->skel.skelAnime)) {
+            ModAnim_Play(&this->skel.skelAnime, &@SKEL_ANIM@, true, 6.0f);
+            this->stateTimer = 0;
+        }
+    } else if ((this->stateTimer > @UPPER@_SHOW_EVERY) && (&@SKEL_ANIM2@ != &@SKEL_ANIM@)) {
+        ModAnim_Play(&this->skel.skelAnime, &@SKEL_ANIM2@, false, 6.0f);
+    }
+@endif
+    (void)player;
+}
+
+void @STRUCT@_Update(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Everything it does runs from here, never from Draw or anywhere else: a time stop freezes
+    // an actor by holding its freeze timer, which stops this update, so all of it freezes with it (7d534bc; da47a91:
+    // what ran from a draw kept moving). An actor it spawns freezes on its own, unless it's parented to Link
+    this->timer++;
+    this->actionFunc(this, play);
+    if (this->actor.update == NULL) {
+        return; // Killed
+    }
+    this->actor.focus.pos = this->actor.world.pos;
+    this->actor.focus.pos.y += 30.0f;
+@if skeleton
+    // Its animation a frame on, and its head turned toward Link from its focus: from here, so a time stop freezes both
+    ModSkel_Update(&this->skel, &this->actor, play);
+@endif
+    Collider_UpdateCylinder(&this->actor, &this->collider);
+    CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
+    if (MODBOSSCAM_IS_ON(&this->cam)) {
+        ModBossCam_Update(&this->cam, play);
+    }
+}
+
+void @STRUCT@_Draw(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+@unless model object skeleton foreign
+    Vec3f pos = this->actor.world.pos;
+
+    // Only drawing here: nothing that moves, counts or changes state (da47a91). A stand-in until its model is
+    // generated (a generator in tools/ on modelkit, its .inc.c included at the top of this file, or a model made in
+    // Blender, tools/kit.py new-model): one of the kit's flames where it stands. Something it puts on Link (a hat, a
+    // charm, a blade in his hand) is a wear (src/mod_wears.def), asked from here every frame it's worn with
+    // ModWear_On(play, MOD_WEAR_X, scale) and drawn by the wear kit on his limb (mod_wear.h), never drawn here
+    pos.y += 20.0f;
+    ModFx_DrawFlame(play, &pos, 0.015f, sFlamePrim, sFlameEnv, this->timer);
+@endif
+@if model object
+    // Only drawing here: nothing that moves, counts or changes state (da47a91). The game has set the matrix to its
+    // place, rotation and scale (Actor_Draw): its solid faces, then its see-through ones (each material sets itself up
+    // after the game's setup display list)
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL25_Opa(play->state.gfxCtx);
+    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+@endif
+@if model
+    gSPDisplayList(POLY_OPA_DISP++, s@MPASCAL@DL);
+@endif
+@if object
+    gSPDisplayList(POLY_OPA_DISP++, gMod@OPASCAL@DL);
+@endif
+@if model object
+    Gfx_SetupDL25_Xlu(play->state.gfxCtx);
+    MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+@endif
+@if model
+    gSPDisplayList(POLY_XLU_DISP++, s@MPASCAL@XluDL);
+@endif
+@if object
+    gSPDisplayList(POLY_XLU_DISP++, gMod@OPASCAL@XluDL);
+@endif
+@if model object
+    CLOSE_DISPS(play->state.gfxCtx);
+@endif
+@if foreign
+    // Only drawing here: nothing that moves, counts or changes state (da47a91). Nothing of the piece unless the
+    // patcher filled it (its object is refused without it, so this actor never comes then; the ask is the fill's rule,
+    // tools/check_foreign.py). The game has set the matrix and segment 6, its object (Actor_Draw); its lists are its
+    // game's, drawn as they are after the game's setup display list
+    if (!ModForeign_Has(MOD_FOREIGN_@OUPPER@)) {
+        return;
+    }
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL25_Opa(play->state.gfxCtx);
+    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+@FDRAW_SEGMENTS@    gSPDisplayList(POLY_OPA_DISP++, MOD_FOREIGN_ADDR(6, FOREIGN_@OUPPER@_@FROOT@));
+    CLOSE_DISPS(play->state.gfxCtx);
+@endif
+@if skel_own
+
+    // Only drawing here: nothing that moves, counts or changes state (da47a91). Its skeleton under the actor's matrix
+    // (Actor_Draw's place, turn and scale), its head turned as its update worked out
+    ModSkel_Draw(&this->skel, &this->actor, play);
+@endif
+@if body
+
+    // Only drawing here: nothing that moves, counts or changes state (da47a91). Its skeleton under the actor's matrix
+    // (Actor_Draw's place, turn and scale), after the setup display list its vanilla actor's Draw sets up
+    // (@BODY_SETUP@, read from @BODY_SETUP_FROM@)
+    ModSkel_DrawSetup(&this->skel, &this->actor, play, @BODY_SETUP@);
+@endif
+}

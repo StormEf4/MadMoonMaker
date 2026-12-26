@@ -1,0 +1,20 @@
+// @ABOUT@: @SONG@ @WHERE@@WHEN_WORDS@.
+// The first line that holds takes it (a line above for the same song, always holding, would hide this one:
+// tools/check_songs.py refuses it)
+@if note
+// Heard: handed to whoever listens (ModNote_Song(@SONG@): an event, a boss), no actor of the game's hears it, and the
+// game does nothing more with it (where the song's own restriction is raised, it's the game's as ever)
+@endif
+@if warp
+// Heard: the game's warp fade to its entrance once Link is free (and time moves); the game's own where the song's
+// restriction or the Song of Soaring's is raised
+@endif
+@if module
+// Heard: its module's @ON_SONG@ runs once Link is free (and time moves); the game's own where the song's restriction
+// is raised
+@endif
+@if refuse
+// Refused: the game's restricted-song box, its text @TEXT@ (0: the game's own)
+@endif
+MOD_GAME_SONG(@NAME@, @SONG@, @SCENE@, @WHEN@,
+              @DOES@, @TEXT@, @ENTRANCE@, @ON_SONG@, @FIGHT@)

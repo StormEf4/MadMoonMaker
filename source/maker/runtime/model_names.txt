@@ -1,0 +1,875 @@
+# The names and groups of the game's models, for a person who has never seen its code. One line an object of the game's
+# (its name without object_): object | group | what it is. Indented under it, its models by their symbols in the
+# decomp's assets (or @offset for a list with no name of its own):
+#   symbol = words [| group]      named (a group of its own, if it's of another)
+#   words : a + b + c [| group]   one model of several lists, drawn together
+#   scale n [of symbol]           the size the game draws it at, where the size it guesses isn't it
+#   anims object                  animations it can play, kept in another object
+#   tilt x y z [of symbol]        how it's turned to stand as it should, in degrees
+#   tone r g b [of symbol]        the colour it's painted, where the game's actor doesn't say it in numbers
+#   idle symbol                   the animation it plays at first (its first otherwise)
+#   move symbol = words           an animation of the object's named
+#   rest                          what this object's lines don't name is a loose piece
+# What no line names is named from its symbol, and is a loose piece where its object has a body or it's a fragment
+# (parts/models.py). Groups: parts/models.py's GROUPS.
+
+gameplay_keep | props | Game keep
+  tone 255 255 255 of gameplay_keep_Skel_02F028
+  tone 255 255 255 of bottle_held
+  tilt 270 0 270 of gZoraMaskDL
+  tilt 270 0 270 of gDekuMaskDL
+  tilt 270 0 270 of gGoronMaskDL
+  tilt 270 0 270 of gFierceDeityMaskDL
+  scale 0.01 of gStrayFairySkel
+  scale 0.01 of gameplay_keep_Skel_02F028
+  scale 0.01 of gameplay_keep_Skel_0527A0
+  gPinkDekuFlowerSkel = Pink Deku flower | plants
+  gGoldDekuFlowerSkel = Gold Deku flower | plants
+  gameplay_keep_Skel_014560 = Arrow in flight | items
+  gDoorSkel = Wooden door | doors
+  gameplay_keep_Skel_02AF58 = Fairy | animals
+  gStrayFairySkel = Stray fairy | animals
+  gameplay_keep_Skel_02F028 = Fish | animals
+  gameplay_keep_Skel_0527A0 = Bug | animals
+  gPinkDekuFlowerIdleDL = Pink Deku flower, closed | plants
+  gGoldDekuFlowerIdleDL = Gold Deku flower, closed | plants
+  gKokiriSwordDL = Kokiri Sword | items
+  gRazorSwordDL = Razor Sword | items
+  gDekuStickDL = Deku stick | items
+  gZoraMaskDL = Zora mask, held | masks
+  gDekuMaskDL = Deku mask, held | masks
+  gGoronMaskDL = Goron mask, held | masks
+  gFierceDeityMaskDL = Fierce Deity's mask, held | masks
+  Bottle, held : gBottleContentsDL + gBottleGlassDL | items
+gameplay_field_keep | plants | Field keep
+  tilt 0 0 90 of wooden_double_door
+  scale 0.01 of gameplay_field_keep_Skel_002FA0
+  gameplay_field_keep_Skel_002FA0 = Butterfly | animals
+  gFieldSilverBoulderDL = Silver boulder
+  gFieldSmallRockOpaDL = Small rock
+  gKusaBushType1DL = Grass tuft
+  gKusaBushType2DL = Grass tuft, tall
+  Wooden double door : gFieldWoodDoorLeftDL + gFieldWoodDoorRightDL | doors
+gameplay_dangeon_keep | machines | Dungeon keep
+  gRustyFloorSwitchDL = Rusty floor switch
+  gEyeSwitchGoldDL = Gold eye switch
+  gEyeSwitchSilverDL = Silver eye switch
+  gCrystalSwitchBaseDL = Crystal switch base
+  gDoorLockDL = Door lock | doors
+  gDoorChainDL = Door chain | doors
+ah | people | Anju's mother
+ahg | people | Townsman
+  gAhgRedHeadDL = Townsman's red-haired head
+  anims os_anime
+al | people | Madame Aroma
+am | enemies | Armos statue
+an1 | people | Anju
+  anims an4
+an2 | props | Anju's umbrella
+  gAnju2UmbrellaDL = Anju's umbrella
+an3 | props | Anju's broom
+  gAnju3BroomDL = Anju's broom
+and | people | Anju in her wedding dress
+ani | people | Man in the tree
+aob | people | Racetrack owner
+astr_obj | buildings | Observatory
+  gAstralObservatoryBombWallDL = Observatory's cracked wall
+az | animals | Beaver
+  gBeaverOlderBrotherSkel = Older beaver brother
+  gBeaverYoungerBrotherSkel = Younger beaver brother
+b_heart | items | Heart container
+  gUnusedHeartContainerDL = Old heart container
+bai | people | Captain Viscen
+bal | people | Tingle
+  gTingleBalloonDL = Tingle's balloon | props
+bat | enemies | Bad Bat
+  scale 0.01
+  Bad Bat : gBadBatSetupDL + gBadBatBodyDL + gBadBatWingsFrame1DL
+bb | enemies | Bubble
+bba | people | Bomb Shop lady
+bdoor | doors | Boss door
+  gBossDoorDL = Boss door
+  gBossDoorLockDL = Boss door's lock
+bee | enemies | Giant bee
+  scale 0.01
+bg | people | Receptionist
+  gTreasureChestShopGalSkel = Treasure Chest Shop lady
+  object_bg_Skel_011B60 = Mayor's receptionist
+bh | animals | Bird
+  scale 0.01
+big_fwall | effects | Ring of fire
+  tone 255 120 0
+bigicicle | plants | Large icicle
+  @1D10 = Large icicle
+  @9B0 = Large icicle's chunk
+bigokuta | enemies | Big Octo
+  scale 0.033
+bigpo | enemies | Big Poe
+  gBigPoeCrispyBodyDL = Big Poe, burnt
+bigslime | bosses | Gekko
+  tone 60 200 80 of gMinislimeNormalDL
+  tone 170 220 255 of gMinislimeFrozenDL
+  scale 0.1 of gMinislimeNormalDL
+  scale 0.1 of gMinislimeFrozenDL
+  scale 0.007 of gGekkoSkel
+  gMinislimeNormalDL = Mad Jelly | enemies
+  gMinislimeFrozenDL = Mad Jelly, frozen | enemies
+bji | people | Shikashi, the astronomer
+bjt | people | Hand in the toilet
+  scale 0.01
+bob | people | Townswoman in blue
+  anims os_anime
+boj | people | Skinny townsman
+  gBombShopBagDL = Bomb Shop's bag | props
+  @AF90 = Skinny townsman's head, hatless
+  @B1D8 = Juggler's head
+  @B3E8 = Sakon's head
+  @B660 = Banker's head
+bombf | plants | Bomb flower
+  Bomb flower : gBombFlowerBaseLeavesDL + gBombFlowerLeavesDL + gBombFlowerBombAndSparkDL
+bombiwa | plants | Boulder
+  @9E0 = Boulder, cracked
+  @1700 = Boulder, rough
+  @2F60 = Huge boulder
+  @4560 = Boulder, striped
+boss01 | bosses | Odolwa
+  scale 0.02 of gOdolwaSkel
+  scale 0.01
+  gOdolwaBugSkel = Odolwa's insect | enemies
+  gOdolwaFallingBlockDL = Odolwa's falling block | plants
+boss02 | bosses | Twinmold
+  scale 0.03 of gTwinmoldBodySkel
+  scale 0.03 of gTwinmoldHeadSkel
+  gTwinmoldHeadSkel = Twinmold's head
+  gTwinmoldBodySkel = Twinmold
+  gTwinmoldRuinPyramidDL = Small ruined pyramid | buildings
+  gTwinmoldRuinPillarDL = Small ruined pillar | buildings
+boss03 | bosses | Gyorg
+  scale 0.2 of gGyorgSkel
+  gGyorgSmallFishSkel = Gyorg's small fish | enemies
+boss04 | bosses | Wart
+  scale 0.1
+boss05 | enemies | Bio Deku Baba
+  gBioDekuBabaLilyPadSkel = Bio Deku Baba's lily pad
+  gBioDekuBabaHeadSkel = Bio Deku Baba's head
+boss07 | bosses | Majora
+  gMajorasIncarnationSkel = Majora's Incarnation
+  gMajorasMaskSkel = Majora's Mask
+  gMajorasWrathSkel = Majora's Wrath
+  gBossMaskOdolwaDL = Odolwa's remains, flying | masks
+  gBossMaskGyorgDL = Gyorg's remains, flying | masks
+  gBossMaskGohtDL = Goht's remains, flying | masks
+  gBossMaskTwinmoldDL = Twinmold's remains, flying | masks
+boss_hakugin | bosses | Goht
+  scale 0.027
+  gGohtRockModelDL = Goht's rock | plants
+  gGohtStalactiteModelDL = Goht's stalactite | plants
+botihasira | props | Graveyard gatepost
+box | props | Treasure chest
+  gBoxChestBaseDL = Chest, wooden, no lid
+  gBoxChestBaseGildedDL = Chest, gilded, no lid
+  gBoxChestBaseOrnateDL = Chest, ornate, no lid
+  gBoxChestLidDL = Chest lid, wooden
+  gBoxChestLidGildedDL = Chest lid, gilded
+  gBoxChestLidOrnateDL = Chest lid, ornate
+boyo | machines | Bumper
+bsb | bosses | Captain Keeta
+bsmask | masks | Boss remains
+  gRemainsOdolwaDL = Odolwa's remains
+  gRemainsGyorgDL = Gyorg's remains
+  gRemainsGohtDL = Goht's remains
+  gRemainsTwinmoldDL = Twinmold's remains
+bubble | effects | Bubble of air
+  gBubbleDL = Bubble of air
+cha | props | Laundry pool bell
+  @710 = Laundry pool bell's post
+  @958 = Laundry pool bell
+cne | people | Young woman
+  anims os_anime
+comb | plants | Beehive
+cow | animals | Cow
+  gCowTailSkel = Cow's tail
+crace_object | doors | Deku Shrine door
+crow | enemies | Guay
+cs | people | Bomber
+ctower_rot | buildings | Clock tower works
+  gClockTowerCeilingCogDL = Clock tower's ceiling cog | machines
+  gClockTowerCorridorDL = Twisted corridor
+  gClockTowerCorridorFoliageDL = Twisted corridor's leaves
+  gClockTowerOrganDL = Clock tower's organ | props
+  gClockTowerOrganPipesDL = Clock tower's organ pipes | props
+  gClockTowerCenterCogDL = Clock tower's centre cog | machines
+  gClockTowerStoneDoorMainDL = Clock tower's stone door | doors
+  gClockTowerStoneDoorDL = Clock tower's small stone door | doors
+  gClockTowerWaterWheelDL = Clock tower's water wheel | machines
+d_hsblock | machines | Hookshot post
+  gHookshotPostDL = Hookshot post
+  gHookshotTargetDL = Hookshot target
+d_lift | machines | Floating platform
+  @180 = Floating platform
+  gDampeGraveBrownElevatorDL = Brown elevator
+dai | people | Biggoron
+  scale 0.2
+  @2E8 = Biggoron's breath
+daiku | people | Carpenter
+  anims os_anime
+danpei_object | machines | Dampe's house platform
+  @300 = Stone platform
+  @12C0 = Spiral stairs down | doors
+  @2110 = Spiral stairs up | doors
+dblue_object | machines | Great Bay Temple
+death | bosses | Gomess
+dekubaba | enemies | Deku Baba
+  scale 0.01
+  gDekuBabaStickDropDL = Deku stick, dropped | items
+dekucity_ana_obj | buildings | Deku Palace hole
+  @40 = Deku Palace hole
+dekucity_obj | effects | Deku Palace water
+dekunuts | enemies | Mad Scrub
+  gDekuScrubFlowerDL = Scrub's flower | plants
+dhouse | buildings | Stone bridge
+  @4928 = Stone bridge
+  @5A78 = Stone bridge, broken
+dinofos | enemies | Dinolfos
+dkjail_obj | plants | Palace ivy
+dmask | masks | Mask vision
+  object_dmask_Skel_001D0 = Gibdo mask, in a vision
+  object_dmask_Skel_010B0 = Goron mask, in a vision
+  object_dmask_Skel_013D0 = Couple's mask, in a vision
+  object_dmask_Skel_042B0 = Zora mask, in a vision
+dnj | people | Deku Butler
+dnk | people | Deku Palace guard
+  gDekuPalaceGuardFlowerDL = Palace guard's flower | plants
+dno | people | Deku King
+dnq | people | Deku Princess
+dns | people | Deku King's guard
+  gKingsChamberDekuGuardDekuFlowerDL = King's guard's flower | plants
+dnt | people | Business Scrub
+dodongo | enemies | Dodongo
+  scale 0.01875
+dog | animals | Dog
+  scale 0.0075
+dor01 | doors | Observatory door
+  tilt 0 0 90
+  gObservatoryLabDoorDL = Observatory door
+dor02 | doors | Zora Hall door
+  tilt 0 0 90
+dor03 | doors | Swamp hut door
+  tilt 0 0 90
+  gSwampDoorDL = Swamp hut door
+dor04 | doors | Potion shop door
+  tilt 0 0 90
+  gMagicHagPotionShopDoorDL = Potion shop door
+dora | props | Sword school's gong
+  gDoraGongDL = Gong
+  gKendoKanbanDL = Sword school's sign
+driftice | plants | Floating ice
+drs | props | Wedding dress on a mannequin
+ds2 | people | Merchant
+ds2n | people | Merchant, standing
+dt | people | Mayor Dotour
+dy_obj | people | Great Fairy
+  tone 255 200 255 of gGreatFairySpiralBeamDL
+  idle gGreatFairyArmsFoldedAnim
+  gGreatFairySpiralBeamDL = Great Fairy's beam | effects
+efc_star_field | effects | Falling star
+  @DE0 = Burning rock | plants
+efc_tw | effects | Time warp
+  tone 160 200 255
+eg | enemies | Eyegore
+  gEyegoreStoneDL = Mossy rock | plants
+  gEyegoreBlockDL = Mossy stone block | plants
+ending_obj | plants | Ending
+  @3D0 = Ending's light | effects
+  @31A0 = Carved stump
+  @3440 = Carved stump's glade
+f40_obj | machines | Stone Tower
+  gStoneTowerVerticallyOscillatingPlatformDL = Stone Tower's rising platform
+  gStoneTowerTempleSquareElevatorDL = Stone Tower's square elevator
+  gStoneTowerBlockDL = Stone Tower's block
+f40_switch | machines | Stone Tower switch
+  Stone Tower's floor switch : gStoneTowerFloorSwitchDL + gStoneTowerFloorSwitchOutlineDL
+f52_obj | props | Inn's bell
+  Inn's bell : @570 + @698
+f53_obj | buildings | Clock Town
+  @158 = Chimney
+  gBankShutterDL = Bank's shutter | doors
+  @2658 = Old clock tower light
+fall | buildings | The Moon
+  tone 255 200 90 of gMoonFireRingDL
+  tone 255 200 90 of gMoonFireballDL
+  tone 255 255 255 of gMoonDL
+  scale 0.02 of gMoonDL
+  gMoonDL = The Moon
+  Moon rock, big : gMoonDebrisMaterialDL + gMoonDebrisModel1DL | plants
+  Moon rock, small : gMoonDebrisMaterialDL + gMoonDebrisModel2DL | plants
+  gMoonFireballDL = Moon's fireball | effects
+  gMoonFireRingDL = Moon's fire ring | effects
+fall2 | buildings | The Moon, mouth open
+  gOpenMouthMoonDL = The Moon, mouth open
+famos | enemies | Death Armos
+fb | animals | Laboratory fish
+firefly | enemies | Fire Keese
+  gFireKeeseSkel = Keese
+fish | animals | Fish
+  gFishingBassSkel = Bass
+  gFishingOwnerSkel = Fishing pond's owner | people
+  gFishingLoachSkel = Hylian loach
+flowerpot | props | Flower pot
+  Flower pot : @12E0 + @1408
+fr | animals | Frog
+  scale 0.01
+fsn | people | Curiosity Shop's owner
+fu | people | Guru-Guru
+fu_kaiten | machines | Honey and Darling's platform
+  @5D0 = Honey and Darling's platform
+  @2FC0 = Honey and Darling's water | effects
+fu_mato | props | Target
+  @6A0 = Bomb basket
+  @2720 = Bomb basket's stand
+funen | effects | Stone Tower smoke
+fusen | props | Majora balloon
+  Majora balloon : gMajoraBalloonDL + gMajoraBalloonKnotDL
+fwall | effects | Wall of fire
+  tone 255 120 0
+fz | enemies | Freezard
+  gFreezardBodyIntactDL = Freezard
+  gFreezardBodyHornBrokenDL = Freezard, horn broken
+  gFreezardBodyHeadBrokenDL = Freezard, head broken
+ge1 | people | Pirate guard
+  gGerudoWhiteSkel = Pirate guard, bald
+geldb | enemies | Pirate fighter
+gg | people | Darmani's ghost
+ghaka | buildings | Darmani's gravestone
+  @1A20 = Darmani's gravestone
+giant | bosses | Giant
+  scale 0.32
+  anims hakugin_demo
+gk | people | Goron Elder's son
+  scale 0.006
+gla | people | Pirate leader Aveil
+gmo | enemies | Nejiron
+goroiwa | plants | Rolling boulder
+  @3B0 = Boulder chunk, big
+  @28E0 = Boulder chunk
+  @2D70 = Boulder chunk, small
+  @32E0 = Rolling boulder
+  @3B40 = Giant boulder
+  @5C20 = Giant ice boulder
+  @82D0 = Rolling snowball
+  @8B90 = Giant snowball
+goronswitch | machines | Goron switch
+  @268 = Goron switch
+  @7D8 = Goron switch, pressed
+grasshopper | enemies | Dragonfly
+gs | props | Gossip Stone
+  tone 255 255 255
+  Gossip Stone : gGossipStoneMaterialDL + gGossipStoneDL + gGossipStoneBottomModelDL
+ha | animals | Donkey
+  gHorseBanditSkel = Bandit's horse
+  gDonkeySkel = Donkey
+haka_obj | buildings | Ikana Graveyard
+  @7B0 = Flat's tomb
+hakaisi | props | Gravestone
+  @2650 = Gravestone with a skull
+  @1F10 = Skull stone, broken
+  @21B0 = Stone wedge
+  @29C0 = Grave's base
+  @2CC0 = Grave's base, low
+hakugin_obj | machines | Snowhead Temple
+  @128 = Snowhead Temple's door | doors
+  @9658 = Snowhead's cracked wall | buildings
+  @99A8 = Snowhead's cracked floor | buildings
+  @ACB8 = Stone pillar, square
+  @C1A8 = Earth pillar
+  @C568 = Earth pillar, thick
+  @CEC8 = Icy water
+  @D098 = Ice ramp
+hana | plants | Graveyard flowers
+hanareyama_obj | plants | Snowy peak
+harfgibud | people | Pamela's father
+  gPamelasFatherGibdoSkel = Pamela's father, half Gibdo
+  gPamelasFatherHumanSkel = Pamela's father
+hariko | props | Tiger toy
+  Tiger toy : gHarikoBodyDL + gHarikoFaceDL
+hata | props | Flag on a pole
+hgdoor | doors | Music box house's closet door
+  @1670 = Closet door, left
+  @1AB0 = Closet door, right
+hintnuts | people | Sleeping Deku Scrub
+  @14E0 = Sleeping scrub's flower | plants
+horse_game_check | plants | Racetrack
+  @14B0 = Racetrack's fence | props
+horse_link_child | animals | Epona
+hs | people | Grog
+hsstump | plants | Tree stump for the hookshot
+hunsui | effects | Geyser
+  tone 190 220 255
+  @220 = Geyser
+  @EC0 = Geyser's spray
+ice_block | plants | Ice block
+  gIceBlockCubeDL = Ice block
+  gIceBlockIceBergDL = Iceberg
+icefloe | plants | Ice floe
+  gIcefloeIcePlatformDL = Ice floe
+icicle | plants | Icicle
+ik | enemies | Iron Knuckle
+ikana_obj | machines | Stone Tower Temple
+  gStoneTowerTemplePunchablePillarDL = Pillar to punch
+  gStoneTowerTempleMirrorDL = Mirror
+  @48A0 = Ikana Canyon's houses | buildings
+ikn_demo | bosses | Ikana's floating heads
+  scale 0.013
+  object_ikn_demo_Skel_0038F0 = Igos du Ikana's head
+  object_ikn_demo_Skel_007B48 = Igos's servant's head, wide
+  object_ikn_demo_Skel_00B490 = Igos's servant's head, thin
+ikninside_obj | buildings | Ikana Castle
+  @CC78 = Ikana Castle's rolling door, painted | doors
+  @4440 = Ikana Castle's rolling door | doors
+  @A748 = Hot floor switch | machines
+  @AB10 = Shaft of light, wide | effects
+  @AEC0 = Shaft of light, narrow | effects
+  @C308 = Hot chequered ceiling
+iknv_obj | buildings | Ikana Canyon
+  gIkanaCaveCursedDL = Spring's cave, cursed
+  gIkanaCavePurifiedDL = Spring's cave
+in | people | Gorman brother
+in2 | people | Gorman, the troupe's leader
+inibs_object | buildings | Twinmold's desert
+ishi | plants | Small rock
+  gSmallRockDL = Small stone
+jg | people | Goron Elder
+  gGoronElderDrumSkel = Goron Elder's drum | props
+js | people | Swordmaster
+jso | enemies | Garo
+  scale 0.035
+  gGaroMasterSkel = Garo Master | bosses
+  gGaroSkel = Garo
+ka | people | Pierre the scarecrow
+kaizoku_obj | machines | Pirates' Fortress
+  tilt 0 0 90 of gPiratesFortressDoorDL
+  @1A0 = Pirates' platform
+  gPirateBarredShutterDL = Barred shutter | doors
+  gPirateGratedShutterDL = Grated shutter | doors
+  @7630 = Pirate boat | props
+  gPiratesFortressDoorDL = Pirates' door | doors
+kamejima | animals | Giant turtle
+  gTurtleAsleepDL = Giant turtle, asleep
+kanban | props | Wooden sign
+  tone 255 255 255
+  scale 0.01
+  Wooden sign : gSignMaterialDL + gSignUpperSideLeftModelDL + gSignLeftSideUpperModelDL + gSignLeftSideLowerModelDL + gSignRightSideUpperModelDL + gSignRightSideLowerModelDL + gSignLowerSideLeftModelDL + gSignUpperSideRightModelDL + gSignLowerSideRightModelDL + gSignPostUpperModelDL + gSignPostLowerModelDL + gSignPostStandModelDL
+kbt | people | Zubora, the blacksmith
+keikoku_demo | plants | Lost Woods
+  gKeikokuDemoFloorDL = Lost Woods' ground
+  gKeikokuDemoTallTreeWithRootBaseDL = Giant tree with roots
+  gKeikokuDemoTallTreeCutDL = Giant tree, cut
+  gKeikokuDemoTallTreeStraightDL = Giant tree
+keikoku_obj | buildings | Termina Field
+  @27D8 = Termina Field's hollow tree | plants
+  @44A8 = Spiked fence | props
+kepn_koya | buildings | Gorman Bros. house
+kgy | people | Gabora, the blacksmith's helper
+kibako | props | Small crate
+kibako2 | props | Large crate
+kin2_obj | props | Oceanside Spider House
+  gOceanSpiderHouseBookshelfDL = Bookshelf
+  gOceanSpiderHouseChestOfDrawersDL = Chest of drawers
+  gOceanSpiderHouseSkullkidPaintingDL = Skull Kid's painting
+  gOceanSpiderHouseFireplaceGrateDL = Fireplace grate
+  gOceanSpiderHouseBombableWallDL = Spider House's cracked wall | buildings
+kinsta1_obj | doors | Swamp Spider House's door
+kinsta2_obj | doors | Oceanside Spider House's door
+  tilt 0 0 90
+kitan | animals | Keaton
+knight | bosses | Igos du Ikana
+  scale 0.018 of gIgosSkel
+  scale 0.013
+  gIgosSkel = Igos du Ikana
+  gKnightSkel = Igos's servant
+kujiya | props | Lottery shop
+kumo30 | effects | Clouds
+kusa | plants | Sprout
+  gKusaSproutDL = Bush
+  gKusaStumpDL = Bush, cut
+kz | enemies | Fighter pirate
+kzsaku | props | Underwater grate
+ladder | props | Ladder
+  gWoodenLadder12RungDL = Ladder, 12 rungs
+  gWoodenLadder16RungDL = Ladder, 16 rungs
+  gWoodenLadder20RungDL = Ladder, 20 rungs
+  gWoodenLadder24RungDL = Ladder, 24 rungs
+last_obj | buildings | Moon dungeon
+  @39C0 = Moon dungeon's door | doors
+  @98 = Moon dungeon's stone
+lastday | effects | Moon's crash
+lbfshot | machines | Rainbow hookshot pillar
+lightblock | machines | Sun block
+lightswitch | machines | Sun switch
+  Sun switch : @260 + @398
+link_boy | link | Fierce Deity Link
+  gLinkFierceDeityLeftHandHoldingSwordDL = Fierce Deity's sword and hand
+link_child | link | Link
+link_goron | link | Goron Link
+  gLinkGoronSkel = Goron Link
+  gLinkGoronShieldingSkel = Goron Link, curled up
+  gLinkGoronRollingSpikesAndEffectDL = Goron Link, rolling with spikes
+link_nuts | link | Deku Link
+link_zora | link | Zora Link
+lodmoon | buildings | The far Moon
+  tone 110 90 85 of the_moon_from_far_away
+  The Moon, from far away : gLodmoonEyesDL + gLodmoonMoonDL
+lotus | plants | Lily pad
+ma1 | people | Romani
+  gRomaniSleepingDL = Romani, asleep
+  gRomaniWoodenBoxDL = Romani's wooden box | props
+  gRomaniBowDL = Romani's bow | items
+ma2 | people | Cremia
+  gCremiaWoodenBoxDL = Cremia's milk crate | props
+mamenoki | plants | Bean plant
+  @90 = Soft soil
+  @2D0 = Bean plant, floating
+market_obj | buildings | West Clock Town's market
+  gWestClockTownMarketDayDL = Market, by day
+  gWestClockTownMarketNightDL = Market, by night
+maruta | props | Practice log
+  gPracticeLogWholeDL = Practice log
+mask_bakuretu | masks | Blast Mask, worn
+  tilt 270 0 270
+  Blast Mask, worn : @5C0 + @440
+mask_bigelf | masks | Great Fairy's Mask, worn
+  tilt 270 0 270
+mask_boy | masks | Fierce Deity's Mask, worn
+  tilt 270 0 270
+mask_bree | masks | Bremen Mask, worn
+  tilt 270 0 270
+mask_bu_san | masks | Mask of Scents, worn
+  tilt 270 0 270
+mask_dancer | masks | Kamaro's Mask, worn
+  tilt 270 0 270
+mask_gero | masks | Don Gero's Mask, worn
+  tilt 270 0 270
+mask_gibudo | masks | Gibdo Mask, worn
+  tilt 270 0 270
+mask_goron | masks | Goron Mask, worn
+  tilt 270 0 270
+mask_json | masks | Garo's Mask, worn
+  tilt 270 0 270
+mask_kerfay | masks | Kafei's Mask, worn
+  tilt 270 0 270
+mask_ki_tan | masks | Keaton Mask, worn
+  tilt 270 0 270
+mask_kyojin | masks | Giant's Mask, worn
+  tilt 270 0 270
+mask_meoto | masks | Couple's Mask, worn
+  tilt 270 0 270
+mask_nuts | masks | Deku Mask, worn
+  tilt 270 0 270
+mask_posthat | masks | Postman's Hat, worn
+  tilt 270 0 270
+mask_rabit | masks | Bunny Hood, worn
+  tilt 270 0 270
+mask_romerny | masks | Romani's Mask, worn
+  tilt 270 0 270
+mask_skj | masks | Captain's Hat, worn
+  tilt 270 0 270
+mask_stone | masks | Stone Mask, worn
+  tilt 270 0 270
+mask_truth | masks | Mask of Truth, worn
+  tilt 270 0 270
+mask_yofukasi | masks | All-Night Mask, worn
+  tilt 270 0 270
+mask_zacho | masks | Circus Leader's Mask, worn
+  tilt 270 0 270
+mask_zora | masks | Zora Mask, worn
+  tilt 270 0 270
+mbar_obj | props | Bar stool
+meganeana_obj | buildings | Hidden hole
+milkbar | props | Milk Bar
+  @2CD0 = Milk Bar's stage
+  @7918 = Milk Bar's stage, set up
+  @10D68 = Milk Bar's dishes
+mir_ray | effects | Light ray
+  tone 255 255 190
+  @168 = Mirror shield's light
+mk | people | Marine researcher
+mkk | enemies | Boe
+  tone 255 255 255
+  Black Boe : gBlackBoeBodyMaterialDL + gBlackBoeBodyModelDL + gBlackBoeEndDL + gBlackBoeEyesDL
+  White Boe : gWhiteBoeBodyMaterialDL + gWhiteBoeBodyModelDL + gWhiteBoeEndDL + gWhiteBoeEyesDL
+mm | people | Postman
+  @85C8 = Postman's hat | masks
+mnk | animals | Monkey
+  scale 0.012 of gMonkeySkel
+  gMonkeyTiedUpPoleSkel = Pole for a tied-up monkey | props
+  gMonkeyHangingRopeSkel = Pole and rope for a tied-up monkey | props
+  @F58 = Boiling pot | props
+moonend | buildings | The Moon, ending
+  @55F0 = The Moon, breaking up
+  @10C40 = Rainbow's arch | effects
+moonston | items | Falling Moon's Tear
+  gFallingMoonsTearDL = Falling Moon's Tear
+  gFallingMoonsTearFireDL = Falling Moon's Tear's fire | effects
+ms | people | Bean Salesman
+msmo | masks | Moon Mask
+mtoride | buildings | Woodfall
+  gWoodfallSceneryTempleDL = Woodfall Temple
+mu | people | Honey and Darling
+nb | people | Anju's grandmother
+niw | animals | Cucco
+nnh | people | Butler's son, turned to wood
+numa_obj | machines | Woodfall Temple
+  gWoodfallDoorDL = Woodfall Temple's door | doors
+  Wooden flower : gWoodenFlowerStalkDL + gWoodenFlowerInnerPetalDL + gWoodenFlowerOuterPetalDL
+nwc | animals | Cucco chick
+  scale 0.01
+  gNwcBodyDL = Cucco chick
+ny | enemies | Spiked mine
+  @1F90 = Mine's chain link
+  @2188 = Spiked mine
+oF1d_map | people | Goron
+  idle gGoronStandingIdleAnim
+  gGoronRolledUpDL = Goron, rolled up
+  gGoronScaredDL = Goron, shivering
+  gGoronSnowballDL = Snowball, big | plants
+  gGoronDonGeroMaskDL = Don Gero's mask, on a Goron | masks
+ob | people | Moon child
+obj_chan | props | Chandelier
+  gChandelierCenterDL = Chandelier
+  gChandelierPotDL = Chandelier's pot
+obj_danpeilift | machines | Floating block
+obj_dinner | props | Dinner table
+  @11E0 = Dinner on a table
+obj_milk_bin | props | Milk jar
+obj_tokeidai | buildings | Clock tower
+obj_usiyane | buildings | Cow barn's roof
+  @838 = Cow barn's roof
+obj_yasi | plants | Palm tree
+okuta | enemies | Octorok
+omoya_obj | props | Ranch house
+open_obj | buildings | Opening dungeon
+  @3E8 = Wooden slab
+osn | people | Happy Mask Salesman
+  gDekuMaskSkel = Deku mask, crying | masks
+  Majora's Mask, prop : gHappyMaskSalesmanMajorasMaskDL + gHappyMaskSalesmanMajorasMaskEyesDL | masks
+ot | animals | Seahorse
+  scale 0.013
+owl | animals | Kaepora Gaebora
+  gOwlFlyingSkel = Kaepora Gaebora, flying
+  gOwlPerchingSkel = Kaepora Gaebora, perched
+oyu | effects | Hot spring water
+pamera | people | Pamela
+ph | enemies | Peahat
+  scale 0.036
+po | enemies | Poe
+  gPoeBurnDL = Poe, burnt
+po_composer | people | Composer ghost Flat
+po_fusen | props | Poe balloon
+po_sisters | enemies | Poe sister
+  scale 0.007
+  gPoeSistersSkel = Poe sister Meg
+posthouse_obj | props | Post Office
+  @A50 = Post Office's shelves
+pp | enemies | Hiploop
+  gUnusedHiploopSkel = Hiploop, unmasked
+  gHiploopSkel = Hiploop
+pr | enemies | Desbreko
+  object_pr_Skel_0038B8 = Desbreko
+  gSkullFishSkel = Skullfish
+ps | people | Ghost hut's owner
+pst | props | Postbox
+racetsubo | props | Magic pot
+raf | enemies | Carnivorous lily pad
+raillift | machines | Rail platform
+  @208 = Rupee elevator
+  @1E40 = Triforce elevator
+  @4BF0 = Deku flower platform
+  @71B8 = Waterfall platform
+random_obj | doors | Secret Shrine's door
+rat | enemies | Real Bombchu
+rb | enemies | Leever
+rd | enemies | ReDead
+  gGibdoSkel = Gibdo
+  gRedeadSkel = ReDead
+redead_obj | doors | Well's sliding door
+rotlift | machines | Rotating platforms
+  gDekuMoonDungeonRotatingPlatformsDL = Rotating platforms
+  gDekuMoonDungeonRotatingSpikesDL = Rotating spikes
+rr | enemies | Like Like
+  scale 0.013
+rsn | people | Bomb Shop's owner
+  gBombShopkeeperBombDL = Bomb Shop's bomb | props
+ru2 | people | Lady in the Zora's hall
+  gAdultRutoSkel = Princess Ruto
+rz | people | Rosa sister
+sb | enemies | Shellblade
+  scale 0.006
+sdn | people | Soldier
+  idle gSoldierStandWithHandOnChestAnim
+secom_obj | machines | Sakon's Hideout
+  @80 = Sakon's block
+  @1A58 = Sakon's Hideout door | doors
+sek | props | Owl statue
+  gOwlStatueClosedDL = Owl statue, asleep
+  gOwlStatueOpenedDL = Owl statue, awake
+sekihig | props | Song's grave, Goron
+sekihil | props | Song's grave, Triforce
+sekihin | props | Song's grave, Kokiri
+sekihiz | props | Song of Soaring's stone
+shn | people | Burly man
+  gBurlyGuySkel = Shooting Gallery man, headless
+  gSwampGuideHeadDL = Swamp guide's head
+  gTownShootingGalleryManHeadDL = Shooting Gallery man's head
+sichitai_obj | props | Swamp tour boat
+  gSichitaiBoatDL = Swamp tour boat
+skb | enemies | Stalchild
+slime | enemies | Chuchu
+  tone 60 210 80
+  scale 0.01
+  Chuchu : gChuchuBodyDL + gChuchuEyesDL
+smtower | effects | Pillar of water
+snowman | enemies | Eeno
+  gEenoSnowPileSkel = Eeno's pile of snow | plants
+  gEenoLargeSnowballDL = Eeno's snowball, large | plants
+  gEenoSmallSnowballDL = Eeno's snowball, small | plants
+snowwd | plants | Snowy fir tree
+spdweb | props | Spider's web
+  @60 = Spider's web, across
+  @12F0 = Spider's web, upright
+spidertent | props | Spider's web, tent
+  @70 = Spider's web, tent
+  @1250 = Spider's web, tent, golden
+spinyroll | machines | Spiked log
+spot11_obj | doors | Goron door
+  gGoronDoorDL = Goron door
+  gWoodStepDL = Wooden step | props
+ssh | people | Cursed man
+st | enemies | Skulltula
+  scale 0.04 of object_st_Skel_005298
+  scale 0.02 of @3FB0
+  scale 0.25
+  Skulltula token : gSkulltulaTokenDL + gSkulltulaTokenFlameDL | items
+  @3FB0 = Gold Skulltula
+sth | people | Man looking at the Moon, headless
+  anims os_anime
+stk | people | Skull Kid
+  anims stk2
+  gSkullKidMajorasMask1DL = Majora's Mask, Skull Kid's | masks
+stk2 | items | Skull Kid's things
+  gClockTowerOcarinaOfTimeSkel = Ocarina of Time, falling
+stream | effects | Whirlpool
+syokudai | props | Torch
+  gObjectSyokudaiTypeSwitchCausesFlameDL = Torch, golden
+  gObjectSyokudaiTypeNoSwitchDL = Torch, wooden
+  gObjectSyokudaiTypeFlameCausesSwitchDL = Torch, stone
+syoten | effects | Ikana's cleansing light
+tab | people | Mr. Barten
+takaraya_objects | props | Treasure Chest Shop
+tanron1 | effects | Odolwa's moths
+tanron2 | plants | Wart's debris
+tanron3 | plants | Gyorg's debris
+tanron4 | animals | Seagull
+tanron5 | plants | Twinmold's debris
+taru | props | Barrel
+  gObjTaruBarrelDL = Barrel
+  gObjTaruBreakablePiratePanelDL = Pirates' wooden panel
+test3 | link | Kafei
+  gKafeiPendantOfMemoriesDL = Kafei's pendant | items
+  gKafeiSunMaskDL = Sun's Mask | masks
+thiefbird | enemies | Takkuri
+tite | enemies | Tektite
+tk | people | Dampe
+  @B530 = Dampe's shovel | props
+tl | enemies | Snapper
+  gSpikedSnapperSkel = Spiked Snapper
+  gSnapperSkel = Snapper
+tokei_step | machines | Clock tower's step
+  gClocktowerPanelDL = Clock tower's step
+tokei_tobira | doors | Clock tower's doors
+  @1108 = Clock tower's left door
+  @13E8 = Clock tower's right door
+tokei_turret | buildings | Festival tower
+  Festival tower : gClockTownTurretPlatformBaseDL + gClockTownTurretPlatformTopDL
+  gClockTownFlagsDL = Festival flags
+toryo | people | Mutoh, the carpenters' boss
+trap | enemies | Blade trap
+  scale 0.1
+  @1400 = Blade trap
+tree | plants | Leafy tree
+  Leafy tree : gTreeBodyDL + gTreeLeavesDL
+tro | people | Koume's kiosk
+  scale 0.01
+trt | people | Kotake
+tru | people | Koume
+  gKoumeTargetDL = Koume's target | props
+tsn | people | Fisherman
+tsubo | props | Pot
+twig | props | Beavers' ring
+  @1C38 = Beavers' ring
+uch | enemies | Alien
+um | props | Cremia's cart
+  gUmMinigamePotDL = Milk can
+  gUmBrokenMinigamePotDL = Milk can, broken
+umajump | props | Horse fence
+utubo | animals | Deep Python
+visiblock | machines | Lens of Truth's platform
+vm | enemies | Beamos
+wallmaster | enemies | Wallmaster
+  scale 0.03 of gWallmasterSkel
+warp1 | effects | Boss warp
+  tone 80 160 255
+  gWarpCrystalSkel = Warp crystal
+  gWarpPortalDL = Blue warp portal
+  gWarpBossWarpPlatformDL = Boss warp's platform | machines
+  gWarpBossWarpLightShaftsDL = Boss warp's light
+warp_uzu | props | Pirates' telescope
+water_effect | effects | Water splash
+wdhand | enemies | Dexihand
+wdor01 | doors | Lottery shop door
+  tilt 0 0 90
+  gLotteryCuriosityShopMayorHouseDoorDL = Town house door
+wdor02 | doors | Post Office door
+  tilt 0 0 90
+  gPostOfficeTradingPostDoorDL = Post Office door
+wdor03 | doors | Inn door
+  tilt 0 0 90
+  gInnSchoolDoorDL = Inn door
+wdor04 | doors | Milk Bar door
+  tilt 0 0 90
+wdor05 | doors | Music box house's door
+  tilt 0 0 90
+wf | enemies | Wolfos
+  gWolfosWhiteSkel = White Wolfos
+  gWolfosNormalSkel = Wolfos
+wiz | bosses | Wizrobe
+  gWizrobeSkel = Wizrobe
+  gWizrobePlatformDL = Wizrobe's platform | machines
+wood02 | plants | Tree
+  Cone tree : @8160 + @80D0
+  @7E20 = Tree's leaf
+yabusame_point | effects | Archery score
+yado_obj | props | Inn's window
+  Inn's window : @430 + @320
+yb | people | Kamaro, the dancing ghost
+yukimura_obj | buildings | Goron Village
+  @758 = Goron Village's bars
+yukiyama | buildings | Snowy mountain
+zg | doors | Iron bars
+  gTowerCollapseBarsDL = Iron bars
+zl1 | people | Young Zelda
+zl4 | people | Young Zelda, in a memory
+zm | people | Toto, the band's manager
+zo | people | Zora
+zob | people | Japas, the bassist
+zod | people | Tijo, the drummer
+  gTijoDrumFrameDL = Drum kit's frame | props
+zog | people | Mikau
+  scale 0.01
+  gMikauGraveDL = Mikau's grave | props
+  @280A8 = Mikau's guitar | props
+zoraband | effects | Indigo-Go's vision
+zoraegg | animals | Zora baby
+  gZoraEggDL = Zora egg
+zos | people | Evan, the keyboardist
+  gEvanKeyboardDL = Evan's keyboard | props
+zov | people | Lulu, the singer

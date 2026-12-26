@@ -1,0 +1,133 @@
+/*
+ * File: @FILE@.c
+ * Overlay: ovl_@NAME@
+ * Description: Mod - @ABOUT@
+ *
+ * Made by tools/kit.py new-song --teacher from tools/templates/song_teacher.c.in: a person who teaches
+ * @SONG@ (@SONG_TITLE@). It talks on the kit's conversations (src/mod_talk.h, src/kit/mod_talk.inc.c): talked to,
+ * its one line, a TEACH, shows its text (the song's notes in the buttons' glyphs) while the kit teaches the song as the
+ * box opens (ModSong_Teach: the melody on the ocarina, the song's learned flag); talked to again, it plays it again. The
+ * rules it starts from are each commented with the commit that paid for them: keep them as it grows.
+ */
+
+#include "@FILE@.h"
+#include "mod_boss.h"
+#include "mod_song.h"
+#include "kit/mod_talk.inc.c"
+
+// Both culling flags, always: without them an actor outside its culling volume doesn't update at all (not just isn't
+// drawn), so it freezes mid-move as soon as the camera turns away (z_actor.c:2734-2741). Every actor of the mod's has
+// had both since its first boss (230e826)
+#define FLAGS \
+    (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY | ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
+
+#define THIS ((@STRUCT@*)thisx)
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play);
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play);
+void @STRUCT@_Update(Actor* thisx, PlayState* play);
+void @STRUCT@_Draw(Actor* thisx, PlayState* play);
+
+// Its object is GAMEPLAY_KEEP, which is always loaded, and its model is its own (a generator's .inc.c in this
+// overlay): an actor whose object isn't loaded in the scene is killed every frame (z_actor.c:2645-2646), so every
+// actor of the mod's is GAMEPLAY_KEEP (230e826)
+ActorProfile @NAME@_Profile = {
+    /**/ @ACTOR_ID@,
+    /**/ @CATEGORY@,
+    /**/ FLAGS,
+    /**/ GAMEPLAY_KEEP,
+    /**/ sizeof(@STRUCT@),
+    /**/ @STRUCT@_Init,
+    /**/ @STRUCT@_Destroy,
+    /**/ @STRUCT@_Update,
+    /**/ @STRUCT@_Draw,
+};
+
+static ColliderCylinderInit sCylinderInit = {
+    {
+        COL_MATERIAL_HIT3,
+        AT_NONE,
+        AC_NONE,
+        OC1_ON | OC1_TYPE_ALL,
+        OC2_TYPE_1,
+        COLSHAPE_CYLINDER,
+    },
+    {
+        ELEM_MATERIAL_UNK0,
+        { 0x00000000, 0x00, 0x00 },
+        { 0xF7CFFFFF, 0x00, 0x00 },
+        ATELEM_NONE,
+        ACELEM_NONE,
+        OCELEM_ON,
+    },
+    { 20, 50, 0, { 0, 0, 0 } },
+};
+
+#define @UPPER@_TALK_RANGE 80.0f  // Link this close (and free) is offered a talk
+#define @UPPER@_LOOK_RANGE 200.0f // Link this close is turned to
+
+// Its conversation (src/mod_talk.h): one TEACH line, its text the song's (tools/kit.py new-song wrote it), the song
+// taught as its box opens, then the end. A person of your own teaches it the same way, a TEACH line of its own talk
+#define TALK_TEACH 0
+static const ModTalkLine sTalk[] = {
+    /* TALK_TEACH */ { MODTALK_TEACH, { MODTALK_DONE, 0, 0 }, @SONG_TEXT@, @SONG@, 0, 0, 0 },
+};
+
+static u8 sFlamePrim[3] = { 230, 220, 255 };
+static u8 sFlameEnv[3] = { 120, 60, 255 };
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // A passive Init: it runs inside Actor_Spawn, even in stopped time and in the middle of another
+    // actor's update, and Destroy runs after an Init that kills itself. So Init only sets this instance up: nothing
+    // starts here (no cutscene, music, hold, claim or fight) and nothing global is taken but a pointer to itself,
+    // which Destroy clears (03abc77: a duplicate killed in Init must never have begun anything; 7d534bc)
+    Actor_SetScale(&this->actor, 0.01f);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 20.0f);
+    Collider_InitAndSetCylinder(play, &this->collider, &this->actor, &sCylinderInit);
+    // Its conversation: no tests, no flags of its own (the song's learned flag is the songs' registry's)
+    ModTalk_Init(&this->talk, sTalk, NULL, NULL);
+}
+
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Whatever it started ends here, as it goes, and only what it started: its box closed if it's up, and nothing of
+    // the game's left pointing at it (a883bc7, 518b83d). The melody it started isn't its own to end: the songs' module
+    // ends it with the talk, whether or not this actor is still there
+    Collider_DestroyCylinder(play, &this->collider);
+    ModTalk_End(&this->talk, play, &this->actor);
+}
+
+void @STRUCT@_Update(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+    s32 state;
+
+    // Everything it does runs from here, never from Draw or anywhere else: a time stop freezes
+    // an actor by holding its freeze timer, which stops this update, so all of it freezes with it (7d534bc; da47a91:
+    // what ran from a draw kept moving)
+    this->timer++;
+    // Its conversation, every frame: the kit offers it only while Link is free for it (ModLink_CanAct's needs, never a
+    // hand-written test of Player's flags: d7c817d; e4fd13a, a cutscene on Epona crashed the game), and teaches the
+    // song as its box opens. It turns to Link nearby or while they talk
+    state = ModTalk_Update(&this->talk, play, &this->actor, @UPPER@_TALK_RANGE, TALK_TEACH);
+    if ((state != MODTALK_STATE_IDLE) || (this->actor.xzDistToPlayer < @UPPER@_LOOK_RANGE)) {
+        Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 4, 0x800, 0x100);
+    }
+    this->actor.focus.pos = this->actor.world.pos;
+    this->actor.focus.pos.y += 30.0f;
+    Collider_UpdateCylinder(&this->actor, &this->collider);
+    CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
+}
+
+void @STRUCT@_Draw(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+    Vec3f pos = this->actor.world.pos;
+
+    // Only drawing here: nothing that moves, counts or changes state (da47a91). A stand-in until its model is
+    // generated (a generator in tools/ on modelkit, its .inc.c included at the top of this file): one of the kit's
+    // flames where it stands
+    pos.y += 20.0f;
+    ModFx_DrawFlame(play, &pos, 0.015f, sFlamePrim, sFlameEnv, this->timer);
+}

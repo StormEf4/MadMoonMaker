@@ -1,0 +1,280 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "common.schema.json",
+ "description": "Pieces every part's values share",
+ "$defs": {
+  "pos": {
+   "type": "array",
+   "description": "[x, y, z] in the game's units",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 3,
+   "maxItems": 3
+  },
+  "yaw": {
+   "type": "number",
+   "description": "Degrees: 0 faces +z, 90 faces +x",
+   "default": 0
+  },
+  "color": {
+   "type": "array",
+   "description": "[red, green, blue], each 0 to 255",
+   "items": {
+    "type": "integer",
+    "description": "0 to 255",
+    "minimum": 0,
+    "maximum": 255
+   },
+   "minItems": 3,
+   "maxItems": 3
+  },
+  "message": {
+   "type": "string",
+   "description": "A message of the project's \"text\", by its name"
+  },
+  "flag": {
+   "description": "A flag: a project flag's name, or one of the scene's own",
+   "anyOf": [
+    {
+     "type": "string",
+     "description": "A project flag's name (its \"flags\")"
+    },
+    {
+     "type": "object",
+     "description": "A switch flag of the scene",
+     "properties": {
+      "switch": {
+       "type": "integer",
+       "description": "0 to 127",
+       "minimum": 0,
+       "maximum": 127
+      }
+     },
+     "required": [
+      "switch"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "description": "A chest flag of the scene",
+     "properties": {
+      "chest": {
+       "type": "integer",
+       "description": "0 to 31",
+       "minimum": 0,
+       "maximum": 31
+      }
+     },
+     "required": [
+      "chest"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "description": "A collectible flag of the scene",
+     "properties": {
+      "collectible": {
+       "type": "integer",
+       "description": "0 to 127",
+       "minimum": 0,
+       "maximum": 127
+      }
+     },
+     "required": [
+      "collectible"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "description": "A room's cleared flag",
+     "properties": {
+      "cleared": {
+       "type": "integer",
+       "description": "0 to 31",
+       "minimum": 0,
+       "maximum": 31
+      }
+     },
+     "required": [
+      "cleared"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "switchFlag": {
+   "description": "A switch flag of the scene: a number, or {\"switch\": n}",
+   "anyOf": [
+    {
+     "type": "integer",
+     "description": "0 to 127",
+     "minimum": 0,
+     "maximum": 127
+    },
+    {
+     "type": "object",
+     "description": "A switch flag of the scene",
+     "properties": {
+      "switch": {
+       "type": "integer",
+       "description": "0 to 127",
+       "minimum": 0,
+       "maximum": 127
+      }
+     },
+     "required": [
+      "switch"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "entrance": {
+   "description": "Where it leads",
+   "anyOf": [
+    {
+     "description": "Back out the way Link came in",
+     "enum": [
+      "back"
+     ]
+    },
+    {
+     "type": "object",
+     "description": "A spawn of a scene of the project's",
+     "properties": {
+      "scene": {
+       "type": "string",
+       "description": "The scene's name"
+      },
+      "spawn": {
+       "type": "integer",
+       "description": "Its spawn (where Link comes in)",
+       "minimum": 0,
+       "maximum": 31,
+       "default": 0
+      }
+     },
+     "required": [
+      "scene"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "description": "An entrance of the game's",
+     "properties": {
+      "game": {
+       "type": "string",
+       "description": "Its ENTR_SCENE_ name without the prefix (SOUTH_CLOCK_TOWN)",
+       "pattern": "^[A-Z0-9_]+$"
+      },
+      "spawn": {
+       "type": "integer",
+       "description": "Its spawn",
+       "minimum": 0,
+       "maximum": 31,
+       "default": 0
+      }
+     },
+     "required": [
+      "game"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "actor": {
+   "type": "string",
+   "description": "An actor of the game's or the runtime's, by its ACTOR_ name",
+   "pattern": "^ACTOR_[A-Z0-9_]+$"
+  },
+  "object": {
+   "type": "string",
+   "description": "An object of the game's or the runtime's, by its OBJECT_ name",
+   "pattern": "^(OBJECT|GAMEPLAY)_[A-Z0-9_]+$"
+  },
+  "song": {
+   "description": "A song of the game's by its NA_BGM_ name, or one of Ocarina of Time's (null: none)",
+   "anyOf": [
+    {
+     "type": "string",
+     "description": "NA_BGM_ name",
+     "pattern": "^NA_BGM_[A-Z0-9_]+$"
+    },
+    {
+     "description": "One of Ocarina of Time's (whoever plays it needs their own ROM of it for it)",
+     "enum": [
+      "oot:deku_tree",
+      "oot:dodongos_cavern",
+      "oot:jabu_jabu",
+      "oot:forest_temple",
+      "oot:fire_temple",
+      "oot:water_temple",
+      "oot:shadow_temple",
+      "oot:spirit_temple",
+      "oot:ice_cavern",
+      "oot:ganons_castle",
+      "oot:kokiri_forest",
+      "oot:lost_woods",
+      "oot:kakariko",
+      "oot:kakariko_adult",
+      "oot:market",
+      "oot:castle_courtyard",
+      "oot:lon_lon_ranch",
+      "oot:goron_city",
+      "oot:zoras_domain",
+      "oot:gerudo_valley",
+      "oot:temple_of_time",
+      "oot:chamber_of_sages",
+      "oot:fairy_fountain",
+      "oot:windmill",
+      "oot:links_house",
+      "oot:shop",
+      "oot:potion_shop",
+      "oot:battle",
+      "oot:mini_boss",
+      "oot:boss",
+      "oot:dinosaur_boss",
+      "oot:ganondorf",
+      "oot:ganon",
+      "oot:escape",
+      "oot:horse_race",
+      "oot:mini_game",
+      "oot:timed_game",
+      "oot:title",
+      "oot:zeldas_theme",
+      "oot:deku_tree_speaks",
+      "oot:legend_of_hyrule",
+      "oot:sheik",
+      "oot:kotake_koume",
+      "oot:ingo",
+      "oot:navis_call",
+      "oot:grown_up",
+      "oot:ocarina_of_time"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "gi": {
+   "type": "string",
+   "description": "One of the game's items by its get-item name (GI_RUPEE_RED, GI_HEART_PIECE...)",
+   "pattern": "^GI_[A-Z0-9_]+$"
+  },
+  "item": {
+   "type": "string",
+   "description": "An ITEM: one of the game's by its GI_ name, or one of the project's \"items\" by its id or name"
+  },
+  "time": {
+   "type": "string",
+   "description": "A time of day, \"H:MM\" (\"6:00\", \"18:30\")",
+   "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+  }
+ }
+}

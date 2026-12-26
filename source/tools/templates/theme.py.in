@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""
+Composes @TITLE@, written as a sequence for the game's sequence assembler:
+@SEQ_PATH@.
+
+Made by tools/kit.py new-seq from tools/templates/theme.py.in, with a stand-in tune (low strings on a minor chord, a
+pulse on the drums): write the real one here, on tools/seqkit.py, and re-run this script (scripts/check.sh checks
+the file is what it writes). It uses Soundfont_3 (the boss battle instruments), so it loads like the mod's other
+music: tools/kit.py font 3 lists them from your extracted ROM (each program's samples by note, the drums' notes).
+
+Usage: tools/@SCRIPT@ [output file]
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import seqkit  # noqa: E402
+from seqkit import DRUMS, KICK, SNARE, STRINGS, Q  # noqa: E402
+
+# Soundfont_3's instruments in seqkit: FLUTE, OBOE, CLARINET, BASSOON, HORN, TRUMPET, TROMBONE, TUBA, GLOCKENSPIEL,
+# STRINGS (STRINGS2 the same), HARP, PIANO, HARP2, MARIMBA (seqkit's comment has where each changes sample); its drums
+# (channel DRUMS) by note: KICK, SNARE, SNARE2, CRASH, TAIKO_LO, TAIKO_HI, or anywhere in BASS_DRUM_NOTES, SNARE_NOTES,
+# SNARE2_NOTES, CYMBAL_NOTES, TIMPANI_NOTES (first, last).
+
+OUT = Path(__file__).resolve().parent.parent / "@SEQ_PATH@"
+
+TEMPO = 120
+BAR = 4 * Q
+BARS = 4
+
+
+Layer = seqkit.song_layer(BAR * BARS)
+
+
+def chord_note(name):
+    """One note of the chord, held a bar at a time"""
+    lay = Layer(f"LAYER_CHORD_{name}")
+    for _ in range(BARS):
+        lay.note(name, BAR, 80, 0)
+    return lay
+
+
+def pulse():
+    """Kick on the beat, snare on two and four"""
+    lay = Layer("LAYER_PULSE")
+    for _ in range(BARS * 2):
+        lay.drum(KICK, Q, 100)
+        lay.drum(SNARE, Q, 80)
+    return lay
+
+
+def main():
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
+    channels = [
+        seqkit.voice("CHAN_STRINGS", STRINGS, 100, 64, 60, [chord_note("D3"), chord_note("F3"), chord_note("A3")]),
+        seqkit.voice("CHAN_DRUMS", DRUMS, 110, 64, 30, [pulse()]),
+    ]
+    text = seqkit.sequence("@SCRIPT@", f"@TITLE@: {TEMPO} BPM, {BARS} bars, looping.", "@SEQ_NAME@", 110, TEMPO,
+                           BAR * BARS, channels)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text)
+    print(f"wrote {out}")
+
+
+if __name__ == "__main__":
+    main()

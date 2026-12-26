@@ -1,0 +1,20 @@
+/*
+ * Mod: the quest log's quests, one line each (see mod_quest.h). Each file that needs a column defines MOD_QUEST to pick
+ * it out and includes this file.
+ *
+ * Append only. A line's place is its quest's slot in the save (a nibble of SaveInfo.modSave.questSteps, MOD_QUEST_MAX
+ * of them), which every file keeps: a line is never moved or taken out, and a new quest goes at the end
+ * (tools/kit.py new-quest writes it, with its messages).
+ *
+ * MOD_QUEST(quest, keep, text, steps)
+ * - quest: its name (MOD_QUEST_*).
+ * - keep:  MODQUEST_KEEP (it stays where it is through the Song of Time) or MODQUEST_CYCLE (begun again each cycle: the
+ *          Song of Time and a moon crash put it back at 0, not begun).
+ * - text:  its first step's message (MOD_QUEST_TEXT_<NAME>_1, in src/mod_quest.h); step n's is the message n - 1 after
+ *          it (new-quest writes them one after another). The journal shows a quest under way by its step's message.
+ * - steps: how many steps it has, 1 to MODQUEST_STEPS_MAX: step 1 is begun, `steps` its last under way; past it
+ *          (MODQUEST_DONE) it's done, and the journal no longer shows it.
+ */
+// clang-format off
+
+// clang-format on

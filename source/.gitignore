@@ -1,0 +1,14 @@
+# The kit: the decomp checkout scripts/setup.sh makes, and the build's output
+/decomp/
+/out/
+# Your ROM: never commit it
+/rom/*
+!/rom/README.txt
+# Never commit anything made from the ROM: ROMs, the PC port's archives, pictures of the game
+*.z64
+*.n64
+*.v64
+*.o2r
+*.otr
+/maker-proof/**/*.png
+__pycache__/

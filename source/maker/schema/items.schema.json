@@ -1,0 +1,250 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "items.schema.json",
+ "description": "The items part (makerkit/parts/items.py)",
+ "$defs": {
+  "item": {
+   "type": "object",
+   "description": "One of the project's items lying there for Link",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is: a kind one of the runtime's parts puts in a room"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
+    },
+    "pos": {
+     "$ref": "common.schema.json#/$defs/pos",
+     "description": "Where it is: [x, y, z] in the game's units (a step is about 40, Link about 50 tall)"
+    },
+    "cell": {
+     "$ref": "room.schema.json#/$defs/cell",
+     "description": "Or its cell, in a room on a grid: its middle, on its floor"
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "half_days": {
+     "type": "integer",
+     "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
+     "minimum": 0,
+     "maximum": 65535,
+     "default": 0
+    },
+    "item": {
+     "type": "string",
+     "description": "The item's id or name"
+    },
+    "once": {
+     "$ref": "common.schema.json#/$defs/flag",
+     "description": "A once pickup: set as it's taken, never there again while it's set"
+    }
+   },
+   "required": [
+    "kind",
+    "item"
+   ],
+   "additionalProperties": false
+  },
+  "projectItem": {
+   "type": "object",
+   "description": "An item of the project's own: one of the runtime's item slots",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "What the project calls it (its name by default)"
+    },
+    "name": {
+     "type": "string",
+     "description": "What the pause menu shows (' ' to '~', at most 128 pixels wide)",
+     "minLength": 1
+    },
+    "about": {
+     "description": "Its box as it's held up: a message's name, or the text itself",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "$ref": "project.schema.json#/$defs/message"
+      }
+     ]
+    },
+    "icon": {
+     "description": "One of the game's item icons by name (ITEM_ROOM_KEY), or a 32x32 picture of its own",
+     "anyOf": [
+      {
+       "type": "string",
+       "description": "An ITEM_ name, or one of Ocarina of Time's (oot:boomerang)"
+      },
+      {
+       "type": "object",
+       "description": "Its pixels",
+       "properties": {
+        "rgba": {
+         "description": "8192 hex digits, 1024 [r, g, b, a] pixels or 4096 numbers",
+         "type": [
+          "string",
+          "array"
+         ]
+        }
+       },
+       "required": [
+        "rgba"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "description": "Rows of characters and their colours",
+       "properties": {
+        "rows": {
+         "type": "array",
+         "description": "32 rows of 32 characters (\".\" and \" \" clear)",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 32,
+         "maxItems": 32
+        },
+        "palette": {
+         "type": "object",
+         "description": "Each character's colour",
+         "patternProperties": {
+          "^.$": {
+           "$ref": "common.schema.json#/$defs/color"
+          }
+         },
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "rows"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "use": {
+     "description": "What its C button does",
+     "enum": [
+      "none",
+      "heal",
+      "magic",
+      "rupees",
+      "flag",
+      "shot",
+      "fire",
+      "swing",
+      "mask",
+      "throw",
+      "smash",
+      "guard",
+      "return"
+     ],
+     "default": "none"
+    },
+    "amount": {
+     "type": "integer",
+     "description": "A heal's, magic's or rupees' amount",
+     "default": 0
+    },
+    "consumed": {
+     "type": "boolean",
+     "description": "Taken back once used",
+     "default": false
+    },
+    "flag": {
+     "$ref": "common.schema.json#/$defs/flag",
+     "description": "The flag a flag item sets"
+    },
+    "fight": {
+     "description": "Its rule in a boss fight",
+     "enum": [
+      "allowed",
+      "limited",
+      "refused"
+     ],
+     "default": "allowed"
+    },
+    "power": {
+     "description": "A mask's power",
+     "enum": [
+      "run",
+      "jump",
+      "safe_fall",
+      "hover",
+      "glide"
+     ]
+    },
+    "damage": {
+     "type": "integer",
+     "description": "A blow's damage",
+     "minimum": 1,
+     "maximum": 16,
+     "default": 1
+    },
+    "speed": {
+     "type": "integer",
+     "description": "A shot's speed",
+     "default": 20
+    },
+    "reach": {
+     "type": "integer",
+     "description": "How far a shot flies (a swing: from Link; a smash: how wide)",
+     "default": 600
+    },
+    "color": {
+     "$ref": "common.schema.json#/$defs/color",
+     "description": "A shot's streak's colour"
+    },
+    "element": {
+     "description": "What its blows are made of",
+     "enum": [
+      "none",
+      "fire",
+      "ice",
+      "light",
+      "stun"
+     ],
+     "default": "none"
+    },
+    "model": {
+     "$ref": "things.schema.json#/$defs/model",
+     "description": "Any of the games' models as what flies, or a smash's hammer"
+    },
+    "model_look": {
+     "$ref": "things.schema.json#/$defs/modelLook"
+    },
+    "model_size": {
+     "type": "number",
+     "description": "How big it is, over its usual size",
+     "minimum": 0.1,
+     "maximum": 8.0,
+     "default": 1.0
+    },
+    "cost": {
+     "type": "integer",
+     "description": "The magic each use takes",
+     "minimum": 0,
+     "maximum": 96,
+     "default": 0
+    },
+    "seconds": {
+     "type": "integer",
+     "description": "How long a guard lasts",
+     "minimum": 1,
+     "maximum": 60,
+     "default": 10
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

@@ -1,0 +1,99 @@
+<!-- The front page's body (maker/web/make-site.py puts it in page.html's frame as index.html): what MadMoonMaker is,
+     the ways in (the maker, the player's page, the manual), what you need, and the version. Drawn, never a picture of
+     the game: the room is drawn in the room plan's own colours (make-site.py's stage), and every picture is the
+     editor's own (data-art). -->
+<section class="hero">
+  <div>
+    <p class="version">Version {{version}}</p>
+    <h1>Make your own dungeon. <em>Then play it.</em></h1>
+    <p class="lede">MadMoonMaker is a dungeon maker for a classic N64 adventure. Draw rooms from above, put in chests,
+      switches, enemies, people and a boss, and get a game file to play and to share. Right in your browser, with no
+      coding at all.</p>
+    <div class="go-row">
+      <a class="btn-big go" id="open-maker" href="editor/"><span class="art" data-art="cat:things"></span>Open the
+        maker</a>
+      <a class="btn-big" id="play-shared" href="play/"><span class="art" data-art="ui:play-copy"></span>Play a dungeon
+        someone shared</a>
+    </div>
+    <p class="need-line"><span class="art" data-art="ui:copy"></span> You need your own copy of Majora's Mask, the US
+      version for the N64. <a href="manual/index.html">Read the manual</a></p>
+  </div>
+  <figure class="stage" aria-label="A room drawn from above, as the maker shows it: floors at three heights, stairs,
+    a pit, water, a chest, a switch connected to the door, a torch, a pot, a push block, an enemy and the start point">
+    {{stage}}
+    <figcaption class="stage-words">A room, as the maker draws it</figcaption>
+  </figure>
+</section>
+
+<section class="band" aria-labelledby="how">
+  <h2 id="how">How it works</h2>
+  <div class="cards">
+    <div class="card">
+      <div class="card-top"><span class="art" data-art="help:put"></span><span class="n">1</span></div>
+      <h3>Make</h3>
+      <p>Lay out rooms from above: floors at different heights, pits, water and stairs. Put in chests, switches,
+        torches, enemies, people who talk, and a boss. Draw a line from a switch to the door it opens.</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><span class="art" data-art="ui:game-file"></span><span class="n">2</span></div>
+      <h3>Build</h3>
+      <p>Press Build. MadMoonMaker checks your dungeon, says plainly what needs fixing, and puts it into a game file:
+        a small patch, made in your browser from your own copy of the game.</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><span class="art" data-art="ui:play-copy"></span><span class="n">3</span></div>
+      <h3>Play and share</h3>
+      <p>Play a room or the whole dungeon right in the maker, or in your own emulator. Share the game file: anyone with
+        their own copy of the game can play it on the player's page.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band tour" aria-labelledby="first">
+  <span class="art" data-art="tour:start"></span>
+  <div>
+    <h2 id="first">New here? Make your first dungeon</h2>
+    <p>Seven short steps: a room, a key in a chest, a locked door, an enemy and your game file. About five minutes.</p>
+  </div>
+  <a class="btn-big go" href="manual/first-dungeon.html">Start the tutorial</a>
+</section>
+
+<section class="band need" aria-labelledby="need">
+  <span class="art" data-art="ui:copy"></span>
+  <div>
+    <h2 id="need">What you need</h2>
+    <ul>
+      <li><b>Your own copy of Majora's Mask, the US version for the N64</b>, as a file of the whole game (.z64, .n64
+        or .v64). MadMoonMaker checks it's the right one. It stays on your computer: it's never uploaded, and it's
+        never part of what you share.</li>
+      <li><b>A computer with an up-to-date browser</b>: Chrome, Edge, Firefox or Safari. A mouse and a big screen make
+        making easiest.</li>
+      <li><b>An internet connection</b> when the maker starts: it fetches its engine (about 10 MB, kept by your
+        browser after the first time).</li>
+      <li>Nothing to install, no account, and no coding.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="more">
+  <h2 id="more">Find your way</h2>
+  <div class="cards">
+    <a class="card" href="play/">
+      <span class="art" data-art="ui:game-file"></span>
+      <h3>Got a dungeon from a friend?</h3>
+      <p>Open the player's page, choose your copy of the game and the .bps file you were given, and play it there or
+        save it for your own emulator.</p>
+    </a>
+    <a class="card" href="manual/index.html">
+      <span class="art" data-art="gi:book"></span>
+      <h3>The manual</h3>
+      <p>Every part of the maker, step by step: rooms, things, puzzles, doors, people, the boss, items and words, and
+        what to do when something goes wrong.</p>
+    </a>
+    <a class="card" href="licenses/index.html">
+      <span class="art" data-art="ui:settings"></span>
+      <h3>Made with</h3>
+      <p>The free software MadMoonMaker is built with, each part's license and where its source is.</p>
+    </a>
+  </div>
+</section>

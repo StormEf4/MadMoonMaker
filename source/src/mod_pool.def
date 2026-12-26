@@ -1,0 +1,24 @@
+/*
+ * Mod: the item pool (see mod_item.h, ModItem_InPool): the mod's items as the player chooses them on the patcher's
+ * page (a tick box each, all on by default) or with mm-mod-patcher.py --pool-off. One line an entry, a tick box: the
+ * items that are one thing to the player together (the companion it awakens; the sealing scroll
+ * and the summoning scroll it becomes). An entry out of the pool is never given (ModItem_Give refuses its items) and
+ * nothing of it lies anywhere for Link to take (ModItem_ToGet: the pickup, a DROP line, a squash drop, the give kit).
+ * What Link already owns in a file stays his.
+ *
+ * MOD_POOL(name, first, second)
+ * - name:   the tick box's words, ASCII, at most MOD_POOL_NAME_MAX characters, no comma (the patcher's --pool-off takes
+ *           a list of them); unique.
+ * - first, second: its items (ITEM_MOD_*), the second ITEM_NONE for an entry of one.
+ *
+ * A line's place is its entry's bit in the ROM's pool record (mod_item_static: src/static/mod_item_static.c), which
+ * the patcher (tools/fillkit.py) finds by its magic and writes, and the game reads as the first item is asked about.
+ * Every line of mod_items.def is in exactly one entry (tools/check_item_ids.py); tools/kit.py new-item writes the new
+ * item's line (--pool-with ITEM_MOD_X puts it in that item's entry). At most 32 entries.
+ */
+// clang-format off
+
+MOD_POOL("Developer Kit", ITEM_MOD_DEV_KIT, ITEM_NONE)
+MOD_POOL("Journal", ITEM_MOD_JOURNAL, ITEM_NONE)
+
+// clang-format on

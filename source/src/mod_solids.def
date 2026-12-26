@@ -1,0 +1,58 @@
+/*
+ * Mod: the solid pieces, one line each (see mod_solid.h): things Link stands on or walks into, with collision of their
+ * own, run by the kit's one overlay (ovl_Obj_Mod_Solid) and placed by lines of the scene additions table (an ADD of
+ * ACTOR_OBJ_MOD_SOLID, its params MODSOLID_PARAMS(piece, flag, variant): mod_solid.h). Each file that needs a column
+ * defines MOD_SOLID to pick it out and includes this file.
+ *
+ * A line's place is its piece's number, the low 6 bits of the actor's params (64 lines at most). Nothing saves it, and
+ * place lines name a piece by its MOD_SOLID_* name, so lines may move. tools/kit.py new-solid adds a line (and a
+ * stand-in shape for a new one); tools/kit.py list solids shows them.
+ *
+ * MOD_SOLID(piece, Shape, does, speed, x, y, z)
+ * - piece: its name (MOD_SOLID_*).
+ * - Shape: its model and collision, a shape of tools/gen_solid_pieces.py (sSolid<Shape>DL and sSolid<Shape>Col in the
+ *          overlay's solid_pieces.inc.c, generated from the same faces, each part with a surface preset). Several lines
+ *          may share one. A line naming a shape the generator hasn't got fails it (and the overlay's compile).
+ * - does:  what it does (MODSOLID_STILL, _MOVE, _TURN, _RISE, _FLOOR_SWITCH, _HEAVY_SWITCH, _CRYSTAL, _FALL:
+ *          mod_solid.h).
+ * - speed: world units a frame (MOVE, RISE, a switch's press, FALL's fastest), degrees a frame (TURN).
+ * - x, y, z: world units, in the piece's own frame (x to its right, y up, z ahead, turned by its yaw): its far end
+ *          from where it's put. MOVE goes there and back; RISE goes there while its flag is set (y up, or below 0
+ *          down into the floor; x or z slide it aside); a switch's is its depth when pressed (y, below 0); FALL's its
+ *          drop (y, below 0). 0 where it doesn't move.
+ */
+// clang-format off
+
+// A plain stone block, 60 units a side, that stays where it's put (origin: the middle of its bottom)
+MOD_SOLID(MOD_SOLID_BLOCK, Block, MODSOLID_STILL, 0.0f, 0, 0, 0)
+// A wooden platform, 120 units square and 20 thick, that stays where it's put (origin: the middle of its top)
+MOD_SOLID(MOD_SOLID_PLATFORM, Platform, MODSOLID_STILL, 0.0f, 0, 0, 0)
+// The platform as a lift: up 150 units and back down, carrying Link
+MOD_SOLID(MOD_SOLID_LIFT, Platform, MODSOLID_MOVE, 2.0f, 0, 150, 0)
+// The platform as a ferry: 300 units ahead and back, carrying Link
+MOD_SOLID(MOD_SOLID_FERRY, Platform, MODSOLID_MOVE, 2.0f, 0, 0, 300)
+// The platform turning on the spot, a degree a frame, turning Link with it
+MOD_SOLID(MOD_SOLID_TURNTABLE, Platform, MODSOLID_TURN, 1.0f, 0, 0, 0)
+// A cracked platform that drops away a moment after Link steps on it, and is back a little later
+MOD_SOLID(MOD_SOLID_CRUMBLE, Crumble, MODSOLID_FALL, 12.0f, 0, -600, 0)
+// A stone gate, 120 units wide and tall, that rises out of the way while its flag is set
+MOD_SOLID(MOD_SOLID_GATE, Gate, MODSOLID_RISE, 3.0f, 0, 130, 0)
+// A stone wall panel, 120 units wide and tall, that stays where it's put (origin: the middle of its bottom)
+MOD_SOLID(MOD_SOLID_WALL, Wall, MODSOLID_STILL, 0.0f, 0, 0, 0)
+// A bridge plank, 40 units wide and 200 long, to lay over a gap (origin: the middle of its top)
+MOD_SOLID(MOD_SOLID_PLANK, Plank, MODSOLID_STILL, 0.0f, 0, 0, 0)
+// A floor switch: Link (any form but Deku) or something heavy on it presses it down and sets its flag
+MOD_SOLID(MOD_SOLID_FLOOR_SWITCH, FloorSwitch, MODSOLID_FLOOR_SWITCH, 1.0f, 0, -4, 0)
+// A heavy floor switch: only Goron Link (or something as heavy) presses it
+MOD_SOLID(MOD_SOLID_HEAVY_SWITCH, HeavySwitch, MODSOLID_HEAVY_SWITCH, 1.0f, 0, -4, 0)
+// A crystal switch on a pedestal: a hit (a sword, an arrow, the hookshot, a bomb) sets its flag
+MOD_SOLID(MOD_SOLID_CRYSTAL, Crystal, MODSOLID_CRYSTAL, 0.0f, 0, 0, 0)
+// A small stone chamber, 200 units square inside, with a doorway ahead: a nook set into an existing area
+MOD_SOLID(MOD_SOLID_CHAMBER, Chamber, MODSOLID_STILL, 0.0f, 0, 0, 0)
+MOD_SOLID(MOD_SOLID_THRESHOLD, Threshold, MODSOLID_STILL, 0.0f, 0, 0, 0)
+// The school's screen: Link kept in front of the sword master by day, nothing drawn
+MOD_SOLID(MOD_SOLID_SCHOOL_SCREEN, Screen, MODSOLID_STILL, 0.0f, 0, 0, 0)
+// The bridge plank rising 300 units out of a gap while its flag is set, to lie across it (placed 300 under where it lies)
+MOD_SOLID(MOD_SOLID_RISING_PLANK, Plank, MODSOLID_RISE, 4.0f, 0, 300, 0)
+
+// (The end of the list: tools/kit.py new-solid adds new lines above this one)

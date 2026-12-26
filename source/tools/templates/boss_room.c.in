@@ -1,0 +1,557 @@
+/*
+ * File: @FILE@.c
+ * Overlay: ovl_@NAME@
+ * Description: Mod - @ABOUT@
+ *
+ * Made by tools/kit.py new-actor (--kind room_boss) from tools/templates/boss_room.c.in: a boss fought in a room of a
+ * dungeon or a building, on the boss kit (src/mod_boss.h, docs/boss-kit.md, "A fight in a room"). It waits in its room;
+ * when Link walks in (the kit's walk-in, the door's camera handed over at once), its doors are sealed behind him, the
+ * room's clear is held off, its intro plays and it fights within the room's own walls, sending Keese at him (claimed
+ * adds, in its room, their object loaded for it). Beaten, its adds go up in smoke, it dies in its defeat's cutscene,
+ * the win fanfare ends its theme, and the room is cleared the game's way (its room-clear doors open and its chest
+ * rises); then the heart container (the first time ever) and the blue warp out. Back in the room later in the cycle,
+ * only what's still owed is there. The outdoor boss's template (boss.c.in) has the rest of the kit: copy what it needs
+ * from there. Each rule it keeps is commented with the commit that paid for it: keep them as it grows.
+ */
+
+#include "@FILE@.h"
+#include "mod_boss.h"
+#include "mod_actor.h"
+#include "assets/objects/gameplay_keep/gameplay_keep.h"
+#include "overlays/actors/ovl_En_Box/z_en_box.h"
+#include "overlays/actors/ovl_En_Firefly/z_en_firefly.h"
+#include "z_en_item00.h"
+// The room kit (CLAUDE.md, "Code and memory": static functions compiled into its own overlay, what it
+// doesn't call left out): its room, seal, clear, adds, rewards and the room's walls as its arena
+#include "kit/mod_boss_room.inc.c"
+// Its adds' claims and its reward offered (the claim kit, which the room kit includes too)
+#include "kit/mod_boss_claim.inc.c"
+// What his story remembers, set (the save kit)
+#include "kit/mod_boss_save.inc.c"
+// His lines, his phases' themes, his defeat's end, the frame's room for effects (the say kit)
+#include "kit/mod_boss_say.inc.c"
+// Whether a point touches Link's body (ModBoss_PlayerTouches: the lobs kit's)
+#include "kit/mod_boss_lobs.inc.c"
+// A blow taken in the kit's order, its health's lines settled, the fight lost (the fight kit, an overlay kit)
+#include "kit/mod_boss_fight.inc.c"
+// Its body's parts and its death (the parts' and the death's overlay kits)
+#include "kit/mod_boss_parts.inc.c"
+#include "kit/mod_boss_death.inc.c"
+
+// Both culling flags, always (a boss behind the camera would freeze mid-attack, z_actor.c:2734-2741). Hostile only in
+// its fight
+#define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
+
+@if skel_own
+// Its skeleton and animations in the game's own formats, written by tools/import_model.py from
+// tools/models/@SKEL_MODEL@.py (tools/kit.py new-actor started it as a stand-in rig, tools/templates/rig.py.in, unless
+// --skeleton named one): @SKEL@, and its animations @SKEL_ANIMS@ (its limbs' numbers, @SKPFX@_LIMB_..., and
+// @SKPFX@_SCALE are in its header, which this actor's includes)
+@endif
+@if body
+// Its body is the game's own skeleton, named by symbol (nothing of it is in the repo: the build reads it from the
+// user's ROM): @SKEL@ of @BODY_OBJECT@, and its animations @SKEL_ANIMS@
+@endif
+@if skeleton
+@SKEL_DATA@// The skeleton kit (src/mod_anim.h): ModSkel_Init, _Update and _Draw, ModAnim_Play and _Done, static functions
+#include "kit/mod_anim.inc.c"
+
+// The limb that turns toward Link: its head (a limb named head, @SKPFX@_HEAD), or none
+#ifdef @SKPFX@_HEAD
+#define @UPPER@_HEAD_LIMB @SKPFX@_HEAD
+#else
+#define @UPPER@_HEAD_LIMB 0
+#endif
+@endif
+
+#define THIS ((@STRUCT@*)thisx)
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play);
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play);
+void @STRUCT@_Update(Actor* thisx, PlayState* play);
+void @STRUCT@_Draw(Actor* thisx, PlayState* play);
+
+void @STRUCT@_Wait(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Intro(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Fight(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Beaten(@STRUCT@* this, PlayState* play);
+void @STRUCT@_Reward(@STRUCT@* this, PlayState* play);
+
+static void @STRUCT@_Won(@STRUCT@* this, PlayState* play);
+static void @STRUCT@_RoomWon(@STRUCT@* this, PlayState* play);
+static void @STRUCT@_Sealed(@STRUCT@* this, PlayState* play);
+
+// ACTORCAT_BOSS: the game refuses an ENEMY in a room cleared this cycle, and a boss's death never clears its room by
+// itself (ModBossRoom_Clear does, the game's way). Its object is GAMEPLAY_KEEP, always loaded (230e826)
+ActorProfile @NAME@_Profile = {
+    /**/ @ACTOR_ID@,
+    /**/ ACTORCAT_BOSS,
+    /**/ FLAGS,
+@unless skel_object body
+    /**/ GAMEPLAY_KEEP,
+@endif
+@if body
+    // Its body's object, the game's own: it's spawned only once the object's asked for (a room's object list, a place
+    // line, or ModObject_Request first), or the game kills it every frame (z_actor.c:2645-2646)
+    /**/ @BODY_OBJECT@,
+@endif
+@if skel_object
+    // Its skeleton's object, the mod's own: it's spawned only once the object's asked for (a room's object list, a
+    // place line, or ModObject_Request first), or the game kills it every frame (z_actor.c:2645-2646)
+    /**/ OBJECT_MOD_@OUPPER@,
+@endif
+    /**/ sizeof(@STRUCT@),
+    /**/ @STRUCT@_Init,
+    /**/ @STRUCT@_Destroy,
+    /**/ @STRUCT@_Update,
+    /**/ @STRUCT@_Draw,
+};
+
+#define @UPPER@_HEALTH 16
+#define @UPPER@_REACH 1200.0f     // How far out the room's walls are looked for, from where it waits
+#define @UPPER@_KEESE_MAX 3       // Its adds at once
+#define @UPPER@_KEESE_EVERY 150   // Frames between them
+#define @UPPER@_INTRO_TITLE 20
+#define @UPPER@_INTRO_END 60
+#define @UPPER@_FREE_AFTER 30
+// Its chest: a room-clear chest (it rises when the room's cleared), what's in it, and the scene's chest flag that keeps
+// it opened for the cycle (one its scene doesn't use: check the scene's own chests)
+#define @UPPER@_CHEST_TYPE ENBOX_TYPE_BIG_ROOM_CLEAR
+#define @UPPER@_CHEST_ITEM GI_RUPEE_PURPLE
+#define @UPPER@_CHEST_FLAG 0x1E
+// Every boss fight holds the clock and continues at its start after a game over, and none locks the songs (the
+// user's decision: f0eac26, f8d5c83)
+#define @UPPER@_FIGHT_FLAGS (MODBOSSFIGHT_HOLD_CLOCK | MODBOSSFIGHT_CONTINUE_HERE)
+
+// Its touch, as data (the kit's ModBoss_Strike lands it the way the game would in Link's situation)
+static ModBossHit sTouchHit = { 0x08, MODBOSS_REACT_HOP, 0, 8.0f, 0.0f, 0.0f, MODBOSS_GUARDFX_NONE };
+
+// Its title card (128x40 IA8): in the ROM only, never a texture in this overlay. None until its generator draws one
+// (texkit's card() through rom_textures(), in a --hud file included here and in src/static/mod_title_static.c); then
+// this is its name, the address the kit reads it from as it's shown (its own copy, 22245f6). NULL: its theme alone
+#define @UPPER@_TITLE_TEX NULL
+
+static u8 sFlamePrim[3] = { 200, 255, 160 };
+static u8 sFlameEnv[3] = { 0, 160, 60 };
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // A passive Init: it runs inside Actor_Spawn, in stopped time too, and Destroy runs after an Init that kills itself.
+    // Nothing global is begun here: no cutscene, theme, fight, seal or claim (03abc77, 7d534bc)
+@unless skeleton
+    Actor_SetScale(&this->actor, 0.015f);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 30.0f);
+@endif
+@if skeleton
+    // Its skeleton's units are world units x 10 (tools/import_model.py), on the game's SkelAnime with its own joint
+    // and morph tables (its struct's), its first animation looping. The game draws the shadow at scale x shadowScale,
+    // so the shadow's scale is the stand-in's 30 at 0.015 over this scale: the same size in the world
+    Actor_SetScale(&this->actor, @SKPFX@_SCALE);
+    ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 30.0f * 0.015f / @SKPFX@_SCALE);
+    ModSkel_Init(&this->skel, play, &@SKEL@, &@SKEL_ANIM@, this->jointTable, this->morphTable, @SKPFX@_LIMB_MAX,
+                 @UPPER@_HEAD_LIMB);
+@endif
+    this->actor.gravity = -2.0f;
+    this->actor.colChkInfo.damageTable = &gModBossDamageTable;
+    ModBossParts_Init(&this->parts, play, &this->actor, @UPPER@_PARTS);
+    ModBossHealth_Init(&this->hp, @UPPER@_HEALTH);
+    ModBossCam_Init(&this->cs.cam);
+    ModBossSteer_Init(&this->steer, &this->actor, 30.0f, 60.0f);
+    this->partPos[0] = this->actor.world.pos;
+    this->death.frames = 60;
+    this->death.slowFrames = 16;
+    this->death.blastEvery = 8;
+    this->death.blastsEnd = 40;
+    this->death.blastRadius = 30.0f;
+    this->death.fade = 1.0f;
+    // Its room: the one it was put in, and its doorways (the kit's)
+    ModBossRoom_Init(&this->room, play, this->actor.room);
+    // Beaten this cycle (its ModBossSave line): only what's still owed is put out (its Reward). Else it waits, and the
+    // door's camera is handed over to its intro as soon as Link is in, as the game's Big Slime does
+    if (ModBossSave_Has(@ACTOR_ID@, MODBOSS_KEEP_CYCLE, MODBOSS_SAVE_BEATEN)) {
+        this->actionFunc = @STRUCT@_Reward;
+    } else {
+        this->actionFunc = @STRUCT@_Wait;
+        this->room.cutDoorCamera = true;
+    }
+    // One of it at a time (the kit's)
+    ModBoss_ClaimUnique(play, &this->actor);
+}
+
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Whatever it started ends here, and only what it started: each End is safe in stopped time and while the scene is
+    // being taken down
+    ModBossParts_Destroy(&this->parts, play);
+    ModBossCs_End(&this->cs, play, &this->actor);
+    ModBossFlash_Stop(&this->death.flash, play);
+    // Its adds go with it (a room change or a game over): none left unclaimed in a room its fight no longer holds
+    ModBossMinions_KillAll(&this->minions, play, false);
+    if (this->musicStarted) {
+        ModBoss_EndThemeAuto(play, NA_BGM_MINI_BOSS);
+    }
+    ModBoss_RestoreMusic(play);
+    ModBossFight_End(&this->fight, play, &this->actor, false);
+    // Its seal: the doors let go, the exits and the room's clear given back (only what it changed)
+    ModBossRoom_Destroy(&this->room, play);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Waiting, and the intro
+
+/**
+ * Waiting in its room. Link walking in (the kit's walk-in: well past the doorway, and a boss cutscene can start) seals
+ * it, in the order a room fight needs: the seal (doors held shut, the room's clear held off) before anything dies, then
+ * its intro
+ */
+void @STRUCT@_Wait(@STRUCT@* this, PlayState* play) {
+    if (!this->room.entered) {
+        return;
+    }
+    // Its own cutscene not while another boss's fight is on (353de84), and Link where a hold begins (e4fd13a)
+    if (!ModBoss_ReadyLink(play) || !ModBoss_CanStartBossCutscene(play, &this->actor)) {
+        this->room.wasInside = false; // Asked again next frame
+        return;
+    }
+    // The doors shut behind him before anything else; a room with more doorways than the kit keeps can't be sealed,
+    // and its fight goes on unsealed
+    if (!ModBossRoom_Seal(&this->room, play, MODBOSS_SEAL_ALL) && !this->room.overflow) {
+        this->room.wasInside = false;
+        return;
+    }
+    // Begun on the frame it was checked (34a39a9, fee29fb); the camera says whether it started
+    if (!ModBoss_BeginIntro(&this->cs, play, &this->actor)) {
+        ModBossRoom_Unseal(&this->room, play);
+        this->room.wasInside = false;
+        return;
+    }
+    ModBossSave_Set(@ACTOR_ID@, MODBOSS_KEEP_CYCLE, MODBOSS_SAVE_MET);
+    this->introSeen = ModBossSave_Has(@ACTOR_ID@, MODBOSS_KEEP_SESSION, MODBOSS_SAVE_INTRO_SEEN);
+    ModBossSave_Set(@ACTOR_ID@, MODBOSS_KEEP_SESSION, MODBOSS_SAVE_INTRO_SEEN);
+    this->actionFunc = @STRUCT@_Intro;
+}
+
+static void @STRUCT@_StartFight(@STRUCT@* this, PlayState* play);
+
+#define @UPPER@_EV_TITLE 1
+static ModBossCue sIntroCues[] = {
+    { @UPPER@_INTRO_TITLE, MODBOSSCUE_EVENT, 0, @UPPER@_EV_TITLE },
+    { @UPPER@_INTRO_TITLE, MODBOSSCUE_QUAKE, 15, 3 },
+    { @UPPER@_INTRO_END, MODBOSSCUE_END, 0, 0 },
+};
+
+void @STRUCT@_Intro(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    s32 t = ModBossCs_Tick(&this->cs, play);
+
+    if (t == 0) {
+        return;
+    }
+    // Its shots are the kit's rigs, placed from Link and the boss as they stand (6e2f4b1, 40007fe)
+    if (t < @UPPER@_INTRO_TITLE) {
+        ModBossCam_TwoShot(&this->cs.cam, play, &player->actor, &this->actor, 0, 80.0f, 60.0f, 0.2f);
+    } else {
+        ModBossCam_Orbit(&this->cs.cam, &this->actor.world.pos, this->actor.shape.rot.y, 0x40, 200.0f, 60.0f, 50.0f,
+                         0.1f);
+    }
+    switch (ModBossCs_Cues(&this->cs, play, &this->actor, sIntroCues, ARRAY_COUNT(sIntroCues))) {
+        case @UPPER@_EV_TITLE:
+            // Its title card the first time this session, and a mini-boss's theme
+            ModBoss_Reveal(play, this->introSeen ? NULL : @UPPER@_TITLE_TEX, NA_BGM_MINI_BOSS);
+            this->musicStarted = true;
+            break;
+
+        case MODBOSSCS_DONE:
+            ModBossCs_End(&this->cs, play, &this->actor);
+            @STRUCT@_StartFight(this, play);
+            break;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The fight
+
+/**
+ * Its room-clear chest, out once its object is in (the kit loads it where the scene lacks it): hidden until the room's
+ * cleared, when it rises with its own cutscene. Not once it's been opened this cycle (its chest flag)
+ */
+static void @STRUCT@_PutChest(@STRUCT@* this, PlayState* play) {
+    Vec3f pos;
+
+    if (this->chestOut || Flags_GetTreasure(play, @UPPER@_CHEST_FLAG)) {
+        return;
+    }
+    ModBoss_Offset(&pos, &this->actor.home.pos, this->actor.home.rot.y, -120.0f, 0.0f, 0.0f);
+    this->chestOut = (ModBoss_SpawnChest(play, this->room.num, &pos, this->actor.home.rot.y, @UPPER@_CHEST_TYPE,
+                                         @UPPER@_CHEST_ITEM, @UPPER@_CHEST_FLAG) != NULL);
+}
+
+static void @STRUCT@_StartFight(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    f32 floorY;
+
+    this->fight.continuePos = player->actor.world.pos;
+    floorY = ModBoss_GroundBelow(play, &player->actor.world.pos, 100.0f);
+    if (floorY > BGCHECK_Y_MIN) {
+        this->fight.continuePos.y = floorY;
+    }
+    this->fight.continueYaw = Math_Vec3f_Yaw(&player->actor.world.pos, &this->actor.world.pos);
+    if (!ModBossFight_Begin(&this->fight, play, &this->actor, @UPPER@_FIGHT_FLAGS)) {
+        // Another boss's fight began meanwhile: the doors let go, and it waits
+        ModBossRoom_Unseal(&this->room, play);
+        this->room.wasInside = false;
+        this->actionFunc = @STRUCT@_Wait;
+        return;
+    }
+    // What lived in the room goes up in smoke, its clear held (by the seal) so their going opens nothing
+    ModBoss_ClearEnemies(play, &this->actor.home.pos, @UPPER@_REACH);
+    // Its wall: the room's own walls, each way out stopped at the room's doorways (invisible: the walls show where it
+    // is), holding Link however he moves
+    ModBossArena_PlaceWalls(&this->arena, play, &this->actor.home.pos, @UPPER@_REACH, &this->room);
+    this->arena.on = true;
+    ModBoss_SetRespawn(play, &this->fight.continuePos, this->fight.continueYaw);
+    // Its Keese's object, which a room needn't have: loaded for it (the kit's), and they come once it's in
+    ModBoss_RequestObject(play, OBJECT_FIREFLY);
+    this->summonTimer = @UPPER@_KEESE_EVERY / 2;
+    this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE;
+    this->steer.arena = &this->arena;
+    this->steer.nearDist = 40.0f;
+    ModBossSteer_Set(&this->steer, MODBOSS_STEER_CHASE, 2.5f);
+    this->actionFunc = @STRUCT@_Fight;
+}
+
+/**
+ * A Keese from above it, now and then, while it has fewer than its most: in its room (even one cleared earlier this
+ * cycle), no parent (the game's enemies read theirs as their own kind), claimed for its fight (the gathering,
+ * telekinesis and ModBoss_ClearEnemies leave it alone) and tracked (the kit's ModBossMinions)
+ */
+static void @STRUCT@_Summon(@STRUCT@* this, PlayState* play) {
+    Vec3f pos;
+
+    if ((ModBossMinions_Update(&this->minions, play) >= @UPPER@_KEESE_MAX) || (--this->summonTimer > 0)) {
+        return;
+    }
+    this->summonTimer = @UPPER@_KEESE_EVERY;
+    // A room change throws a loaded object out again: asked for until it's in
+    if (!ModBoss_ObjectReady(play, OBJECT_FIREFLY)) {
+        ModBoss_RequestObject(play, OBJECT_FIREFLY);
+        return;
+    }
+    pos = this->actor.world.pos;
+    pos.y += 80.0f;
+    if (ModBossMinions_Spawn(&this->minions, play, &this->actor, ACTOR_EN_FIREFLY, &pos, this->actor.shape.rot.y,
+                             KEESE_NORMAL_FLY) != NULL) {
+        Actor_PlaySfx(&this->actor, NA_SE_EN_ANSATSUSYA_LAUGH);
+    }
+}
+
+void @STRUCT@_Fight(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    ModBossHurt hurt;
+    s32 result;
+
+    // Sealed in the sealing scroll: beaten at once (every boss handles it wherever it asks:
+    // tools/check_seals.py). Out of its room (it can't be, sealed: a room it couldn't seal): the fight's lost, the doors
+    // let go, and it waits
+    result = ModBossFight_Update(&this->fight, play, &this->actor);
+    if (result == MODBOSSFIGHT_SEALED) {
+        @STRUCT@_Sealed(this, play);
+        return;
+    }
+    if (result == MODBOSSFIGHT_LINK_LEFT) {
+        // Its own first (its adds, its doors, the hostility it took on at its walk-in), then the kit's beat: the fight
+        // ended, its theme and the music put back, its walls down, no longer a target
+        ModBossMinions_KillAll(&this->minions, play, true);
+        ModBossRoom_Unseal(&this->room, play);
+        this->actor.flags &= ~ACTOR_FLAG_HOSTILE;
+        ModBoss_FightLost(&this->fight, play, &this->actor, &this->arena, NA_BGM_MINI_BOSS, &this->musicStarted);
+        this->room.wasInside = false;
+        this->actionFunc = @STRUCT@_Wait;
+        return;
+    }
+    @STRUCT@_PutChest(this, play);
+    @STRUCT@_Summon(this, play);
+    ModBossSteer_Update(&this->steer, play, &this->actor, &player->actor.world.pos);
+    // Its touch
+    if (ModBoss_PlayerTouches(play, &this->partPos[0], 35.0f)) {
+        ModBoss_Strike(play, &this->actor, &sTouchHit, &this->actor.world.pos, this->actor.yawTowardsPlayer);
+    }
+    // Blows on it (the kit reads what hit it)
+    ModBossParts_Set(&this->parts, 0, &this->partPos[0], 30.0f, MODBOSS_PART_WEAK);
+    // (Its health's lines met another way than a blow the kit read count as a blow's: the fight kit's)
+    if (ModBossParts_Update(&this->parts, play, &this->actor, &hurt, this->hp.invincible == 0) != MODBOSS_HURT_HIT) {
+        result = ModBossHealth_Settle(&this->hp);
+    } else {
+        // Its health (the fight kit's order; it has no stun of its own). What hit it is hurt.source (MODBOSS_SRC_*:
+        // the awakened Master Sword's MODBOSS_SRC_MASTER_AWAKENED, a blade's, a weapon of the mod's own): a boss that
+        // weighs a source its own way branches on it here (hurt.damage, or hp.scale)
+        result = ModBossHurt_Take(&this->hp, NULL, play, &this->actor, &hurt);
+    }
+    ModBoss_ShowHealth(&this->actor, this->hp.health, this->hp.max);
+    if (!(result & MODBOSSHEALTH_DEFEAT)) {
+        return;
+    }
+    @STRUCT@_Won(this, play);
+    ModBossCsGate_Init(&this->gate, 0, @UPPER@_FREE_AFTER);
+    this->actionFunc = @STRUCT@_Beaten;
+}
+
+/**
+ * Won, by its last blow or sealed in the scroll: the fight handed back (the clock), beaten for the cycle, its adds
+ * gone in a puff (the kit's: claimed and tracked, never left in a room its fight no longer holds)
+ */
+static void @STRUCT@_Won(@STRUCT@* this, PlayState* play) {
+    ModBossFight_End(&this->fight, play, &this->actor, true);
+    ModBossSave_Set(@ACTOR_ID@, MODBOSS_KEEP_CYCLE, MODBOSS_SAVE_BEATEN);
+    ModBoss_HideHealth(&this->actor);
+    ModBossMinions_KillAll(&this->minions, play, true);
+    this->arena.on = false;
+    this->actor.speed = 0.0f;
+}
+
+/**
+ * Its room won: cleared the game's way, a few hearts where it fell, and its rewards next (its defeat's end, or a
+ * seal's)
+ */
+static void @STRUCT@_RoomWon(@STRUCT@* this, PlayState* play) {
+    ModBossRoom_Clear(&this->room, play, true);
+    // A few hearts where it fell, on dry land
+    ModBoss_DropSpread(play, &this->actor.world.pos, ITEM00_RECOVERY_HEART, 3, 60.0f);
+    this->wonHere = true;
+    this->room.cutDoorCamera = false;
+    this->actionFunc = @STRUCT@_Reward;
+}
+
+/**
+ * Sealed in the sealing scroll (ModBossFight_Update's MODBOSSFIGHT_SEALED, once the seal's cutscene has let
+ * Link go): beaten as its defeat leaves it, with nothing of its death shown (it's in the scroll; unseen from now on, its
+ * rewards' keeper): the mini-boss's fanfare, its room cleared, its rewards
+ */
+static void @STRUCT@_Sealed(@STRUCT@* this, PlayState* play) {
+    @STRUCT@_Won(this, play);
+    ModBoss_WinFanfare(play, NA_BGM_MINI_BOSS, NA_BGM_CLEAR_EVENT);
+    this->musicStarted = false;
+    @STRUCT@_RoomWon(this, play);
+}
+
+/**
+ * Beaten: its death in its defeat's cutscene, then the room cleared the game's way and its rewards
+ */
+void @STRUCT@_Beaten(@STRUCT@* this, PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    s32 t;
+
+    if (!MODBOSSCS_IS_ON(&this->cs) && !ModBoss_BeginDefeat(&this->cs, &this->gate, play, &this->actor, 0)) {
+        return;
+    }
+    t = ModBossCs_Tick(&this->cs, play);
+    if (t == 0) {
+        return;
+    }
+    if (t == 1) {
+        ModBossCam_OverShoulder(&this->cs.cam, &player->actor, &this->actor, 160.0f, -40.0f, 60.0f, 1.0f);
+        ModBossDeath_Start(&this->death, play, &this->actor);
+    }
+    if (ModBossDeath_Update(&this->death, play, &this->actor, this->partPos, @UPPER@_PARTS) != MODBOSSDEATH_EV_DONE) {
+        return;
+    }
+    // Its theme ends with a mini-boss's fanfare, and the cutscene with it, before the room's cleared: its doors opening
+    // hand the music back (Audio_RestorePrevBgm), and their cutscene mustn't start under the boss's camera. The clear
+    // waits for every cutscene to end by itself (the kit's)
+    ModBoss_EndDefeat(&this->cs, play, &this->actor, NA_BGM_MINI_BOSS, NA_BGM_CLEAR_EVENT);
+    this->musicStarted = false;
+    @STRUCT@_RoomWon(this, play);
+}
+
+/**
+ * Its rewards, out on its first frame here: the heart container the first time ever (its FOREVER flag, set when he
+ * takes it, so a game over before then puts it out again), else, won again, a prize handed to Link (a get-item from
+ * the boss, with its fanfare, once he's free); and the blue warp out, the game's (it waits while Link rides or drives).
+ * It stays, unseen, the heart's giver and the warp's keeper, until Link goes. Back in the room later in the cycle, the
+ * room's clear is the game's (kept for the cycle) and only what's still owed comes out. A reward that's one of the
+ * mod's items is ModItem_Give (mod_item.h), given before Link is let go
+ */
+void @STRUCT@_Reward(@STRUCT@* this, PlayState* play) {
+    Vec3f warp;
+
+    if (!this->rewardsOut) {
+        this->rewardsOut = true;
+        this->actor.flags &= ~(ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE);
+        if (!ModBossSave_Has(@ACTOR_ID@, MODBOSS_KEEP_FOREVER, MODBOSS_SAVE_REWARDED)) {
+            ModBossReward_Heart(&this->reward, play, &this->actor, &this->actor.home.pos);
+            this->wonHere = false;
+        }
+        ModBoss_Offset(&warp, &this->actor.home.pos, this->actor.home.rot.y, 150.0f, 0.0f, 0.0f);
+        ModBossReward_Warp(&this->reward, play, &this->actor, &warp, MODBOSS_WARP_BACK, 0);
+    }
+    @STRUCT@_PutChest(this, play);
+    if (ModBossReward_Update(&this->reward, play, &this->actor) & MODBOSS_REWARD_HEART_TAKEN) {
+        ModBossSave_Set(@ACTOR_ID@, MODBOSS_KEEP_FOREVER, MODBOSS_SAVE_REWARDED);
+    }
+    if (this->wonHere && ModBoss_OfferItem(play, &this->actor, GI_RUPEE_RED)) {
+        this->wonHere = false;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+void @STRUCT@_Update(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Everything it does runs from here, so a time stop freezes it all (7d534bc; da47a91). Its room first: where Link
+    // is, the walk-in, its doors kept shut, and a clear waiting for a cutscene to end
+    this->timer++;
+    ModBossRoom_Update(&this->room, play, &this->actor);
+    ModBossHealth_Update(&this->hp);
+    this->actionFunc(this, play);
+    if (this->actor.update == NULL) {
+        return;
+    }
+    if (MODBOSSCS_IS_ON(&this->cs)) {
+        ModBossCam_Update(&this->cs.cam, play);
+    }
+    ModBossArena_Update(&this->arena, play, &this->actor);
+    if (this->actionFunc == @STRUCT@_Reward) {
+        return; // Unseen, where its rewards are: it doesn't move
+    }
+    Actor_MoveWithGravity(&this->actor);
+    Actor_UpdateBgCheckInfo(play, &this->actor, 30.0f, 30.0f, 60.0f, UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_4);
+    if (this->actionFunc == @STRUCT@_Fight) {
+        ModBossArena_KeepInside(&this->arena, &this->actor.world.pos, 40.0f);
+    }
+    this->partPos[0] = this->actor.world.pos;
+    this->partPos[0].y += 40.0f;
+    this->actor.focus.pos = this->partPos[0];
+@if skeleton
+    // Its animation (the skeleton kit's): its first looping (a stand-in: ModAnim_Play another for what it does), a
+    // frame on from here, so a time stop freezes it
+    ModSkel_Update(&this->skel, &this->actor, play);
+@endif
+}
+
+void @STRUCT@_Draw(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Only drawing here (da47a91). Its sealed doorways, a curtain of flames each (the kit's)
+    ModBossRoom_Draw(&this->room, play, sFlamePrim, sFlameEnv);
+    if (this->actionFunc != @STRUCT@_Reward) {
+@unless skeleton
+        // A stand-in until its model is generated: a flame, fading as it dies
+        ModBoss_DrawFlame(play, &this->partPos[0], 0.04f * this->death.fade, sFlamePrim, sFlameEnv, this->timer);
+@endif
+@if skel_own
+        // Its skeleton where it stands, shrinking away as it dies (its death's fade: 1 until then)
+        ModSkel_DrawEx(&this->skel, &this->actor, play, &this->actor.world.pos, this->actor.shape.rot.y,
+                       this->actor.scale.x * this->death.fade, NULL);
+@endif
+@if body
+        // Its skeleton where it stands, shrinking away as it dies (its death's fade: 1 until then)
+        ModSkel_DrawExSetup(&this->skel, &this->actor, play, &this->actor.world.pos, this->actor.shape.rot.y,
+                            this->actor.scale.x * this->death.fade, @BODY_SETUP@, NULL);
+@endif
+    }
+    // The heart container, last (it binds its own object)
+    ModBossReward_Draw(&this->reward, play, &this->actor);
+}

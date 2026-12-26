@@ -1,0 +1,58 @@
+@if add
+    // @ABOUT@: @ACTOR@ added to room @ROOM@.
+    // Its condition is the scene on its first layer, any time, whatever Link has: add the half-days it's up (an ADD's
+    // are its actor's own), flags, an item... (ModCond, mod_event.h). Check its params against the actor's
+    // source: what it expects of the scene (a parent, a path, a switch flag another actor uses) is yours to give
+    { MODPLACE_ADD, @ROOM@, @FLAGS@, 0, @ACTOR@, 0, @PARAMS@, @OBJECT@,
+      { @POS@ }, { @ROT@ }, { 0, 0, 0 }, 0,
+@endif
+@if skip
+    // @ABOUT@: @ACTOR@ at its place in room @ROOM@ left out.
+    // tools/kit.py room prints the entry's actor and place. Its condition is asked as the room loads and at each dawn
+    // and dusk Link spends in it: what's up already stays up
+    { MODPLACE_SKIP, @ROOM@, 0, 0, @ACTOR@, 0, 0, 0,
+      { @POS@ }, { 0, 0, 0 }, { 0, 0, 0 }, 0,
+@endif
+@if replace
+    // @ABOUT@: @ACTOR@ at its place in room @ROOM@ made
+    // @NEW_ACTOR@ (its rotation and half-days kept), where the last place says
+    { MODPLACE_REPLACE, @ROOM@, @FLAGS@, 0, @ACTOR@, @NEW_ACTOR@, @PARAMS@, @OBJECT@,
+      { @POS@ }, { 0, 0, 0 }, { @NEW_POS@ }, 0,
+@endif
+@if door
+    // @ABOUT@: a door out of the scene in room @ROOM@, its own exit @EXIT@, to
+    // @ENTRANCE@.
+    // The game's framed door, facing the y rotation's degrees: put it against a wall (Link opens it from either side).
+    // MODPLACE_WAY_BACK: the scene it leads into takes Link back out through it (that scene's exit 0xFFFF)
+    { MODPLACE_DOOR, @ROOM@, @FLAGS@, @EXIT@, 0, 0, 0, 0,
+      { @POS@ }, { 0, @ROT_Y@, 0 }, { 0, 0, 0 }, @ENTRANCE@,
+@endif
+@if exit
+    // @ABOUT@: the scene's exit @EXIT@ sent to
+    // @ENTRANCE@.
+    // tools/kit.py room lists the exits the scene's floors and actors name. MODPLACE_ARRIVE: Link lands at the place,
+    // facing the y rotation's degrees, in the room its params name, of the scene it leads into (and comes back there
+    // after a void-out or a game over in it)
+    { MODPLACE_EXIT, -1, @FLAGS@, @EXIT@, 0, 0, @PARAMS@, 0,
+      { @POS@ }, { 0, @ROT_Y@, 0 }, { 0, 0, 0 }, @ENTRANCE@,
+@endif
+@if transition
+    // @ABOUT@: the door between rooms @ACTOR@ at its place given new params.
+    // Its low 10 bits (a lock, a switch flag, a shutter's kind: read its source), or left out with MODPLACE_LEAVE_OUT
+    // and params 0. Asked once, as the scene starts
+    { MODPLACE_TRANSITION, @ROOM@, @FLAGS@, 0, @ACTOR@, 0, @PARAMS@, 0,
+      { @POS@ }, { 0, 0, 0 }, { 0, 0, 0 }, 0,
+@endif
+@if drop
+    // @ABOUT@: @ACTOR@ at its place in room @ROOM@ (that one: its home is the place) beaten
+    // drops @NEW_ACTOR@ (its row @PARAMS@) where it fell, until Link has @ITEM@
+    { MODPLACE_DROP, @ROOM@, 0, 0, @ACTOR@, @NEW_ACTOR@, @PARAMS@, 0,
+      { @POS@ }, { 0, 0, 0 }, { 0, 0, 0 }, 0,
+@endif
+@if grotto
+    // @ABOUT@: the grotto holes of room @ROOM@ (-1: every room) lead to
+    // @ENTRANCE@; Link comes back out of the hole (MODPLACE_GROTTO)
+    { MODPLACE_GROTTO, @ROOM@, 0, 0, 0, 0, 0, 0,
+      { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, @ENTRANCE@,
+@endif
+      { @SCENE@, @COND_FLAGS@, @HALF_DAYS@, 0, 0, 0, 0, @NEED@, { MOD_FLAG_NONE, 0 }, 0, 0, @ITEM@, 0, 0 } },

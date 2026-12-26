@@ -1,0 +1,62 @@
+/* The models part (prefix md-): the shelf in the palette and in its dialog, a model's own settings. ui/theme.css's
+   variables, light and dark; its tiles are the palette's (rooms.css, .rc-tile) */
+
+.md-art { position: relative; display: inline-grid; place-items: center; flex: none; }
+.md-art > canvas { display: block; width: 100%; height: 100%; animation: md-in var(--dur-pop) var(--ease-out); }
+/* (a picture on its way: what stands for it is seen only if that takes long, so nothing flashes past) */
+.md-art[data-soon] > .art { animation: md-stand var(--dur-panel) 2.5s var(--ease-out) both; }
+@keyframes md-stand { from { opacity: 0; } }
+@keyframes md-in { from { opacity: 0; } }
+
+.md-shelf { display: flex; flex-direction: column; gap: 8px; }
+.md-search { width: 100%; min-height: 34px; border-radius: var(--r-control); padding: 4px 10px; font-size: var(--type-body); }
+.md-games { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.md-games .wb-word { padding: 4px 6px; }
+.md-where { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font: 500 var(--type-label) var(--display); }
+.md-btn { min-height: 30px; padding: 3px 10px; border: 1px solid var(--line); border-radius: var(--r-pill);
+  background: var(--panel); color: var(--ink); font: 500 var(--type-label) var(--display); cursor: pointer; flex: none; }
+.md-btn:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+.md-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.md-btn.wide { width: 100%; }
+.md-check { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--ink-2); font-size: var(--type-label);
+  cursor: pointer; }
+.md-check input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.md-note { padding: 9px 11px; border-radius: var(--r-control); background: var(--accent-soft); color: var(--ink);
+  font-size: var(--type-label); line-height: 1.4; }
+.md-note p { margin: 0 0 7px; }
+.rc-tile > .md-art { border-radius: var(--r-fine); }
+
+.md-dialog .md-shelf .rc-tiles { max-height: none; }
+.md-dialog .md-search { min-height: 40px; }
+
+/* a thing's or a person's model: its picture and Change */
+.md-pick { display: flex; align-items: center; gap: 10px; padding: 2px 0 8px; }
+.md-pick > .art { background: var(--plate); border-radius: var(--r-control); box-shadow: 0 0 0 1px var(--plate-edge); }
+.md-pick-words { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; color: var(--ink); }
+.md-fold { border-top: 1px solid var(--line-2); padding: 2px 0; }
+.md-fold > summary { min-height: 34px; display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink);
+  font: 600 13px var(--display); list-style: none; }
+.md-fold > summary::-webkit-details-marker { display: none; }
+.md-fold > summary::before { content: ""; width: 7px; height: 7px; margin: 0 3px 0 2px; border-right: 2px solid var(--ink-3);
+  border-bottom: 2px solid var(--ink-3); transform: rotate(-45deg); transition: transform var(--dur-quick); }
+.md-fold > .wb-row { margin-bottom: 9px; }
+.md-fold .wb-row > .md-field, .md-fold .wb-row > .wb-words { margin-top: 2px; }
+.md-fold[open] > summary::before { transform: rotate(45deg); }
+.md-looks { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+.md-field { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: var(--type-label); }
+.md-field > span { flex: none; min-width: 62px; }
+.md-field > .in, .md-field > input { flex: 1; min-width: 0; }
+.md-colours { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.md-colour { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: var(--type-label); cursor: pointer; }
+.md-colour input { width: 32px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-fine);
+  background: none; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) { .md-art > canvas { animation: none; } }
+.md-person { display: flex; flex-direction: column; gap: 8px; max-width: 420px; margin-top: 10px; }
+.md-size { gap: 3px; }
+.md-size .wb-word { padding: 4px 8px; }
+.md-size .wb-word[data-size="-"], .md-size .wb-word[data-size="+"] { padding: 4px 0; width: 22px; }
+
+/* A model's name: long words ("shopkeeper") whole in a narrow tile, or parted with a hyphen */
+.md-shelf .rc-tile { padding-left: 1px; padding-right: 1px; }
+.md-shelf .rc-tile-name { font-size: 12px; line-height: 1.2; letter-spacing: -0.015em; hyphens: auto; }

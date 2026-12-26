@@ -1,0 +1,140 @@
+/*
+ * File: @FILE@.c
+ * Overlay: ovl_@NAME@
+ * Description: Mod - @ABOUT@
+ *
+ * Made by tools/kit.py new-actor (--kind blade_fx) from tools/templates/blade_fx.c.in. The rules it starts from are
+ * each commented with the commit that paid for them: keep them as the actor grows.
+ *
+ * A blade's effects' actor (--blade @BLADE@@FLAT_FLAG@): that line's `@FX_COLUMN@` (src/mod_blades.def), so the
+ * blade registry keeps it alive while the line is in Link's hand (mod_blade.h, ModBlade_FxOf: its fxFlat while it's
+ * flat, its fx while it's whole), spawned at his feet with its params the line, one at a time, and it ends itself as
+ * soon as it isn't wanted. It reads his swings through the swing kit (src/kit/mod_blade_swing.inc.c), never Player's
+ * weapon fields.
+ */
+
+#include "@FILE@.h"
+#include "mod_boss.h"
+#include "mod_actor.h"
+#include "mod_link.h"
+#include "mod_blade.h"
+// The swing kit (src/mod_blade_swing.h): a swing begun, the blade's edge, whether it reaches an actor; static functions,
+// compiled into this overlay
+#include "kit/mod_blade_swing.inc.c"
+
+// Both culling flags, always: without them an actor outside its culling volume doesn't update at all (not just isn't
+// drawn), so it freezes mid-move as soon as the camera turns away (z_actor.c:2734-2741). Every actor of the mod's has
+// had both since its first boss (230e826). Never targetable (no ACTOR_FLAG_ATTENTION_ENABLED): Z never picks it
+#define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
+
+#define THIS ((@STRUCT@*)thisx)
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play);
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play);
+void @STRUCT@_Update(Actor* thisx, PlayState* play);
+void @STRUCT@_Draw(Actor* thisx, PlayState* play);
+
+void @STRUCT@_Idle(@STRUCT@* this, PlayState* play);
+
+// ACTORCAT_SWITCH: it updates after the frame's collision pass (z_play.c: CollisionCheck_AT, _OC and _Damage, then
+// Actor_UpdateAll) and before Player and the explosives, people, enemies and props, so what a blow struck this frame
+// (the registry's onHit notes) is there to read, and what it does to an actor comes before that actor's own update.
+// Its object is GAMEPLAY_KEEP, which is always loaded: an actor whose object isn't loaded in the scene is killed every
+// frame (z_actor.c:2645-2646), so every actor of the mod's is GAMEPLAY_KEEP (230e826). Its traits row is never
+// MOD_ACTOR_TIME_STOP_EXEMPT: a time stop freezes it with everything else (tools/check_blades.py)
+ActorProfile @NAME@_Profile = {
+    /**/ @ACTOR_ID@,
+    /**/ @CATEGORY@,
+    /**/ FLAGS,
+    /**/ GAMEPLAY_KEEP,
+    /**/ sizeof(@STRUCT@),
+    /**/ @STRUCT@_Init,
+    /**/ @STRUCT@_Destroy,
+    /**/ @STRUCT@_Update,
+    /**/ @STRUCT@_Draw,
+};
+
+static u8 sFlamePrim[3] = { 255, 240, 160 };
+static u8 sFlameEnv[3] = { 255, 140, 0 };
+
+void @STRUCT@_Init(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // A passive Init: it runs inside Actor_Spawn, even in stopped time and in the middle of another
+    // actor's update, and Destroy runs after an Init that kills itself. So Init only sets this instance up: nothing
+    // starts here (no cutscene, music, hold, claim or fight) and nothing global is taken but a pointer to itself,
+    // which Destroy clears (03abc77: a duplicate killed in Init must never have begun anything; 7d534bc)
+    Actor_SetScale(&this->actor, 0.01f);
+    // Its line: the registry spawns it with its params the line whose effects it is (mod_blade.h, ModBlade_FxOf)
+    this->line = this->actor.params;
+    // Link's swings read from now: one already under way isn't new to it
+    ModBladeSwing_Init(&this->swing);
+    this->actionFunc = @STRUCT@_Idle;
+}
+
+void @STRUCT@_Destroy(Actor* thisx, PlayState* play) {
+    // Whatever it started ends here, as it goes (its line put away, a room or scene change, killed in Init), and only
+    // what it started (a883bc7, 518b83d: never another's hold). One that takes actors over (ModActor_Take, under a
+    // holder of its own: a line of ModActorHolder, mod_actor.h) lets them all go here, ModActor_ReleaseAll(play,
+    // MOD_ACTOR_HOLD_<ITS OWN>), as it's the only one who would. The registry's pointer to it (gModBlade.fx) is the
+    // registry's: asked with ModActor_Alive before it's read, never cleared here
+}
+
+/**
+ * What it does while its blade is out (a stand-in: make it what the blade does). Its edge read each update, for the
+ * stand-in flame its Draw puts on the tip while a swing is under way. What the blade does to an actor is asked of the
+ * kit (ModBladeSwing_Reaches(play, actor, radius, height): the boss kit's blade touch up its cylinder), and a boss
+ * fight's rule for it is asked where it's used (ModBoss_Allows(play, MOD_ABILITY_POWER, MOD_POWER_X), its ability
+ * line's), never ModBoss_FightOn()
+ */
+void @STRUCT@_Idle(@STRUCT@* this, PlayState* play) {
+    this->stateTimer++;
+    // A new swing (MODBLADESWING_BEGAN, the update it's first seen): its clock from the start
+    if (this->swing.began) {
+        this->stateTimer = 0;
+    }
+    // The blade's edge, one frame behind Link's pose: what this frame's collision pass hit with (mod_blade_swing.h)
+    this->edge = false;
+    if (this->swing.frame != 0) {
+        Vec3f base;
+
+        if (ModBladeSwing_Edge(play, &this->tip, &base)) {
+            this->edge = true;
+        }
+    }
+}
+
+void @STRUCT@_Update(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+    Player* player = GET_PLAYER(play);
+
+    // The going test, first: it lives only while its line is in Link's hand (the registry's line at his last draw,
+    // gModBlade.inHand: drawn, never sheathed or laid) and it's the line's effects' actor now (ModBlade_FxOf: fxFlat
+    // while it's flat, fx while it's whole). Made whole, flattened, put away or swapped, it goes the same frame, and
+    // the registry spawns the right one when it's wanted (mod_blade.h)
+    if ((gModBlade.inHand != this->line) || (ModBlade_FxOf(this->line) != this->actor.id)) {
+        Actor_Kill(&this->actor);
+        return;
+    }
+    // Everything it does runs from here, never from Draw or anywhere else: a time stop freezes
+    // an actor by holding its freeze timer, which stops this update, so all of it freezes with it (7d534bc; da47a91:
+    // what ran from a draw kept moving). An actor it spawns freezes on its own, unless it's parented to Link
+    this->timer++;
+    // At Link's feet, facing as he does (it was spawned for every room, MOD_SPAWN_ALL_ROOMS, so it goes where he goes)
+    Math_Vec3f_Copy(&this->actor.world.pos, &player->actor.world.pos);
+    this->actor.shape.rot.y = this->actor.world.rot.y = player->actor.shape.rot.y;
+    // His swings: a new one, and how long it's been under way (the swing kit, from here so a time stop freezes it)
+    ModBladeSwing_Update(&this->swing, play);
+    this->actionFunc(this, play);
+}
+
+void @STRUCT@_Draw(Actor* thisx, PlayState* play) {
+    @STRUCT@* this = THIS;
+
+    // Only drawing here: nothing that moves, counts or changes state (da47a91). The blade itself is the game's or its
+    // look, a wear (src/mod_wears.def), never drawn here. A stand-in until its effect is made: one of the kit's flames
+    // on the blade's tip while it has an edge
+    if (this->edge) {
+        ModFx_DrawFlame(play, &this->tip, 0.01f, sFlamePrim, sFlameEnv, this->timer);
+    }
+}
