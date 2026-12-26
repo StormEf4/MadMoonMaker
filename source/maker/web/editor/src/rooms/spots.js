@@ -8,10 +8,15 @@
 //   turnedYaw(room, v, deg)  its yaw once it's turned: a hung one's next side that has a wall
 //   moved(room, v, m)      it once a hand has moved it ({cell, from, dx, dz}: the plan's onMove), its path along with it
 //   shifted(v, dx, dz)     it with everything of it at a spot of the world moved (its room moved, a rule dragged)
+//   laidAt(room, v, cell)  one that may be over a pit put at a cell: on its floor, or level with the pit's edge
+//   waterAt(room, cell)    a cell's water: its surface's height, or null
+//   usualRaise(room, v, outdoor)  how high over its spot one of the game's own things is unless its "raise" says
 //   hasPath, pathOf, ...   a path (below)
-import { brushParts, cellMiddle, gridOf, heightIn, isCell, letterAt } from "./model.js";
+import { isProp, overPits, rowOf, topOver } from "../props/table.js";
+import { brushParts, cellMiddle, cellOfPoint, gridOf, heightIn, isCell, letterAt } from "./model.js";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+const num = (v, d) => (isNum(v) ? v : d);
 const isPoint = (v, n) => Array.isArray(v) && v.length === n && v.every(isNum);
 export const isGrid = (room) => !!room && (Array.isArray(room.cells) || !Array.isArray(room.box));
 export const baseOf = (room) => (room && isNum(room.floor) ? room.floor : 0);
@@ -23,7 +28,8 @@ export const baseOf = (room) => (room && isNum(room.floor) ? room.floor : 0);
 export const BACKS = [[0, -1, 0], [-1, 0, 90], [0, 1, 180], [1, 0, 270]];
 export const SIDE_WORDS = { 0: "north", 90: "west", 180: "south", 270: "east" };
 // How high over its floor it hangs unless its "raise" says
-export const hangsAt = (v) => (isNum(v.raise) ? v.raise : v.kind === "creature" || v.kind === "enemy" ? 20 : 60);
+export const hangsAt = (v) => (isNum(v.raise) ? v.raise : v.kind === "creature" || v.kind === "enemy" ? 20 :
+  isProp(v) && v.prop === "gong" ? 100 : 60);
 export const isHung = (v) => !!v && v.on === "wall";
 const apart = (a, b) => Math.abs(((a - b + 540) % 360 + 360) % 360 - 180);
 const sideOf = (yaw) => BACKS.slice().sort((a, b) => apart(yaw, a[2]) - apart(yaw, b[2]))[0];
@@ -112,8 +118,37 @@ export function levelAt(room, cell) {
   const y = floorOf(room, cell);
   return y === null ? (floorNear(room, cell) || { y: baseOf(room) }).y : y + STEP;
 }
-// (a thing Link stands on that goes along a path: it may be over a pit)
-export const carriesOver = (v) => !!v && v.kind === "thing" && v.motion === "path" && v.solid === "box";
+// (a thing Link stands on that goes along a path, or one of the game's own things made to be stood on: it may be over
+// a pit)
+export const carriesOver = (v) => (!!v && v.kind === "thing" && v.motion === "path" && v.solid === "box") || overPits(v);
+
+// One of the game's own things that may be over a pit and goes along no path: on a floor it's put by its cell, over a
+// pit at a spot, its top level with the pit's edge. (One that goes along a path is always at a spot, as a platform is)
+export function laidAt(room, v, cell) {
+  const { cell: was, pos, raise, ...rest } = v;
+  if (!isPit(room, cell)) return { ...rest, cell };
+  const [x, z] = cellMiddle(gridOf(room), cell[0], cell[1]);
+  return { ...rest, pos: [x, levelAt(room, cell) - topOver(v), z].map(Math.round), raise: 0 };
+}
+
+export function waterAt(room, [c, r]) {
+  const v = (room.legend || {})[letterAt(gridOf(room).cells, c, r)], p = v === undefined ? null : brushParts(v);
+  return p && isNum(p.water) && !(p.floor >= p.water) ? baseOf(room) + p.water : null;
+}
+
+// (makerkit/parts/props.py's height_of: from the ceiling, at the water's surface, or as high as its model is deep)
+const TOP = 240, OPEN_SKY = 260;  // (a room's walls unless it says; where what hangs is with no ceiling over it)
+export function usualRaise(room, v, outdoor = false) {
+  const row = rowOf(v) || {}, own = heightAt(room, v), at = standsAt(room, v);
+  if (isHung(v)) return hangsAt({ ...v, raise: undefined });
+  if (row.water === "top" && at && isGrid(room)) {
+    const level = waterAt(room, cellOfPoint(gridOf(room), at.x, at.z));
+    if (level !== null) return level - own;
+  }
+  if (row.hangs === undefined) return row.up || 0;
+  const open = room.ceiling === false || (room.ceiling === undefined && outdoor);
+  return Math.max(0, (open ? OPEN_SKY : baseOf(room) + num(room.height, TOP) - own) - row.hangs);
+}
 
 export function heightAt(room, v) {
   if (v && Array.isArray(v.pos) && isNum(v.pos[1])) return v.pos[1];
@@ -134,7 +169,7 @@ export function turnedYaw(room, v, deg) {
 // Its path: from its own place to each point of "path" ([column, row] or [x, y, z]), and back or round
 
 export const hasPath = (v) => !!v && ((v.kind === "thing" && v.motion === "path") ||
-  (v.kind === "creature" && v.idle === "patrol"));
+  (v.kind === "creature" && v.idle === "patrol") || (isProp(v) && Array.isArray(v.path) && !!(rowOf(v) || {}).path));
 export const PATH_MAX = 31;
 
 // A path's point in the world: [x, y, z] (a cell's on its floor), or null
@@ -168,6 +203,7 @@ export function pathTaken(room, path, { cells: [dc, dr], dx, dy, dz }) {
 // (a rule takes its areas along, a platform or a guard its path)
 export function moved(room, v, { cell, from, dx, dz }) {
   let next = null, dy = 0;
+  if (cell && overPits(v) && !hasPath(v)) return laidAt(room, v, cell);
   if (cell && Array.isArray(v.cell)) next = isHung(v) ? hungAt(room, v, cell) : { ...v, cell };
   else if (Array.isArray(v.pos)) {
     if (cell && from) {

@@ -409,7 +409,7 @@ def write(project, runtime, pool_vrom, test=None, oot=None, plain=None):
             if s.get("title"):
                 with at("title"):
                     title = ctx.text.id(s["title"], f"scene {sc.name!r}'s title")
-            ctx.pool.scenes[i] = (vroms, title, sc.draw_config)
+            ctx.pool.scenes[i] = (vroms, title, sc.draw_config, sc.on)
     for name, part in ctx.parts:
         if hasattr(part, "finish"):
             with guard(topic=name):

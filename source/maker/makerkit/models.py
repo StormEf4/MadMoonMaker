@@ -17,10 +17,10 @@ picture's triangles out, the same in CPython and in the editor's worker (Pyodide
                          {"anim": the number of one of its animations, or the name of one of Link's, "frame": n,
                          "faces": [n, ...] (one for each of its "faces"), "paints": [[r, g, b], ...] (one for each of
                          its "paints"), "wears": {a segment: a texture's address, or [a display list's]}, "prim" and
-                         "env": [r, g, b, a], "flat": true (a picture: gfxread.FLAT), "combine": [w0, w1],
-                         "lod": 0 to 1, "limbs": {a limb's number, from
-                         1: {"draw": another list's address in place of its own (0: none), "after": [[a list drawn on
-                         it too, [x, y, z, rx, ry, rz], its scale], ...], "prim", "env", "size"}} (what only its actor
+                         "env": [r, g, b, a], "flat": true (a picture: gfxread.FLAT), "cloud": true (seen through:
+                         gfxread.CLOUD), "combine": [w0, w1], "lod": 0 to 1, "limbs": {a limb's number, from 1:
+                         {"draw": another list's address in place of its own (0: none), "after": [[a list drawn on it
+                         too, [x, y, z, rx, ry, rz], its scale], ...], "prim", "env", "size"}} (what only its actor
                          gives it)}
 
 S is the editor's worker's state, as gameroom.py's: S.manifest the runtime's, S.plain the maker's own ROM, S.oot their
@@ -139,9 +139,10 @@ def reader(m, file, keep, moves, look, link=()):
         r.combine = tuple(look["combine"])
     if look.get("lod") is not None:
         r.lod = look["lod"]
-    if look.get("flat"):
-        for k, v in gfxread.FLAT.items():
-            setattr(r, k, v)
+    for way, state in (("flat", gfxread.FLAT), ("cloud", gfxread.CLOUD)):
+        if look.get(way):
+            for k, v in state.items():
+                setattr(r, k, v)
     if m.get("moves"):
         r.moves[m["moves"][0]] = [gfxread.moved(*v) for v in m["moves"][3]]
     if m["kind"] == "list":

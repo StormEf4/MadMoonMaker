@@ -5,6 +5,7 @@
 //   import "./rooms/index.js";
 import "./rooms/index.js";
 import "./models/index.js";
+import "./props/index.js";
 import "./map/index.js";
 import "./people/index.js";
 import "./boss/index.js";

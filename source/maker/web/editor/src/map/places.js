@@ -26,7 +26,7 @@ export const WHAT = {
   exit: ["An exit sent elsewhere", "One of the scene's own exits, leading somewhere else instead"],
   grotto: ["Grotto holes", "The scene's grotto holes, leading somewhere else instead"],
 };
-const PUT_KINDS = ["thing", "chest", "pot", "crate", "pickup", "enemy", "person", "sign", "torch", "switch", "block",
+const PUT_KINDS = ["thing", "prop", "chest", "pot", "crate", "pickup", "enemy", "person", "sign", "torch", "switch", "block",
                    "event", "actor"];
 
 // The game's scenes a place can go in (gameroom.scenes: no ROM needed), asked once

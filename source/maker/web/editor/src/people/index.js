@@ -9,6 +9,7 @@ import { store } from "../store.js";
 import { THING } from "./common.js";
 import { ActorInsp, BlockInsp, ChestInsp, CrateInsp, EnemyInsp, PickupInsp, PotInsp, SignInsp, SwitchInsp, ThingInsp,
          TorchInsp } from "./things.js";
+import { PropInsp } from "../props/inspector.js";
 import { EventInsp } from "./event.js";
 import { PersonEditor } from "./person.js";
 import { OWN_TALK, TALK_VIEW, TalkView } from "./talk.js";
@@ -24,7 +25,7 @@ if (typeof document !== "undefined" && !document.querySelector("link[data-part=p
 const KINDS = {
   chest: ChestInsp, pot: PotInsp, crate: CrateInsp, torch: TorchInsp, block: BlockInsp, switch: SwitchInsp,
   enemy: EnemyInsp, pickup: PickupInsp, event: EventInsp, sign: SignInsp, thing: ThingInsp, actor: ActorInsp,
-  person: PersonEditor,
+  person: PersonEditor, prop: PropInsp,
 };
 
 for (const [kind, Insp] of Object.entries(KINDS)) {

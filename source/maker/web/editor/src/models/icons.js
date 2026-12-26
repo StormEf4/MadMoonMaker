@@ -54,6 +54,7 @@ const ICONS = {
   "moon:night": OF("lodmoon/gLodmoonMoonDL", { ...FACE, px: 320, light: 1.5 }),
   // The palette's kinds
   "cat:scenery": { piece: "arch" },
+  "cat:nature": OF("tree/leafy_tree"), "cat:traps": OF("trap/@1400"), "cat:platforms": OF("obj_danpeilift/@180"),
   "cat:things": OF("tsubo/gPotDL"), "cat:enemies": OF("okuta/gOctorokSkel"), "cat:models": OF("cow/gCowSkel"),
   "cat:puzzles": { parts: EYES.once }, "cat:doors": OF("gameplay_keep/gDoorSkel", FRONT), "cat:people": { parts: [PEOPLE.child] },
   "cat:boss": OF("bsmask/gRemainsOdolwaDL"), "cat:items": OF("gi_bomb_1/bomb"),

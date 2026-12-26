@@ -22,7 +22,7 @@ const put = (ptr, value, label) => {
 };
 
 // Words to choose one of
-const Words = ({ label, options, value, onPick }) => html`<div class="wb-words" role="radiogroup" aria-label=${label}>
+export const Words = ({ label, options, value, onPick }) => html`<div class="wb-words" role="radiogroup" aria-label=${label}>
   ${options.map(([id, w, tip]) => html`<button type="button" key=${id} role="radio" aria-checked=${id === value}
     class=${"wb-word" + (id === value ? " on" : "")} data-pick=${id} title=${tip} onClick=${() => id !== value &&
     onPick(id)}>${w}</button>`)}</div>`;

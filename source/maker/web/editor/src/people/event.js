@@ -10,6 +10,8 @@ import { join } from "../lib/pointer.js";
 import { select } from "../nav.js";
 import { store } from "../store.js";
 import { NumberInput } from "../forms/index.js";
+import { setsFlag, waitsKey } from "../props/table.js";
+import { doneWords, happensWords } from "../props/words.js";
 import { Button, Menu } from "../ui/index.js";
 import { FlagPick, flagKey, flagWords, freeSwitch, keyWords, useSceneFlags, usesWords } from "./flags.js";
 import { HalfDays, Insp, Line, Seg, Where, setter, useThing } from "./common.js";
@@ -57,9 +59,9 @@ export function eventWords(t, scene, uses, ri) {
     : "Once."}`;
 }
 
-// The flags a part of the scene waits on, by what it is: [{label, list: [{label, value}]}] for "When"
+// The flags a part of the scene sets, by what it is ({switch, torch, prop, chest: [{label, value}]}), for "When"
 function sources(scene, ri) {
-  const out = { switch: [], torch: [], chest: [] };
+  const out = { switch: [], torch: [], prop: [], chest: [] };
   arr(scene.rooms).forEach((r, j) => arr(r && r.put).forEach((t) => {
     if (!t || typeof t !== "object") return;
     const room = r && r.name ? r.name : `room ${j + 1}`;
@@ -72,6 +74,10 @@ function sources(scene, ri) {
       out.torch.push({ label: `a torch${here}, switch flag ${typeof t.flag === "object" ? t.flag.switch : t.flag}`,
                        value: { switch: typeof t.flag === "object" ? t.flag.switch : t.flag } });
     }
+    if (setsFlag(t) && t.sets !== undefined) {
+      const n = typeof t.sets === "object" ? t.sets.switch : t.sets;
+      out.prop.push({ label: `${thingNoun(t)} ${doneWords(t)}${here}, switch flag ${n}`, value: { switch: n } });
+    }
     if (t.kind === "chest" && t.flag !== undefined) {
       const n = typeof t.flag === "object" ? t.flag.chest : t.flag;
       out.chest.push({ label: `the chest (${giWords(t.item)})${here}, chest flag ${n}`, value: { chest: n } });
@@ -80,7 +86,7 @@ function sources(scene, ri) {
   return out;
 }
 
-// What a flag can be wired to: the scene's shutters, chests, torches, blocks and things
+// What a flag can be wired to: the scene's shutters, chests, torches, blocks and things, the game's own among them
 function targets(scene, si) {
   const out = [];
   arr(scene.doors).forEach((d, i) => {
@@ -119,6 +125,12 @@ function targets(scene, si) {
                    delete y.appears_on;
                    return y;
                  } });
+    }
+    const waits = waitsKey(t);
+    if (waits) {
+      out.push({ group: "Work one of the game's things", label: `${thingNoun(t)} in ${room} (it ${happensWords(t, waits)})`, ptr,
+                 flagOf: (x) => num(x[waits]), wire: (x, n) => ({ ...x, [waits]: { switch: n },
+                   ...(x.prop === "hookshot_post" ? { variant: "rises" } : {}) }) });
     }
     if (t.kind === "thing") {
       out.push({ group: "Show a thing", label: `${thingNoun(t)} in ${room}`, ptr,
@@ -243,8 +255,10 @@ export function EventInsp({ ptr }) {
           ${flags.length < MAX_FLAGS ? html`<${Menu} label="A flag is set..." icon="plus" id=${"pp-when-flag"} items=${[
             ...src.switch.map((s) => ({ label: "A switch is pressed: " + s.label, onClick: () => addFlag(s.value) })),
             ...src.torch.map((s) => ({ label: "A torch is lit: " + s.label, onClick: () => addFlag(s.value) })),
+            ...src.prop.map((s) => ({ label: s.label.charAt(0).toUpperCase() + s.label.slice(1), onClick: () =>
+              addFlag(s.value) })),
             ...src.chest.map((s) => ({ label: "A chest is opened: " + s.label, onClick: () => addFlag(s.value) })),
-            (src.switch.length + src.torch.length + src.chest.length ? null : undefined),
+            (src.switch.length + src.torch.length + src.prop.length + src.chest.length ? null : undefined),
             { label: "Another flag (chosen next)", id: "flag", onClick: () => addFlag({ switch: freeSwitch(si) }) },
           ].filter((x) => x !== undefined)} />` : null}
           ${clearedNow === undefined || clearedNow === false ? html`<${Button} small icon="plus"

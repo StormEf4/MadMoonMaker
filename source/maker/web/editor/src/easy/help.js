@@ -13,8 +13,8 @@ import { STEPS, resumeTour, showMe, startTour, tour, tourKept, useTour } from ".
 
 export const HOWTOS = [
   { id: "put", art: "help:put", title: "Put a part in a room", show: "Show me the palette", steps: [
-    "In the palette on the left, choose a kind of part: Things, Enemies, Puzzles, People, Doors...",
-    "Choose a part, such as Chest, Pot or Switch.",
+    "In the palette on the left, choose a kind of part: Things, Enemies, Traps, Platforms, Puzzles, Doors...",
+    "Choose a part, such as Chest, Pot or Switch. Or type its name in Find a part (the / key goes there).",
     "Click the floor where it goes. Hold Shift to put more; Escape puts it down.",
     "Click a part you've put: its bubble has its settings, Turn and Delete. Drag it to move it.",
   ] },

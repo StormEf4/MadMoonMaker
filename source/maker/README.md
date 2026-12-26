@@ -1193,7 +1193,10 @@ how many squares a statue is pushed (`cells`), how many links a mine's `chain` h
 it's missing: water, the dungeon keep (a scene whose kind is `"dungeon"`) or the field keep (an outdoor scene), a wall.
 How high it is comes from its row (what hangs is at the room's ceiling, what floats at its water's top, a lift as high as
 it is deep) unless `raise` says. A path of its actor's is one of the first so many of the scene's (a boat's 31, a lift's
-127): past them it's an error at the path.
+127): past them it's an error at the path. The game's ladder shows itself only once its switch flag is set: one with no
+`appears_on` is there from the start, on the last of the flags 63 to 1 that nothing in its scene names
+(`puzzles.flag_from_start`), which the scene's record carries (`ModMakerScene.on`) and the runtime sets as Link comes in,
+before the scene's actors are made.
 
 A row's params, its rotations read as plain numbers and its paths' numbers are what its actor reads (the decomp's
 `z_*.c`): each was put in a room of its own in every kind, size and colour, played in the emulator and looked at.

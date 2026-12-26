@@ -148,7 +148,7 @@ def tilted(box, tilt):
 
 class Names:
     """model_names.txt: .objects {object: (group, words)}, .named {(object, symbol): (words, group)}, .sets [(object,
-    words, [symbols], group)], .scales, .tilts, .tones {(object, symbol or None): n or [three]}, .anims {object:
+    words, [symbols], group, id)], .scales, .tilts, .tones {(object, symbol or None): n or [three]}, .anims {object:
     [(an object, its symbols or none for all)]}, .idles {(object, symbol)}, .moves {(object, an animation's symbol): words}, .rests {objects}"""
 
     def __init__(self, path):
@@ -187,7 +187,9 @@ class Names:
                 self.idles.add((obj, text.split()[1]))
             elif " : " in text:
                 said, _, lists = text.partition(" : ")
-                self.sets.append((obj, said.strip(), [s.strip() for s in lists.split("+")], group))
+                said, _, id = (p.strip() for p in said.partition(" as "))
+                self.sets.append((obj, said, [s.strip() for s in lists.split("+")], group,
+                                  id or re.sub(r"[^a-z0-9]+", "_", said.lower()).strip("_")))
             else:
                 symbol, _, said = text.partition(" = ")
                 self.named[obj, symbol.strip()] = (said.strip(), group)
@@ -598,7 +600,7 @@ class Writer:
                 continue  # (its lid and base are lists its actor swaps)
             reached |= self.skeleton(obj, symbol, kind, address, len(obj.skeletons) == 1).reached
             bodies += 1
-        for o, name, symbols, to in self.names.sets:
+        for o, name, symbols, to, id in self.names.sets:
             if o != obj.short:
                 continue
             missing = [s for s in symbols if s not in table]
@@ -606,8 +608,8 @@ class Writer:
                 sys.exit(f"manifest: maker/runtime/model_names.txt: {o} has no {', '.join(missing)}")
             assert len(symbols) <= LISTS_MAX, f"{o}: a model has {LISTS_MAX} lists at most (ModMakerThingRec)"
             model, reader = self.lists(obj, [table[s] for s in symbols])
-            self.add(obj, re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_"), name, to, False, model, reader)
-        members = {s for o, _, symbols, _ in self.names.sets if o == obj.short for s in symbols}
+            self.add(obj, id, name, to, False, model, reader)
+        members = {s for o, _, symbols, *_ in self.names.sets if o == obj.short for s in symbols}
         led = any(o == obj.short for o, _ in self.names.named) or bool(members)  # (named: the rest are its bits)
         drawn = {}
         called = set()

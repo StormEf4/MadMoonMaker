@@ -84,7 +84,7 @@ export function ChestInsp({ ptr }) {
 
 // --------------------------------------------------------------------------------------------------- a pot, a crate
 
-function Remembers({ ptr, t, si, what }) {
+export function Remembers({ ptr, t, si, what }) {
   const set = setter(ptr);
   return html`<${Line} label="Taken" ptr=${join(ptr, "flag")} help=${t.flag === undefined ?
     `Its drop is there again each time Link comes in` : `Once ${what} is taken, a collectible flag keeps it gone for the cycle`}>

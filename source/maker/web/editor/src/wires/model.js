@@ -10,12 +10,14 @@
 //     [x, z], kind, value}; a door's ri is null and its rooms [i, j] (the room behind it, the room it faces)
 //   an area (a rule's): where Link stands (kind "area"), or whose foes are to be beaten (kind "foes")
 //   a link: {id, from (cause end), to (effect end), how ("lock" | "appear" | "lit" | "gone" | "appears" | "shown" |
-//     "moves" | "key"), key (the flag's key: "s:N", "r:J" a room's clear, "c:N", "p:NAME"), rule (the event's pointer)
+//     "moves" | "stops" | "key"), key (the flag's key: "s:N", "r:J" a room's clear, "c:N", "p:NAME"), rule (the event's pointer)
 //     or null, all (the rule needs every one of its causes), clears}
 import { creatureName, isFoe } from "../boss/fighters.js";
 import * as g from "../map/geometry.js";
 import { modelName } from "../models/catalog.js";
 import { flagKey } from "../people/flags.js";
+import { setsFlag, waitsKey } from "../props/table.js";
+import { doneWords, happensWords, propNoun } from "../props/words.js";
 import { pretty } from "../easy/words.js";
 import { isGate, isPlatform } from "../rooms/movers.js";
 
@@ -43,7 +45,10 @@ export const roomWords = (scene, j) => pretty(roomName(scene, j));
 const middle = (p) => (p ? [(p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2] : [0, 0]);
 
 // The kinds of things put in a room that can cause something (a Connect in their bubble), and what each says
-export const CAUSES = { switch: true, torch: true, enemy: true, creature: true, chest: true, pickup: true, event: true };
+export const CAUSES = { switch: true, torch: true, enemy: true, creature: true, chest: true, pickup: true, event: true,
+                        prop: true };
+// What one of the game's own things does as the flag it waits on is set
+const PROP_HOW = { appears_on: "appears", gone_on: "gone", moves_on: "moves", stops_on: "stops" };
 
 // Whether a thing is a key: "small", "boss" or null
 export function keyOf(t) {
@@ -104,6 +109,12 @@ export function readScene(project, si) {
         if (t.moves_on !== undefined) addListen(end, flagKey(t.moves_on, "s"), "moves");
         if ((t.touch === "flag" || t.hit === "flag") && t.flag !== undefined) addEmit(flagKey(t.flag, "s"), end);
         break;
+      case "prop": {
+        if (t.sets !== undefined) addEmit(flagKey(t.sets, "s"), end);
+        const key = waitsKey(t);
+        if (key && t[key] !== undefined) addListen(end, flagKey(t[key], "s"), PROP_HOW[key]);
+        break;
+      }
       case "creature":
       case "boss": {
         const beaten = t.kind === "boss" ? obj(t.reward).flag : t.flag;
@@ -304,6 +315,7 @@ export function partName(t) {
     case "person": return typeof o.name === "string" && o.name ? o.name : "the person";
     case "boss": return "the boss";
     case "creature": return "the " + creatureName(o);
+    case "prop": return "the " + propNoun(o);
     default: return "the " + (o.kind || "thing");
   }
 }
@@ -320,6 +332,7 @@ export function causeWords(m, end, here) {
     case "torch": return `${name} is lit`;
     case "chest": return `${name} is opened`;
     case "thing": return `${name} is ${t.hit === "flag" ? "struck" : "touched"}`;
+    case "prop": return `${name} ${doneWords(t)}`;
     case "creature":
     case "boss": return `${name} is beaten`;
     default: return `${name} does its part`;
@@ -336,6 +349,7 @@ export function effectWords(m, end, how, here, clears = false) {
   const name = endName(m, end, here);
   if (how === "key") return `opens ${name}`;
   if (clears) return `${name} goes ${how === "moves" ? "back" : "away"}`;
+  if (obj(end.value).kind === "prop") return `${name} ${happensWords(end.value, waitsKey(end.value))}`;
   switch (how) {
     case "lock": return end.kind === "shutter" ? `${name} open` : `${name} opens`;
     case "appear": return `${name} appears`;
@@ -415,19 +429,19 @@ export function targetsFor(m, cause, ri) {
     const t = obj(end.value);
     if (t.kind === "chest" && t.size !== "ornate") out.push(end);
     else if (t.kind === "torch" && !(cause.type === "thing" && cause.value === t)) out.push(end);
-    else if (t.kind === "block" || t.kind === "thing") out.push(end);
+    else if (t.kind === "block" || t.kind === "thing" || waitsKey(t)) out.push(end);
   }
   return out;
 }
 
-// The causes an effect can be connected from, in its room: the room's switches and torches, and its enemies all
-// beaten
+// The causes an effect can be connected from, in its room: the room's switches and torches, what of the game's own is
+// broken or worked there, and its enemies all beaten
 export function causesFor(m, effect, ri) {
   const out = [];
   for (const end of m.ends.values()) {
     if (end.type !== "thing" || end.ri !== ri || end === effect) continue;
     const t = obj(end.value);
-    if (t.kind === "switch" || (t.kind === "torch" && t.lit !== "by_switch")) out.push(end);
+    if (t.kind === "switch" || (t.kind === "torch" && t.lit !== "by_switch") || setsFlag(t)) out.push(end);
   }
   const room = arr(obj(arr(m.scene.rooms)[ri]).put);
   if (room.some(isFoe)) out.push(m.roomEnd(ri));

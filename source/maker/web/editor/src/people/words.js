@@ -5,6 +5,7 @@
 import { creatureName } from "../boss/fighters.js";
 import { manifest } from "../manifest.js";
 import { modelName } from "../models/catalog.js";
+import { propNoun } from "../props/words.js";
 import { isGate, isPlatform } from "../rooms/movers.js";
 
 // The game's items by their GI_ names: [name, its group]
@@ -301,6 +302,7 @@ export function thingNoun(t) {
     case "thing": return isGate(t) ? "the gate" : isPlatform(t) ? "the platform" : t.model ? modelName(t.model) : "a thing";
     case "person": return "a person";
     case "sign": return "a sign";
+    case "prop": return "the " + propNoun(t);
     case "item": return `the item ${t.item || ""}`.trim();
     case "boss": return "the boss";
     case "creature": return creatureName(t);

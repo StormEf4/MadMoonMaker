@@ -16,7 +16,10 @@
 // {when(project), line, part, button}, the line and button an empty category shows, the button arming the part).
 // Where a category holds more than tiles can show (every model of the game's), it gives panel, the component drawn in
 // the tiles' place ({project, room, armed, onArm}), and registerParts(prefix, make) answers the part of any id that
-// starts so (make(id): a part, or null). more(project), if given, answers tiles past the parts registered ({id, label,
+// starts so (make(id): a part, or null); found(words) says how many of its own the palette's search finds there, and
+// find(words) has its panel search for them. groups, if given, are its headings ([[id, heading], ...]: a part's "group"
+// is the one it's under, the first where it says none), and note(project, room) a line under its tiles, or null.
+// more(project), if given, answers tiles past the parts registered ({id, label,
 // art, tip}), one for each thing of the project's own: registerParts makes each its part. A part that says keeps: true
 // stays in the maker's hand once it's put (a copy), and says is its line there.
 const categories = [];

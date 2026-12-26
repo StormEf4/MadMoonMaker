@@ -1,7 +1,8 @@
 // The models' pictures (ui/art.js's "model:ID", the enemies' "enemy:KIND", the people's "look:LOOK", the scenery's
-// "piece:KIND" and every tool's and item's icons.js names): each drawn once from the maker's own ROM (a piece of scenery,
-// the kit's own, from makerkit), when a tile of it is on the screen, and kept while the editor's open. Until the ROM's
-// chosen, or where the browser has no WebGL, a drawing of the editor's own stands for it: its own, or its group's.
+// "piece:KIND", the game's own things' "prop:NAME" and every tool's and item's icons.js names): each drawn once from the
+// maker's own ROM (a piece of scenery, the kit's own, from makerkit), when a tile of it is on the screen, and kept while
+// the editor's open. Until the ROM's chosen, or where the browser has no WebGL, a drawing of the editor's own stands for
+// it: its own, or its group's.
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import * as THREE from "../lib/three.js";
 import { Art, SvgArt, artSource, artSvg, registerArtSource } from "../ui/art.js";
@@ -12,6 +13,7 @@ import { firstPicture, keepFirst } from "./first.js";
 import { iconOf } from "./icons.js";
 import { ENEMY_MODELS, PEOPLE, fighterParts, one, placed } from "./stand.js";
 import { load, loadPiece } from "./shelf.js";
+import { propPicture } from "../props/looks.js";
 import { aim } from "./mesh.js";
 
 const SIZE = 128;  // px: a tile's picture on a screen of twice the pixels
@@ -85,6 +87,7 @@ function meant(name) {
     const kinds = ENEMY_MODELS[name.slice(6)];
     return kinds ? { parts: kinds[""] } : null;
   }
+  if (name.startsWith("prop:")) return propPicture(name);
   return iconOf(name);
 }
 
@@ -107,6 +110,8 @@ async function made(it, wanted) {
 function fallback(name) {
   if (artSvg(name)) return name;
   if (name.startsWith("fighter:") && artSvg("boss:" + name.slice(8))) return "boss:" + name.slice(8);
+  const kind = name.startsWith("prop:") && name.split(":").slice(0, 2).join(":");  // (its kind's, whatever its size)
+  if (kind && artSvg(kind)) return kind;
   const it = meant(name);
   const m = it && it.parts && modelOf(it.parts[0].id);
   return "group:" + (m ? m.group : "enemies");
@@ -178,6 +183,7 @@ function ModelArt({ name, size = 40, title, class: cls = "" }) {
 function Stand({ name, size }) {
   useLook();
   const as = fallback(name), it = meant(name), m = it && it.parts && modelOf(it.parts[0].id);
+  if (!it && name.startsWith("prop:")) return html`<${SvgArt} name=${as} size=${size} />`;  // (it has no look: its mark)
   const kind = "stand:" + (m ? m.group.split("/")[0] : it && it.piece ? "props" : "enemies");
   return artSource(kind) ? html`<${Art} name=${kind} size=${size} />` : html`<${SvgArt} name=${as} size=${size} />`;
 }
@@ -214,4 +220,5 @@ registerArtSource("enemy:", source);
 registerArtSource("fighter:", source);
 registerArtSource("look:", source);
 registerArtSource("piece:", source);
+registerArtSource("prop:", source);
 registerArtSource("", { ...source, has: (name) => !!iconOf(name) });

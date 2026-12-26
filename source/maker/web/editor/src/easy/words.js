@@ -3,6 +3,7 @@
 import { creatureName } from "../boss/fighters.js";
 import { modelName } from "../models/catalog.js";
 import { SWITCH_WORDS } from "../people/words.js";
+import { propNoun } from "../props/words.js";
 import { isGate, isPlatform } from "../rooms/movers.js";
 
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
@@ -65,6 +66,7 @@ export function thingWords(t, project) {
   const o = obj(t);
   if (o.kind === "person" && typeof o.name === "string" && o.name) return pretty(o.name);
   if (o.kind === "creature") return "the " + creatureName(o);
+  if (o.kind === "prop") return "the " + propNoun(o);
   if (o.kind === "enemy" && typeof o.enemy === "string") return "the " + pretty(o.enemy).toLowerCase();
   if (o.kind === "item") {
     const it = arr(project && project.items).find((x) => x && (x.id === o.item || x.name === o.item));

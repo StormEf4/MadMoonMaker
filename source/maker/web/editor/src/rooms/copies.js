@@ -14,11 +14,11 @@ import { registerParts } from "./palette.js";
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-// Where a kind of part keeps the flag it sets, and that flag's kind (people/flags.js): a number is made new, a name of
+// Where a kind of part keeps the flags it sets, and each flag's kind (people/flags.js): a number is made new, a name of
 // the project's story kept
-const OWN_FLAGS = { chest: ["flag", "c", 0, 31], switch: ["flag", "s", 1, 126], pot: ["flag", "o", 1, 127],
-                    crate: ["flag", "o", 1, 127], pickup: ["flag", "o", 1, 127], torch: ["flag", "s", 1, 126],
-                    thing: ["flag", "s", 1, 126], creature: ["flag", "s", 1, 126], item: ["once", "s", 1, 126] };
+const SETS = [["flag", "s", 1, 126]], TAKEN = ["flag", "o", 1, 127];
+const OWN_FLAGS = { chest: [["flag", "c", 0, 31]], switch: SETS, pot: [TAKEN], crate: [TAKEN], pickup: [TAKEN], torch: SETS,
+                    thing: SETS, creature: SETS, item: [["once", "s", 1, 126]], prop: [["sets", "s", 1, 126], TAKEN] };
 // (the keys whose value is one of the project's messages, by its name: people.schema.json's)
 const MESSAGES = new Set(["say", "ask", "text", "welcome", "thanks", "no_money", "no_room", "sold_out"]);
 
@@ -72,9 +72,9 @@ function put(ctx) {
     }
     o[k] = made.get(name);
   });
-  const own = OWN_FLAGS[value.kind];
-  if (own && !(value.kind === "torch" && value.lit === "by_switch")) {
-    const [key, kind, lo, hi] = own, was = value[key], uses = sceneUses(store.project, si);
+  const uses = sceneUses(store.project, si);
+  for (const [key, kind, lo, hi] of value.kind === "torch" && value.lit === "by_switch" ? [] : OWN_FLAGS[value.kind] || []) {
+    const was = value[key];
     if (typeof was === "number") value[key] = freeNumber(uses, kind, lo, hi) ?? was;
     else if (was && typeof was.switch === "number") value[key] = { switch: freeNumber(uses, "s", lo, hi) ?? was.switch };
   }

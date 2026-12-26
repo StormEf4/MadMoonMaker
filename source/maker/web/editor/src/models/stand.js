@@ -4,28 +4,14 @@
 import { manifest } from "../manifest.js";
 import { modelList, modelOf } from "./catalog.js";
 import { arr, bodyOf, creatureOf, obj } from "../boss/fighters.js";
+import { at, fire, one, placed, rupee as rupeeAt } from "./part.js";
+import { propPace, propParts, propShaded, propSpin } from "../props/looks.js";
+export { one, placed };
 
-const at = (id, look) => ({ id, look });
-// A part of something made of several: where it stands in it (the world's units), how it's turned there (degrees, the
-// game's order: about z, x, then y) and how big, times its own size (one number, or [wide, tall, deep]). A look here may
-// say what only the game's actor gives a model: "wears" {a segment: a texture's address}, "prim" and "env" (its two
-// colours), "flat" (a picture, unlit), "flow" (how far each of its textures moves a frame)
-export const one = (id, look = null, where = null, size = 1, turn = null) => ({ id, look, at: where, size, turn });
-// How a part's node stands among its fellows
-export function placed(node, p, scale) {
-  if (Array.isArray(p.size)) node.scale.set(...p.size).multiplyScalar(scale);
-  else node.scale.setScalar(scale * (p.size || 1));
-  if (p.at) node.position.set(...p.at);
-  if (p.turn) node.rotation.set(...p.turn.map((a) => a * Math.PI / 180), "YXZ");
-  return node;
-}
 // The enemies' (makerkit/parts/puzzles.py's ENEMIES) as their actors draw them, awake: each kind that has its own look,
 // or "" for all of them. `big` is its actor's scale over its model's own
 const still = (anim, frame = 0) => ({ anim, frame, play: "hold" });
 const foe = (id, big = 1, look = null, up = 0) => [one(id, look, up ? [0, up, 0] : null, big)];
-const FIRE = "gameplay_keep/gEffFire1DL";
-const fire = (prim, env, where, size) => ({ ...one(FIRE, { prim: [...prim, 255], env: [...env, 255], flow: [[0, 0], [0, 20]] },
-  where, size), faces: true });
 // (a keese's eyes are lit but for the fiery one's; the fiery and the icy trail a flame of theirs)
 const keese = (look, ...more) => [one("firefly/gFireKeeseSkel", look, null, 0.5), ...more];
 const RED_EYES = { env: [0, 0, 0, 255], limbs: { 27: { after: [["firefly/gKeeseRedEyesDL"]] } } };
@@ -167,8 +153,7 @@ export const flame = (up, size = 0.0027) => ({ ...one(KEEP + "gEffFire1DL", { pr
   flow: [[0, 0], [0, 20]] }, [0, up, 0], size / 0.015), faces: true });
 // What lies for Link (En_Item00): a rupee or a piece of heart turning, the rest pictures turned to the eye, each at its
 // size and height
-const rupee = (texture, size) => ({ parts: [one(KEEP + "gRupeeDL", { wears: { 8: 0x04061FC0 + texture * 32 } },
-  [0, 750 * size, 0], size / 0.1)], spin: 5.27 });
+const rupee = (texture, size) => ({ parts: [rupeeAt(texture, size)], spin: 5.27 });
 const picture = (texture, size, up) => ({ parts: [{ ...one(KEEP + "gItemDropDL", { wears: { 8: 0x04000000 + texture }, flat: true },
   [0, up * size, 0], size / 0.1), faces: true }] });
 export const PICKUPS = {
@@ -205,6 +190,7 @@ function partsOf(v) {
       [(v.big ? BIG_SWITCHES : SWITCHES)[v.mode || "once"]];
     case "block": return BLOCKS[v.size || "medium"];
     case "pickup": return (PICKUPS[v.item || "rupee_green"] || {}).parts || null;
+    case "prop": return propParts(v);
     case "actor": {  // (an actor of the game's by name: the first whole model of its object)
       const object = v.object || ((manifest && manifest.actor_objects) || {})[v.actor];
       const m = object && modelList().find((x) => x.object === object && !x.piece);
@@ -238,8 +224,9 @@ export function doorParts(kind, lock) {
 
 const whole = (parts) => !!parts && parts.length > 0 && parts.every((p) => p && modelOf(p.id));
 // How wide its round shadow is: what stands or flies, by its model's box
+const SHADED = new Set(["enemy", "person", "thing", "boss", "creature", "pot", "crate", "item"]);
 function shadowOf(v, stand) {
-  if (v.shadow === false || !["enemy", "person", "thing", "boss", "creature", "pot", "crate", "item"].includes(v.kind)) return 0;
+  if (v.shadow === false || !(SHADED.has(v.kind) || (v.kind === "prop" && propShaded(v)))) return 0;
   const m = modelOf(stand.parts[0].id), box = m.box, k = stand.scale[0] * (stand.parts[0].size || 1);
   return Math.min(120, 0.25 * k * (box[3] - box[0] + box[5] - box[2]));
 }
@@ -253,7 +240,8 @@ export function standOfMark(m) {
   }
   const stand = m.type === "thing" ? standOf(m.item) : null;
   return stand && { ...stand, floats: m.item.kind === "enemy" && FLOATS.has(m.item.enemy), shadow: shadowOf(m.item, stand),
-                    spin: m.item.kind === "pickup" ? PICKUPS[m.item.item || "rupee_green"].spin : 0 };
+                    ...(m.item.kind === "prop" ? { spin: propSpin(m.item), pace: propPace(m.item) } :
+                      { spin: m.item.kind === "pickup" ? PICKUPS[m.item.item || "rupee_green"].spin : 0 }) };
 }
 export const LINK = at("link_child/gLinkHumanSkel");
 

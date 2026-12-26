@@ -105,25 +105,33 @@ export function moved(item, n) {
 const yawOf = (deg) => (deg || 0) * Math.PI / 180;  // (the game's yaw 0 faces +z, 90 +x: three's rotation.y)
 
 // The same of one that goes along a path (a marker's "path": the points from its own place, itself the first): there and
-// back, or round and round. A guard on its beat turns the way it walks (z_en_maker_creature.c), at half its speed
+// back, round and round, or there alone, where it breaks. A guard on its beat turns the way it walks
+// (z_en_maker_creature.c), at half its speed; one of the game's own things goes as its actor does (its body's `pace`:
+// models/stand.js). A ball rolls: the last of what's answered is {way, by, rolls}, the way it goes, how far round it is
+// and its radius
 const LOOK = 40;  // (frames it looks about at each point: CREATURE_LOOK_FRAMES)
+function paceOf(m) {
+  const item = m.item;
+  if (m.pace !== undefined) return m.pace;
+  if (item.kind === "creature") return { speed: (m.speed || 5) / 2, rest: LOOK, turns: true };
+  return item.moves === "starts" && item.moves_on !== undefined ? null : { speed: Math.abs(item.speed ?? 40) / 10, rest: 0 };
+}
 export function along(m, n) {
-  const item = m.item, walks = item.kind === "creature", p = m.path;
-  const speed = walks ? (m.speed || 5) / 2 : Math.abs(item.speed ?? 40) / 10;
-  if (!p || p.length < 2 || !(speed > 0) || (item.moves === "starts" && item.moves_on !== undefined)) return null;
-  const stops = item.round ? [...p, p[0]] : [...p, ...p.slice(0, -1).reverse()];
+  const p = m.path, pace = paceOf(m);
+  if (!p || p.length < 2 || !pace || !(pace.speed > 0)) return null;
+  const { speed, rest, turns, rolls } = pace;
+  const stops = m.item.breaks ? p : m.item.round ? [...p, p[0]] : [...p, ...p.slice(0, -1).reverse()];
   const legs = stops.slice(1).map((b, k) => {
     const a = stops[k], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], far = Math.hypot(...d);
-    return { a, d, frames: Math.max(1, Math.ceil(far / speed)), yaw: Math.atan2(d[0], d[2]) };
+    return { a, d, far, frames: Math.max(1, Math.ceil(far / speed)), yaw: Math.atan2(d[0], d[2]) };
   });
-  const wait = walks ? LOOK : 0;
-  let t = n % legs.reduce((s, l) => s + l.frames + wait, 0);
-  for (const { a, d, frames, yaw } of legs) {
-    if (t < frames + wait) {
+  let t = n % legs.reduce((s, l) => s + l.frames + rest, 0);
+  for (const { a, d, far, frames, yaw } of legs) {
+    if (t < frames + rest) {
       const k = Math.min(1, t / frames);
-      return [a.map((v, i) => v + d[i] * k), walks ? { to: yaw } : 0, 0];
+      return [a.map((v, i) => v + d[i] * k), turns ? { to: yaw } : 0, 0, rolls ? { way: yaw, by: (far * k) / rolls, rolls } : null];
     }
-    t -= frames + wait;
+    t -= frames + rest;
   }
   return null;
 }
@@ -200,9 +208,19 @@ function createView(box, answer) {
       m.node.position.set(m.pos[0] + to[0][0], m.pos[1] + to[0][1], m.pos[2] + to[0][2]);
       if (shifts.has(m.node)) m.node.position.add(shifts.get(m.node));
       m.node.rotation.y = to[1] && typeof to[1] === "object" ? to[1].to : m.yaw + to[1];
-      m.body.rotation.z = m.roll + to[2];
+      if (to[3]) rolled(m, to[3]);
+      else m.body.rotation.z = m.roll + to[2];
       if (m.shadow) m.shadow.position.y = m.shadow.userData.floor - to[0][1];
     }
+  }
+
+  // A ball turned about its own middle, as high as it's round, the way it goes
+  const ball = new THREE.Vector3(), axis = new THREE.Vector3();
+  function rolled({ node, body }, { way, by, rolls }) {
+    const a = way - node.rotation.y;
+    body.quaternion.setFromAxisAngle(axis.set(Math.cos(a), 0, -Math.sin(a)), by);
+    ball.set(0, rolls, 0).applyQuaternion(body.quaternion);
+    body.position.set(-ball.x, rolls - ball.y, -ball.z);
   }
 
   function draw() {
@@ -524,11 +542,11 @@ function createView(box, answer) {
       }
     });
     node.userData.moves = body.userData.moves;
-    const goes = m.type === "thing" && m.item && (m.item.kind === "thing" ? m.item.motion === "path" : stand.walks);
+    const goes = m.type === "thing" && m.item && (m.item.kind === "thing" ? m.item.motion === "path" : stand.walks || stand.pace);
     const path = goes && Array.isArray(m.path) ? m.path : null;
     const item = path || (m.type === "thing" && m.item && m.item.kind === "thing" && moved(m.item, 0)) ? m.item : null;
     if (stand.spin || item) {
-      movers.push({ node, body, item, path, speed: stand.speed, shadow, spin: stand.spin, pos: m.pos, yaw: yawOf(m.yaw),
+      movers.push({ node, body, item, path, speed: stand.speed, pace: stand.pace, shadow, spin: stand.spin, pos: m.pos, yaw: yawOf(m.yaw),
                     roll: body.rotation.z });
     }
     loop();

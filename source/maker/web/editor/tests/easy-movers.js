@@ -141,7 +141,7 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
              "floor; the crystal switch connected to the gate opens it, and its bubble says so");
 
   // A platform over the pit, its path across it
-  const plat = await place("puzzles", "platform", await at(9, 4));
+  const plat = await place("platforms", "platform", await at(9, 4));
   if (!plat.path || plat.path.length !== 1 || plat.motion !== "path") fail("the platform put: " + JSON.stringify(plat));
   const stopAt = (k) => page.$eval(`.wp-stop[data-stop="${k}"]`, (e) => {
     const r = e.getBoundingClientRect();

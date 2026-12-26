@@ -188,7 +188,7 @@ export function hintsIn(m, problems, si, ri) {
 // What an effect that waits on nothing is missing, by how it waits
 const WAITS = { lock: "Nothing opens it", appear: "Nothing makes it appear", appears: "Nothing makes it appear",
                 lit: "Nothing lights it", gone: "Nothing makes it go away", shown: "Nothing makes it show up",
-                moves: "Nothing sets it off", opens: "Nothing opens it" };
+                moves: "Nothing sets it off", stops: "Nothing stops it", opens: "Nothing opens it" };
 
 // A spot inside room p, on its side toward room q
 function towards(p, q) {

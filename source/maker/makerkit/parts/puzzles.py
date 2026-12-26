@@ -205,6 +205,37 @@ def switch_flag(ref, where, what="its flag", key="flag"):
     return ref
 
 
+def flag_from_start(ctx, where, key="flag"):
+    """The scene's switch flag that's set as Link comes into it (the runtime does it: its ModMakerScene's `on`), for what
+    the game has appear on one: the last of the cycle's that nothing in the scene's project names"""
+    rt, scene = ctx.runtime, ctx.scene
+    need(scene is not None, f"{where}: in a scene of the game's it needs a switch flag (\"{key}\")", key, "prop-flag")
+    if not scene.on:
+        need(rt.has("MOD_MAKER_SCENE_ON"), f"{where}: one that's there from the start needs a newer runtime (build it "
+                                           "again), or a switch flag", key, "runtime-old")
+        named = set(flags_named(scene.desc))
+        scene.on = next((n for n in range(rt.value("MOD_MAKER_SCENE_ON"), 0, -1) if n not in named), 0)
+        need(scene.on, f"{where}: the scene's switch flags are all used, and it needs one of its own to be there from "
+                       f"the start: free one of 1 to {rt.value('MOD_MAKER_SCENE_ON')}", key, "switch-flag")
+    return scene.on
+
+
+FLAG_KEYS = {"switch", "flag", "key", "sets", "appear", "appears_on", "gone_on", "moves_on", "stops_on"}
+
+
+def flags_named(v):
+    """Every number a scene's description gives as a switch flag, or may (a pot's is a collectible's: no matter)"""
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if k in FLAG_KEYS and isinstance(x, int):
+                yield x
+            else:
+                yield from flags_named(x)
+    elif isinstance(v, list):
+        for x in v:
+            yield from flags_named(x)
+
+
 def collectible_flag(item, where):
     n = item.get("flag")
     if n is None:

@@ -24,7 +24,7 @@ function asking(m, look) {
     out.faces = m.faces.map(([, faces], k) => Math.max(0, faces.findIndex((f) => f[0] === l.faces[k])));
   }
   if (m.paints && Array.isArray(l.paints)) out.paints = l.paints;
-  for (const k of ["wears", "prim", "env", "flat", "combine", "lod", "act"]) if (l[k]) out[k] = l[k];  // (stand.js's own: no project's)
+  for (const k of ["wears", "prim", "env", "flat", "cloud", "combine", "lod", "act"]) if (l[k]) out[k] = l[k];  // (stand.js's own: no project's)
   if (l.limbs) {  // (its lists by the models' names)
     const list = (a) => (typeof a === "string" ? modelOf(a).at[0] : a);
     out.limbs = Object.fromEntries(Object.entries(l.limbs).map(([n, how]) => [n, { ...how,

@@ -1,8 +1,9 @@
 // The make lane's palette (EASY.md, "Shared pieces": src/rooms/palette.js): every category of simple mode's palette, in
-// its order (the other lanes put their parts in theirs), and the parts this lane owns: the things (chest, pot, crate,
-// sign, pickup, crystal), one enemy for each enemy the format offers, the scenery (the kit's pieces) and the puzzles
-// (switch, torch, push block: each in one place, the puzzles, as the parts a maker connects). Each is put through the store as one step of the undo,
-// with defaults that check clean (model.js's newThing), and answers the pointer of what it made.
+// its order (the other lanes put their parts in theirs: the game's own things, props/parts.js's, in most of them), and
+// the parts this lane owns: the things (chest, pot, crate, sign, pickup, crystal), one enemy for each enemy the format
+// offers, the scenery (the kit's pieces), the puzzles (switch, torch, push block, gate: each in one place, the puzzles,
+// as the parts a maker connects) and the moving platform. Each is put through the store as one step of the undo, with
+// defaults that check clean (model.js's newThing), and answers the pointer of what it made.
 import { lookArt } from "../boss/body.js";
 import { creatureName, creatureOf } from "../boss/fighters.js";
 import { join } from "../lib/pointer.js";
@@ -13,18 +14,25 @@ import { itemArt } from "../items/pics.js";
 import { modelArt, modelName } from "../models/catalog.js";
 import { freeNumber, sceneUses } from "../people/flags.js";
 import { ENEMIES } from "../people/words.js";
+import { propArt } from "../props/looks.js";
+import { GROUPS, propTitle } from "../props/words.js";
 import { registerCategory, registerPart } from "./palette.js";
 import { PIECE_KINDS, brushParts, cellMiddle, gridOf, isCell, letterAt, newThing, spawnHere } from "./model.js";
 import { isGate, isPlatform, newGate, newPlatform } from "./movers.js";
-import { carriesOver, isGrid, isHung, nearestWall, standsAt, wallsBy } from "./spots.js";
+import { rowOf } from "../props/table.js";
+import { carriesOver, hangsAt, isGrid, isHung, nearestWall, standsAt, wallsBy, waterAt } from "./spots.js";
 
 export const CATEGORIES = [
   { id: "ground", label: "Ground", order: 10, tip: "Floors at a height, pits, water, stairs, slopes and walls" },
-  { id: "scenery", label: "Scenery", order: 20, tip: "Ruins, statues, trees, fountains, furniture" },
-  { id: "things", label: "Things", order: 30, tip: "Chests, pots, crates, signs, pickups and crystals" },
+  { id: "scenery", label: "Scenery", order: 20, tip: "Ruins, statues, fountains, furniture, light and weather" },
+  { id: "nature", label: "Nature", order: 22, tip: "Trees, grass, flowers and animals" },
+  { id: "things", label: "Things", order: 30, tip: "Chests, pots, crates, signs, pickups: what Link opens, breaks and " +
+    "picks up" },
   { id: "enemies", label: "Enemies", order: 40, tip: "Creatures that fight Link" },
-  { id: "puzzles", label: "Puzzles", order: 50, tip: "Switches, torches, push blocks, gates, moving platforms and " +
-    "rules: the parts you connect to what they open" },
+  { id: "traps", label: "Traps", order: 44, tip: "Boulders, blades, fire, ice and wind, all by themselves" },
+  { id: "platforms", label: "Platforms", order: 46, tip: "What Link stands on, rides and climbs" },
+  { id: "puzzles", label: "Puzzles", order: 50, tip: "Switches, torches, push blocks, gates and rules, and what's in " +
+    "Link's way: the parts you connect to what they open" },
   { id: "doors", label: "Doors", order: 60, tip: "Doors, bars and where Link starts" },
   { id: "people", label: "People", order: 70, tip: "People to talk to" },
   { id: "boss", label: "Boss", order: 80, tip: "The dungeon's boss" },
@@ -33,10 +41,10 @@ export const CATEGORIES = [
     empty: { when: (p) => !(p && Array.isArray(p.items) && p.items.length), part: "item:new", button: "Make an item",
              line: "No items of your own yet: make one, put it where Link finds it, then paint it and say what it does." } },
 ];
-for (const c of CATEGORIES) registerCategory({ ...c, art: `cat:${c.id}` });
+for (const c of CATEGORIES) registerCategory({ ...c, art: `cat:${c.id}`, groups: GROUPS[c.id] });
 
 // The things and the puzzles, each in the palette's order: [kind, name, tip]. A part is in one category only: the
-// switches, the torch, the push block, the gate and the moving platform are puzzles, the parts a maker connects
+// switches, the torch, the push block and the gate are puzzles, the parts a maker connects
 export const THING_PARTS = [
   ["chest", "Chest", "Holds a treasure: Link opens it"],
   ["pot", "Pot", "Link lifts it and throws it; it breaks"],
@@ -101,7 +109,7 @@ function enemyKinds() {
 
 const sameCell = (a, b) => Array.isArray(a) && Array.isArray(b) && a[0] === b[0] && a[1] === b[1];
 const SNAP = 10;
-const snap = (v) => Math.round(v / SNAP) * SNAP;
+export const snap = (v) => Math.round(v / SNAP) * SNAP;
 
 // Whether something already stands on a cell (a thing, a piece, a start point), besides ctx.self (the part moved there,
 // the start point put again); what hangs on a wall is in nobody's way
@@ -141,7 +149,7 @@ export function fitsThing(ctx) {
 }
 
 // A moving platform's: over a floor or a pit
-const fitsRide = (ctx) => onFloor(ctx, true) || (isGrid(ctx.room) && taken(ctx) ? "Something's already there" : null);
+export const fitsRide = (ctx) => onFloor(ctx, true) || (isGrid(ctx.room) && taken(ctx) ? "Something's already there" : null);
 
 // A hung thing's: over a floor, beside a wall, nothing else hung on it there (`up`, how high it hangs)
 export function fitsWall(ctx, up = 60) {
@@ -175,19 +183,25 @@ export function fitsStart(ctx) {
     null;
 }
 
+// What's for water: over a pool, nothing else there
+export const fitsWater = (ctx) => onFloor(ctx) || (waterAt(ctx.room, ctx.cell) === null ? "It goes in water: put it on a " +
+  "pool" : taken(ctx) ? "Something's already there" : null);
+
 // Where a part already put can be moved: the same as putting it there ("piece", "spawn" or "thing"; ctx.self, the part)
 export function fitsMove(ctx, type) {
   if (type === "thing" && isHung(ctx.self)) {
-    return onFloor(ctx) || (wallsBy(ctx.room, ctx.cell).length ? null : "It hangs on a wall: put it beside one");
+    return onFloor(ctx) || (wallsBy(ctx.room, ctx.cell, hangsAt(ctx.self)).length ? null :
+      "It hangs on a wall: put it beside one");
   }
-  return (type === "piece" ? fitsPiece : type === "spawn" ? fitsStart : carriesOver(ctx.self) ? fitsRide :
+  const wet = type === "thing" && isGrid(ctx.room) && !!(rowOf(ctx.self) || {}).water;
+  return (type === "piece" ? fitsPiece : type === "spawn" ? fitsStart : carriesOver(ctx.self) ? fitsRide : wet ? fitsWater :
     fitsThing)(ctx);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Putting a part
 
-function append(listPtr, value, label) {
+export function append(listPtr, value, label) {
   const list = store.get(listPtr);
   if (Array.isArray(list)) store.insert(join(listPtr, "-"), value, label);
   else store.set(listPtr, [value], label);
@@ -230,7 +244,7 @@ PUZZLE_PARTS.forEach(([kind, label, tip], i) => registerPart({
   place: putThing(kind, label), fits: fitsThing,
 }));
 
-const inSquares = (project, room) => !!room && isGrid(room);  // (a wall to hang on, a way to shut: a room of squares')
+export const inSquares = (project, room) => !!room && isGrid(room);  // (a wall to hang on, a way to shut: a room of squares')
 const wallAt = (ctx) => (ctx.cell && isGrid(ctx.room) ? nearestWall(ctx.room, ctx.cell, ctx.at) : null);
 STRUCK.forEach(([type, label, tip], i) => registerPart({
   id: "switch:" + type, category: "puzzles", label, art: "switch:" + type, tip, order: 12 + 2 * i,
@@ -253,7 +267,7 @@ registerPart({
   }),
 });
 registerPart({
-  id: "platform", category: "puzzles", label: "Moving platform", art: "platform", order: 50, fits: fitsRide,
+  id: "platform", category: "platforms", group: "ride", label: "Moving platform", art: "platform", order: 5, fits: fitsRide,
   tip: "Carries Link along its path: over a pit, or up to a ledge. Drag the path's points where it should go",
   place: (ctx) => store.batch("put a moving platform", () => append(join(ctx.ptr, "put"), newPlatform(ctx.room, ctx))),
 });
@@ -284,6 +298,7 @@ export function artOf(v, type) {
   if (v.model && (kind === "thing" || kind === "person")) return modelArt(v.model, v.model_look);
   if (kind === "boss") return lookArt(v.look);
   if (kind === "creature") return lookArt(creatureOf(v).look);
+  if (kind === "prop") return propArt(v);
   const tries = kind === "enemy" ? [`enemy:${v.enemy}`] : kind === "person" ? [`look:${v.look || "man"}`, "person"] :
     kind === "item" ? [itemArt(store.project, v.item), "item"] :
       kind === "chest" && v.size === "ornate" ? ["chest:ornate", kind] :
@@ -307,6 +322,7 @@ export function wordsOf(v, type) {
   if (struck) return struck[1];
   if (kind === "enemy") return (ENEMY_PARTS[v.enemy] || ["An enemy"])[0];
   if (kind === "creature") return creatureName(v);
+  if (kind === "prop") return propTitle(v);
   const t = [...THING_PARTS, ...PUZZLE_PARTS].find(([k]) => k === kind);
   const name = typeof v.name === "string" && v.name ? ` (${v.name})` : "";
   return (t ? t[1] : NAMES[kind] || "A part") + name;

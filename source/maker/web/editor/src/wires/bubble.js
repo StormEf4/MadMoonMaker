@@ -23,6 +23,10 @@ import { COMMON_CHEST, FEW_CHEST, itemArt } from "./art.js";
 import { modelArt } from "../models/catalog.js";
 import { ModelBody } from "../models/settings.js";
 import { ItemPic, itemLabel, itemRef, projectItem } from "../items/pics.js";
+import { PropBody } from "../props/bubble.js";
+import { propArt } from "../props/looks.js";
+import { homeOf } from "../props/parts.js";
+import { isProp, setsFlag } from "../props/table.js";
 import { isGate, isPlatform, turnedTo } from "../rooms/movers.js";
 import { hasPath, isGrid, nearestWall, pathOf } from "../rooms/spots.js";
 import { arr, causeWords, causesFor, doorName, keyOf, linkWords, obj, partName, ruleWords, whereWords } from "./model.js";
@@ -174,15 +178,15 @@ function ChestBody({ m, si, ri, ptr, t, end }) {
     <//>`}`;
 }
 
+const DropRow = ({ ptr, t }) => html`<${Row} label="What's inside">
+  <${Choice} label="what's inside" cols=${6} size=${24} value=${t.drop || "nothing"} options=${DROPS.map(([id, w]) =>
+    ({ id, art: itemArt(id), label: w }))} onPick=${(v) => setter(ptr)({ drop: v === "nothing" ? undefined : v },
+    "put " + wordsOf(DROPS, v).toLowerCase() + " in it")} />
+  <div class="wb-holds"><b>${wordsOf(DROPS, t.drop || "nothing")}</b></div><//>`;
+
 function DropBody({ ptr, t }) {
   const set = setter(ptr);
-  return html`
-    <${Row} label="What's inside">
-      <${Choice} label="what's inside" cols=${6} size=${24} value=${t.drop || "nothing"} options=${DROPS.map(([id, w]) =>
-        ({ id, art: itemArt(id), label: w }))} onPick=${(v) => set({ drop: v === "nothing" ? undefined : v },
-        "put " + wordsOf(DROPS, v).toLowerCase() + " in it")} />
-      <div class="wb-holds"><b>${wordsOf(DROPS, t.drop || "nothing")}</b></div>
-    <//>
+  return html`<${DropRow} ptr=${ptr} t=${t} />
     ${t.kind === "crate" ? html`<${Row} label="Size">
       <${Choice} label="size" value=${t.big ? "big" : "small"} options=${[
         { id: "small", art: "block:small", label: "Small" },
@@ -520,7 +524,7 @@ export function LockPick({ m, si, ri, ptr, d, end }) {
   for (const j of rooms) {
     if (j < 0) continue;
     for (const e of m.ends.values()) {
-      if (e.type === "thing" && e.ri === j && obj(e.value).kind === "switch") switches.push(e);
+      if (e.type === "thing" && e.ri === j && (obj(e.value).kind === "switch" || setsFlag(e.value))) switches.push(e);
     }
   }
   const withEnemies = rooms.filter((j) => j >= 0 && arr(obj(arr(m.scene.rooms)[j]).put).some(isFoe));
@@ -574,6 +578,7 @@ const KIND_ART = { chest: "chest:small", torch: "torch:lit", block: "block:mediu
 export const partArt = (t) => {
   const o = obj(t);
   if (o.model && (o.kind === "thing" || o.kind === "person")) return modelArt(o.model, o.model_look);
+  if (isProp(o)) return propArt(o);
   if (o.kind === "enemy") return "enemy:" + o.enemy;
   if (o.kind === "boss") return lookArt(o.look);
   if (o.kind === "creature") return lookArt(creatureOf(o).look);
@@ -599,7 +604,7 @@ const COPY = html`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="t
   <path d="M15.5 5.5v-2h-12v12h2" stroke-linecap="round" /></svg>`;
 
 const TURNS = new Set(["chest", "torch", "block", "switch", "enemy", "person", "sign", "thing", "pot", "crate",
-                       "pickup", "boss", "item", "actor", "creature"]);
+                       "pickup", "boss", "item", "actor", "creature", "prop"]);
 
 export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st }) {
   const card = useRef(null);
@@ -668,11 +673,12 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
         }
       }
     }
-    if (!at) {  // (a room as big as the view: beside the part, off the stops of its path where it goes along one)
+    if (!at) {  // (a room as big as the view: beside the part, off its path's stops, or the way it's pushed home)
       const beside = [sx + 30, sx - 30 - W].filter((l) => l >= 8 && l + W <= w - 8);
       const tries = beside.length ? beside : [Math.max(8, Math.min(w - W - 8, sx - W / 2))];
-      const stops = kind === "thing" && hasPath(value) ? pathOf(arr(m.scene.rooms)[ri], value).filter(Boolean)
-        .map(([x, y, z]) => plan.toScreen(x, z, y)) : [];
+      const room = arr(m.scene.rooms)[ri], home = kind === "thing" && homeOf(room, value);
+      const stops = (home ? [0.35, 0.7, 1].map((k) => home.from.map((n, i) => n + (home.to[i] - n) * k)) : kind === "thing" &&
+        hasPath(value) ? pathOf(room, value).filter(Boolean) : []).map(([x, y, z]) => plan.toScreen(x, z, y));
       if (stops.length) tries.push(w - W - 8, 8);
       const over = ([l, t]) => stops.filter(([x, y]) => x > l - 18 && x < l + W + 18 && y > t - 18 && y < t + ch + 18).length;
       at = tries.map((l) => clear(l, top)).reduce((a, b) => (over(b) < over(a) ? b : a));
@@ -694,7 +700,7 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
   };
   const connecting = st.connecting && st.connecting.ri === ri && end && st.connecting.cause.id === end.id;
   const canCause = kind === "room" || (kind === "thing" && (["switch", "torch", "event"].includes(t.kind) ||
-    keyOf(t) || isFoe(t)));
+    keyOf(t) || isFoe(t) || setsFlag(t)));
   const startConnect = () => {
     const cause = isFoe(t) ? m.roomEnd(ri) : end;
     sfx("pick");
@@ -747,6 +753,10 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
   else if (t.kind === "person" || t.kind === "boss" || t.kind === "creature" || t.kind === "item") body = html`<${OpenBody} ...${props} />`;
   else if (t.kind === "event") body = html`<${RuleBody} ...${props} rule=${rule} />`;
   else if (t.kind === "thing") body = html`<${ThingBody} key=${ptr} ...${props} />`;
+  else if (isProp(t)) {
+    body = html`<${PropBody} key=${ptr} ...${props} set=${setter(ptr)} Row=${Row} Choice=${Choice} Links=${Links}
+      DropRow=${DropRow} />`;
+  }
   if (keyOf(t)) {
     body = html`${body}<${Row} label="It opens"><${Links} m=${m} si=${si} ri=${ri} end=${end} from />
       ${!m.links.some((l) => l.from.id === end.id) ? html`<p class="wb-quiet">No door yet: Connect it to the door it
@@ -756,7 +766,7 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
   return html`
     <div class=${"wb" + (connecting ? " small" : "")} ref=${away} data-bubble=${kind === "thing" ? t.kind : kind} data-ptr=${ptr || ""}
       onPointerDown=${(e) => e.stopPropagation()} onWheel=${(e) => e.stopPropagation()}>
-      <header class="wb-head"><${Art} name=${art} size=${36} title=${name} /><h3>${name}</h3>
+      <header class="wb-head"><${Art} name=${art} size=${36} title=${name} /><h3 class=${name.length > 13 ? "long" : ""}>${name}</h3>
         ${kind === "thing" && !connecting && copyable(ptr) ? html`<button type="button" class="wb-copy" data-act="copy"
           title="Copy it as it's set up, to put again (Ctrl+D)" aria-label="Copy it" onClick=${() => {
             if (takeCopy(ptr)) hold({ type: "part", id: "copy" });

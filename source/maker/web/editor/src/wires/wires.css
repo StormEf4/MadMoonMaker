@@ -80,6 +80,7 @@
 .wb-head { display: flex; align-items: center; gap: 8px; padding: 8px 6px 4px 10px; }
 .wb-head h3 { margin: 0; font: 700 18px/1.2 var(--title); flex: 1; min-width: 0; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }
+.wb-head h3.long { font-size: 15.5px; }
 .wb-close, .wb-copy { flex: none; width: 32px; height: 32px; border: 0; border-radius: var(--pl-r-small); background: transparent;
   color: var(--ink-2); font-size: 20px; line-height: 1; cursor: pointer;
   transition: background var(--dur-quick), transform var(--dur-press) var(--ease-out); }

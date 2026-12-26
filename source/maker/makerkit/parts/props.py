@@ -54,8 +54,8 @@ HOOKSHOT_COLOURS = {"blue": 0, "sand": 0x40, "green": 0x80, "white": 0xC0}
 # given its way back too; "one_way": it only ever goes there and back; "straight": one point, along the room's x, its z
 # or straight up.
 # A flag's: where its number goes ("at", 7 bits, or "rot" the rotation it is), what it adds "with" it, and with none:
-# "none", or "needed" (it can't do without: True, or the field it goes with), "unset" its plain rotations then; "only"
-# the variant that has it.
+# "none", or "needed" (it can't do without: True, or the field it goes with), "unset" its plain rotations then, or
+# "start": it's there from the start, on the scene's flag that's set as Link comes in; "only" the variant that has it.
 # "keep": the keep its model is in; "water": it's in water, "top" floating on it; "hangs": from the ceiling, that far
 # under it; "wall": it's for a wall; "up": how high over its spot it is (its model's own depth); "objects": more its
 # room loads. A keep's, and the objects', may be by variant.
@@ -83,7 +83,7 @@ PROPS = {
     "water_jet": P("ACTOR_OBJ_HUNSUI", {"steady": 4 << 12, "bobs": 2 << 12}),
     "lens_platform": P("ACTOR_OBJ_VISIBLOCK", up=20),
     "ladder": P("ACTOR_BG_LADDER", size={"short": 0, "medium": 1, "tall": 2, "tallest": 3},
-                appears_on={"at": 8, "needed": True}),
+                appears_on={"at": 8, "start": True}),
     # What the hookshot takes, and the Deku flower
     "hookshot_post": P("ACTOR_OBJ_HSBLOCK", {"still": 0, "rises": 1}, moves_on={"at": 8, "only": "rises", "needed": True},
                        colour=HOOKSHOT_COLOURS),
@@ -266,7 +266,7 @@ def put_prop(ctx, item, where):
         plain.update(pushed(item, where))
     for key in FLAGS:
         if key in row:
-            more, turned = flag_of(row[key], item, key, variant, where)
+            more, turned = flag_of(ctx, row[key], item, key, variant, where)
             params, plain = params + more, dict(plain, **turned)
     if "drop" in row:
         drop = puzzles.choice(item, "drop", puzzles.DROPS, "nothing", where)
@@ -324,7 +324,7 @@ def rise(room, item):
     return up if isinstance(up, (int, float)) else 0
 
 
-def flag_of(flagged, item, key, variant, where):
+def flag_of(ctx, flagged, item, key, variant, where):
     """A switch flag of its: (its bits, its plain rotation)"""
     if "only" in flagged and variant != flagged["only"]:
         need(item.get(key) is None, f"{where}: only one that {flagged['only']} has a \"{key}\"", key)
@@ -332,6 +332,8 @@ def flag_of(flagged, item, key, variant, where):
     if item.get(key) is None:
         needed = flagged.get("needed") if flagged.get("needed") != "cells" else item.get("cells", 1)
         need(not needed, f"{where}: it needs a switch flag (\"{key}\")", key, "prop-flag")
+        if "start" in flagged:
+            return puzzles.flag_from_start(ctx, where, key) << flagged["at"], {}
         return flagged.get("none", 0) + flagged.get("without", 0), flagged.get("unset", {})
     n = puzzles.switch_flag(item[key], where, "its flag", key)
     need(n != flagged.get("none"), f"{where}: its flag is 0 to {n - 1}", key)

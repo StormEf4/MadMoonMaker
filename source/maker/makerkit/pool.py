@@ -18,7 +18,7 @@ class Pool:
     def __init__(self, runtime):
         self.runtime = runtime
         self.data = bytearray(HEADER_SIZE)
-        self.scenes = {}   # the maker's scene number -> ((vromStart, vromEnd) of its file, titleTextId, drawConfig)
+        self.scenes = {}   # the maker's scene number -> ((vromStart, vromEnd) of its file, titleTextId, drawConfig, on)
         self.tables = {}   # table id -> (offset, count, size)
         self.text = (0, 0)
         self.text_count = 0
@@ -52,8 +52,8 @@ class Pool:
             self.data.append(0)
         head = bytearray(struct.pack(">IHHII", MAGIC, FORMAT, 0, rt.id, len(self.data)))
         for n in range(rt.value("MOD_MAKER_SCENE_SLOTS")):
-            vroms, title, draw = self.scenes.get(n, ((0, 0), 0, 0))
-            head += struct.pack(">IIHB5x", vroms[0], vroms[1], title, draw)
+            vroms, title, draw, on = self.scenes.get(n, ((0, 0), 0, 0, 0))
+            head += struct.pack(">IIHBB4x", vroms[0], vroms[1], title, draw, on)
         head += struct.pack(">IIHHHBB", self.text[0], self.text[1], self.text_count, self.start, self.test_start, 0,
                             self.begin)
         for t in range(rt.value("MOD_MAKER_TABLES")):

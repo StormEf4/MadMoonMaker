@@ -158,11 +158,15 @@ typedef struct ModMakerSongRec {
     /* 0x2F */ u8 pad;
 } ModMakerSongRec; // size = 0x30
 
+#define MOD_MAKER_SCENE_ON 0x3F // The last switch flag that's the cycle's: what ModMakerScene's `on` may be
+
 typedef struct ModMakerScene {
     /* 0x0 */ ModMakerFile file; // Its scene file (none: the runtime's stand-in)
     /* 0x8 */ u16 titleTextId;   // Its title card's text, a project message's id (0: none)
     /* 0xA */ u8 drawConfig;     // SCENE_DRAW_CFG_*
-    /* 0xB */ u8 pad[5];
+    /* 0xB */ u8 on;             // A switch flag set as the scene's entered, 1 to MOD_MAKER_SCENE_ON (0: none): what the
+                                 // game has appear on a flag is there from the start on it
+    /* 0xC */ u8 pad[4];
 } ModMakerScene; // size = 0x10
 
 // How a new file of the game begins (the header's `begin`; makerkit's "begin")

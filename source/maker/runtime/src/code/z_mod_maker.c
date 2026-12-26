@@ -692,6 +692,27 @@ ModMakerCast* ModMaker_CastOf(s32 person) {
 }
 
 /**
+ * The project's scene's own flag that's set from the start (ModMakerScene's on), before the scene's flags are read
+ */
+static void ModMaker_FlagOn(s32 scene) {
+    CycleSceneFlags* flags = &gSaveContext.cycleSceneFlags[scene];
+    s32 on;
+    s32 i;
+
+    for (i = 0; i < MOD_MAKER_SCENES; i++) {
+        on = gModMaker.header.scene[i].on;
+        if ((scene != sScenes[i]) || (on == 0) || (on > MOD_MAKER_SCENE_ON)) {
+            continue;
+        }
+        if (on < 0x20) {
+            flags->switch0 |= 1 << on;
+        } else {
+            flags->switch1 |= 1 << (on - 0x20);
+        }
+    }
+}
+
+/**
  * A new scene, before the place module's start: the place records whose scene it is registered as its lines (none:
  * the registered table taken away)
  */
@@ -702,6 +723,8 @@ void ModMaker_OnSceneStart(PlayState* play) {
     s32 scene = Play_GetOriginalSceneId(play->sceneId);
     s32 n = 0;
     s32 i;
+
+    ModMaker_FlagOn(scene);
 
     // A cutscene's cast given back (its cutscene went with the last scene)
     for (i = 0; i < MOD_MAKER_CAST; i++) {

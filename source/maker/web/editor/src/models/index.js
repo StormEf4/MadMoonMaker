@@ -6,7 +6,7 @@ import { fitsThing, putThing } from "../rooms/easy-parts.js";
 import { setBodies } from "../rooms/room3d.js";
 import { onRom } from "../app/rom.js";
 import { fittingSize, modelArt, modelOf, readable, usualSolid } from "./catalog.js";
-import { ModelsPanel } from "./picker.js";
+import { ModelsPanel, modelsFound, searchModels } from "./picker.js";
 import { bodyOf } from "./shelf.js";
 import { standOfMark } from "./stand.js";
 import "./art.js";
@@ -20,7 +20,7 @@ if (typeof document !== "undefined" && !document.querySelector("link[data-part=m
   document.head.appendChild(link);
 }
 
-registerCategory({ id: "models", label: "Models", order: 35, panel: ModelsPanel,
+registerCategory({ id: "models", label: "Models", order: 35, panel: ModelsPanel, found: modelsFound, find: searchModels,
                    tip: "Everything in the game to put in your rooms: people, animals, furniture, trees, whole houses" });
 
 registerParts("model:", (id) => {

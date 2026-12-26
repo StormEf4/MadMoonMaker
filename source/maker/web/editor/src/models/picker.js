@@ -91,6 +91,10 @@ export function Shelf({ value, onPick, only = null, keep = null, cols = 3 }) {
   </div>`;
 }
 
+// The palette's own search, gone on with among the models: how many it finds, and the shelf left searching for them
+export const modelsFound = (words) => findModels({ game: prefs.game, words }).length;
+export const searchModels = (words) => Object.assign(prefs, { words, group: null });
+
 // The palette's Models: a tile is what the maker holds, as any part's
 export function ModelsPanel({ armed, onArm }) {
   const held = armed && armed.type === "part" && String(armed.id).startsWith("model:") ? armed.id.slice(6) : null;

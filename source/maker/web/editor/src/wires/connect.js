@@ -13,6 +13,7 @@ import { join } from "../lib/pointer.js";
 import { store } from "../store.js";
 import { freeNumber, keyValue, sceneUses } from "../people/flags.js";
 import * as g from "../map/geometry.js";
+import { needOf, setsFlag, waitsKey } from "../props/table.js";
 import { isGate, opening } from "../rooms/movers.js";
 import { arr, effectWords, causeWords, endName, keyOf, linkWords, obj, readScene, roomIndex, roomName,
          switchNum } from "./model.js";
@@ -72,7 +73,8 @@ function canHear(m, effect, key) {
   if (key.startsWith("s:")) {
     if (effect.type === "door") return effect.kind !== "boss";
     const t = obj(store.get(effect.ptr));
-    return ["chest", "torch", "block", "thing"].includes(t.kind) && !(t.kind === "chest" && t.size === "ornate");
+    return (["chest", "torch", "block", "thing"].includes(t.kind) && !(t.kind === "chest" && t.size === "ornate")) ||
+      !!waitsKey(t);
   }
   if (key.startsWith("r:")) {
     const j = +key.slice(2);
@@ -108,7 +110,18 @@ function hear(si, effect, key, { room = null, appears = false } = {}) {
   else if (t.kind === "thing") {  // (what goes along a path starts to, a gate or whatever goes on a flag goes, the rest
     if (t.moves_on !== undefined) put(effect.ptr, { moves_on: value });  // show up)
     else put(effect.ptr, t.model && t.motion === "path" ? { moves_on: value, moves: "starts" } : { need: value });
-  }
+  } else if (waitsKey(t)) put(effect.ptr, waiting(t, value));
+}
+
+// One of the game's own things made to wait on a flag, or on none: one that can't do without waits on a flag nothing
+// sets. (A hookshot post that waits is one that rises)
+const waiting = (t, value) => ({ [waitsKey(t)]: value, ...(t.prop === "hookshot_post" ? { variant: value && "rises" } : {}) });
+const waitsNot = (si, t) => (t.prop !== "hookshot_post" && needOf(t, waitsKey(t)) ?
+  { [waitsKey(t)]: { switch: freeSwitch(si) } } : waiting(t, undefined));
+// It does what it does from the start, or as what it's connected to happens
+export function setWaits(si, ptr, waits) {
+  const t = obj(store.get(ptr)), on = t[waitsKey(t)] ?? { switch: freeSwitch(si) };
+  store.set(ptr, patch(t, waiting(t, waits ? on : undefined)), "change what happens to it");
 }
 
 // What a thing does as what it's connected to happens: "shown" (it's there from then on), one of its "moves", or null,
@@ -134,6 +147,7 @@ function unhear(si, effect) {
   else if (t.kind === "torch") put(effect.ptr, { lit: "lit", flag: undefined });
   else if (t.kind === "block") put(effect.ptr, { gone_on: undefined, appears_on: undefined });
   else if (t.kind === "thing") put(effect.ptr, isGate(t) ? { moves_on: { switch: freeSwitch(si) } } : HAPPENS);
+  else if (waitsKey(t)) put(effect.ptr, waitsNot(si, t));
   return true;
 }
 
@@ -160,6 +174,12 @@ function causeKey(si, cause) {
   }
   if (t.kind === "chest") return "c:" + (typeof t.flag === "object" ? obj(t.flag).chest : t.flag);
   if (t.kind === "thing" && t.touch === "flag" && t.flag !== undefined) return keyOfFlag(t.flag);
+  if (setsFlag(t)) {
+    if (switchNum(t.sets) !== null) return "s:" + switchNum(t.sets);
+    const n = freeSwitch(si);
+    put(ptr, { sets: { switch: n } });
+    return "s:" + n;
+  }
   return null;
 }
 const keyOfFlag = (v) => (typeof v === "string" ? "p:" + v : switchNum(v) !== null ? "s:" + switchNum(v) :
@@ -372,15 +392,16 @@ export function cutWait(si, link) {
   return { ok: true };
 }
 
-// A cause that no longer causes anything gives back what it took: a torch lit by Link that set a flag for no one
+// A cause that no longer causes anything gives back what it took: a torch lit by Link that set a flag for no one, a thing
+// of the game's own that needn't set one
 function freeCause(si, cause) {
   if (cause.type !== "thing") return;
-  const t = obj(store.get(cause.ptr));
-  if (t.kind !== "torch" || t.lit !== "sets_switch") return;
+  const t = obj(store.get(cause.ptr)), lit = t.kind === "torch" && t.lit === "sets_switch";
+  if (!lit && needOf(t, "sets") !== false) return;
   const m = readScene(store.project, si);
-  const key = "s:" + switchNum(t.flag);
+  const key = "s:" + switchNum(lit ? t.flag : t.sets);
   if (!m.listen.some((l) => l.key === key) && !m.rules.some((r) => r.sources.some((s) => s.key === key))) {
-    put(cause.ptr, { lit: "unlit", flag: undefined });
+    put(cause.ptr, lit ? { lit: "unlit", flag: undefined } : { sets: undefined });
   }
 }
 

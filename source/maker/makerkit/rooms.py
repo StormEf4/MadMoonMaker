@@ -859,6 +859,7 @@ class Translation:
                 self.bad.add(i)
                 self.bad_names.add(r.get("name", f"room{i}") if isinstance(r, dict) else i)
         self.ways, self.exits, self.spawns, self.water, self.paths = [], [], [], [], []
+        self.on = 0  # (a switch flag that's set as the scene's entered, 0 for none: parts/puzzles.py's flag_from_start)
         self.col = None  # (the scene's collision, once checked: makerkit's meter reads it)
         self.music, self.cameras, self.entrances = desc.get("music", "NA_BGM_NO_MUSIC"), {}, 0
 

@@ -751,7 +751,7 @@ function EasyRoom({ ptr, si, ri }) {
   S.current.fit = fit;
 
   // The keys: Escape stops, Delete takes the chosen part away, Q and E turn it, the arrows nudge it, F fits the room,
-  // Ctrl+D copies it (Ctrl+C and Ctrl+V: to another room)
+  // Ctrl+D copies it (Ctrl+C and Ctrl+V: to another room), / finds a part in the palette
   useEffect(() => onHold((a) => S.current.arm(a)), []);
   useEffect(() => {
     const keys = (e) => {
@@ -775,7 +775,11 @@ function EasyRoom({ ptr, si, ri }) {
         else if (currentSelection()) select(null);
         else done = false;
       } else if (k === "Delete" || k === "Backspace") done = A.del();
-      else if (k === "f") A.fit();
+      else if (k === "/") {
+        const find = document.querySelector(".rc-find");
+        if (find) find.select();
+        done = !!find;
+      } else if (k === "f") A.fit();
       else if (k === "q" || k === "e") done = A.turn(k === "q" ? -45 : 45);
       else if (k.startsWith("Arrow")) {
         done = A.nudge(k === "ArrowLeft" ? -1 : k === "ArrowRight" ? 1 : 0, k === "ArrowUp" ? -1 : k === "ArrowDown" ? 1 : 0);

@@ -11,6 +11,7 @@
 import { html, useMemo, useState } from "../lib/html.js";
 import { join } from "../lib/pointer.js";
 import { store, useProject } from "../store.js";
+import { doneIt } from "../props/words.js";
 import { thingNoun } from "./words.js";
 
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -64,6 +65,9 @@ function talkUses(nodes, ptr, who, add) {
   });
 }
 
+// What one of the game's own things does as each flag it may wait on is set
+const PROP_WAITS = [["appears_on", "appears once it's set"], ["gone_on", "goes out once it's set"],
+                    ["moves_on", "moves as it's set"], ["stops_on", "stops while it's set"]];
 // Every use of a flag in a scene: its things (and the talks, hours and shops of its people), and its doors' locks
 export function sceneUses(project, si) {
   const uses = new Map();
@@ -126,6 +130,11 @@ export function sceneUses(project, si) {
           break;
         case "creature":
           if (t.flag !== undefined) add(t.flag, "s", join(p, "flag"), who, "sets it once beaten", true);
+          break;
+        case "prop":
+          if (t.sets !== undefined) add(t.sets, "s", join(p, "sets"), who, `sets it once ${doneIt(t)}`, true);
+          for (const [k, role] of PROP_WAITS) if (t[k] !== undefined) add(t[k], "s", join(p, k), who, role);
+          if (t.flag !== undefined) add(t.flag, "o", join(p, "flag"), who, "remembers it's taken", true);
           break;
         case "item":
           if (t.once !== undefined) add(t.once, "s", join(p, "once"), who, "is gone once it's set", true);

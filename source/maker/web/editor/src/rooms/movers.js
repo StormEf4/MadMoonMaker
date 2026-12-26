@@ -11,14 +11,16 @@
 //   fitted(room, v, wide)     a gate made so many cells wide, or (null) as wide as its way
 //   opening(v, how)           a gate that opens another way ("up", "down", "aside" or "away")
 //   newPlatform(room, where)  a platform over the pit a cell is in, up to the ledge beside it or along the floor
+//   rideOf(room, where)       where one goes from and to, [x, its top's height, z] each: the game's own lifts' too
 //   dressedAs(v, id), sized(v, k)  one of either as another model, or a platform k times its size: its top where it was
 //   footprint(room, v)        the floor a solid thing covers: its corners, or null
 //   carried(room, v, m), turnedTo(room, v, deg)  a part moved or turned by hand: spots.js's, a gate fitted again
 //   takenUp(room, v), laidDown(room, v, where, up)  a copy of any part, put somewhere else, another room too
 // (`where`: {cell, at: [x, z]}, the cell and the point the maker clicked)
 import { modelOf } from "../models/catalog.js";
+import { isProp, overPits, topOver } from "../props/table.js";
 import { cellMiddle, cellOfPoint, gridOf, heightIn } from "./model.js";
-import { baseOf, carriesOver, floorNear, hangsAt, hasPath, heightAt, isGrid, isHung, isPit, levelAt, moved,
+import { baseOf, carriesOver, floorNear, hangsAt, hasPath, heightAt, isGrid, isHung, isPit, laidAt, levelAt, moved,
          nearestWall, pathOf, standsAt, turnedYaw } from "./spots.js";
 
 export const GATES = [["kaizoku_obj/gPirateBarredShutterDL", "Barred gate"],
@@ -50,6 +52,7 @@ const cellSize = (room) => (isGrid(room) ? gridOf(room).cell : 100);
 
 // How far over its spot its top is: its model stands on its spot (makerkit/parts/models.py's `lift`)
 export function topOf(v) {
+  if (isProp(v)) return num(v.raise, 0) + topOver(v);
   const [, low, , , high] = boxOf(v), tall = high - low, size = sizeOf(v)[1];
   const lift = -0.2 * tall - 1 <= low && low <= 0.1 * tall + 1 ? 0 : Math.round(-low * size);
   return num(v.raise, 0) + lift + high * size;
@@ -121,7 +124,7 @@ export function fitted(room, v, wide = null) {
 }
 
 // (it shuts the narrower of the two ways through its cell; on open floor it's a cell wide)
-const wayYaw = (room, cell) => {
+export const wayYaw = (room, cell) => {
   const wide = wayAt(room, cell, EAST).all, deep = wayAt(room, cell, SOUTH).all;
   return deep < wide && deep <= FAR ? 90 : 0;
 };
@@ -163,14 +166,17 @@ function rideFrom(room, cell, at) {
   return [[c, r, y], best.n ? [...best.to, y] : [c, r, y + RISE]];  // along the floor, the longest way
 }
 
-export function newPlatform(room, { cell, at }) {
-  const v = { kind: "thing", model: PLATFORMS[0][0], solid: "box", shadow: false, motion: "path" };
-  const next = sized(v, cellSize(room) / widthOf(v)), top = topOf(next), y = levelAt(room, cell);
-  const ride = isGrid(room) ? rideFrom(room, cell, at).map(([c, r, h]) => {
+export function rideOf(room, { cell, at }) {
+  const y = levelAt(room, cell);
+  return isGrid(room) ? rideFrom(room, cell, at).map(([c, r, h]) => {
     const [x, z] = cellMiddle(gridOf(room), c, r);
     return [x, h, z];
   }) : [[at[0], y, at[1]], [at[0], y + RISE, at[1]]];
-  const [from, to] = ride.map(([x, h, z]) => [Math.round(x), Math.round(h - top), Math.round(z)]);
+}
+export function newPlatform(room, where) {
+  const v = { kind: "thing", model: PLATFORMS[0][0], solid: "box", shadow: false, motion: "path" };
+  const next = sized(v, cellSize(room) / widthOf(v)), top = topOf(next);
+  const [from, to] = rideOf(room, where).map(([x, h, z]) => [x, h - top, z].map(Math.round));
   return { ...next, pos: from, path: [to] };
 }
 
@@ -220,12 +226,14 @@ export function turnedTo(room, v, deg) {
   return fitted(room, next);
 }
 
+// (what goes along a path of spots, not cells: a platform, one of the game's own lifts)
+const rides = (v) => carriesOver(v) && hasPath(v);
 // What a copy takes from where the part stood: how wide a gate is and whether that's as wide as its way, how high a
 // platform is over its floor, each stop of a path as far from it as it is
 export function takenUp(room, v) {
   if (isGate(v)) return { wide: wideOf(room, v), fits: wayOf(room, v) === wideOf(room, v) };
   const [own, ...stops] = hasPath(v) ? pathOf(room, v) : [];
-  const over = !isPlatform(v) ? 0 : heightAt(room, v) - (isGrid(room) ? levelAt(room, cellNow(room, v)) : baseOf(room));
+  const over = !rides(v) ? 0 : heightAt(room, v) - (isGrid(room) ? levelAt(room, cellNow(room, v)) : baseOf(room));
   return { over, far: own ? stops.filter(Boolean).map((p) => p.map((n, i) => n - own[i])) : null };
 }
 
@@ -239,11 +247,12 @@ export function laidDown(room, v, { cell, at, y }, { wide, fits, over = 0, far =
   }
   if (!grid) {
     delete next.on;
-    next.pos = isPlatform(v) ? [spot[0], Math.round(baseOf(room) + over), spot[2]] : spot;
-  } else if (isPlatform(v)) {
+    next.pos = rides(v) ? [spot[0], Math.round(baseOf(room) + over), spot[2]] : spot;
+  } else if (rides(v)) {
     const [x, z] = cellMiddle(gridOf(room), ...cell);
     next.pos = [x, levelAt(room, cell) + over, z].map(Math.round);
-  } else {
+  } else if (overPits(v)) return laidAt(room, v, cell);
+  else {
     next.cell = cell;
     const wall = isHung(v) && nearestWall(room, cell, at, hangsAt(v));
     if (wall) next.yaw = wall[2];

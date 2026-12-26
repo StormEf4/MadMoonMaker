@@ -33,6 +33,8 @@ GEOMETRY = G_ZBUFFER | G_SHADE | G_CULL_BACK | G_LIGHTING | 0x200000  # As Gfx_S
 COMBINE = (0xFC127E03, 0xFFFFFDF8)
 # ... and as Gfx_SetupDL66 does, for a picture (what lies for Link): its texture as it is, its clear texels left out, unlit
 FLAT = {"combine": (0xFCFFFFFF, 0xFFFCF279), "mode_l": 0x1000, "geometry": G_ZBUFFER | G_SHADE}
+# ... and as SETUPDL_20 does, for a flame's: seen through, unlit, from both its sides, in one pass (G_RM_ZB_CLD_SURF)
+CLOUD = {"mode_l": 0x00504B50, "mode_h": 0, "geometry": G_ZBUFFER | G_SHADE}
 IDENTITY = (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
 
 FMT = ("RGBA", "YUV", "CI", "IA", "I")

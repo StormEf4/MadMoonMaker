@@ -139,6 +139,20 @@ class Props(unittest.TestCase):
             with self.subTest(prop=item["prop"], want=want):
                 self.assertEqual(of({k: v for k, v in item.items() if v is not None}, **more)[0], want)
 
+    def test_there_from_the_start(self):
+        """What the game has appear on a flag, with none said: on the last of the cycle's nothing in its scene names, that
+        the runtime sets as Link comes in"""
+        ladders = [{"kind": "prop", "prop": "ladder", "cell": [k, 2]} for k in (2, 4)]
+        said = [usual("web", 63), {"kind": "switch", "cell": [5, 5], "flag": 62}, usual("ladder", 1, appears_on=5)]
+        for others, on in (([], 63), (said, 61)):
+            got = makerkit.check(project([room("r", *ladders, *others)]), runtime())
+            self.assertTrue(got["ok"], got["diagnostics"])
+            places = got["context"].scenes_seen[0].scene.rooms[0].places
+            self.assertEqual([p.params >> 8 for p in places if p.actor == "ACTOR_BG_LADDER"], [on, on] + [5] * bool(others))
+            self.assertEqual(got["context"].pool.bytes()[0x10 + 0xB], on)
+        got = makerkit.check(project([room("r", usual("web", 63))]), runtime())
+        self.assertEqual(got["context"].pool.bytes()[0x10 + 0xB], 0)
+
     def test_only_so_many_paths(self):
         boats = [usual("boat", 1, path=[[260 + 10 * k, -160, 420]]) for k in range(32)]
         got = makerkit.check(project([room("r", *boats[:31], water=True)]), runtime())
@@ -156,9 +170,10 @@ class Props(unittest.TestCase):
             lines = got["context"].tables[v("MOD_MAKER_TABLE_PLACES")][1] if got["ok"] else []
             return {d["code"] for d in got["diagnostics"] if d["level"] == "error"}, [
                 r for r in lines if r[0] == v("MODPLACE_ADD")]
-        for name in ("barrel", "gravestone", "deku_flower"):
-            errors, lines = told({"kind": "prop", "prop": name})
-            self.assertEqual((errors, len(lines)), (set(), 1), name)
+        for item in ({"prop": "barrel"}, {"prop": "gravestone"}, {"prop": "deku_flower"}, {"prop": "ladder", "appears_on": 4}):
+            errors, lines = told({"kind": "prop", **item})
+            self.assertEqual((errors, len(lines)), (set(), 1), item)
+        self.assertEqual(told({"kind": "prop", "prop": "ladder"})[0], {"prop-flag"})
         for item in ({"prop": "wooden_lift", "path": [[0, 0, 100]]}, {"prop": "rock"}, {"prop": "wind"},
                      {"prop": "armos_statue", "sets": 4}):
             self.assertEqual(told({"kind": "prop", **item})[0], {"maker-scene-only"}, item)

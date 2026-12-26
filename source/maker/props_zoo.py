@@ -28,6 +28,8 @@ def kinds(row):
     out += [dict(first, **{k: v}) for k in ("size", "colour") for v in row.get(k, [])[1:]]
     if row.get("path") == "free":
         out.append({k: v for k, v in first.items() if k != "path"})
+    if row.get("flags", {}).get("appears_on") == "free":  # (there from the start)
+        out.append(dict(first, appears_on=None))
     return out + [dict(first, **{k: True}) for k in ("round", "breaks") if row.get(k)]
 
 
@@ -38,6 +40,9 @@ def room(name, row, said, flag):
     if wall:
         item["on"] = "wall"
     for key, need in row.get("flags", {}).items():
+        if key in said:
+            del item[key]
+            continue
         only = need[1] if isinstance(need, list) else item.get("variant")
         if only == item.get("variant") and (need != "free" or key in ("sets", "moves_on", "appears_on")):
             item[key] = flag

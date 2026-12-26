@@ -3,13 +3,14 @@
 // the way it goes (and on to the part again where it goes round and round), a platform's outline at each; the stops,
 // numbered, that a drag moves (or the arrow keys), and a + on each leg that makes one more there. A click on a stop has
 // the rest: taken away, and a platform's put higher or lower. Each is one step of the undo; a stop let go behind a wall
-// goes back, with why.
+// goes back, with why. A statue Link pushes has the square it's home on shown instead.
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { get, join } from "../lib/pointer.js";
 import { store, useProject } from "../store.js";
 import { sfx } from "../ui/sfx.js";
 import { toast } from "../ui/index.js";
 import { cellOfPoint, gridOf } from "../rooms/model.js";
+import { homeOf } from "../props/parts.js";
 import { footprint, topOf } from "../rooms/movers.js";
 import { blocked, stopIn, stopPut, stopRaised, withoutStop } from "../rooms/paths.js";
 import { carriesOver, hasPath, isGrid, pathOf } from "../rooms/spots.js";
@@ -83,12 +84,59 @@ function arrow(ctx, from, to, at, colour) {
   ctx.fill();
 }
 
+// Where a statue Link pushes is home: the way there, and the square it ends on
+function drawHome(ctx, plan, s) {
+  const home = s && homeOf(s.room, s.v);
+  if (!home) return;
+  const { from, to, free } = home, colour = free ? COLOUR : BAD, half = 30;
+  const [a, b] = [from, to].map((p) => plan.toScreen(p[0], p[2], p[1]));
+  ctx.lineCap = "round";
+  for (const [w, c, dash] of [[7, INK, []], [3.5, colour, [10, 7]]]) {
+    ctx.beginPath();
+    ctx.moveTo(...a);
+    ctx.lineTo(...b);
+    ctx.setLineDash(dash);
+    ctx.lineWidth = w;
+    ctx.strokeStyle = c;
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(...plan.toScreen(to[0] + i * half, to[2] + j * half, to[1]));
+  ctx.closePath();
+  ctx.save();
+  ctx.globalAlpha = 0.25;
+  ctx.fillStyle = colour;
+  ctx.fill();
+  ctx.restore();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = colour;
+  ctx.stroke();
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 40) arrow(ctx, a, b, 0.6, colour);
+}
+
+// (what's drawn on the plan for the chosen part, as it is now)
+function useDrawn(plan, id, draw, now) {
+  const live = useRef(null);
+  live.current = now;
+  useEffect(() => (plan ? plan.addLayer({ id, draw: (ctx, pl) => draw(ctx, pl, live.current) }) : undefined), [plan]);
+  useEffect(() => {
+    if (plan) plan.redraw();
+  }, [plan, now.v, now.why, now.room]);
+}
+
+function Home({ planRef, room, v }) {
+  useDrawn(usePlanView(planRef).plan, "home", drawHome, { room, v });
+  return null;
+}
+
 export function PathOverlay(props) {
   const { ptr, selected, holding } = props;
   const mine = selected && selected.startsWith(ptr + "/put/") && /^\d+$/.test(selected.slice(ptr.length + 5));
   const v = useProject((p) => (mine ? get(p, selected) : undefined));
-  if (!mine || holding || !hasPath(v) || !Array.isArray(v.path)) return null;
-  return html`<${Path} key=${selected} ...${props} v=${v} />`;
+  if (!mine || holding || !v) return null;
+  if (!hasPath(v)) return homeOf(props.room, v) ? html`<${Home} key=${selected} ...${props} v=${v} />` : null;
+  return Array.isArray(v.path) ? html`<${Path} key=${selected} ...${props} v=${v} />` : null;
 }
 
 function Path({ planRef, room, selected, v }) {
@@ -97,14 +145,8 @@ function Path({ planRef, room, selected, v }) {
   const [drag, setDrag] = useState(null);  // (a stop dragged: {k, path (as it would be), why, moved})
   const [open, setOpen] = useState(null);  // (the stop whose choices are shown)
   const now = drag ? { ...v, path: drag.path } : v;
-  const live = useRef(null);
-  live.current = { room, v: now, why: drag && drag.why };
   const held = useRef(null);  // (the press: {k, x, y, adds}; its own ref, as the pointer moves faster than it's drawn)
-  useEffect(() => (plan ? plan.addLayer({ id: "path", draw: (ctx, pl) => drawPath(ctx, pl, live.current) }) : undefined),
-            [plan]);
-  useEffect(() => {
-    if (plan) plan.redraw();
-  }, [plan, v, drag, room]);
+  useDrawn(plan, "path", drawPath, { room, v: now, why: drag && drag.why });
   useEffect(() => {
     if (open === null) return undefined;
     const esc = (e) => {

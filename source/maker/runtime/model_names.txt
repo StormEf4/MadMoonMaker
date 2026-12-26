@@ -2,7 +2,8 @@
 # (its name without object_): object | group | what it is. Indented under it, its models by their symbols in the
 # decomp's assets (or @offset for a list with no name of its own):
 #   symbol = words [| group]      named (a group of its own, if it's of another)
-#   words : a + b + c [| group]   one model of several lists, drawn together
+#   words : a + b + c [| group]   one model of several lists, drawn together (its id its words; "words as id" keeps an
+#                                 older one's, that projects have)
 #   scale n [of symbol]           the size the game draws it at, where the size it guesses isn't it
 #   anims object                  animations it can play, kept in another object
 #   tilt x y z [of symbol]        how it's turned to stand as it should, in degrees
@@ -354,8 +355,8 @@ goroiwa | plants | Rolling boulder
   @28E0 = Boulder chunk
   @2D70 = Boulder chunk, small
   @32E0 = Rolling boulder
-  @3B40 = Giant boulder
-  @5C20 = Giant ice boulder
+  @3B40 = Giant wooden boulder
+  @5C20 = Giant stone boulder
   @82D0 = Rolling snowball
   @8B90 = Giant snowball
 goronswitch | machines | Goron switch
@@ -390,8 +391,8 @@ hanareyama_obj | plants | Snowy peak
 harfgibud | people | Pamela's father
   gPamelasFatherGibdoSkel = Pamela's father, half Gibdo
   gPamelasFatherHumanSkel = Pamela's father
-hariko | props | Tiger toy
-  Tiger toy : gHarikoBodyDL + gHarikoFaceDL
+hariko | props | Cow toy
+  Cow toy as tiger_toy : gHarikoBodyDL + gHarikoFaceDL
 hata | props | Flag on a pole
 hgdoor | doors | Music box house's closet door
   @1670 = Closet door, left

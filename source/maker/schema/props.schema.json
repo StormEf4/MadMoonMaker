@@ -120,7 +120,7 @@
     "tallest"
    ],
    "flags": {
-    "appears_on": "needed"
+    "appears_on": "free"
    }
   },
   "hookshot_post": {

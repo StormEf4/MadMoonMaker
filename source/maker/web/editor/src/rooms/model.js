@@ -408,11 +408,11 @@ export const PIECE_NOTES = {
 export const THING_WORDS = {
   pot: "Pot", crate: "Crate", chest: "Chest", pickup: "Pickup (a rupee, a heart, a key)", switch: "Switch (floor, crystal or eye)",
   torch: "Torch", block: "Push block", enemy: "Enemy", person: "Person", sign: "Signpost",
-  thing: "Thing (spins, bobs, heals...)", event: "Event (when something happens, set a flag)",
+  thing: "Thing (spins, bobs, heals...)", prop: "One of the game's own things (a lift, a boulder, a tree...)", event: "Event (when something happens, set a flag)",
   item: "One of the project's items", boss: "Boss", creature: "Creature (any body, any attacks)", actor: "An actor of the game's (by name)",
 };
 export const THING_ORDER = ["pot", "crate", "chest", "pickup", "switch", "torch", "block", "enemy", "creature", "person", "sign",
-                            "thing", "event", "item", "boss", "actor"];
+                            "thing", "prop", "event", "item", "boss", "actor"];
 
 function numbersAt(v, keys, out = new Set()) {
   if (Array.isArray(v)) v.forEach((x) => numbersAt(x, keys, out));
@@ -428,7 +428,7 @@ function numbersAt(v, keys, out = new Set()) {
 // The scene's switch flags in use: its switches', torches', events', locks', a chest's appearing, a gate's opening...
 const FLAGGED = ["switch", "torch", "thing", "creature"];
 function switchFlags(scene) {
-  const used = numbersAt(scene, ["switch", "key", "gone_on", "appears_on", "moves_on", "need"]);
+  const used = numbersAt(scene, ["switch", "key", "gone_on", "appears_on", "moves_on", "stops_on", "sets", "need"]);
   for (const r of (scene && scene.rooms) || []) {
     for (const t of (r && r.put) || []) {
       if (t && FLAGGED.includes(t.kind) && typeof t.flag === "number") used.add(t.flag);
@@ -462,6 +462,7 @@ export function newThing(kind, project, sceneIndex, where, cellSize = CELL_DEFAU
   else if (kind === "enemy") t.enemy = "chuchu";
   else if (kind === "creature") t.creature = "stalfos";
   else if (kind === "person") t.look = "man";
+  else if (kind === "prop") t.prop = "barrel";
   else if (kind === "thing") Object.assign(t, { color: [255, 200, 40], motion: "spin", speed: 600 });
   else if (kind === "model") t.kind = "thing";  // (one of the game's models, still: src/models/)
   else if (kind === "item") t.item = items.length && items[0] && items[0].id !== undefined ? items[0].id :
@@ -500,6 +501,7 @@ export function thingWords(t) {
   if (kind === "creature" && typeof t.creature === "string") bits.push(words(t.creature));
   if (kind === "switch" && t.flag !== undefined) bits.push("switch flag " + t.flag);
   if (kind === "thing" && t.model) bits.push(modelName(t.model));
+  if (kind === "prop" && t.prop !== undefined) bits.push(words(t.prop));
   if (kind === "actor" && t.actor) bits.push(String(t.actor).replace(/^ACTOR_/, ""));
   return bits.join(": ");
 }
