@@ -29,6 +29,9 @@ to it; a change to it is the lead's.
   code and the kit's docs keep "the Zelda maker"/"maker" for their own names (folders, modules, makerkit).
 - Version **0.1.0**, in one place: `maker/web/version.json` (`{"name": "MadMoonMaker", "version": "0.1.0"}`), read by
   the editor (its About/Help footer) and the site.
+- What a player puts on their own copy, the `.bps`, is **your game file** ("Save a file to share"); the whole game built,
+  the `.z64`, is **a ROM** ("Save as a ROM"), its maker's or player's alone; the player's own is **your copy of the
+  game**.
 - Never a Nintendo name, logo, picture or sound of the games on the site or in the app's own art; the game is named
   only as what the player must own ("your own copy of Majora's Mask, the US version for the N64").
 
@@ -117,7 +120,7 @@ Build's dialog loses "comes in a later update" and gains Play. Class prefix `pv-
 
 **The player's page.** `maker/web/play/` (written to `dist/play/`): for someone given a dungeon: their own ROM (checked
 as the editor checks it: the US 1.0 game), the dungeon's `.bps` (picked or dropped), then **Play here** (the host page)
-or **Save a copy ready to play** (`.z64`, for their own emulator or a cartridge). The BPS is applied in JavaScript (its
+or **Save as a ROM** (`.z64`, for their own emulator or a cartridge). The BPS is applied in JavaScript (its
 checksums checked: the source's, the target's, the patch's), so the page needs no Python. Class prefix `pp-`.
 
 **Tests.** `tests/play.js` (run by test-editor.js): Play on the core sample's second room in simple mode, the emulator

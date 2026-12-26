@@ -59,20 +59,18 @@ or make a chest appear. More in [Enemies](enemies.md).
 
 ## ![](art:help:build) 7. Build your game
 
-Press **Build**, at the top right. The first time, it asks for your copy of the game. Then it says *Your game file is
-ready*.
+Press **Build**, at the top right. When it's done it says *Your game is ready*.
 
 **Why:** Build puts your dungeon into the game. It looks your dungeon over first, and if anything needs fixing it says
 what, in plain words, with a click to each. Once it's made:
 
-- **Save it** saves your game file, a small `.bps` file. That's the one to share: players put it on their own copy of
-  the game.
-- **Save a copy ready to play** saves the whole game with your dungeon in it, a `.z64` file, to play in an emulator.
-  It's yours alone: never share it.
-
-Once your game file is saved, Build shows how a friend plays it, with **Try it as a friend would**: see
-[Sharing](sharing.md). If it says *A friend can't get in yet*, your dungeon has no door in Termina for a player to walk
-in by: **Add a door in Termina** puts one in.
+- **How your game begins** is right in your dungeon, unless you choose another way: see
+  [Sharing](sharing.md#how-your-game-begins).
+- **Save as a ROM** saves the whole game with your dungeon in it, a `.z64` file, to play in an N64 emulator. It's yours
+  alone: never share it.
+- **Save a file to share** saves your game file, a small `.bps` file of your dungeon alone: players put it on their own
+  copy of the game. Then Build shows how a friend plays it, with **Try it as a friend would**: see
+  [Sharing](sharing.md).
 
 ## ![](art:tour:done) And now, play it
 
@@ -85,8 +83,8 @@ in [Testing your dungeon](testing.md).
 
 ## Where next
 
-- Give players a way in. A player starts the game as usual, in the town where it begins, and walks into your
-  dungeon through a door you put there: on the map, press **Add a door in Termina**. See
+- Would you rather have players find your dungeon in the game's world? Have your game begin in Clock Town, and put its
+  door there: on the map, press **Add a door in Termina**. See
   [Doors and the map](doors.md#doors-in-termina-the-way-in).
 - Save your project: the menu's **Save** (or [[Ctrl]] + [[S]]) keeps it as a file you can open again. The maker also
   keeps it in your browser as you go. See [Around the maker](around.md).

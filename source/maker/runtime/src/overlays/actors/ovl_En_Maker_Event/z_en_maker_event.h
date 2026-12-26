@@ -14,6 +14,8 @@ typedef void (*EnMakerEventActionFunc)(struct EnMakerEvent*, PlayState*);
 #define EN_MAKER_EVENT_WHEN_CLEARED (1 << 1) // Room `room`'s enemies all beaten (the game's own clear of it, as the
                                              // room's shutters ask)
 #define EN_MAKER_EVENT_WHEN_INSIDE (1 << 2)  // Link inside the box from `boxMin` to `boxMax`
+#define EN_MAKER_EVENT_WHEN_BEATEN (1 << 3)  // No foe left of the box from `foesMin` to `foesMax`: none in it, nor any
+                                             // put there and gone after Link
 
 // What it does to its flag (`act`)
 #define EN_MAKER_EVENT_ACT_NONE 0
@@ -48,7 +50,9 @@ typedef struct ModMakerEventRec {
     /* 0x2C */ Vec3s lookAt;
     /* 0x32 */ u8 cutscene;  // A cutscene of the project's played as it happens: its record's index + 1 (0: none),
                              // an En_Maker_Cutscene spawned where it stands (never with a look)
-    /* 0x33 */ u8 reserved[0xD];
+    /* 0x33 */ u8 reserved;
+    /* 0x34 */ Vec3s foesMin; // WHEN_BEATEN's box (world units)
+    /* 0x3A */ Vec3s foesMax;
 } ModMakerEventRec; // size = 0x40
 
 #define EN_MAKER_EVENT_LOOK_MIN 30

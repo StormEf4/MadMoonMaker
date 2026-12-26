@@ -1,5 +1,6 @@
 // Play, beside Build (README.md, "Test-play"): in simple mode's top bar a button whose two choices are "Play this room"
-// (the room on screen) and "Play from the start" (the project's start); in advanced mode's a menu of the same two.
+// (the room on screen) and "Play from the start" (the project's start); in advanced mode's a menu of the same two, and of
+// the controls.
 import { html } from "../lib/html.js";
 import { useRouteState } from "../nav.js";
 import { useProject } from "../store.js";
@@ -46,12 +47,14 @@ export function EasyPlayButton() {
   </div>`;
 }
 
-export function PlayMenu() {
+export function PlayMenu({ onControls }) {
   const shown = useRoomShown();
   return html`<${Menu} label="Play" icon="play" kind="play" caret id="play-menu" align="right"
     title="Play the project here, in the editor's emulator"
     items=${[{ id: "play-room", icon: "play", label: "Play this room", hint: shown ? `Link starts in ${shown.room.name ||
                "room " + (shown.ri + 1)}` : "Show a room first", disabled: !shown, onClick: () => openPlay("room") },
              { id: "play-start", icon: "flag", label: "Play from the start", hint: "The project's start",
-               onClick: () => openPlay("start") }]} />`;
+               onClick: () => openPlay("start") },
+             { id: "play-controls", icon: "chip", label: "Controls...", hint: "The keys and the game pad for Play",
+               onClick: onControls }]} />`;
 }

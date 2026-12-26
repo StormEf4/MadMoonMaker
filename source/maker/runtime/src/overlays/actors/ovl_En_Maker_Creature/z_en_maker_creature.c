@@ -5,7 +5,8 @@
  * and attacks read from its records in the maker's pool (z_en_maker_creature.h; maker/README.md, "Creatures")
  *
  * Started by tools/kit.py new-actor (--kind enemy) from tools/templates/enemy.c.in, and built on it: it waits (stands,
- * wanders or lies buried) until it notices Link, goes after him on the kit's steering as its record says, plays its
+ * wanders, walks its beat or lies buried) until it notices Link, goes after him on the kit's steering as its record
+ * says (a guard has him held instead, and sends him back where he came into the scene), plays its
  * cards (the maker's fighting kit: a tell, the blow, an opening), reads blows on it into its health if its armour lets
  * them, is stunned, burnt, frozen or lit with the game's own effects, flinches, and dies the game's way with a drop.
  * Each rule of the template's it keeps is commented with the commit that paid for it.
@@ -16,6 +17,8 @@
 
 #include "z_en_maker_creature.h"
 #include "mod_actor.h"
+#include "mod_hold.h"
+#include "mod_scene.h"
 #include "kit/mod_enemy.inc.c"
 #include "kit/mod_boss_status.inc.c"
 // Its body and its cards (the maker's fighting kit, which includes the boss kit's pieces they play)
@@ -38,6 +41,7 @@ void EnMakerCreature_Hunt(EnMakerCreature* this, PlayState* play);
 void EnMakerCreature_Flinch(EnMakerCreature* this, PlayState* play);
 void EnMakerCreature_Return(EnMakerCreature* this, PlayState* play);
 void EnMakerCreature_Dying(EnMakerCreature* this, PlayState* play);
+void EnMakerCreature_Caught(EnMakerCreature* this, PlayState* play);
 
 // ACTORCAT_ENEMY: the last one of Link's room to go clears the room (its shutters open). Its object is GAMEPLAY_KEEP,
 // always loaded (230e826): its body's is taken as its own once it's in (the maker's models)
@@ -59,6 +63,13 @@ ActorProfile En_Maker_Creature_Profile = {
 #define CREATURE_FIRST_WAIT 20     // Frames from noticing him to its first attack
 #define CREATURE_HOP 7.0f
 #define CREATURE_DYING_FRAMES 26   // Its death's pose, before it goes
+#define CREATURE_LOOK_FRAMES 40    // A look round at each point of its beat
+#define CREATURE_BEAT_GIVE_UP 400  // Frames on the way to a point before it makes for the next (something's in its way)
+#define CREATURE_GUARD_FOV 0x1C00  // A guard sees less: this far either side of where it faces, and hears him...
+#define CREATURE_GUARD_NEAR 40.0f  // ...this near
+#define CREATURE_GUARD_UP 100.0f   // ...and nobody this far over or under it
+#define CREATURE_GUARD_CALM 90     // Frames from its room's coming in that a guard notices nobody
+#define CREATURE_CAUGHT_FRAMES 34  // Link held, before the scene goes
 
 typedef char sEnMakerCreatureRecSize[(sizeof(ModMakerCreatureRec) == 0x28) ? 1 : -1];
 
@@ -157,6 +168,8 @@ void EnMakerCreature_Init(Actor* thisx, PlayState* play) {
     this->status.size = CLAMP(this->f.height / 110.0f, 0.2f, 1.5f);
     ModAttacks_Init(&this->attacks, CREATURE_FIRST_WAIT);
     this->parts[0] = this->parts[1] = this->roam = this->actor.world.pos;
+    this->step = 1;
+    this->calm = CREATURE_GUARD_CALM;
     if (this->rec.flags & CREATURE_LENS) {
         ModEnemy_SetHidden(&this->actor, true);
     }
@@ -207,12 +220,26 @@ static void EnMakerCreature_StartHunt(EnMakerCreature* this, PlayState* play) {
  * third frame: it's a line through the scene's collision. Then it goes for him, with a cry
  */
 static s32 EnMakerCreature_Notice(EnMakerCreature* this, PlayState* play) {
-    f32 near = MIN(CREATURE_NEAR + this->f.radius, this->rec.notice);
+    s32 guard = this->rec.flags & CREATURE_CATCHES;
+    f32 near = MIN((guard ? CREATURE_GUARD_NEAR : CREATURE_NEAR) + this->f.radius, this->rec.notice);
 
+    if (guard && ((DECR(this->calm) != 0) || (fabsf(this->actor.playerHeightRel) > CREATURE_GUARD_UP))) {
+        return false;
+    }
     if (((this->timer % 3) != 0) ||
-        (!ModEnemy_Notices(&this->actor, play, this->rec.notice, CREATURE_FOV) &&
+        (!ModEnemy_Notices(&this->actor, play, this->rec.notice, guard ? CREATURE_GUARD_FOV : CREATURE_FOV) &&
          !ModEnemy_Notices(&this->actor, play, near, 0x7FFF))) {
         return false;
+    }
+    if (guard) {
+        // Never while he's in someone else's hands (another guard's, a cutscene's), nor on his way out already
+        if (!ModEvent_CanStartCutscene(play) || (play->transitionTrigger != TRANS_TRIGGER_OFF)) {
+            return false;
+        }
+        Audio_PlaySfx(NA_SE_SY_FOUND);
+        this->actor.speed = 0.0f;
+        EnMakerCreature_SetAction(this, EnMakerCreature_Caught, CREATURE_STATE_CAUGHT);
+        return true;
     }
     ModMakerFight_Cry(&this->actor, this->f.body.rec.cry, NA_SE_EN_RIZA_CRY);
     if (this->f.body.hidden) {
@@ -226,10 +253,70 @@ static s32 EnMakerCreature_Notice(EnMakerCreature* this, PlayState* play) {
 }
 
 /**
- * Where it was put until it notices Link: standing the way it was put, or wandering about there
+ * Its beat: from point to point of its scene's path, a look round at each, and round again or back the way it came
+ */
+static void EnMakerCreature_Patrol(EnMakerCreature* this, PlayState* play) {
+    Path* path = &play->setupPathList[this->rec.path];
+    Vec3s* points = Lib_SegmentedToVirtual(path->points);
+
+    if (this->look > 0) {
+        this->look--;
+        Math_ApproachF(&this->actor.speed, 0.0f, 0.5f, 1.0f);
+        // (to one side and the other)
+        this->actor.shape.rot.y = this->actor.world.rot.y +
+                                  (s16)(0x1800 * Math_SinS((CREATURE_LOOK_FRAMES - this->look) *
+                                                           (0x10000 / CREATURE_LOOK_FRAMES)));
+        ModMakerBody_Pose(&this->f.body, play, MAKER_POSE_STAND, 0, true);
+        return;
+    }
+    this->point = CLAMP(this->point, 0, path->count - 1);
+    Math_Vec3s_ToVec3f(&this->roam, &points[this->point]);
+    if ((Math_Vec3f_DistXZ(&this->actor.world.pos, &this->roam) < 15.0f) ||
+        (this->stateTimer > CREATURE_BEAT_GIVE_UP)) {
+        this->stateTimer = 0;
+        this->look = CREATURE_LOOK_FRAMES;
+        if (this->rec.round) {
+            this->point = (this->point + 1) % path->count;
+        } else {
+            if ((this->point + this->step < 0) || (this->point + this->step >= path->count)) {
+                this->step = -this->step;
+            }
+            this->point += this->step;
+        }
+        return;
+    }
+    ModSteer_Set(&this->f.steer, MOD_STEER_CHASE, this->rec.speed / 20.0f);
+    this->f.steer.nearDist = 5.0f;
+    ModSteer_Update(&this->f.steer, play, &this->actor, &this->roam);
+    this->actor.shape.rot.y = this->actor.world.rot.y;
+    ModMakerBody_Pose(&this->f.body, play, MAKER_POSE_WALK, 0, true);
+}
+
+/**
+ * A guard that's seen Link: he's held, it faces him, and he's back where he came into the scene
+ */
+void EnMakerCreature_Caught(EnMakerCreature* this, PlayState* play) {
+    ModHold_Begin(play, &this->actor, MOD_HOLD_CUTSCENE);
+    Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 3, 0x1000, 0x80);
+    this->actor.world.rot.y = this->actor.shape.rot.y;
+    ModMakerBody_Pose(&this->f.body, play, MAKER_POSE_STAND, 0, true);
+    if (this->stateTimer >= CREATURE_CAUGHT_FRAMES) {
+        // (asked every frame: nothing happens while a scene change is on)
+        ModScene_Go(play, gSaveContext.save.entrance, TRANS_TYPE_FADE_BLACK, TRANS_TYPE_FADE_BLACK,
+                    MODSCENE_KEEP_MUSIC);
+    }
+}
+
+/**
+ * Where it was put until it notices Link: standing the way it was put, wandering about there, or on its beat
  */
 void EnMakerCreature_Idle(EnMakerCreature* this, PlayState* play) {
     if (!ModMakerBody_Settled(&this->f.body) || EnMakerCreature_Notice(this, play)) {
+        return;
+    }
+    if ((this->rec.idle == CREATURE_IDLE_PATROL) && (this->rec.path != CREATURE_NO_PATH) &&
+        (this->rec.speed != 0) && (play->setupPathList != NULL)) {
+        EnMakerCreature_Patrol(this, play);
         return;
     }
     if ((this->rec.idle != CREATURE_IDLE_WANDER) || (this->rec.speed == 0)) {
@@ -354,7 +441,8 @@ void EnMakerCreature_Dying(EnMakerCreature* this, PlayState* play) {
 static void EnMakerCreature_Hurt(EnMakerCreature* this, PlayState* play, s32 result) {
     ModMakerFight* f = &this->f;
 
-    if (!(result & MODHEALTH_HIT) || (this->state == CREATURE_STATE_DYING)) {
+    if (!(result & MODHEALTH_HIT) || (this->state == CREATURE_STATE_DYING) ||
+        (this->state == CREATURE_STATE_CAUGHT)) {
         return;
     }
     this->blows++;
@@ -445,6 +533,8 @@ void EnMakerCreature_Update(Actor* thisx, PlayState* play) {
         if (this->actor.update == NULL) {
             return;
         }
+    } else if (this->state == CREATURE_STATE_CAUGHT) {
+        this->actionFunc(this, play); // (it has Link: nothing stops it any more)
     } else if (MODSTATUS_CANT_ACT(&this->status)) {
         // Stunned, frozen or electrocuted: it stands there (what it was doing was dropped when it happened)
         this->actor.speed = 0.0f;
@@ -466,7 +556,7 @@ void EnMakerCreature_Update(Actor* thisx, PlayState* play) {
     this->parts[0] = this->parts[1] = f->middle;
     this->parts[0].y -= f->height * 0.2f;
     this->parts[1].y += f->height * 0.2f;
-    if (this->state != CREATURE_STATE_DYING) {
+    if ((this->state != CREATURE_STATE_DYING) && (this->state != CREATURE_STATE_CAUGHT)) {
         EnMakerCreature_Touch(this, play);
         EnMakerCreature_UpdateDamage(this, play);
     }

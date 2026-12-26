@@ -1,8 +1,10 @@
-// The Project view: the project's name and what it is, and its start ("start": the project's own way in, most often
-// a spawn of a scene of its own, as any way's: the forms' entrance picker), with what the choice means and the spawn
-// shown on its scene's map; the project's whole form one click away.
+// The Project view: the project's name and what it is; its start ("start": the project's own way in, most often a spawn
+// of a scene of its own, as any way's: the forms' entrance picker), with what the choice means and the spawn shown on its
+// scene's map; how its game begins and how time goes in it ("begin" and "clock": src/app/begins.js); the project's whole
+// form one click away.
 import { html, useState } from "../lib/html.js";
 import { useProblems } from "../checks.js";
+import { BeginPick, ClockPick } from "../app/begins.js";
 import { PICKERS, Row, SchemaForm, TextInput } from "../forms/index.js";
 import { navigate, select } from "../nav.js";
 import { store, useProject } from "../store.js";
@@ -41,9 +43,9 @@ function StartPicker() {
   </section>`;
 }
 
-const START_WORDS = "The start is kept in the patch, for Play from the start (Play, at the top) and for later " +
-  "runtimes. In the game itself a new file still begins as the game's own does, and a player comes into your " +
-  "project by its doors in the game's rooms (Places).";
+const START_WORDS = "Play from the start (Play, at the top) begins here, and so does a new file of a game that begins " +
+  "in your dungeon. In one that begins in Clock Town or as the game does, a player comes into your project by its " +
+  "doors in the game's rooms (Places).";
 
 export function ProjectView({ ptr }) {
   const name = useProject((p) => p && p.name);
@@ -57,6 +59,14 @@ export function ProjectView({ ptr }) {
       <${TextInput} multiline value=${about} label="what it is" onChange=${(t) => store.set("/about", t, "edit about")} />
     <//>
     <${StartPicker} />
+    <section class="map-start" data-ptr="/begin" aria-label="how its game begins">
+      <h3>How its game begins</h3>
+      <${BeginPick} />
+    </section>
+    <section class="map-start" data-ptr="/clock" aria-label="how time goes in it">
+      <h3>How time goes in it</h3>
+      <${ClockPick} />
+    </section>
     <div class="map-more">
       <button type="button" class="map-more-toggle" aria-expanded=${more} onClick=${() => setMore(!more)}>
         <${Icon} name="right" size=${12} /> All of the project's fields</button>

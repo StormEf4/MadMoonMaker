@@ -27,6 +27,20 @@
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
     },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
+    },
     "half_days": {
      "type": "integer",
      "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
@@ -229,6 +243,20 @@
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
     },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
+    },
     "half_days": {
      "type": "integer",
      "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
@@ -266,7 +294,8 @@
      "enum": [
       "stand",
       "wander",
-      "buried"
+      "buried",
+      "patrol"
      ],
      "default": "stand"
     },
@@ -386,6 +415,32 @@
      "description": "Seen only with the Lens of Truth",
      "default": false
     },
+    "catches": {
+     "type": "boolean",
+     "description": "A guard: it doesn't fight Link, it sees him and he's back where he came into the scene",
+     "default": false
+    },
+    "path": {
+     "type": "array",
+     "description": "Where it goes from its place, point after point: each a cell of its room, [column, row], or a spot, [x, y, z]",
+     "items": {
+      "type": "array",
+      "description": "A cell or a spot",
+      "items": {
+       "type": "number",
+       "description": "A number"
+      },
+      "minItems": 2,
+      "maxItems": 3
+     },
+     "minItems": 1,
+     "maxItems": 31
+    },
+    "round": {
+     "type": "boolean",
+     "description": "From its path's last point on to its place, round and round (else back the way it came)",
+     "default": false
+    },
     "flag": {
      "$ref": "common.schema.json#/$defs/flag",
      "description": "Set as it's beaten, and it's gone from then on"
@@ -431,6 +486,15 @@
       "eeno",
       "dinolfos",
       "garo_master",
+      "garo",
+      "pirate",
+      "pirate_guard",
+      "wizrobe",
+      "eyegore",
+      "igos_servant",
+      "gibdo_guard",
+      "deku_guard",
+      "gold_skulltula",
       "white_wolfos",
       "dark_link",
       "iron_knuckle",
@@ -439,6 +503,7 @@
       "lizalfos",
       "oot_dinolfos",
       "gerudo_thief",
+      "gerudo_guard",
       "club_moblin",
       "spear_moblin",
       "gohma_larva",
@@ -453,6 +518,7 @@
       "wolfos",
       "oot_white_wolfos",
       "skulltula",
+      "oot_gold_skulltula",
       "stalchild",
       "poe",
       "big_poe",
@@ -514,6 +580,15 @@
         "eeno",
         "dinolfos",
         "garo_master",
+        "garo",
+        "pirate",
+        "pirate_guard",
+        "wizrobe",
+        "eyegore",
+        "igos_servant",
+        "gibdo_guard",
+        "deku_guard",
+        "gold_skulltula",
         "white_wolfos",
         "dark_link",
         "iron_knuckle",
@@ -522,6 +597,7 @@
         "lizalfos",
         "oot_dinolfos",
         "gerudo_thief",
+        "gerudo_guard",
         "club_moblin",
         "spear_moblin",
         "gohma_larva",
@@ -536,6 +612,7 @@
         "wolfos",
         "oot_white_wolfos",
         "skulltula",
+        "oot_gold_skulltula",
         "stalchild",
         "poe",
         "big_poe",
@@ -748,7 +825,10 @@
           "witch",
           "phantom",
           "spider",
-          "giant"
+          "giant",
+          "pirate",
+          "wizard",
+          "servant"
          ]
         },
         {
@@ -1007,7 +1087,8 @@
      "enum": [
       "stand",
       "wander",
-      "buried"
+      "buried",
+      "patrol"
      ],
      "default": "stand"
     },
@@ -1125,6 +1206,32 @@
     "lens": {
      "type": "boolean",
      "description": "Seen only with the Lens of Truth",
+     "default": false
+    },
+    "catches": {
+     "type": "boolean",
+     "description": "A guard: it doesn't fight Link, it sees him and he's back where he came into the scene",
+     "default": false
+    },
+    "path": {
+     "type": "array",
+     "description": "Where it goes from its place, point after point: each a cell of its room, [column, row], or a spot, [x, y, z]",
+     "items": {
+      "type": "array",
+      "description": "A cell or a spot",
+      "items": {
+       "type": "number",
+       "description": "A number"
+      },
+      "minItems": 2,
+      "maxItems": 3
+     },
+     "minItems": 1,
+     "maxItems": 31
+    },
+    "round": {
+     "type": "boolean",
+     "description": "From its path's last point on to its place, round and round (else back the way it came)",
      "default": false
     }
    },

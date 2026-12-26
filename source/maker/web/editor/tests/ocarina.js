@@ -52,23 +52,26 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
   const hints = await page.locator('#ez-build [data-code="oot-none"]').count();
   if (hints !== 1) throw new Error(`${hints} hints say Ocarina's copy is missing, not one`);
   await page.click('#ez-build [data-code="oot-none"]');
-  await page.waitForSelector("#ez-choose-oot", { timeout: 5000 });
+  await page.waitForSelector('#ez-copy [data-choose="oot"]', { timeout: 5000 });
   if (!OOT) {
     await page.keyboard.press("Escape");
     console.log("  Ocarina of Time's models: one hint asks for the game (the rest needs MOD_OOT_ROM)");
     return;
   }
 
-  // With it: the hint goes, her picture is read from it, and Build says what a friend sees
+  // With it: the hint goes, her picture is read from it, and Build, its file to share saved, says what a friend sees
   await page.setInputFiles("#rom-file", OOT);
-  await waitFor(() => /Ready: Ocarina of Time/.test(document.body.textContent), "Ocarina's ROM", 60000);
+  await page.waitForSelector('#ez-copy [data-copy="oot"][data-state="ready"]', { timeout: 60000 });
   await page.keyboard.press("Escape");
   await waitFor(() => window.editor.checks.result && !window.editor.checks.result.diagnostics
     .some((d) => d.level === "error"), "the check with Ocarina's ROM", 60000);
   await waitFor(async () => (await import(new URL("src/app/rom.js", document.baseURI))).oot.state === "ok",
                 "Ocarina's ROM kept", 5000);
   await page.click("#ez-build-btn");
-  await page.waitForSelector('#ez-build [data-needs="oot"]', { timeout: 120000 });
+  await page.waitForSelector("#ez-build #ez-save-patch", { timeout: 120000 });
+  const [bps] = await Promise.all([page.waitForEvent("download"), page.click("#ez-build #ez-save-patch")]);
+  await bps.delete();
+  await page.waitForSelector('#ez-build [data-needs="oot"]', { timeout: 5000 });
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/ocarina-build.png" });
   await page.keyboard.press("Escape");
   console.log("  Ocarina of Time's models: found, put, asked for, read, and built in");

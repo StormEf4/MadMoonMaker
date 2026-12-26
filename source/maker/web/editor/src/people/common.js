@@ -9,11 +9,12 @@ import { navigate } from "../nav.js";
 import { useProblems } from "../checks.js";
 import { store, useProject } from "../store.js";
 import { Badge, Button, Icon } from "../ui/index.js";
-import { PICKERS, SchemaForm } from "../forms/index.js";
+import { NumberInput, PICKERS, SchemaForm } from "../forms/index.js";
 import { MessageEditor } from "../text/editor.js";
 import { messageBox, titleNames } from "../text/layout.js";
 import { HALF_DAYS, HALF_DAYS_ALL, gameItems, giWords, textOf } from "./words.js";
 import { ItemPic, itemRef, projectItem } from "../items/pics.js";
+import { hangsAt, hungAt, isHung, wallsBy } from "../rooms/spots.js";
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 
@@ -79,7 +80,8 @@ export function Seg({ options, value, onChange, label }) {
     title=${t || ""} data-value=${String(v)} onClick=${() => v !== value && onChange(v)}>${l}</button>`)}</div>`;
 }
 
-// Where it stands: its cell in a room on a grid, or its spot; the way it faces
+// Where it stands: its cell in a room on a grid (on its floor, or the wall beside it), or its spot; how high it's raised
+// over that; the way it faces
 export function Where({ ptr, value, room, yaw = true }) {
   const set = setter(ptr, "move it");
   const Pos = PICKERS.pos, Cell = PICKERS.cell, Yaw = PICKERS.yaw;
@@ -90,6 +92,17 @@ export function Where({ ptr, value, room, yaw = true }) {
       ${onCell ? html`<${Cell} value=${value.cell} onChange=${(v) => set("cell", v)} />` :
         html`<${Pos} value=${value.pos} onChange=${(v) => set("pos", v)} />`}
     <//>
+    ${onCell && value.kind !== "event" && (isHung(value) || wallsBy(room, value.cell).length) ? html`<${Line}
+      label="On" ptr=${join(ptr, "on")} help="On the wall, its back is to the wall beside its cell"><${Seg}
+      label="what it's on" value=${value.on || "floor"} options=${[["floor", "The floor"], ["wall", "The wall"]]}
+      onChange=${(v) => {
+        const { on, ...rest } = value;
+        store.set(ptr, v === "wall" ? hungAt(room, { ...rest, on: v }, value.cell) : rest, "put it on the " + v);
+      }} /><//>` : null}
+    ${value.kind === "thing" || value.kind === "event" ? null : html`<${Line} label="Raised" ptr=${join(ptr, "raise")}
+      help="How far over the floor"><${NumberInput} small value=${value.raise} s=${{ type: "number" }} label="raised"
+      placeholder=${isHung(value) ? String(hangsAt(value)) : "0"} onChange=${(v) => set("raise", v || undefined,
+      "raise it")} /><//>`}
     ${yaw ? html`<${Line} label="Facing" ptr=${join(ptr, "yaw")}><${Yaw} value=${value.yaw}
       onChange=${(v) => set("yaw", v, "turn it")} /><//>` : null}`;
 }

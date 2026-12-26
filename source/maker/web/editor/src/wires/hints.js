@@ -14,6 +14,7 @@ import { toast } from "../ui/index.js";
 import * as g from "../map/geometry.js";
 import * as act from "../map/actions.js";
 import { freeNumber, sceneUses } from "../people/flags.js";
+import { isGate } from "../rooms/movers.js";
 import { arr, obj, readScene, roomIndex, roomName } from "./model.js";
 import { pretty } from "../easy/words.js";
 import { spotIn } from "./connect.js";
@@ -38,6 +39,15 @@ export function plainWords(d, scene, here = null) {
     case "door-floors": return "The floors on either side of this door aren't one height.";
     case "door-tall": return "The walls are too low for this door.";
     case "spawn-on-exit": return "Link would come in on a way out.";
+    case "cell-no-floor": return "There's no floor under it: move it onto one.";
+    case "wall-none": return "It hangs on a wall, and there's none behind it: turn it, or move it beside one.";
+    case "wall-cell": return "It hangs on a wall: put it on a square beside one.";
+    case "path-form": return "Its path goes nowhere: give it a stop to go to.";
+    case "moves-flag":
+    case "moves-still":
+    case "moves-path": return "What it does as it's set off isn't something it can do: choose that again.";
+    case "switch-hold":
+    case "switch-big": return "Only a floor switch can be big, or pop back up.";
     default: {
       const s = msg.replace(/^(scene|room|place|item|talk|card|text|the project)[^:]*:\s*/i, "");
       return cap(s.replace(/\s*\([^)]*\)\s*$/, "")) || "Something here isn't right.";
@@ -168,7 +178,8 @@ export function hintsIn(m, problems, si, ri) {
     const end = w.end;
     const here = end.type === "door" ? end.rooms.includes(ri) : end.ri === ri;
     if (!here || !end.spot) continue;
-    add({ at: end.spot, level: "warning", ptr: end.ptr, text: `${WAITS[w.how] || "Nothing sets it off"} yet: connect ` +
+    const how = w.how === "moves" && isGate(end.value) ? "opens" : w.how;
+    add({ at: end.spot, level: "warning", ptr: end.ptr, text: `${WAITS[how] || "Nothing sets it off"} yet: connect ` +
       "a switch to it.", fix: null });
   }
   return out;
@@ -176,7 +187,8 @@ export function hintsIn(m, problems, si, ri) {
 
 // What an effect that waits on nothing is missing, by how it waits
 const WAITS = { lock: "Nothing opens it", appear: "Nothing makes it appear", appears: "Nothing makes it appear",
-                lit: "Nothing lights it", gone: "Nothing makes it go away", shown: "Nothing makes it show up" };
+                lit: "Nothing lights it", gone: "Nothing makes it go away", shown: "Nothing makes it show up",
+                moves: "Nothing sets it off", opens: "Nothing opens it" };
 
 // A spot inside room p, on its side toward room q
 function towards(p, q) {

@@ -9,6 +9,8 @@ segment's module maker_keys (maker/runtime/src/code/z_mod_maker_keys.c, mod_make
 at it as the scene is entered and shows the key counter there.
 """
 
+from core import GETS
+
 # The row tools/kit.py new-module wrote for maker_keys (taken out), and the runtime's: above the HUD's row, which draws
 # what the rows before it asked for (its counter's icon and number)
 ROW_NEW_MODULE = (r'(?:    // [^\n]*\n)+    MOD_MODULE\("maker_keys"\)\n        MODHOOK_AT\(onSceneStart, '
@@ -19,6 +21,16 @@ ROW = ("    // The Zelda maker's small keys (mod_maker_keys.h): a maker scene's 
        "    // HUD's row, which draws it\n"
        "    MOD_MODULE(\"maker_keys\")\n"
        "        MODHOOK_AT(onSceneStart, ModMakerKeys_OnSceneStart), MODHOOK_AT(drawHud, ModMakerKeys_DrawHud),\n")
+
+
+# A chest's item past the 7 bits its params have for one (the masks from Keaton's on, the deeds...): the eighth from its
+# entry's x rotation, which no chest of the game's has (makerkit writes it a plain number: turned by it, it's under a
+# degree)
+BOX_ITEM_OLD = "#define ENBOX_GET_ITEM(thisx) (((thisx)->params >> 5) & 0x7F)\n"
+BOX_ITEM_NEW = ("// Mod: an item past 7 bits has its eighth in its entry's x rotation (a Zelda maker project's: 0 in the game's)\n"
+                "#define ENBOX_ITEM_HIGH 0x80\n"
+                "#define ENBOX_GET_ITEM(thisx) \\\n"
+                "    ((((thisx)->params >> 5) & 0x7F) | ((thisx)->home.rot.x & ENBOX_ITEM_HIGH))\n")
 
 
 def commands(kit):
@@ -32,6 +44,8 @@ def commands(kit):
 def edits(kit):
     kit.sub("src/code/z_mod_hooks.c", ROW_NEW_MODULE, "")
     kit.sub("src/code/z_mod_hooks.c", r'^((?: *//[^\n]*\n)*) *MOD_MODULE\("hud"\)', lambda m: ROW + m.group(0))
+    kit.edit("decomp/src/overlays/actors/ovl_En_Box/z_en_box.h", BOX_ITEM_OLD, BOX_ITEM_NEW)
+    kit.kit("save-patch")
 
 
 # The game's actors' headers, for the numbers makerkit's catalog builds their params from
@@ -50,18 +64,9 @@ GAME_HEADERS = [
     "z_en_item00.h",
 ]
 
-# What a chest may hold, by the game's get-item name (GetItemId, z64item.h): what a chest of the game's gives anywhere,
-# never what the game ties to its own dungeons (small and boss keys, maps, compasses, stray fairies) or its story
-CHEST_ITEMS = [
-    "GI_RUPEE_GREEN", "GI_RUPEE_BLUE", "GI_RUPEE_10", "GI_RUPEE_RED", "GI_RUPEE_PURPLE", "GI_RUPEE_SILVER",
-    "GI_RUPEE_HUGE", "GI_RECOVERY_HEART", "GI_HEART_PIECE", "GI_HEART_CONTAINER", "GI_MAGIC_JAR_SMALL",
-    "GI_MAGIC_JAR_BIG", "GI_BOMBS_5", "GI_BOMBS_10", "GI_BOMBS_20", "GI_BOMBS_30", "GI_DEKU_STICKS_1", "GI_BOMBCHUS_5",
-    "GI_BOMBCHUS_10", "GI_BOMBCHUS_20", "GI_ARROWS_10", "GI_ARROWS_30", "GI_ARROWS_40", "GI_ARROWS_50",
-    "GI_DEKU_NUTS_5", "GI_DEKU_NUTS_10", "GI_BOMB_BAG_20", "GI_QUIVER_30", "GI_WALLET_ADULT", "GI_SHIELD_HERO",
-    "GI_SHIELD_MIRROR", "GI_MAGIC_BEANS", "GI_POWDER_KEG", "GI_HOOKSHOT", "GI_LENS_OF_TRUTH", "GI_PICTOGRAPH_BOX",
-    "GI_ARROW_FIRE", "GI_ARROW_ICE", "GI_ARROW_LIGHT", "GI_BOTTLE", "GI_POTION_RED_BOTTLE", "GI_MASK_DEKU",
-    "GI_MASK_GORON", "GI_MASK_ZORA", "GI_MASK_CAPTAIN", "GI_MASK_GIANT", "GI_MASK_ALL_NIGHT", "GI_MASK_BUNNY",
-]
+# What a chest may hold, by the game's get-item name (GetItemId, z64item.h): every item it can give anywhere, and its ice
+# trap (what's in it freezes Link)
+CHEST_ITEMS = GETS + ["GI_ICE_TRAP"]
 # What only a chest in a room of the project's own scenes may hold: the keys, counted on the scene's own dungeon index
 # (mod_maker_keys.h). In a room of the game's, mapIndex is the game's (or none), so a key there would count on another
 KEY_ITEMS = ["GI_KEY_SMALL", "GI_KEY_BOSS"]
@@ -70,9 +75,9 @@ KEY_ITEMS = ["GI_KEY_SMALL", "GI_KEY_BOSS"]
 GAME_VALUES = [
     "ENBOX_TYPE_BIG", "ENBOX_TYPE_SMALL", "ENBOX_TYPE_BIG_SWITCH_FLAG", "ENBOX_TYPE_SMALL_SWITCH_FLAG",
     "ENBOX_TYPE_BIG_SWITCH_FLAG_FALL", "ENBOX_TYPE_SMALL_SWITCH_FLAG_FALL", "ENBOX_TYPE_BIG_ROOM_CLEAR",
-    "ENBOX_TYPE_SMALL_ROOM_CLEAR",
-    "OBJSWITCH_TYPE_FLOOR", "OBJSWITCH_TYPE_FLOOR_LARGE", "OBJSWITCH_TYPE_CRYSTAL", "OBJSWITCH_SUBTYPE_ONCE",
-    "OBJSWITCH_SUBTYPE_TOGGLE", "OBJSWITCH_SUBTYPE_RESET",
+    "ENBOX_TYPE_SMALL_ROOM_CLEAR", "ENBOX_ITEM_HIGH",
+    "OBJSWITCH_TYPE_FLOOR", "OBJSWITCH_TYPE_FLOOR_LARGE", "OBJSWITCH_TYPE_CRYSTAL", "OBJSWITCH_TYPE_EYE",
+    "OBJSWITCH_SUBTYPE_ONCE", "OBJSWITCH_SUBTYPE_TOGGLE", "OBJSWITCH_SUBTYPE_RESET",
     "OBJ_SYOKUDAI_TYPE_SWITCH_CAUSES_FLAME", "OBJ_SYOKUDAI_TYPE_FLAME_CAUSES_SWITCH", "OBJ_SYOKUDAI_TYPE_NO_SWITCH",
     "OBJ_SYOKUDAI_SWITCH_FLAG_NONE",
     "OBJKIBAKO2_CONTENTS_COLLECTIBLE",
@@ -125,7 +130,7 @@ MANIFEST = [("ACTOR_EN_MAKER_EVENT", "ACTOR_EN_MAKER_EVENT"),
             ("SLOT_DEKU_STICK", "SLOT_DEKU_STICK"),
             ("OBJ_SYOKUDAI_STICK_IGNITION_HEIGHT", "OBJ_SYOKUDAI_STICK_IGNITION_HEIGHT")] + \
     [(f"EN_MAKER_EVENT_{k}", f"EN_MAKER_EVENT_{k}") for k in (
-        "WHEN_FLAGS", "WHEN_CLEARED", "WHEN_INSIDE", "ACT_NONE", "ACT_SET", "ACT_CLEAR", "FLAGS_MAX", "LOOK_MIN",
+        "WHEN_FLAGS", "WHEN_CLEARED", "WHEN_INSIDE", "WHEN_BEATEN", "ACT_NONE", "ACT_SET", "ACT_CLEAR", "FLAGS_MAX", "LOOK_MIN",
         "LOOK_MAX", "STATE_WAIT", "STATE_LOOK", "STATE_DONE")] + \
     [(k, k) for k in GAME_VALUES]
 

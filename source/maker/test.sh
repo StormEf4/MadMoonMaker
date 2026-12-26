@@ -3,12 +3,13 @@
 # it and --rebuild isn't given), each sample project written into it by makerkit (no compiler) and played in the
 # emulator on its own route (its "playtest", maker_core...: the runtime's play test parts); and the core sample's test
 # build into its second room (maker/README.md, "Test-play: start here"), played from power-on with no button pressed
-# (route maker_start).
+# (route maker_start), and the core sample as a game that begins in it, and one that begins in Clock Town (maker/README.md,
+# "How its game begins"), each from a new file (routes maker_begin and maker_town).
 #
 # Usage: maker/test.sh [--rebuild] [--frames] [PROJECT.json ...]   (maker/projects/*.json when none is named)
 # Writes maker/out/: each project's NAME.z64 (from your own ROM: never share it), NAME.bps (its patch from the runtime)
 # and run-NAME/ (the play test's numbers; with --frames its pictures too, of your ROM: never commit them); and the
-# core's test build core-start.z64 and its run-core-start/. With MOD_OOT_ROM set (your ROM of Ocarina of Time), its
+# core's others, core-start.z64, core-begin.z64 and core-town.z64, and their run-core-*/. With MOD_OOT_ROM set (your ROM of Ocarina of Time), its
 # models in a project are in its .z64 too (its .bps has a hole for each).
 set -euo pipefail
 
@@ -45,7 +46,7 @@ for p in "${PROJECTS[@]}"; do
     route=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("playtest", ""))' "$p")
     # (A route that starts in its project, not in the game: the project's a test build into its first room)
     TEST=(); TEST_JSON=
-    if [ "$route" = maker_gear ]; then TEST=(--test 0/0); TEST_JSON='{"scene": 0, "room": 0}'; fi
+    if [ "$route" = maker_gear ] || [ "$route" = maker_moves ]; then TEST=(--test 0/0); TEST_JSON='{"scene": 0, "room": 0}'; fi
     echo "== $name: written into the runtime"
     (cd "$MAKER" && python3 -m makerkit fill "$OUT/runtime.z64" "$p" --runtime "$OUT/runtime.json" "${OOT[@]}" "${TEST[@]}" \
         -o "$OUT/$name.z64" --bps "$OUT/$name.bps")
@@ -67,6 +68,18 @@ for p in "${PROJECTS[@]}"; do
                 --out "$OUT/run-core-start" "${FRAMES[@]}"); then
             FAILED+=("core-start")
         fi
+        for way in dungeon:begin town:town; do
+            as=core-${way#*:}
+            echo "== $as: the core as a game that begins in the ${way%:*}, from a new file (route maker_${way#*:})"
+            python3 -c 'import json,sys; p = json.load(open(sys.argv[1])); p["begin"] = sys.argv[2]; json.dump(p, open(sys.argv[3], "w"))' \
+                "$p" "${way%:*}" "$OUT/$as.json"
+            (cd "$MAKER" && python3 -m makerkit fill "$OUT/runtime.z64" "$OUT/$as.json" --runtime "$OUT/runtime.json" \
+                -o "$OUT/$as.z64")
+            if ! (cd "$SCRATCH" && MAKER_PROJECT="$OUT/$as.json" MAKER_RUNTIME="$OUT/runtime.json" MAKER_KIT="$MAKER" \
+                    scripts/playtest.sh --route "maker_${way#*:}" --rom "$OUT/$as.z64" --out "$OUT/run-$as" "${FRAMES[@]}"); then
+                FAILED+=("$as")
+            fi
+        done
     fi
 done
 if [ ${#FAILED[@]} -gt 0 ]; then

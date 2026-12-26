@@ -181,6 +181,9 @@ registerArt("idle:wander", svg(`<circle cx="32" cy="16" r="9" fill="#6fbf73"/><p
   fill="none" stroke="#e05555" stroke-width="3" stroke-dasharray="4 4"/>`));
 registerArt("idle:buried", svg(`<path d="M4 30h40v14H4z" fill="#b98a5a"/><path d="M15 30a9 9 0 0 1 18 0z"
   fill="#6fbf73"/><path d="M20 27h2M26 27h2" fill="none"/>`));
+registerArt("idle:patrol", svg(`<path d="M8 40H40V24" fill="none" stroke="#e05555" stroke-width="3" stroke-dasharray="4 4"/>
+  <circle cx="8" cy="40" r="4" fill="#ffd34d"/><circle cx="40" cy="40" r="4" fill="#ffd34d"/><circle cx="36" cy="16"
+  r="9" fill="#6fbf73"/><path d="M32 15h2M38 15h2" fill="none"/>`));
 const goes = (path) => svg(`<circle cx="12" cy="24" r="8" fill="#6fbf73"/>${LINK(39, 22)}<path d="${path}" fill="none"
   stroke="#e05555" stroke-width="3"/>`);
 registerArt("move:chase", goes("M22 24h9M27 19l5 5-5 5"));

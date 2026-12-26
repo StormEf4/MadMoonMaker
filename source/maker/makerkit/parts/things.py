@@ -1,7 +1,7 @@
 """
 The things part (the runtime's En_Maker_Thing, maker/runtime/parts/things.py): a room's
   {"kind": "thing", "pos": [x, y, z], "yaw": 0, "color": [r, g, b], "scale": 1.0,
-   "motion": "still" | "spin" | "bob" | "circle" | "float" | "slide" | "lift" | "rock" | "face", "speed": n,
+   "motion": "still" | "spin" | "bob" | "circle" | "float" | "slide" | "lift" | "rock" | "face" | "path", "speed": n,
    "radius": n, "start": 0.0,
    "touch": "none" | "heal" | "hurt" | "rupees" | "flag", "amount": n, "flag": FLAG, "once": false, "need": FLAG}
 as a record of MOD_MAKER_TABLE_THINGS (ModMakerThingRec), the actor's params its index. A heal or hurt's amount is
@@ -9,30 +9,40 @@ health (16 a heart), a rupees' rupees; "flag" sets its flag when touched (a pres
 away for good once touched (its flag set: a pickup); "need" shows it only while that flag is set.
 It's a diamond, or any of the game's models ("model" and "model_look": models.py), which may also be
    "stretch": [wide, tall, deep], "lean": [forward, sideways] in degrees, "shadow": false, "raise": n (over the floor),
+   (and "on": "wall", as anything put by its cell has: rooms.py)
    "solid": "none" | "round" | "box",            Link kept off it, or its whole box (he stands on it and rides it)
    "hit": "none" | "break" | "flag", "hits": n, "drop": "heart"...     what striking it does: it breaks and leaves its
                                                  drop (its flag, if it has one, set), or sets its flag, after n hits
+A model may also move as a flag is set, and back as it's cleared: a gate's bars that rise, a bridge, a floor that sinks:
+   "moves_on": FLAG, "moves": "up" | "down" | "aside" (to its left) | "ahead" | "away" (it isn't there) |
+   "starts" (its motion: still until then), "moves_by": n (how far: its own size that way unless it says)
 Motions: spin turns it (speed: binary angle a frame), bob moves it up and down (radius each way), circle round its spot,
 float bobs and turns it, slide goes back and forth the way it faces (radius each way), lift up from its spot (radius
-high) and down, rock from side to side (radius degrees), face turns it to Link; "start" (0 to 1) is where in its motion
-it begins, so two needn't be in step.
+high) and down, rock from side to side (radius degrees), face turns it to Link, path goes from its place to each point
+of its "path" (rooms.py) at speed (tenths of a unit a frame) and back the way it came, or "round": true, on to its
+place from the last; "start" (0 to 1) is where in its motion it begins, so two needn't be in step.
 """
 
 import struct
 
-from ..base import need
+from ..base import BACK, need
 from . import models, puzzles
 
-MOTIONS = {"still": 0, "spin": 1, "bob": 2, "circle": 3, "float": 4, "slide": 5, "lift": 6, "rock": 7, "face": 8}
-SPEEDS = {"float": 0x300, "slide": 0x180, "lift": 0x180, "rock": 0x300, "face": 0x400}  # (the newer motions' own)
+MOTIONS = {"still": 0, "spin": 1, "bob": 2, "circle": 3, "float": 4, "slide": 5, "lift": 6, "rock": 7, "face": 8,
+           "path": 9}
+SPEEDS = {"float": 0x300, "slide": 0x180, "lift": 0x180, "rock": 0x300, "face": 0x400, "path": 40}  # (the newer ones')
 RADII = {"float": 8, "slide": 100, "lift": 100, "rock": 8}
 TOUCHES = {"none": 0, "heal": 1, "hurt": 2, "rupees": 3, "flag": 4}
 SOLIDS = {"none": 0, "round": 1, "box": 2}
 HITS = {"none": 0, "break": 1, "flag": 2}
 DROPS = ["nothing"] + [k for k in puzzles.PICKUPS if k not in puzzles.KEY_PICKUPS + ("heart_piece",)]
 NO_DROP = 0xFF
-MODEL_KEYS = ("model_look", "stretch", "lean", "solid", "hit", "hits", "drop")
+MOVES = {"up": 1, "down": 2, "aside": 3, "ahead": 4, "away": 5, "starts": 6}  # What it does as its "moves_on" is set
+MOVES_SIDE = {"up": 1, "down": 1, "aside": 0, "ahead": 2}  # (which of its box's sides it goes by, those that go by it)
+MOVES_FAR = 4000
+MODEL_KEYS = ("model_look", "stretch", "lean", "solid", "hit", "hits", "drop", "moves_on", "moves", "moves_by")
 FARTHEST = 32767
+HANG_DEEP = 120  # The farthest out of its wall a thing hangs
 
 
 def prepare(ctx):
@@ -59,6 +69,40 @@ def up_of(rt, item):
     m = rt.model(item.get("model")) if rt is not None and isinstance(item.get("model"), str) else None
     stretch = item.get("stretch") or (1, 1, 1)
     return models.lift(m, float(item.get("scale", 1.0)), float(stretch[1])) if m else 0
+
+
+def depth_of(rt, item):
+    """How far out of the wall it hangs on a thing's middle is: its model's own depth behind it"""
+    m = rt.model(item.get("model")) if rt is not None and isinstance(item.get("model"), str) else None
+    stretch = item.get("stretch") or (1, 1, 1)
+    deep = -m["box"][2] * float(item.get("scale", 1.0)) * float(stretch[2]) if m else 20 * float(item.get("scale", 1.0))
+    return max(0, min(HANG_DEEP, round(deep)))
+
+
+def moves_of(ctx, item, where):
+    """What it does as its flag is set: (EN_MAKER_THING_ON_*, how far)"""
+    if item.get("moves_on") is None:
+        need("moves" not in item and "moves_by" not in item, f"{where}: what it does as a flag is set needs the flag",
+             "moves_on", "moves-flag")
+        return 0, 0
+    how = item.get("moves", "up")
+    need(how in MOVES, f"{where}: as its flag is set it goes one of {', '.join(MOVES)}", "moves")
+    if how not in MOVES_SIDE:
+        need(how != "starts" or item.get("motion", "still") != "still",
+             f"{where}: it starts to move as its flag is set, and it has no motion to start", "motion", "moves-still")
+        return MOVES[how], 0
+    need(item.get("motion") != "path", f"{where}: one that goes along a path starts, or goes away, as a flag is set",
+         "moves", "moves-path")
+    far = item.get("moves_by")
+    if far is None:
+        m = ctx.runtime.model(item.get("model"))
+        side, stretch = MOVES_SIDE[how], item.get("stretch") or (1, 1, 1)
+        box = m["box"] if m else (-20, 0, -20, 20, 40, 20)
+        far = (box[side + 3] - box[side]) * float(item.get("scale", 1.0)) * float(stretch[side])
+        far = max(1, min(MOVES_FAR, far))
+    need(isinstance(far, (int, float)) and not isinstance(far, bool) and -MOVES_FAR <= far <= MOVES_FAR,
+         f"{where}: how far it goes is at most {MOVES_FAR}", "moves_by")
+    return MOVES[how], round(far)
 
 
 def put_thing(ctx, item, where):
@@ -101,9 +145,20 @@ def put_thing(ctx, item, where):
                        0 if item.get("shadow", True) else 1, int(start * 256) & 0xFF,
                        *(int(round(v * 100)) for v in stretch),
                        *(int(round(v * 65536 / 360)) & 0xFFFF for v in lean))
+    does, far = moves_of(ctx, item, where)
+    path = 0
+    if motion == "path":
+        need("path" in item, f"{where}: it goes along a path, and has none: the points it goes to", "path", "path-form")
+        path = ctx.scene.path_number(item["path"], where)
+    rec += struct.pack(">BB", does, 1 if item.get("round") else 0)
+    rec += ctx.flag_bytes(item.get("moves_on"), where, "moves_on") + struct.pack(">hH", far, path)
     index = ctx.record("MOD_MAKER_TABLE_THINGS", rec)
     raised = item.get("raise", 0)
     need(isinstance(raised, (int, float)) and not isinstance(raised, bool) and -FARTHEST <= raised <= FARTHEST,
          f"{where}: how high it's raised is a number", "raise")
     entry = dict(entry, up=raised + up_of(ctx.runtime, item))
+    back = item.get(BACK)
+    if back:
+        deep = depth_of(ctx.runtime, item)
+        entry["out"] = (-back[0] * deep, -back[1] * deep)
     return ctx.runtime.actor("ACTOR_EN_MAKER_THING"), index, obj, entry

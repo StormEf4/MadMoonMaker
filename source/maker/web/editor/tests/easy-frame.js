@@ -14,7 +14,7 @@ const path = require("path");
 
 const SAMPLE = "rooms.json";  // (the keep of six rooms: entry, gallery, court, pool, vault, lair)
 
-module.exports = async ({ browser, simpleUrl, work, rom }) => {
+module.exports = async ({ browser, openUrl, work, rom }) => {
   const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   const problems = [];
@@ -50,24 +50,26 @@ module.exports = async ({ browser, simpleUrl, work, rom }) => {
     if (await ed(() => window.editor.status.state) !== "ready") throw new Error("makerkit didn't load");
   };
   try {
-    await page.goto(simpleUrl);
+    await page.goto(openUrl);
     await start();
 
-    // The welcome, on a first visit: step 1, the copy of the game; chosen, step 2 comes by itself
-    await page.waitForSelector("#ez-welcome #ez-choose-copy", { timeout: 10000 });
+    // A first visit: the opening asks for the copy of the game (tests/opening.js), then the welcome what to make
+    await page.waitForSelector("#opening", { timeout: 10000 });
+    await page.setInputFiles("#op-file", rom);
+    await waitFor(() => window.editor.rom.state === "ok" || window.editor.rom.state === "bad", "the copy's check", 120000);
+    if (await ed(() => window.editor.rom.state) !== "ok") throw new Error("the opening refused the ROM");
+    await page.click("#op-start");
+    await page.waitForSelector("#ez-welcome .ez-chooser", { timeout: 10000 });
     if (await ed(() => !document.querySelector(".easy") || !!document.querySelector(".app"))) {
       throw new Error("simple mode's screen isn't the one shown");
     }
-    await page.setInputFiles("#rom-file", rom);
-    await waitFor(() => window.editor.rom.state === "ok" || window.editor.rom.state === "bad", "the copy's check", 120000);
-    if (await ed(() => window.editor.rom.state) !== "ok") throw new Error("the welcome's step 1 refused the ROM");
-    await page.waitForSelector("#ez-welcome .ez-chooser", { timeout: 10000 });
     if (!await ed(() => document.querySelector("#ez-welcome .ez-chooser button") ===
-                        document.querySelector("#ez-take-tour"))) throw new Error("the tour isn't step 2's first choice");
-    const cards = await page.$$eval("#ez-welcome [data-example]", (b) => b.map((x) => x.dataset.example));
-    if (cards[0] !== "blank" || !cards.includes(SAMPLE) || cards.length < 7) {
-      throw new Error("the welcome's step 2 offers " + JSON.stringify(cards));
-    }
+                        document.querySelector("#ez-take-tour"))) throw new Error("the tour isn't the first choice");
+    const offered = () => page.$$eval("#ez-welcome [data-example]", (b) => b.map((x) => x.dataset.example));
+    if ((await offered()).join() !== "blank") throw new Error("the welcome starts with " + JSON.stringify(await offered()));
+    await page.click('#ez-welcome [data-way="examples"]');
+    const cards = await offered();
+    if (!cards.includes(SAMPLE) || cards.length < 7) throw new Error("its examples are " + JSON.stringify(cards));
     await page.click(`#ez-welcome [data-example="${SAMPLE}"]`);
     await waitFor((f) => window.editor.store.name === f && !document.querySelector("#ez-welcome"), "the example opened",
                   10000, SAMPLE);
@@ -206,6 +208,8 @@ module.exports = async ({ browser, simpleUrl, work, rom }) => {
     await waitFor(() => window.editor.files.autosaved > 0, "the autosave", 10000);
     await page.waitForTimeout(700);  // (the autosave writes half a second after the last change)
     await page.reload();
+    await page.waitForSelector("#opening[data-ready]", { timeout: 30000 });  // (the copy kept here: one press goes on)
+    await page.keyboard.press("Enter");
     await start();
     if (await page.getAttribute("#ez-sound", "aria-pressed") !== "false") throw new Error("the sound switch wasn't kept");
     if (await ed(() => window.editor.store.project.scenes[0].rooms.length) !== c1.rooms) {

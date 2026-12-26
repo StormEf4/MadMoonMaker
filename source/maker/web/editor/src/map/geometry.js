@@ -8,6 +8,7 @@
 // Units are the game's: x grows east, z south (north is -z, up the map); a yaw is degrees, 0 facing +z, 90 +x.
 
 import { ootLists } from "../manifest.js";
+import { shifted, standsAt } from "../rooms/spots.js";
 
 export const EPS = 1e-6;
 export const WAY_WALL = 40;          // Two box rooms joined by a door stand this far apart (scenekit.WAY_WALL)
@@ -298,12 +299,12 @@ export function cellSpot(p, cell) {
   return [p.xs[0] + (i + 0.5) * p.cell, c ? c.y : p.base, p.zs[0] + (j + 0.5) * p.cell];
 }
 
-// Where a thing, piece or spawn stands: [x, z] from its cell, its pos or its at
+// Where a thing, piece or spawn stands: [x, z] from its cell (by the wall it's hung on), its pos or its at
 export function spotOf(p, item) {
   const o = obj(item);
   if (Array.isArray(o.cell) && p && !p.boxed) {
-    const s = cellSpot(p, o.cell);
-    return s ? [s[0], s[2]] : null;
+    const s = o.on === "wall" ? standsAt(p.desc, o) : cellSpot(p, o.cell);
+    return !s ? null : Array.isArray(s) ? [s[0], s[2]] : [s.x, s.z];
   }
   if (Array.isArray(o.pos) && o.pos.length === 3 && isNum(o.pos[0]) && isNum(o.pos[2])) return [o.pos[0], o.pos[2]];
   if (Array.isArray(o.at) && o.at.length === 2 && o.at.every(isNum)) return [o.at[0], o.at[1]];
@@ -320,9 +321,11 @@ export function snapDelta(p, dx, dz) {
   return [snapTo(dx, step), snapTo(dz, step)];
 }
 
-// A room's value moved by (dx, dz): its "at" (a grid room's) or its "box"
+// A room's value moved by (dx, dz): its "at" (a grid room's) or its "box", and everything in it that stands at a spot of
+// the world (a thing's pos, a platform's path, a rule's areas, a piece's, a way out's)
 export function movedRoom(room, dx, dz) {
-  const r = obj(room);
+  const r = { ...obj(room) };
+  for (const key of ["put", "pieces", "exits"]) if (Array.isArray(r[key])) r[key] = r[key].map((v) => shifted(v, dx, dz));
   if (Array.isArray(r.box) && r.box.length === 4) return { ...r, box: [r.box[0] + dx, r.box[1] + dz, r.box[2] + dx, r.box[3] + dz] };
   const at = Array.isArray(r.at) && r.at.length === 2 ? r.at : [0, 0];
   return { ...r, at: [at[0] + dx, at[1] + dz] };
@@ -349,7 +352,7 @@ export function followAt(way, before, plansAfter, dx, dz) {
   return run[0] === 0 ? [Math.round(run[1]), u] : [u, Math.round(run[1])];
 }
 
-// The scene with room `index` moved by (dx, dz), each of its ways following it: the new scene value
+// The scene with room `index` moved by (dx, dz), each of its ways and its start points following it: the new scene value
 export function moveRoomInScene(scene, index, dx, dz) {
   const s = obj(scene);
   const rooms = arr(s.rooms);
@@ -370,6 +373,10 @@ export function moveRoomInScene(scene, index, dx, dz) {
   });
   const out = { ...s, rooms: roomsAfter };
   if (Array.isArray(s.doors)) out.doors = doors;
+  if (Array.isArray(s.spawns)) {
+    out.spawns = s.spawns.map((sp) => (planNamed(before, obj(sp).room === undefined ? 0 : obj(sp).room) === me &&
+      Array.isArray(obj(sp).pos) ? shifted(sp, dx, dz) : sp));
+  }
   return out;
 }
 

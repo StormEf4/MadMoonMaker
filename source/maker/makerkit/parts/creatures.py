@@ -8,8 +8,10 @@ is a ready-made one (makerkit/fighters.py: Ocarina of Time's enemies and the mak
 and any of these on the item or in "creatures" goes over what it starts from:
 - look: its body, scale its size (1: its own, 0.1 to 5), tough what hurts it (parts/fight.py);
 - health: how much it takes (the Kokiri Sword's slash is 1, a jump attack 2: 1 to 200);
-- idle: what it does until it notices Link: "stand", "wander" (within "roam" of where it was put) or "buried"; notice
-  how far off it sees him;
+- idle: what it does until it notices Link: "stand", "wander" (within "roam" of where it was put), "buried" or "patrol":
+  its beat, from its place to each point of its "path" (rooms.py) and back the way it came, or "round": true, on to its
+  place from the last; notice how far off it sees him;
+- catches: a guard, which doesn't fight: it sees Link (before it, or by it) and he's back where he came into the scene;
 - move: how it goes once it has: "chase", "circle", "keep" (its distance), "flee" or "stay"; speed how fast (units a
   frame); hops, along in hops; steady, a blow doesn't stop what it's doing;
 - cards: its attacks, up to 4 (parts/fight.py's cards), one now and then ("pause" frames between them) by their weights
@@ -26,13 +28,15 @@ from . import fight
 HEALTH, PAUSE, NOTICE, ROAM = (4, 1, 200), (40, 5, 200), (400, 50, 2000), (200, 40, 800)  # (default, least, most)
 SPEED, TOUCH, SCALE = (3, 0, 12), (8, 0, 80), (1, 0.1, 5)
 CARDS_MAX = 4  # CREATURE_CARDS
-IDLES = {"stand": "CREATURE_IDLE_STAND", "wander": "CREATURE_IDLE_WANDER", "buried": "CREATURE_IDLE_BURIED"}
-FLAGS = {"lens": "CREATURE_LENS", "hops": "CREATURE_HOPS", "steady": "CREATURE_STEADY", "bursts": "CREATURE_BURSTS"}
+IDLES = {"stand": "CREATURE_IDLE_STAND", "wander": "CREATURE_IDLE_WANDER", "buried": "CREATURE_IDLE_BURIED",
+         "patrol": "CREATURE_IDLE_PATROL"}
+FLAGS = {"lens": "CREATURE_LENS", "hops": "CREATURE_HOPS", "steady": "CREATURE_STEADY", "bursts": "CREATURE_BURSTS",
+         "catches": "CREATURE_CATCHES"}
 # What it leaves: a row of the game's own table of enemies' drops (z_en_item00.c's sDropTable: sixteen things a row)
 DROPS = {"nothing": -1, "a_bit_of_everything": 0x00, "hearts": 0x70, "rupees": 0x90, "arrows": 0xA0, "bombs": 0xB0,
          "magic": 0xD0, "sticks_and_nuts": 0xE0}
 KEYS = ("kind", "pos", "yaw", "half_days", "creature", "look", "scale", "tough", "health", "idle", "roam", "notice",
-        "move", "speed", "cards", "pause", "touch", "drop", "flag", *FLAGS)
+        "move", "speed", "cards", "pause", "touch", "drop", "flag", "path", "round", *FLAGS)
 
 
 def tables(S):
@@ -90,6 +94,11 @@ def record(ctx, value, where):
                       int(n("notice", NOTICE, "sight")), int(n("roam", ROAM, "wandering")),
                       int(n("pause", PAUSE, "pause")), len(cards), first or 0, int(n("touch", TOUCH, "touch")), flags)
     rec += tough + struct.pack(">h", DROPS[drop]) + ctx.flag_bytes(c.get("flag"), f"{where}'s flag", "flag")
+    path = rt.value("CREATURE_NO_PATH")
+    if idle == "patrol":
+        need("path" in c, f"{where}: it walks a beat, and has none: the points it goes to", "path", "path-form")
+        path = ctx.scene.path_number(c["path"], where)
+    rec += struct.pack(">HB", path, 1 if c.get("round") else 0)
     index = ctx.creatures.get(rec)
     if index is None:
         index = ctx.creatures[rec] = ctx.record("MOD_MAKER_TABLE_CREATURES", rec)

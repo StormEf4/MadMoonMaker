@@ -103,7 +103,10 @@ TO (an exit's): "back" (out the way Link came in), a game entrance's name ("SOUT
 "spawn": n}, or what the caller's exits hook takes (makerkit's: {"scene": name, "spawn": n}, a project's scene).
 A THING put in a room: {"kind": ..., "pos": [x, y, z] or "cell": [column, row], "yaw": deg, ...}: the caller's put
 hook makes it (a part's kind); without one, only {"kind": "actor", "actor": "ACTOR_X", "params": n, "object":
-"OBJECT_X"} is taken. A cell's spot is its middle, on its floor.
+"OBJECT_X"} is taken. A cell's spot is its middle, on its floor; by its pos, a "thing" may be over a pit too. "raise": n
+has it that high over it, and "on": "wall" hangs it on the wall its back is to beside its cell (with no yaw, the first
+there is), "raise" over the floor (60 unless it says). "path": where one that goes along a path goes from its place,
+point after point, each a cell or a [x, y, z]: a path of the scene's own (scenekit.ScenePath), its place the first point.
 
 What scenekit's checks would refuse is caught first and said as the project's error, naming the scene, the room and
 the cell (MakerError): never a traceback of the kit's.
@@ -114,7 +117,7 @@ import re
 import sys
 
 from . import game_textures
-from .base import MakerError, Quiet, at, guard, need, report
+from .base import BACK, MakerError, Quiet, at, guard, need, report
 
 try:
     import modelkit
@@ -156,6 +159,11 @@ WAY_WIDE_MAX = {"hall": 280, "opening": 360}
 WAY_TALL_MIN = 100
 MERGE_MAX = 1600  # A face spans at most this (its texture's coordinates: scenekit._scroll_errors)
 DIRS = {"n": (2, -1), "s": (2, 1), "e": (0, 1), "w": (0, -1)}  # (axis: 0 x, 2 z; the way it rises along it)
+PLACES = ("floor", "wall")  # Where a thing put in a room is ("on")
+BACKS = ((0, -1, 0), (-1, 0, 90), (0, 1, 180), (1, 0, 270))  # The wall a hung thing's back is to: (x, z, its yaw)
+HANG = {"creature": (20, 18), "enemy": (20, 18)}  # What hangs on a wall: how high over its floor unless its "raise"
+HANG_FLAT = (60, 1)                              # says, and how far out of it (these a body's; the rest flat on it)
+PATH_POINTS = 31  # The points a path goes to, at most, after the place it starts from
 SURFACES = ("stone", "wood", "plank", "grass", "dirt", "sand", "snow", "ice", "hot")
 TEXTURE_SURFACE = {"planks": "wood", "grass": "grass", "mire": "dirt"}
 KINDS = {"dungeon": "ROOM_TYPE_DUNGEON", "normal": "ROOM_TYPE_NORMAL", "indoors": "ROOM_TYPE_INDOORS"}
@@ -493,12 +501,12 @@ class GridRoom:
 
     # ------------------------------------------------------------------------------------- asked by the parts
 
-    def inside(self, x, z, margin=0):
-        """Whether (x, z) stands on a cell of the room with a floor, `margin` from its edges"""
+    def inside(self, x, z, margin=0, pits=False):
+        """Whether (x, z) stands on a cell of the room with a floor (or a pit, `pits`), `margin` from its edges"""
         for dx, dz in ((0, 0), (margin, 0), (-margin, 0), (0, margin), (0, -margin)):
             at = self.grid.find(x + dx, z + dz)
             c = self.grid.cells.get(at) if at else None
-            if c is None or c.kind == "pit":
+            if c is None or c.kind == "pit" and not pits:
                 return False
         return True
 
@@ -508,17 +516,90 @@ class GridRoom:
         c = self.grid.cells.get(at) if at else None
         return None if c is None or c.kind == "pit" else c.height(x, z)
 
-    def spot(self, cell, what):
+    def placed(self, item, where):
+        """A thing as one at a pos: its cell's middle on the floor there, or on the wall ("on"), "raise" over it (a
+        "thing"'s own raise is left to it)"""
+        if "on" in item:
+            item = self.hung(item, where)
+        item = dict(item)
+        if "cell" in item:
+            item["pos"] = list(self.spot(item.pop("cell"), where))
+        pos = item.get("pos")
+        need(isinstance(pos, (list, tuple)) and len(pos) == 3 and all(isinstance(v, (int, float)) and
+                                                                      not isinstance(v, bool) for v in pos),
+             f"{where}: its pos is [x, y, z] (or its cell)", "pos", "pos-form")
+        if "raise" in item and item.get("kind") != "thing":
+            up = _num(item.pop("raise"), f"{where}: how high it's raised", -2000, 2000, key="raise")
+            item["pos"] = [pos[0], pos[1] + up, pos[2]]
+        if "path" in item:
+            item["path"] = self.path(item["path"], pos, where)
+        return item
+
+    def path(self, points, pos, where):
+        """A path's points ("path": where it goes from its own place, each a cell or a [x, y, z]) as world ones, its own
+        place the first"""
+        need(isinstance(points, (list, tuple)) and 1 <= len(points) <= PATH_POINTS,
+             f"{where}: its path is the points it goes to, 1 to {PATH_POINTS} of them", "path", "path-form")
+        out = [[int(round(v)) for v in pos]]
+        for k, p in enumerate(points):
+            need(isinstance(p, (list, tuple)) and len(p) in (2, 3) and all(isinstance(v, (int, float)) and
+                                                                           not isinstance(v, bool) for v in p),
+                 f"{where}: a point of its path is a cell, [column, row], or [x, y, z]", ["path", k], "path-form")
+            p = self.spot(p, f"{where}'s path", ["path", k]) if len(p) == 2 else [int(round(v)) for v in p]
+            if list(p) != out[-1]:
+                out.append(list(p))
+        need(len(out) > 1, f"{where}: its path goes nowhere: give it a point off its own place", "path", "path-form")
+        return out
+
+    def hung(self, item, where):
+        """A thing that hangs on a wall ("on": "wall"), as one at a pos: on its cell's side its back is to (its yaw's
+        other side; with no yaw, the first that has a wall), "raise" over the floor there and a little out of the wall
+        (HANG). A "thing"'s BACK is the way to the wall, for its model has a depth of its own (parts/things.py)"""
+        need(item["on"] in PLACES, f"{where}: a thing stands on the \"floor\" or hangs on the \"wall\"", "on")
+        out = {k: v for k, v in item.items() if k != "on"}
+        if item["on"] == "floor":
+            return out
+        need("cell" in item, f"{where}: a thing on the wall says its cell, the wall its back is to beside it", "cell",
+             "wall-cell")
+        x, y, z = self.spot(item["cell"], where)
+        up, off = HANG.get(item.get("kind"), HANG_FLAT)
+        up, half = item.get("raise", up), self.cell_size / 2
+        need(isinstance(up, (int, float)) and not isinstance(up, bool) and 0 <= up <= 2000,
+             f"{where}: how high it hangs is 0 to 2000", "raise")
+
+        def wall(dx, dz):
+            """Whether there's a wall that high on that side: no floor past it, or a floor higher up"""
+            floor = self.floor_at(x + dx * (half + 2), z + dz * (half + 2))
+            at_ = self.grid.find(x + dx * (half + 2), z + dz * (half + 2))
+            pit = at_ and self.grid.cells.get(at_) is not None and floor is None
+            return not pit and (floor is None or floor >= y + up)
+        if "yaw" in item:
+            yaw = _num(item["yaw"], f"{where}'s yaw", key="yaw")
+            back = min(BACKS, key=lambda b: abs((yaw - b[2] + 180) % 360 - 180))
+            need(wall(*back[:2]), f"{where}: it hangs on the wall behind it, and there's none behind it there: turn it "
+                                  "its back to a wall, or move it to a cell beside one", "yaw", "wall-none")
+        else:
+            back = next((b for b in BACKS if wall(*b[:2])), None)
+            need(back is not None, f"{where}: it hangs on a wall, and there's none beside its cell: move it to one "
+                                   "that has a wall", "cell", "wall-none")
+        dx, dz, yaw = back
+        out.pop("cell")
+        out.update({"pos": [x + dx * (half - off), y, z + dz * (half - off)], "yaw": yaw, "raise": up})
+        if item.get("kind") == "thing":
+            out[BACK] = [dx, dz]
+        return out
+
+    def spot(self, cell, what, key="cell"):
         """(x, y, z) of a cell's middle, on its floor"""
         need(isinstance(cell, (list, tuple)) and len(cell) == 2 and all(isinstance(v, int) for v in cell),
-             f"{what}: its cell is [column, row]", "cell")
-        need(not self.boxed, f"{what}: a box room has no cells (give its pos)", "cell")
+             f"{what}: its cell is [column, row]", key)
+        need(not self.boxed, f"{what}: a box room has no cells (give its pos)", key)
         i, j = cell
         # (the cell as the project draws it: the grid may be split along exit pads and ways' sides since)
         found = self.grid.find(self.origin[0] + (i + 0.5) * self.cell_size, self.origin[1] + (j + 0.5) *
                                self.cell_size) if 0 <= i < GRID_MAX and 0 <= j < GRID_MAX else None
         c = self.grid.cells.get(found) if found else None
-        need(c is not None and c.kind != "pit", f"{what}: cell ({i}, {j}) of room {self.name!r} has no floor", "cell",
+        need(c is not None and c.kind != "pit", f"{what}: cell ({i}, {j}) of room {self.name!r} has no floor", key,
              "cell-no-floor")
         x0, z0 = self.origin[0] + i * self.cell_size, self.origin[1] + j * self.cell_size
         x1, z1 = x0 + self.cell_size, z0 + self.cell_size
@@ -758,6 +839,7 @@ class Translation:
         self.kind = desc.get("kind", "dungeon")
         need(self.kind in KINDS, f"scene {self.name!r}: its kind is one of {', '.join(KINDS)}", "kind")
         self.outdoor = bool(desc.get("outdoor", False))
+        self.time_speed = 3  # How fast the day goes in its rooms (scenekit.Room's: the project's "clock")
         self.put_hook, self.exit_to, self.spawns_max = put, exit_to, spawns_max
         rooms = desc.get("rooms") or []
         need(isinstance(rooms, list) and 1 <= len(rooms) <= scenekit.ROOMS_MAX,
@@ -773,7 +855,7 @@ class Translation:
             if g.failed:
                 self.bad.add(i)
                 self.bad_names.add(r.get("name", f"room{i}") if isinstance(r, dict) else i)
-        self.ways, self.exits, self.spawns, self.water = [], [], [], []
+        self.ways, self.exits, self.spawns, self.water, self.paths = [], [], [], [], []
         self.col = None  # (the scene's collision, once checked: makerkit's meter reads it)
         self.music, self.cameras, self.entrances = desc.get("music", "NA_BGM_NO_MUSIC"), {}, 0
 
@@ -794,6 +876,15 @@ class Translation:
                  key, "too-many-exits")
             self.exits.append(e)
         return self.exits.index(e) + 1
+
+    def path_number(self, points, where, key="path"):
+        """A path of the scene's (world points, GridRoom.path), its number in its path list"""
+        points = [tuple(p) for p in points]
+        if points not in self.paths:
+            need(len(self.paths) < scenekit.PATHS_MAX, f"{where}: scene {self.name!r} has more than "
+                                                       f"{scenekit.PATHS_MAX} paths", key, "too-many-paths")
+            self.paths.append(points)
+        return self.paths.index(points)
 
     def read_exits(self):
         for r in self.rooms:
@@ -1342,24 +1433,19 @@ class Translation:
 
     def thing(self, r, item, where):
         """What the put hook makes of a thing put in room r: [(actor, pos, rot, params, object)], each maybe with a
-        sixth, a dict of the Place's own ({"half_days": n, "raw_z": True})"""
+        sixth, a dict of the Place's own ({"half_days": n, "raw": "z"})"""
         need(isinstance(item, dict), f"{where}: a thing is {{\"kind\", \"pos\" or \"cell\", ...}}", code="put-form")
-        item = dict(item)
-        if "cell" in item:
-            item["pos"] = list(r.spot(item.pop("cell"), where))
-        pos = item.get("pos")
-        need(isinstance(pos, (list, tuple)) and len(pos) == 3 and all(isinstance(v, (int, float)) and
-                                                                      not isinstance(v, bool) for v in pos),
-             f"{where}: its pos is [x, y, z] (or its cell)", "pos", "pos-form")
+        item = r.placed(item, where)
         for got in self.put_hook(self, r, item, where) or ():
             actor, place_pos, rot, params, obj = got[:5]
             entry = got[5] if len(got) > 5 else {}
             x, _, z = place_pos
-            need(r.inside(x, z), f"{where}: at ({x:g}, {z:g}) it's outside room {r.name!r}'s floor", "pos",
-                 "pos-outside")
+            # (a "thing" may hang over a pit, by its pos: a platform that carries Link across, a crystal)
+            need(r.inside(x, z, pits=item.get("kind") == "thing"), f"{where}: at ({x:g}, {z:g}) it's outside room "
+                                                                   f"{r.name!r}'s floor", "pos", "pos-outside")
             r.places.append(scenekit.Place(actor, tuple(int(round(v)) for v in place_pos),
                                            tuple(int(round(v)) for v in rot), params,
-                                           half_days=entry.get("half_days", 0), raw_z=entry.get("raw_z", False)))
+                                           half_days=entry.get("half_days", 0), raw=entry.get("raw", "")))
             for o in [obj] + list(entry.get("objects", [])):
                 if o and o not in r.objects:
                     r.objects.append(o)
@@ -1392,7 +1478,7 @@ class Translation:
             self.water += water
             r.model, r.collision = model, collision
             room = scenekit.Room(model, collision, places=r.places, objects=r.objects, kind=r.kind,
-                                 camera=self.cameras.get(r.kind_name))
+                                 time_speed=self.time_speed, camera=self.cameras.get(r.kind_name))
             r.room = room
             rooms.append(room)
         doors = [scenekit.Door(w.kind, w.pos(), w.yaw, (w.a.index, w.b.index), lock=w.lock) for w in self.ways]
@@ -1401,7 +1487,7 @@ class Translation:
         self.scene = scenekit.Scene(
             about=str(self.desc.get("about", self.name)), rooms=rooms, spawns=self.spawns, exits=exits,
             music=self.music, keep=keep, doors=doors, water=self.water, outdoor=self.outdoor,
-            entrances=self.entrances)
+            entrances=self.entrances, paths=[scenekit.ScenePath(p) for p in self.paths])
         if check:
             self.check()
         return self
@@ -1479,7 +1565,7 @@ def translate(desc, put=None, exits=None, check=True, music=None, cameras=None, 
               spawns_max=scenekit.SPAWNS_MAX):
     """A project's scene as a scenekit Scene (Translation.scene), its rooms on a grid (or box rooms), checked by the
     kit's checks unless `check` is false. put(translation, room, item, where) -> [(actor, pos, rot, params, object)]
-    (each maybe with a sixth, {"half_days": n, "raw_z": True}: Translation.thing) makes each thing put in a room
+    (each maybe with a sixth, {"half_days": n, "raw": "z"}: Translation.thing) makes each thing put in a room
     (put_actor by default); exits(to, where, key) -> scenekit's exit (exit_to by default). makerkit's own scenes give
     their music (a song's number or NA_BGM_ name: the scene's "music" by default), their rooms' cameras ({a room's
     kind: a CAM_SET_*}; each kind's own by default: scenekit.ROOM_CAMERAS), how many entrances they have

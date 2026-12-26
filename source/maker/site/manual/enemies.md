@@ -29,6 +29,13 @@ each with its attacks ready. (Ocarina of Time's need your copy of that game.) Cl
 **Keep it as my own** puts it in the palette with a name, and changing it there changes every one of them. They're the
 maker's own fights with the games' bodies, so one may not fight just as you remember.
 
+### A guard
+
+**Guard**, among the fighters, doesn't fight: it walks its beat, and if it sees Link he's back where he came in. Its beat
+is a path on the floor: drag its numbered stops, or press the **+** between two for one more. Give Link something to hide
+behind, or a way round while its back is turned. Any fighter can be made one, on its own page: *It catches him* and
+*Walks a beat*.
+
 ## A room beaten
 
 A room with enemies in it gets an **All beaten** badge on the plan. It stands for the moment the last enemy in the

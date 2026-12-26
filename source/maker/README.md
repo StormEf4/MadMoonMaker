@@ -118,12 +118,12 @@ path on the page's own server).
 
 `web/editor/`: the app itself, where a maker who doesn't code makes a whole project: the project's tree, a form for
 every part of it built from the format (`maker/schema/`), undo and redo, the check after every change with each problem
-where it is and the meter, the ROM chosen once, Build, Open, Save and an autosave. It runs makerkit in Pyodide in a
-worker, and the parts' views (a room drawn on its grid beside its 3D view, the scene's map with its ways and keys,
-the game's rooms, each room thing's inspector, people and talks, and more) are registered on its shell. `make-page.py`
-writes it beside the build page, in `dist/editor/`. How to make it, serve it, test it and add to it:
-[web/editor/README.md](web/editor/README.md); its design and the contract its parts share:
-[web/editor/DESIGN.md](web/editor/DESIGN.md). Its Play plays the project in the browser's own N64 emulator
+where it is and the meter, the games' ROMs asked for each time it opens (web/editor/README.md, "The opening"), Build,
+Open, Save and an autosave. It runs makerkit in Pyodide in a worker, and the parts' views (a room drawn on its grid
+beside its 3D view, the scene's map with its ways and keys, the game's rooms, each room thing's inspector, people and
+talks, and more) are registered on its shell. `make-page.py` writes it beside the build page, in `dist/editor/`. How to
+make it, serve it, test it and add to it: [web/editor/README.md](web/editor/README.md); its design and the contract its
+parts share: [web/editor/DESIGN.md](web/editor/DESIGN.md). Its Play plays the project in the browser's own N64 emulator
 (web/editor/README.md, "Test-play").
 
 ### The player's page
@@ -131,24 +131,77 @@ writes it beside the build page, in `dist/editor/`. How to make it, serve it, te
 `web/play/`, written to `dist/play/` by `make-page.py`: the page for someone given a dungeon, with no Python. They
 choose their own ROM (checked as the editor checks it, in the page: put in .z64 order from .v64 or .n64, its SHA-1
 Majora's Mask US 1.0's; a decompressed copy, a ROM that has a dungeon in it already or another game each told apart,
-`rom.js`'s `plainRom`) and the dungeon's `.bps` (picked or dropped on the page), and the patch is applied in
-JavaScript (`rom.js`'s `applyBps`), its three checksums checked (the patch's own, the source's and the target's, each a
-CRC32) and every action kept inside its game. A dungeon with models of Ocarina of Time's gets one more step, that game:
-`fill.js` reads the kit's fill table in the patched game and fills its holes from the player's own ROM (checked the same
-way, kept the same way, `oot` in the store), each piece's sha1 checked, byte for byte what `makerkit.filled` makes; "go
-on without it" leaves the crystals. Then **Play here** (the game in the emulator's host page,
-`dist/emulator/play.html`, the same as the editor's Play: web/editor/README.md, "Test-play") or **Save a copy ready to
-play** (`<dungeon>.z64`, for their own emulator or a flash cartridge; the page says to share the `.bps`, never the game). The
-ROM is kept in the browser for next time, in the editor's own store (so a ROM chosen in either page is there in the
-other). The editor's look and its light and dark themes (`../editor/src/ui/theme.css`), the keys card's words the
-editor's (`src/play/controls.js`); classes `pp-`. Nothing is uploaded. Opened as `play/?try=TOKEN`, by the editor's
-**Try it as a friend would** (web/editor/README.md, "Simple mode: the frame"), it takes the game file just built from
-the same store (`try`, matched by its token, then deleted) and says it came "from the maker": the page as a friend has
-it once they've chosen the file.
+`rom.js`'s `plainRom`) and the dungeon's `.bps` (picked or dropped on the page), and the patch is applied in JavaScript
+(`rom.js`'s `applyBps`), its three checksums checked (the patch's own, the source's and the target's, each a CRC32) and
+every action kept inside its game. A dungeon with models of Ocarina of Time's gets one more step, that game: `fill.js`
+reads the kit's fill table in the patched game and fills its holes from the player's own ROM (checked the same way,
+kept the same way, `oot` in the store), each piece's sha1 checked, byte for byte what `makerkit.filled` makes; "go on
+without it" leaves the crystals. Then **Play here** (the game in the emulator's host page, `dist/emulator/play.html`,
+the same as the editor's Play: web/editor/README.md, "Test-play") or **Save as a ROM** (`<dungeon>.z64`, for their own
+emulator or a flash cartridge; the page says to share the `.bps`, never the game). The ROM is kept in the browser for
+next time, in the editor's own store (so a ROM chosen in either page is there in the other). The editor's look and its
+light and dark themes (`../editor/src/ui/theme.css`), and its controls: the keys card, and the panel that changes them
+(`src/play/controls.js` and `pad.js`, what's set kept for both pages: web/editor/README.md, "The controls"); classes
+`pp-`. Nothing is uploaded. Opened as `play/?try=TOKEN`, by the editor's **Try it as a friend would**
+(web/editor/README.md, "Simple mode: the frame"), it takes the game file just built from the same store (`try`, matched
+by its token, then deleted) and says it came "from the maker": the page as a friend has it once they've chosen the
+file.
 
 The emulator itself, `dist/emulator/`, is written by `web/emulator.py` (run by `make-page.py`): EmulatorJS and its N64
 core at pinned versions, fetched from the npm registry once into `web/.cache/` and checked against their pinned
 sha512s, never committed (web/editor/README.md, "Test-play").
+
+## How its game begins
+
+The game file a project becomes (Save as a ROM in the editor, `api.build`, `makerkit fill`) is a whole game, played from
+its title screen and file select like the game itself. The project's `"begin"` says where a new file of it starts
+(`makerkit/project.py`'s `BEGINS`):
+
+- `"dungeon"`: at the project's own start (`"start"`, else its first scene's first spawn), the game's opening never
+  seen: human Link with the game's new file's things, Tatl with him, the first day at 8:00. It's what the editor gives a
+  new project and `temple.py` a game's dungeon;
+- `"town"`: in South Clock Town at the first day's dawn, past the opening (the first cycle over): the ocarina on
+  C-left, the Song of Time and the Song of Healing, the Deku Mask and Tatl. The project is wherever its places have its
+  door;
+- `"game"`, or none: as the game's own does, with its opening. Every project from before this field stays as it was.
+
+`"clock"` says how time goes in the project's scenes (`CLOCKS`): `"runs"`, as in the game (the same with none), or
+`"still"`, no time passing there, as in a dungeon of Ocarina of Time's (`temple.py` gives that to each of that game's).
+It's each room's own speed of time, written in the room's file, so the game's own scenes keep theirs.
+
+**In the runtime** (`z_mod_maker.c`), from the header's `begin` and `start` ("The pool"). What Link has by then is given as
+the file is made (`ModMaker_OnNewFile`, a row at `onNewFile`), so the file select shows it. A game that begins in the
+project has the first scene of a file opened sent to the project's start (`ModMaker_BeginHere`, from the row at
+`onSceneEnter`, through `ModScene_EnterInstead`), and so has:
+
+- a file opened again: it's at the project's start each time, with what it has;
+- a new cycle: the Song of Time's, and the one after the moon has fallen (`onMoonCrashAfter`: the scene after the game's
+  last cutscene of it, in place of the clock tower and the mask salesman);
+- not an owl statue's save, which goes back to its statue as ever.
+
+Its **progress is kept as Link goes on**, for a dungeon has no owl and nobody should have to know the Song of Time to turn
+the game off: in the project's scenes, once something is done or found (the scene's flags, the inventory, the keys, the
+songs, the mod's own state; not rupees, arrows, magic or health: `ModMaker_Progress`), and Link has been free for a
+second, the file and its copy are written to the flash as the game writes them at a new cycle, while play goes on
+(`ModMaker_KeepProgress`). A scene change waits for a write that's begun. A game that begins in town, or as the game's
+own, is saved as the game's is.
+
+**The way back out** (an exit `"back"`) leads to where Link came in by a door of the game's. In a game that begins in the
+project he came in by none, so it's marked as the project's own door marks it (`ModMaker_MarkWayOut`): out of its first
+door in Termina with a way back, or beside the clock tower's square in South Clock Town where the project has no door.
+
+Any emulator of the N64 plays the file, and a flash cartridge: its header's checksums are made again (`rom.py`), it's in
+.z64 order, and it keeps a file in the game's own flash (1 Mbit), also where an emulator doesn't know the ROM and works
+the save's kind out by itself. An emulator that names its saves by the ROM's own hash (Rosalie's Mupen GUI) gives each
+game made its own, so a dungeon saved again after a change starts with no files.
+
+The play test's routes `maker_begin` and `maker_town` (`runtime/tools/playtest/route_parts/maker_begin.py`) prove it on the
+core sample (`maker/test.sh` writes `out/core-begin.z64` and `out/core-town.z64`): a new file opens at the project's
+start with no scene of the game's before it; a thing touched and a flag set in its second room are in the flash with no
+save asked for; the console turned off and on, the file opens at the start with both; the moon falls and the new cycle
+is at the start again; the way back out is the project's door in Termina; and a game that begins in town is in South
+Clock Town at dawn with the ocarina. `tests/test_begin.py` has the header's bytes, the words that are neither, and the
+still clock in every room.
 
 ## Test-play: start here
 
@@ -182,7 +235,8 @@ Kokiri Sword on B and the Kokiri Sword and the Hero's Shield as his gear, three 
 clock running, `gameMode` normal. It's no file's: `fileNum` 0xFF (as the game's own map select's), so the Song of
 Time and an owl save write nothing, and the flash save off, so the pause menu's save writes nothing either: nothing of
 a test build reaches the flash. The start is taken once (a reset clears the module's state with the code segment's,
-and the next boot starts there again).
+and the next boot starts there again), and once more after the moon has fallen: the test starts again, with a new file
+again. The way back out is the shared build's of a game that begins in the project ("How its game begins").
 
 **The live block.** `gModMaker.live` (`ModMakerLive`, `mod_maker.h`) is written every frame of Play, by the maker's
 rows at `post` (after Player's update, in a time stop too) and `drawHud` (while the game's paused too): its magic
@@ -223,8 +277,10 @@ pool's size, the maker's scenes (each one's file's place, its title's message an
 manifest gives makerkit. An actor's params are its record's index.
 
 The runtime reads the header once, as the title screen's scene is entered (`ModMaker_OnSceneEnter`), and the rest a
-piece at a time (`ModMaker_Read`, `ModMaker_Record`). At 0x08C the header has `testStart`, a test build's start (an
-entrance; 0 in a shared build), and `testFlags` (none yet: 0): "Test-play: start here" above.
+piece at a time (`ModMaker_Read`, `ModMaker_Record`). At 0x08A the header has `start`, the project's own (an
+entrance; 0 with none), and at 0x08F `begin`, how a new file begins (`MOD_MAKER_BEGIN_*`): "How its game begins" above.
+At 0x08C it has `testStart`, a test build's start (0 in a shared build), and `testFlags` (none yet: 0): "Test-play:
+start here" above.
 
 **The project's files.** Each scene file and room file is a file of the ROM of its own, not a part of the pool: a row
 of the file table (dmadata), compressed with Yaz0 when that makes it smaller, so DmaMgr reads and decompresses it as it
@@ -296,7 +352,7 @@ What the core keeps of its scenes, `makerkit/scene.py` says: 32 entrances each (
 k, or spawn 0 past the scene's spawns), the clock first in every room's actors, the scene's kind its rooms' type, keep,
 camera and sound, its music, and its exits through the project's entrances: `"back"`, a spawn of a project's scene or
 an entrance of the game's. A part's thing is an actor of its room (an object of the game's keeps left out), and a
-chest's switch flag its plain z rotation (`scenekit.Place`'s `raw_z`). A mistake is the project's, where it is: the
+chest's switch flag its plain z rotation (`scenekit.Place`'s `raw`). A mistake is the project's, where it is: the
 translator's at its room, cell, piece, door, spawn or put, the kit's checks refusing the scene at the room they name or
 at the scene; the binary backend failing is an internal error, a bug of the kit's or makerkit's.
 
@@ -309,13 +365,15 @@ at the scene; the binary backend failing is an internal error, a bug of the kit'
                  "spawns": [...]}],
      "places": [{"what": "door", "scene": "SCENE_CLOCKTOWER", "room": 0, "pos": [x, y, z], "yaw": 157,
                  "to": {"scene": "hall", "spawn": 0}}],
-     "start": {"scene": "hall", "spawn": 0}}
+     "start": {"scene": "hall", "spawn": 0}, "begin": "dungeon", "clock": "runs"}
+
+`"begin"` and `"clock"`: "How its game begins" above.
 
 Its format is versioned: `"format": "maker-N"`, N counting up as it changes (`makerkit/formats.py`). makerkit reads its
 own format and every older one it has a way from (`MIGRATIONS`: for each older format, a function from one of its
-projects to the next format's, run one after another before the check); a project of a newer format than makerkit's
-is one clear error (`format-newer`: the app is older than the project). maker-2 is the first a project kept, so there's
-no step yet.
+projects to the next format's, run one after another before the check); a project of a newer format than makerkit's is
+one clear error (`format-newer`: the app is older than the project). maker-2 is the first a project kept, so there's no
+step yet.
 
 The format is a JSON Schema (draft 2020-12), `maker/schema/`: one file a part, joined by relative `$ref`s
 (`project.schema.json` the top; `common` the pieces every part shares; `room` a room, a box or one drawn on a grid
@@ -675,23 +733,26 @@ as long as the Lantern Keep and is held to its budget (`QUICK_MS_OF`).
 
 ## The game's temples
 
-Beside those shapes the welcome offers Majora's Mask's four temples ("Or take a whole temple, built again from your own
-copy of the game, and change anything") and, for a maker with that game's ROM too, Ocarina of Time's nine dungeons (its
-eight, and Ganon's Castle with its tower). None is a sample, and nothing of one is in the repository or the site:
-`makerkit/temple.py` reads a temple from the maker's own ROM in the worker (`kit.call("temple.temple", id)`, 1 to 5
-seconds) and answers an ordinary project of what a maker has: rooms on a grid, slopes, pools and pits, the maker's doors
-and locks, chests, switches, torches, creatures and a boss. It opens as a new project with no file name, like a template
+Beside those shapes the welcome offers every dungeon of both games ("The games' dungeons", a tab for each game). Majora's
+Mask's sixteen: its four temples, and the smaller ones, from the way to Clock Town to the Moon with its four trials. For
+a maker with that game's ROM too, Ocarina of Time's sixteen: its eight dungeons, Ganon's Castle with its tower, and the
+smaller ones (the Bottom of the Well, the Ice Cavern, the Thieves' Hideout, the Gerudo Training Ground, the escape from
+the castle, and two tombs). None is a sample, and nothing of one is in the repository or the site: `makerkit/temple.py`
+reads a dungeon from the maker's own ROM in the worker (`kit.call("temple.temple", id)`, 1 to 5 seconds) and answers an
+ordinary project of what a maker has: rooms on a grid, slopes, pools and pits, the maker's doors and locks, chests,
+switches, gates, torches, creatures and a boss. It opens as a new project with no file name, like a template
 (`web/editor/src/easy/temples.js`); with no copy of the game chosen, its card asks for one first. The project a temple
 makes is the maker's, on their computer: never put one in the repository, the site or a package.
 
 What's the game's: each room's shape, heights and pools (on cells of 60, its heights brought to a few levels), which
 rooms its doors join, their locks, where the small keys, the boss key and the temple's treasure lie, what waits for a
-switch or a cleared room, its creatures where the maker has them, its song. What's the maker's own instead:
+switch or a cleared room, its bars and gates on the switches that raise them ("Things that move"), its crystal and eye
+switches where they hang, its guards on their beats, its creatures where the maker has them, its song. What's the maker's
+own instead:
 
 - where the game asks for a form, a flower, the hookshot or a lift, there's a slope, a walkway or a pair of stair pads;
 - two rooms that overlap in the game, or a tall room's storeys, stand apart, joined by stair pads;
 - a map, a compass and stray fairies are rupees, for they belong to the game's own temples;
-- the textures and colours are the maker's looks, never the game's;
 - the bosses are the game's own bodies in fights of the maker's ("Bodies and attack cards"): Odolwa, Goht, Gyorg and
   Twinmold. Stone Tower is two dungeons, the second the temple turned over, with a pad from the light arrows' room to it.
 
@@ -718,6 +779,11 @@ more than 32 rooms its storeys that hide the least of each other are made one ag
 scene may have 6144 collision polygons (`scenekit.STATIC_POLYS_MAX`), for the Fire Temple comes to 5900: the game's own
 Great Bay Temple has 4357, and what's truly short, the nodes and vertices, is measured on its own (under 55% there).
 
+The smaller ones (`"small": True` in `TEMPLES`) have a say more in their lines, each explained there: scenes joined into
+one (`joined`: the Moon's trials, a palace's halls), walls and fences of the game's own that aren't in its floor (`blocks`),
+the ways out the converter can't read from the scene. The Pirates' Fortress, the Deku Palace and the Thieves' Hideout keep
+their guards: creatures that walk their beats and send Link back to where he came in ("Creatures").
+
 What's promised of each, and held by `tests/test_temples.py` (with your ROM, and MOD_OOT_ROM for Ocarina's):
 makerkit's check has nothing to say of it (but that a big one has nearly as many rooms as a project can);
 every door, stair, chest and switch is reached on foot from every way in; there's nowhere to fall and not come back
@@ -727,7 +793,7 @@ smoke test, write the projects somewhere outside the repository and name them:
 
 ```sh
 python3 -m makerkit.temple YOUR_ROM.z64 --runtime out/runtime.json --out /tmp/temples   # from maker/
-#   --oot YOUR_OCARINA_ROM.z64 for that game's nine too; an ID (forest) for one alone
+#   --oot YOUR_OCARINA_ROM.z64 for that game's sixteen too; an ID (forest) for one alone
 maker/smoke.sh /tmp/temples/*.json
 ```
 
@@ -741,9 +807,9 @@ passes on it.
 builds the runtime if `maker/out/` has none, writes each sample project into it, and plays it in the emulator on its
 route (its `"playtest"`), from the runtime's scratch copy. The routes are the runtime's play test parts
 (`runtime/tools/playtest/route_parts/`), put after the kit's own routes, all in one namespace (a part's helpers are
-named for it, and the core's, `maker.py`'s, are every part's): `maker_core`, `maker_puzzles`, `maker_people`,
-`maker_boss`, `maker_items`, `maker_gear` and `maker_cutscenes`, each part's in its section below, `maker_rooms`, the rooms on a
-grid's (`projects/rooms.json`: "Rooms on a grid" above), and `maker_lantern`, the finished dungeon's
+named for it, and the core's, `maker.py`'s, are every part's): `maker_core`, `maker_puzzles`, `maker_moves`,
+`maker_people`, `maker_boss`, `maker_items`, `maker_gear` and `maker_cutscenes`, each part's in its section below,
+`maker_rooms`, the rooms on a grid's (`projects/rooms.json`: "Rooms on a grid" above), and `maker_lantern`, the finished dungeon's
 (`projects/lantern.json`: "The Lantern Keep" above), which leans on all of theirs. A step run alone (`--only`) plays from South Clock
 Town without the steps before it, so a step inside a project is re-run with its whole route. The core's route,
 `maker_core`, plays `projects/core.json`: the project's door in South Clock Town, its first scene with its own title
@@ -755,12 +821,14 @@ room of the keep and every way: the gallery's stairs and slope, the court's pit 
 its ledge, the pool's swim and the small key, the door it opens, the boss door locked and then opened by the vault's
 boss key, the lair's way out to the town, and the keep's second spawn. Every route ends with the meter's step, "maker:
 each room's memory, against the meter" ("Checks and the meter"). With the core sample, `maker/test.sh` also writes its
-test build into its second room (`out/core-start.z64`) and plays it on `maker_start` ("Test-play: start here").
+test build into its second room (`out/core-start.z64`) and plays it on `maker_start` ("Test-play: start here"), and the
+sample as a game that begins in it and as one that begins in Clock Town (`out/core-begin.z64`, `out/core-town.z64`),
+played on `maker_begin` and `maker_town` ("How its game begins").
 
 `python3 -m unittest discover -s maker/tests` (from the kit's root) tests the project's format (`test_format.py`:
 with a runtime, a project at each of its counts, the items, the kept and cycle flags, a scene's spawns and the
-places in one of the game's scenes, fine, and one more refused where it is, in words naming the count), test
-builds (`test_testplay.py`: a shared build's header keeps 0 and its bytes, a test build's names its start and differs in
+places in one of the game's scenes, fine, and one more refused where it is, in words naming the count), how its game
+begins and its clock (`test_begin.py`), test builds (`test_testplay.py`: a shared build's header keeps 0 and its bytes, a test build's names its start and differs in
 nothing else, a room's added spawn on its free floor facing its door, the project's start, each test that can't be an
 error at `/test`, the smoke test's plan with every room of every sample, and rooms past a scene's spawns spread over
 builds), the meter against the ways (`test_meter.py`: a room a dark hall joins counting both rooms' objects where an
@@ -871,7 +939,8 @@ the ROM. Left out: nine glow effects whose skeletons only their own actor can dr
 - **On a thing**, `"model": "cow/gCowSkel"` (`makerkit/parts/things.py` and `models.py`, whose notes have every key): its
   size, stretch and lean, how high it's raised, its shadow; its look (`"model_look"`: one of its animations, its speed,
   over and over, once or held at a frame, each eye and mouth it can wear, the colours its own actor gives it, a colour
-  washed over all of it); how it moves (still, spin, bob, circle, float, slide, lift, rock, or turning to face Link);
+  washed over all of it); how it moves (still, spin, bob, circle, float, slide, lift, rock, turning to face Link,
+  or going along a path, and what a flag does to it: "Things that move");
   solid or not (a post Link's kept off, or its box, which he stands on and rides); what touching and striking it does
   (it breaks after so many hits and leaves something, or sets a flag). A model whose middle is its origin is stood on
   the floor by its box.
@@ -886,7 +955,8 @@ the ROM. Left out: nine glow effects whose skeletons only their own actor can dr
   the 3D view (web/editor/README.md, "The game's models").
 - **The enemies that fight** are the puzzles part's (`ENEMIES`): 45, each with its kinds, on land and in water. The ones
   whose actors only work in their own room of the game (the Wizrobe, the Eyegore, the pirates, Gomess, the Gekkos and
-  the aliens) are models only.
+  the aliens) are models here, and most of them bodies of the maker's own creatures and bosses, with fights of the
+  maker's ("Bodies and attack cards").
 
 The sample, `projects/models.json`, is a little ranch with a rancher to talk to, a horse that watches Link, a dog running
 in rings, barrels that break, a platform to ride up to a heart, a moon over it and a wolf by night. Tests:
@@ -924,8 +994,8 @@ A room's floor, walls or ceiling can be one of the games' own: `"texture": "mm:w
 `"oot:forest_temple/wall_3"` in a look, where one of the maker's own textures' names goes ("Rooms on a grid"). With no
 colour it's as its game has it; a colour tints it.
 
-- **The lists** are `makerkit/mm_textures.json` (597, from Majora's Mask's temples, towns, caves and fields) and
-  `makerkit/oot_textures.json` (285, from Ocarina of Time's dungeons): where each is in its ROM, its format, its size, how
+- **The lists** are `makerkit/mm_textures.json` (600, from Majora's Mask's temples, towns, caves and fields) and
+  `makerkit/oot_textures.json` (384, from Ocarina of Time's dungeons): where each is in its ROM, its format, its size, how
   many units across one is laid, and its mean colour, nothing else of what it looks like. `maker/make_textures.py --mm
   ROM --oot ROM` makes both from the places' own walls and floors (`makerkit/skins.py` reads what each face is drawn
   with) and they're committed; a name once given is kept, so an old project's looks stay as they were.
@@ -962,7 +1032,8 @@ key.
 
 - **The event** (`{"kind": "event"}`, a record of `MOD_MAKER_TABLE_EVENTS`): unseen where it stands, it waits on what
   its record asks, held for a time, then does it. Its WHEN: up to four flags (all of them, or any one), a room's
-  enemies all beaten (the game's own clear), Link inside a box, any of them together, and how long that's held in a
+  enemies all beaten (the game's own clear), no foe left of one part of a room (`"beaten"`: none in that box, and none
+  that was put in it gone after Link), Link inside a box, any of them together, and how long that's held in a
   row. Its THEN: a flag set or cleared, the solved chime, and if asked a short look at a spot (its cutscene waits on
   the side gate, `ModEvent_CanStartCutscene`, and shows through the boss kit's camera), or else one of the project's
   cutscenes (`"cutscene": its name`, "Cutscenes"). Once, or every time its
@@ -970,8 +1041,11 @@ key.
   Everything it does runs from its update, so a time stop holds it.
 - **The game's pieces**, each the game's own actor with its params built from its fields and its object put in the
   room's object list (every number from the runtime's manifest, read from the game's headers): a floor switch
-  (`Obj_Switch`: once, toggled or held down, small or big); a chest (`En_Box`: what it holds by its get-item name,
-  `GI_RUPEE_PURPLE`, its chest flag, small or big, there from the start or appearing on a switch flag or on the room's
+  (`Obj_Switch`: once, toggled or held down, small or big), its crystal (`"type": "crystal"`, set by anything that strikes
+  it) and its eye (`"type": "eye"`, by an arrow; hung on a wall with `"on": "wall"`), either once or toggled; a chest
+  (`En_Box`: what it holds by its get-item name,
+  `GI_RUPEE_PURPLE`, any item the game gives, or its ice trap, which freezes Link and gives nothing; its chest flag, small
+  or big, there from the start or appearing on a switch flag or on the room's
   clear, or falling in as it appears; one that holds one of the project's items by its id or name is the runtime's chest
   of it, `En_Maker_Item`'s, with the same keys: "Items", "How Link gets one"); a pot (`Obj_Tsubo`); a crate
   (`Obj_Kibako` small, breaking to the sword; `Obj_Kibako2` big, only to a bomb, a powder keg or a Goron's punch); a
@@ -1008,8 +1082,10 @@ key.
   mini baba, skulltula, guay. A room's clear (a shutter's `"lock": "clear"`, a chest or event waiting on it) comes as
   its last enemy goes; makerkit warns of a room that waits on its clear with none.
 - **An entry's say.** `En_Box` reads its switch flag from its entry's z rotation: the chest's kind returns
-  `{"raw_z": n}`, and the core writes that rotation as the plain number (`scenekit.Place`'s `raw_z`, the game's
-  `0x2000` flag on the entry's actor id).
+  `{"plain": {"z": n}}`, and the core writes that rotation as the plain number (`scenekit.Place`'s `raw`, the game's
+  `0x2000` flag on the entry's actor id). An item past the seven bits a chest's params have for one (the masks from
+  Keaton's on, the deeds) has its eighth in the x rotation the same way, which the runtime's `En_Box` reads
+  (`ENBOX_ITEM_HIGH`, `runtime/parts/puzzles.py`) and no chest of the game's has.
 
 The event's record, `ModMakerEventRec` (0x40 bytes, its size in the manifest; the actor reads it once, at its Init,
 and refuses one out of range by not being there):
@@ -1022,8 +1098,11 @@ and refuses one out of range by not being there):
 | 0x20 | `room`, `act`, `after` | the room whose clear, set or clear (`EN_MAKER_EVENT_ACT_*`), the frames held first |
 | 0x24 | `target` | the flag it sets or clears |
 | 0x28 | `chime`, `look`, `lookFrames`, `lookAt` | the chime, a look, its length (30 to 400 frames) and its spot |
+| 0x32 | `cutscene` | the project's cutscene played as it happens, its record's index + 1 (0: none) |
+| 0x34 | `foesMin`, `foesMax` | the box whose foes are to be beaten (`Vec3s`) |
 
-The sample, `projects/puzzles.json`, is a keep of seven rooms behind a door in South Clock Town: a hall of pots,
+The sample, `projects/puzzles.json` (what moves has its own: "Things that move"), is a keep of seven rooms behind a door
+in South Clock Town: a hall of pots,
 crates, torches and a pickup; an arena of six enemies whose shutter into the next room is locked to its clear, a chest
 that appears at the clear and an event that sets a project flag then; a room of floor switches where an event needs two
 of them to set the switch flag that a chest appears on and a torch lights by (with its look at the chest), and a third
@@ -1053,6 +1132,34 @@ the boss door never offered without the boss key, the ornate chest's boss key, a
 set, the boss key kept); and the exit pad out to the town. Not played yet: a block gone or appearing on a switch flag,
 a medium or large block (a Zora's or a Goron's strength), a floor switch that toggles, a big crate broken (a bomb, a
 powder keg or a Goron's punch), and a torch lit by the items part's fire (the route's fire is a Deku Stick).
+
+### Things that move
+
+A gate, a bridge, a platform, a floor that sinks: each is the general thing ("The game's models") in one of the games'
+bodies, with one of two say in its record. The editor has the common ones ready made (web/editor/README.md, "Simple mode:
+the parts that move").
+
+- **A flag moves it.** `"moves_on": FLAG` (a switch flag, a project's), and `"moves"`: `"up"`, `"down"`, `"aside"` (its
+  left) or `"ahead"`, by its own size that way or by `"moves_by"`; `"away"`, it isn't there; or `"starts"`, its motion,
+  still until then. It goes back as the flag's cleared. Its speed and sounds are the game's own bars' (up slower than
+  down), its collision goes with it, and one whose flag is set as Link comes in is there already.
+- **Along a path.** `"motion": "path"` and `"path"`, one to thirty-one points, each a cell or a spot: from its place to
+  each and back the way it came, or `"round": true`, on to its place from the last, at `"speed"` tenths of a unit a frame
+  (40 unless it says). A solid box carries Link. The points are one of the scene's paths, the game's own list (at most 64
+  a scene, two that are the same one), which a creature's beat uses too ("Creatures").
+- **On a wall.** Anything put by its cell may say `"on": "wall"`: its back to a side of the cell with a wall (the side
+  its yaw says, or the first with one), at a height that suits it or at `"raise"`: a switch's eye, a torch, a sign, a
+  creature that waits up there. No wall there is an error at the part (`wall-none`).
+
+The sample, `projects/moves.json`, is three rooms of a works: a hall cut in two by a gate a crystal raises, with an eye
+that starts a platform over a pit and an ice trap in a chest; a yard whose gate sinks once the foes of its far corner are
+beaten, before a chest with a mask past the seven bits; and a guard's walk. Its route, `maker_moves`, plays it as a test
+build into the hall: the shut gate keeping Link out, the crystal struck by his sword and the gate up (as high as itself)
+with Link through it, struck again and shut; the platform still until an arrow shuts the eye, then carrying him over the
+pit; the ice taking his health and giving nothing; the corner's chuchu gone (the harness's doing: the step's point is
+the rule) and the gate down with the other still about; the mask his; the guard at both ends of his beat, then seeing
+him, and Link back at the spawn he came in by, and left alone there. `tests/test_moves.py` holds every key and every
+mistake to its own place in the project.
 
 ### People
 
@@ -1223,8 +1330,13 @@ is a ready-made one (`makerkit/fighters.py`); the project's `"creatures"` names 
 one or from nothing; the keys are `makerkit/parts/creatures.py`'s notes. It's a record of `MOD_MAKER_TABLE_CREATURES`
 (`ModMakerCreatureRec`), the actor's params its index, one record for all that are the same.
 
-- It stands, wanders or lies buried until it notices Link, then moves its way (after him, round him, keeping off, away,
-  or not at all) and plays a card now and then, one that fits how far off he is; led too far, it goes back home.
+- It stands, wanders, lies buried or walks a beat (`"idle": "patrol"` along its `"path"`, "Things that move") until it
+  notices Link, then moves its way (after him, round him, keeping off, away, or not at all) and plays a card now and then,
+  one that fits how far off he is; led too far, it goes back home.
+- A guard (`"catches": true`) doesn't fight: it sees Link before it (40 degrees either side of the way it faces, nobody
+  behind a wall or far over or under it) or right by it, the game's sound for being found stops him, and the scene begins
+  again where he came into it. It notices nobody for its room's first three seconds or so, so Link can get away from where
+  he lands.
 - It takes the game's own effects (stunned, burnt, frozen, lit) and dies the game's way, with what it leaves from the
   game's tables of drops. It counts for its room's clear, may set a project flag as it's beaten and be gone from then
   on, may be seen only with the Lens of Truth, and stands still in a time stop.

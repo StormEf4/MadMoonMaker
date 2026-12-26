@@ -1,5 +1,6 @@
 // An event's inspector, read as a sentence (makerkit/parts/puzzles.py, the runtime's En_Maker_Event): "When <all of /
-// any one of> <these flags are set>, and <the room is cleared>, and <Link stands here>, held <n> seconds, then <it
+// any one of> <these flags are set>, and <the room is cleared>, and <the foes here are beaten>, and <Link stands here>,
+// held <n> seconds, then <it
 // sets / clears a flag> (what that flag does, in words), <the solved chime>, <a look at a spot>, <once / every time>".
 // Each part is what the runtime's event can do; a spot or an area is picked on a small plan of the room. "Wire it to"
 // makes the flag it sets the one a shutter, a chest, a torch, a block or a thing waits on (one step).
@@ -35,6 +36,7 @@ export function eventWords(t, scene, uses, ri) {
     `${joinWords(flags)} are ${flags.length === 2 ? "both" : "all"} set`);
   if (w.cleared === true) parts.push("this room is cleared");
   else if (typeof w.cleared === "string") parts.push(`room ${w.cleared} is cleared`);
+  if (Array.isArray(w.beaten)) parts.push("the foes of its part of the room are beaten");
   if (Array.isArray(w.inside)) parts.push("Link stands in its area");
   const after = typeof w.after === "number" && w.after > 0 ? `, for ${w.after} second${w.after === 1 ? "" : "s"}` : "";
   const when = parts.length ? `When ${joinWords(parts)}${after}` : `As Link comes into the room${after ? after.replace(
@@ -121,6 +123,11 @@ function targets(scene, si) {
     if (t.kind === "thing") {
       out.push({ group: "Show a thing", label: `${thingNoun(t)} in ${room}`, ptr,
                  flagOf: (x) => num(x.need), wire: (x, n) => ({ ...x, need: { switch: n } }) });
+      if (t.model) {
+        out.push({ group: "Move a thing", label: `${thingNoun(t)} in ${room}`, ptr, flagOf: (x) => num(x.moves_on),
+                   wire: (x, n) => ({ ...x, moves_on: { switch: n }, ...(x.motion === "path" && !x.moves ?
+                     { moves: "starts" } : {}) }) });
+      }
     }
   }));
   return out;
@@ -150,10 +157,24 @@ export function EventInsp({ ptr }) {
     if (flags.length >= MAX_FLAGS || flags.some((f) => flagKey(f, "s") === flagKey(v, "s"))) return;
     setWhen("flags", [...flags, v], "add a flag the event waits for");
   };
-  const box = Array.isArray(when.inside) ? when.inside : null;
-  const area = box ? (box.length === 6 ? [box[0], box[2], box[3], box[5]] : box.slice(0, 4)) : null;
-  const putArea = (b) => setWhen("inside", box && box.length === 6 ? [b[0], box[1], b[1], b[2], box[4], b[3]] : b,
-    "change the event's area");
+  // Its areas, each drawn on a small plan: where Link stands, and the part of the room whose foes are to be beaten
+  const flat = (b) => (b.length === 6 ? [b[0], b[2], b[3], b[5]] : b.slice(0, 4));
+  const area = Array.isArray(when.inside) ? flat(when.inside) : null;
+  const foes = Array.isArray(when.beaten) ? flat(when.beaten) : null;
+  const putArea = (key) => (b) => {
+    const box = when[key];
+    setWhen(key, box.length === 6 ? [b[0], box[1], b[1], b[2], box[4], b[3]] : b, "change the event's area");
+  };
+  const newArea = (key, half, label) => {
+    const s = thingSpot(g, t) || middleOf(g);
+    setWhen(key, [s[0] - half, s[2] - half, s[0] + half, s[2] + half], label);
+  };
+  const AreaCond = ({ of, at, words, stop, label }) => html`<div class="pp-cond pp-cond-area" data-ptr=${join(ptr,
+      "when", of)}><span class="pp-cond-word">${words}</span>
+    <${Button} small icon="x" title=${stop} onClick=${() => setWhen(of, undefined, "stop waiting for " + label)} />
+    <${RoomPlan} room=${room} things=${things} current=${k} area=${at} onArea=${putArea(of)} height=${170}
+      label=${label} />
+    <div class="pp-sub">From ${at[0]}, ${at[1]} to ${at[2]}, ${at[3]}: ${at[2] - at[0]} by ${at[3] - at[1]}</div></div>`;
   const wireTo = (tg) => {
     store.batch("make the event " + tg.group.toLowerCase(), () => {
       const cur = store.get(tg.ptr);
@@ -212,18 +233,15 @@ export function EventInsp({ ptr }) {
             onClick=${() => setWhen("cleared", undefined, "stop waiting for a room's clear")} />
           ${clearedRoom >= 0 && !enemiesIn(clearedRoom) ? html`<div class="pp-note warn">No enemy is put there: it's
             never cleared.</div>` : null}</div>` : null}
-        ${area ? html`<div class="pp-cond pp-cond-area" data-ptr=${join(ptr, "when", "inside")}>
-          <span class="pp-cond-word">${parts(flags) || clearedNow ? "and " : ""}Link stands in this area (drag it, or
-            its corners; drag on the floor for a new one)</span>
-          <${Button} small icon="x" title="Don't wait for Link to stand anywhere"
-            onClick=${() => setWhen("inside", undefined, "stop waiting for Link in an area")} />
-          <${RoomPlan} room=${room} things=${things} current=${k} area=${area} onArea=${putArea} height=${170}
-            label="the area Link stands in" />
-          <div class="pp-sub">From ${area[0]}, ${area[1]} to ${area[2]}, ${area[3]}: ${area[2] - area[0]} by
-            ${area[3] - area[1]}</div></div>` : null}
+        ${foes ? AreaCond({ of: "beaten", at: foes, words: `${parts(flags) || clearedNow ? "and " : ""}the foes in this
+          part of the room are beaten (drag it, or its corners; drag on the floor for a new one)`, stop:
+          "Don't wait for the foes of a part of the room", label: "the part whose foes are beaten" }) : null}
+        ${area ? AreaCond({ of: "inside", at: area, words: `${parts(flags) || clearedNow || foes ? "and " : ""}Link
+          stands in this area (drag it, or its corners; drag on the floor for a new one)`, stop:
+          "Don't wait for Link to stand anywhere", label: "the area Link stands in" }) : null}
         <div class="pp-adds">
           ${flags.length < MAX_FLAGS ? html`<${Menu} label="A flag is set..." icon="plus" id=${"pp-when-flag"} items=${[
-            ...src.switch.map((s) => ({ label: "A floor switch is pressed: " + s.label, onClick: () => addFlag(s.value) })),
+            ...src.switch.map((s) => ({ label: "A switch is pressed: " + s.label, onClick: () => addFlag(s.value) })),
             ...src.torch.map((s) => ({ label: "A torch is lit: " + s.label, onClick: () => addFlag(s.value) })),
             ...src.chest.map((s) => ({ label: "A chest is opened: " + s.label, onClick: () => addFlag(s.value) })),
             (src.switch.length + src.torch.length + src.chest.length ? null : undefined),
@@ -231,12 +249,12 @@ export function EventInsp({ ptr }) {
           ].filter((x) => x !== undefined)} />` : null}
           ${clearedNow === undefined || clearedNow === false ? html`<${Button} small icon="plus"
             onClick=${() => setWhen("cleared", true, "wait for the room's clear")}>The room is cleared<//>` : null}
-          ${area ? null : html`<${Button} small icon="plus" onClick=${() => {
-            const s = thingSpot(g, t) || middleOf(g);
-            setWhen("inside", [s[0] - 100, s[2] - 100, s[0] + 100, s[2] + 100], "wait for Link in an area");
-          }}>Link stands in an area<//>`}
+          ${foes ? null : html`<${Button} small icon="plus" onClick=${() => newArea("beaten", 200,
+            "wait for the foes of a part of the room")}>The foes of a part of it are beaten<//>`}
+          ${area ? null : html`<${Button} small icon="plus" onClick=${() => newArea("inside", 100,
+            "wait for Link in an area")}>Link stands in an area<//>`}
         </div>
-        ${!flags.length && !area && !(clearedNow !== undefined && clearedNow !== false) ? html`<p class="pp-sub">With
+        ${!flags.length && !area && !foes && !(clearedNow !== undefined && clearedNow !== false) ? html`<p class="pp-sub">With
           nothing here, it happens as Link comes into the room.</p>` : null}
         <div class="pp-cond" data-ptr=${join(ptr, "when", "after")}><span class="pp-cond-word">held for</span>
           <${NumberInput} small value=${when.after} s=${{ type: "number", minimum: 0 }} label="seconds held"

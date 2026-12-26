@@ -9,7 +9,7 @@
  * new puzzle needs no compiler. Its params are its record's index.
  *
  * Unseen where its room puts it, it waits for its condition: its flags (all of them, or any one), a room's enemies all
- * beaten (the game's own clear of it), Link inside a box, any of them together, held for a time. Then its flag is set
+ * beaten (the game's own clear of it) or those of a part of it, Link inside a box, any of them together, held for a time. Then its flag is set
  * or cleared (a switch flag a shutter, a chest or a torch of the game's reads, a maker flag a thing reads), with the
  * solved chime, and if it asks, a short look at a spot: a cutscene of the kit's director, begun only once one that
  * isn't a boss's can start (the side gate: never mid-fight) and Link can be held, the flag changed in its middle so
@@ -118,6 +118,27 @@ static s32 EnMakerEvent_IsDone(EnMakerEvent* this, PlayState* play) {
     return !this->rec.every && (this->rec.act == EN_MAKER_EVENT_ACT_SET) && ModMaker_FlagGet(play, &this->rec.target);
 }
 
+static s32 EnMakerEvent_InBox(Vec3f* pos, Vec3s* min, Vec3s* max) {
+    return (pos->x >= min->x) && (pos->x <= max->x) && (pos->y >= min->y) && (pos->y <= max->y) && (pos->z >= min->z) &&
+           (pos->z <= max->z);
+}
+
+/**
+ * Whether a foe's left of its box: one that's in it, or was put there
+ */
+static s32 EnMakerEvent_FoeLeft(EnMakerEvent* this, PlayState* play) {
+    Actor* foe;
+
+    for (foe = play->actorCtx.actorLists[ACTORCAT_ENEMY].first; foe != NULL; foe = foe->next) {
+        // (one killed this frame is still in the list until the game's next walk over it)
+        if ((foe->update != NULL) && (EnMakerEvent_InBox(&foe->world.pos, &this->rec.foesMin, &this->rec.foesMax) ||
+                                      EnMakerEvent_InBox(&foe->home.pos, &this->rec.foesMin, &this->rec.foesMax))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /**
  * Whether its condition holds: everything its record asks, together
  */
@@ -125,7 +146,6 @@ static s32 EnMakerEvent_Holds(EnMakerEvent* this, PlayState* play) {
     ModMakerEventRec* rec = &this->rec;
     Player* player = GET_PLAYER(play);
     ModMakerFlag cleared;
-    Vec3f* pos;
     s32 set;
     s32 i;
 
@@ -149,14 +169,11 @@ static s32 EnMakerEvent_Holds(EnMakerEvent* this, PlayState* play) {
             return false;
         }
     }
-    if (rec->when & EN_MAKER_EVENT_WHEN_INSIDE) {
-        pos = &player->actor.world.pos;
-        if ((pos->x < rec->boxMin.x) || (pos->x > rec->boxMax.x) || (pos->y < rec->boxMin.y) ||
-            (pos->y > rec->boxMax.y) || (pos->z < rec->boxMin.z) || (pos->z > rec->boxMax.z)) {
-            return false;
-        }
+    if ((rec->when & EN_MAKER_EVENT_WHEN_INSIDE) &&
+        !EnMakerEvent_InBox(&player->actor.world.pos, &rec->boxMin, &rec->boxMax)) {
+        return false;
     }
-    return true;
+    return !(rec->when & EN_MAKER_EVENT_WHEN_BEATEN) || !EnMakerEvent_FoeLeft(this, play);
 }
 
 /**

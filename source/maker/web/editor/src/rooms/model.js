@@ -307,9 +307,12 @@ export function resized(room, spawns, index, edge, delta) {
     [Math.max(0, Math.min(cols - 1, cell[0] + shift[0])), Math.max(0, Math.min(rows - 1, cell[1] + shift[1]))] : cell);
   const out = { ...room, cells };
   if (edge === "w" || edge === "n" || Array.isArray(room.at)) out.at = at;
-  for (const key of ["pieces", "put"]) {
-    if (Array.isArray(room[key])) out[key] = room[key].map((t) => (t && Array.isArray(t.cell) ? { ...t, cell: move(t.cell) } : t));
-  }
+  const kept = (t) => {  // (its cell, and its path's points that are cells: a platform's or a guard's)
+    if (!t || typeof t !== "object") return t;
+    const v = Array.isArray(t.cell) ? { ...t, cell: move(t.cell) } : t;
+    return Array.isArray(t.path) ? { ...v, path: t.path.map(move) } : v;
+  };
+  for (const key of ["pieces", "put"]) if (Array.isArray(room[key])) out[key] = room[key].map(kept);
   const sp = Array.isArray(spawns) ? spawns.map((s) => (spawnHere(s, room, index) && Array.isArray(s.cell) ?
     { ...s, cell: move(s.cell) } : s)) : spawns;
   return { room: orderLike(room, out), spawns: sp };
@@ -403,7 +406,7 @@ export const PIECE_NOTES = {
 };
 
 export const THING_WORDS = {
-  pot: "Pot", crate: "Crate", chest: "Chest", pickup: "Pickup (a rupee, a heart, a key)", switch: "Floor switch",
+  pot: "Pot", crate: "Crate", chest: "Chest", pickup: "Pickup (a rupee, a heart, a key)", switch: "Switch (floor, crystal or eye)",
   torch: "Torch", block: "Push block", enemy: "Enemy", person: "Person", sign: "Signpost",
   thing: "Thing (spins, bobs, heals...)", event: "Event (when something happens, set a flag)",
   item: "One of the project's items", boss: "Boss", creature: "Creature (any body, any attacks)", actor: "An actor of the game's (by name)",
@@ -422,12 +425,13 @@ function numbersAt(v, keys, out = new Set()) {
   return out;
 }
 
-// The scene's switch flags in use: its switches', torches', events', locks', a chest's appearing...
+// The scene's switch flags in use: its switches', torches', events', locks', a chest's appearing, a gate's opening...
+const FLAGGED = ["switch", "torch", "thing", "creature"];
 function switchFlags(scene) {
-  const used = numbersAt(scene, ["switch", "key", "gone_on", "appears_on"]);
+  const used = numbersAt(scene, ["switch", "key", "gone_on", "appears_on", "moves_on", "need"]);
   for (const r of (scene && scene.rooms) || []) {
     for (const t of (r && r.put) || []) {
-      if (t && (t.kind === "switch" || t.kind === "torch") && typeof t.flag === "number") used.add(t.flag);
+      if (t && FLAGGED.includes(t.kind) && typeof t.flag === "number") used.add(t.flag);
     }
   }
   return used;

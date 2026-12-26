@@ -40,7 +40,7 @@ RENDERER = "mupen64plus-video-rice.so"
 
 # m64p_types.h (count the enum: PIF_OPEN is 26, ROM_SET_SETTINGS 27)
 CMD_ROM_OPEN, CMD_ROM_CLOSE, CMD_ROM_GET_SETTINGS, CMD_EXECUTE, CMD_STOP = 1, 2, 4, 5, 6
-CMD_SET_FRAME_CALLBACK, CMD_CORE_STATE_SET, CMD_READ_SCREEN, CMD_ROM_SET_SETTINGS = 15, 17, 18, 27
+CMD_SET_FRAME_CALLBACK, CMD_CORE_STATE_SET, CMD_READ_SCREEN, CMD_RESET, CMD_ROM_SET_SETTINGS = 15, 17, 18, 19, 27
 CORE_SPEED_LIMITER = 5
 PLUGIN_RSP, PLUGIN_GFX, PLUGIN_AUDIO, PLUGIN_INPUT = 1, 2, 3, 4
 TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_STRING = 1, 2, 3, 4
@@ -325,6 +325,11 @@ class Emulator:
             elif on_tick(None):
                 why = "done"
         return why
+
+    def power_cycle(self):
+        """The console turned off and on, as the core does it after the frame that's on: the game starts from nothing
+        but what's in the flash"""
+        self.core.CoreDoCommand(CMD_RESET, 1, None)
 
     def stop(self):
         """Stops the emulation and waits for it; False if it wouldn't stop"""

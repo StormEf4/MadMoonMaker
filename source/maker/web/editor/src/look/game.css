@@ -85,9 +85,10 @@
   .ct-chip:hover,   .es-dungeon-btn:hover, .es-tile:hover, .ez-light:hover, .ez-show:hover { background: none; filter: brightness(1.12);
     color: #14140a; }
   .ez-btn:active:not(:disabled), .ez-tb:active:not(:disabled), .pv-btn:active { filter: brightness(0.86); }
+  /* (two lists: one weighs as much as its heaviest, and the plates after this one must win over it) */
   &[data-shade="dark"] :is(.ez-btn, .rc-btn, .pv-btn, .wb-btn, .ch-btn, .ch-back, .ct-btn, .ct-chip, .ez-show, .es-dungeon-btn,
-    .es-tile, .ez-light,
-    .ez-tb:hover:not(:disabled), .ez-tb.on, .top .btn:hover:not(:disabled)) {
+    .es-tile, .ez-light, .ez-tb.on),
+  &[data-shade="dark"] :is(.ez-tb:hover:not(:disabled), .top .btn:hover:not(:disabled)) {
     border-image-source: var(--g-plate-dark); color: #ffffff; text-shadow: 0 1px 2px #000000d0; }
   /* A: go on, and Play */
   .ez-tb.ez-play, .pv-play-tb.ez-tb, .btn-play, .top .btn-play, .ez-btn.ez-primary, .pv-btn.pv-primary, .wb-btn.primary,
@@ -131,14 +132,14 @@
 
   /* What's chosen: Majora's Mask's four dots going round it, or Ocarina of Time's four yellow corners */
   .rc-tile.on::after, .wb-pick.on::after, .wb-item.on::after, .rc-cat.on > .art::after, .es-tile.here::after,
-  .ez-steps li.on button::after, .em-kind.on::after, .ch-tile.on::after, .look-tile.on::after, .use-tile.on::after {
+  .em-kind.on::after, .ch-tile.on::after, .look-tile.on::after, .use-tile.on::after {
     z-index: 2; inset: -8px; border: 0; border-image: none; animation: look-round 4.3s linear infinite;
     --x: calc(50% + 50% * cos(var(--look-turn))); --y: calc(50% + 50% * sin(var(--look-turn)));
     background: var(--g-dot) var(--x) var(--y) / 13px no-repeat, var(--g-dot) calc(100% - var(--x)) calc(100% - var(--y)) / 13px no-repeat,
       var(--g-dot) calc(50% - 50% * sin(var(--look-turn))) calc(50% + 50% * cos(var(--look-turn))) / 13px no-repeat,
       var(--g-dot) calc(50% + 50% * sin(var(--look-turn))) calc(50% - 50% * cos(var(--look-turn))) / 13px no-repeat; }
   .rc-cat.on > .art::after { inset: -9px -9px -2px; background-size: 11px; }  /* (clear of its name) */
-  &[data-look="oot"] :is(.rc-tile.on, .wb-pick.on, .wb-item.on, .rc-cat.on > .art, .es-tile.here, .ez-steps li.on button,
+  &[data-look="oot"] :is(.rc-tile.on, .wb-pick.on, .wb-item.on, .rc-cat.on > .art, .es-tile.here,
     .em-kind.on, .ch-tile.on, .look-tile.on, .use-tile.on)::after { inset: -6px; background: none; animation: none;
     border: 14px solid transparent; border-image: var(--g-corners) 48 / 14px; }
   .ch-back { padding: 0 14px 0 10px; }
@@ -187,7 +188,7 @@
   @media (max-width: 620px) { .ez-dialog > .ez-dialog-head h2 { font-size: 17px; } }
   @media (prefers-reduced-motion: reduce) {
     .rc-tile.on::after, .wb-pick.on::after, .wb-item.on::after, .rc-cat.on > .art::after, .es-tile.here::after,
-    .ez-steps li.on button::after, .em-kind.on::after, .ch-tile.on::after, .look-tile.on::after, .use-tile.on::after {
+    .em-kind.on::after, .ch-tile.on::after, .look-tile.on::after, .use-tile.on::after {
       animation: none; }
   }
 }

@@ -1,0 +1,376 @@
+{
+ "format": "maker-2",
+ "name": "The moving works",
+ "about": "Things that move, and what sets them off: a gate a crystal opens and shuts, a platform over a pit that waits for an eye switch, a gate that sinks once the foes of its corner of the yard are beaten, chests with an ice trap and a mask, and a guard on his beat",
+ "playtest": "maker_moves",
+ "text": {
+  "works_title": "The Moving Works"
+ },
+ "start": {
+  "scene": "works",
+  "spawn": 0
+ },
+ "scenes": [
+  {
+   "name": "works",
+   "title": "works_title",
+   "kind": "dungeon",
+   "music": "NA_BGM_PIRATES_FORTRESS",
+   "rooms": [
+    {
+     "name": "hall",
+     "at": [
+      0,
+      0
+     ],
+     "cell": 100,
+     "height": 300,
+     "cells": [
+      "aaaaa.aaaaaaaa",
+      "aaaaa.aaaaaaaa",
+      "aaaaaaaaapppaa",
+      "aaaaaaaaapppaa",
+      "aaaaa.aaapppaa",
+      "aaaaa.aaapppaa",
+      "aaxxa.aaapppaa",
+      "aaxxa.aaapppaa"
+     ],
+     "legend": {
+      "a": 0,
+      "p": {
+       "pit": true
+      },
+      "x": {
+       "exit": "back"
+      }
+     },
+     "look": {
+      "floor": "mm:pirates_fortress/floor_2",
+      "wall": {
+       "texture": "mm:pirates_fortress/wall_2",
+       "color": [
+        150,
+        142,
+        128
+       ]
+      },
+      "ceiling": "mm:pirates_fortress/ceiling_1"
+     },
+     "put": [
+      {
+       "kind": "thing",
+       "model": "kaizoku_obj/gPirateBarredShutterDL",
+       "solid": "box",
+       "shadow": false,
+       "stretch": [
+        2.5,
+        1.33,
+        1
+       ],
+       "pos": [
+        550,
+        0,
+        300
+       ],
+       "yaw": 90,
+       "moves_on": {
+        "switch": 1
+       },
+       "moves": "up"
+      },
+      {
+       "kind": "switch",
+       "type": "crystal",
+       "mode": "toggle",
+       "flag": 1,
+       "cell": [
+        3,
+        0
+       ]
+      },
+      {
+       "kind": "switch",
+       "type": "eye",
+       "flag": 2,
+       "cell": [
+        6,
+        1
+       ],
+       "on": "wall",
+       "yaw": 90,
+       "raise": 32
+      },
+      {
+       "kind": "thing",
+       "model": "raillift/@71B8",
+       "solid": "box",
+       "shadow": false,
+       "pos": [
+        950,
+        -20,
+        350
+       ],
+       "motion": "path",
+       "path": [
+        [
+         1150,
+         -20,
+         350
+        ]
+       ],
+       "moves_on": {
+        "switch": 2
+       },
+       "moves": "starts"
+      },
+      {
+       "kind": "chest",
+       "item": "GI_ICE_TRAP",
+       "flag": 1,
+       "pos": [
+        50,
+        0,
+        50
+       ],
+       "yaw": 90
+      },
+      {
+       "kind": "pot",
+       "drop": "heart",
+       "cell": [
+        8,
+        7
+       ]
+      },
+      {
+       "kind": "pot",
+       "drop": "arrows_10",
+       "cell": [
+        7,
+        7
+       ]
+      }
+     ]
+    },
+    {
+     "name": "yard",
+     "at": [
+      1400,
+      0
+     ],
+     "cell": 100,
+     "height": 300,
+     "cells": [
+      "aaaaaaaa",
+      "aaaaaaaa",
+      "aaaaaaaa",
+      "aaaaaaaa",
+      "aaaaaaaa",
+      "aaaaaaaa",
+      "..aa....",
+      "..aa...."
+     ],
+     "legend": {
+      "a": 0
+     },
+     "look": {
+      "floor": "mm:pirates_fortress/floor_2",
+      "wall": {
+       "texture": "mm:pirates_fortress/wall_2",
+       "color": [
+        150,
+        142,
+        128
+       ]
+      },
+      "ceiling": "mm:pirates_fortress/ceiling_1"
+     },
+     "put": [
+      {
+       "kind": "enemy",
+       "enemy": "chuchu",
+       "variant": "green",
+       "cell": [
+        1,
+        1
+       ]
+      },
+      {
+       "kind": "enemy",
+       "enemy": "chuchu",
+       "variant": "red",
+       "cell": [
+        6,
+        4
+       ]
+      },
+      {
+       "kind": "event",
+       "cell": [
+        2,
+        2
+       ],
+       "when": {
+        "beaten": [
+         1400,
+         0,
+         1800,
+         400
+        ]
+       },
+       "then": {
+        "set": {
+         "switch": 3
+        }
+       }
+      },
+      {
+       "kind": "thing",
+       "model": "kaizoku_obj/gPirateBarredShutterDL",
+       "solid": "box",
+       "shadow": false,
+       "stretch": [
+        2.5,
+        1.33,
+        1
+       ],
+       "pos": [
+        1700,
+        0,
+        650
+       ],
+       "moves_on": {
+        "switch": 3
+       },
+       "moves": "down",
+       "moves_by": 271
+      },
+      {
+       "kind": "chest",
+       "item": "GI_MASK_KEATON",
+       "size": "big",
+       "flag": 2,
+       "pos": [
+        1700,
+        0,
+        760
+       ],
+       "yaw": 180
+      }
+     ]
+    },
+    {
+     "name": "beat",
+     "at": [
+      2200,
+      0
+     ],
+     "cell": 100,
+     "height": 300,
+     "cells": [
+      "aaaaaaaaaa",
+      "aaaaaaaaaa",
+      ".......aaa",
+      "aaaaaaaaaa",
+      "aaaaaaaaaa"
+     ],
+     "legend": {
+      "a": 0
+     },
+     "look": {
+      "floor": "mm:pirates_fortress/floor_2",
+      "wall": {
+       "texture": "mm:pirates_fortress/wall_2",
+       "color": [
+        150,
+        142,
+        128
+       ]
+      },
+      "ceiling": "mm:pirates_fortress/ceiling_1"
+     },
+     "put": [
+      {
+       "kind": "creature",
+       "creature": "deku_guard",
+       "catches": true,
+       "cell": [
+        1,
+        0
+       ],
+       "idle": "patrol",
+       "path": [
+        [
+         6,
+         0
+        ]
+       ],
+       "yaw": 90
+      },
+      {
+       "kind": "chest",
+       "item": "GI_RUPEE_PURPLE",
+       "flag": 3,
+       "pos": [
+        2250,
+        0,
+        450
+       ],
+       "yaw": 90
+      }
+     ]
+    }
+   ],
+   "doors": [
+    {
+     "kind": "door",
+     "rooms": [
+      "hall",
+      "yard"
+     ],
+     "at": [
+      1400,
+      450
+     ]
+    },
+    {
+     "kind": "door",
+     "rooms": [
+      "yard",
+      "beat"
+     ],
+     "at": [
+      2200,
+      450
+     ]
+    }
+   ],
+   "spawns": [
+    {
+     "room": "hall",
+     "cell": [
+      2,
+      4
+     ],
+     "yaw": 180
+    },
+    {
+     "room": "yard",
+     "cell": [
+      4,
+      4
+     ],
+     "yaw": 180
+    },
+    {
+     "room": "beat",
+     "cell": [
+      1,
+      4
+     ],
+     "yaw": 90
+    }
+   ]
+  }
+ ]
+}

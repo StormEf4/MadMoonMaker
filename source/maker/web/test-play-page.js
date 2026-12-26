@@ -160,7 +160,7 @@ async function main() {
                                               error: window.playerPage.dungeon.error }));
     if (game.state !== "ok") throw new Error("the page couldn't apply the patch: " + game.error);
 
-    // Save a copy ready to play: the command line's ROM, byte for byte
+    // Save as a ROM: the command line's, byte for byte
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#pp-save")]);
     const saved = path.join(cli, "page.z64");
     await download.saveAs(saved);
@@ -204,6 +204,27 @@ async function main() {
       if (at.length !== 1) await page.waitForTimeout(500);
     }
     if (at.length !== 1) throw new Error("the pool's header isn't in RDRAM once: " + JSON.stringify(at));
+    // The controls, changed over the game, which waits for it: another layout is what the card says and the game hears
+    const card = () => page.evaluate(() => [...document.querySelectorAll("#pc-keys kbd")].slice(0, 5)
+      .map((k) => k.dataset.id + " " + k.textContent.trim()).join(", "));
+    const first = await card();
+    if (first !== "up W, left A, down S, right D, a Space") failures.push("the controls' card says " + first);
+    await page.click("#pc-change");
+    await page.waitForSelector("#pp-controls .pc", { timeout: 5000 });
+    await page.waitForTimeout(300);
+    const waits = (await hostState()).frames;
+    await page.click('#pp-controls [data-layout="mupen"]');
+    await page.waitForTimeout(500);
+    if ((await hostState()).frames !== waits) failures.push("the game went on behind the controls' panel");
+    await page.click("#pp-controls-done");
+    await waitFor(page, () => !document.getElementById("pp-controls") && document.activeElement.id === "pp-game",
+                  "back in the game", 5000);
+    const then = await card();
+    if (then !== "up ↑, left ←, down ↓, right →, a Left Shift") failures.push("another layout chosen, the card says " + then);
+    await page.keyboard.down("ArrowUp");
+    await frame.waitForFunction(() => window.MakerHost.pad && window.MakerHost.pad.y === 85, null, { timeout: 5000 })
+      .catch(() => failures.push("another layout chosen, the game doesn't hear its keys"));
+    await page.keyboard.up("ArrowUp");
     t = Date.now();
     await page.click("#pp-restart");
     const word = (a) => window.MakerHost.read(a, 4).some((x) => x !== 0);

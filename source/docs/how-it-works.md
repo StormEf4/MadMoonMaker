@@ -1844,6 +1844,11 @@ The actor table's slots are still in the patch. The songs' `DEFINE_SEQUENCE` lin
 of the include, so `scripts/build.sh` removes the files built from the table (the sequence order and
 `sequence_table.o`) before every build.
 
+The Makefile knows nothing of the headers a C file includes, either (IDO writes no dependency files): a vanilla header
+edited, or a file of the mod's a vanilla file includes, would leave the old object in the ROM. So `scripts/build.sh`
+first runs `tools/stale_objects.py`, which reads what every C file includes, compares each header with what it held at
+the last build (`mod_headers.json` in the build's folder) and removes the objects a changed one leaves stale.
+
 ## The lifecycle dispatcher
 
 **The rules.**

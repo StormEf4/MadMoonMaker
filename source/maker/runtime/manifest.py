@@ -40,6 +40,8 @@ SCENE_NAME_INCLUDES = ["mod_solid.h", "mod_enemy.h"]
 # The core's rows: (name, C expression)
 CORE = [
     ("MOD_MAKER_MAGIC", "MOD_MAKER_MAGIC"), ("MOD_MAKER_FORMAT", "MOD_MAKER_FORMAT"),
+    ("MOD_MAKER_BEGIN_GAME", "MOD_MAKER_BEGIN_GAME"), ("MOD_MAKER_BEGIN_HERE", "MOD_MAKER_BEGIN_HERE"),
+    ("MOD_MAKER_BEGIN_TOWN", "MOD_MAKER_BEGIN_TOWN"),
     ("MOD_MAKER_RUNTIME_ID", "MOD_MAKER_RUNTIME_ID"), ("MOD_MAKER_SCENES", "MOD_MAKER_SCENES"),
     ("MOD_MAKER_SCENE_SLOTS", "MOD_MAKER_SCENE_SLOTS"), ("MOD_MAKER_SPAWNS", "MOD_MAKER_SPAWNS"), ("MOD_MAKER_TABLES", "MOD_MAKER_TABLES"),
     ("MOD_MAKER_ROOMS", "MOD_MAKER_ROOMS"), ("MOD_MAKER_FILE_ROWS", "MOD_MAKER_FILE_ROWS"),
@@ -83,7 +85,12 @@ CORE = [
     [(f"ModMakerLive.{k}", f"offsetof(ModMakerLive, {k})") for k in (
         "magic", "frames", "sceneId", "room", "booted", "entrance", "makerScene", "health", "pos")] + \
     [  # What a test build's start gives (ModMaker_TestFile), for the play test's maker_start to read back
-     ("EQUIP_VALUE_SHIELD_HERO", "EQUIP_VALUE_SHIELD_HERO"), ("CLOCK_TIME(8, 0)", "CLOCK_TIME(8, 0)")]
+     ("EQUIP_VALUE_SHIELD_HERO", "EQUIP_VALUE_SHIELD_HERO"), ("CLOCK_TIME(8, 0)", "CLOCK_TIME(8, 0)"),
+     # What a game that begins past the game's opening gives, and its progress kept (ModMaker_OnNewFile, _KeepProgress),
+     # for maker_begin and maker_town
+     ("offsetof(SaveContext, save.saveInfo.checksum)", "offsetof(SaveContext, save.saveInfo.checksum)"),
+     ("SLOT_OCARINA", "SLOT_OCARINA"), ("SLOT_MASK_DEKU", "SLOT_MASK_DEKU"), ("ITEM_MASK_DEKU", "ITEM_MASK_DEKU"),
+     ("QUEST_SONG_TIME", "QUEST_SONG_TIME"), ("QUEST_SONG_HEALING", "QUEST_SONG_HEALING")]
 
 # check.sh's ido_cc (scripts/check.sh): the decomp's own flags
 IDO_FLAGS = ["-c", "-G", "0", "-non_shared", "-Xcpluscomm", "-nostdinc", "-Wab,-r4300_mul", "-fullwarn", "-woff",

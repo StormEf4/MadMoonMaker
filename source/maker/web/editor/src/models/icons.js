@@ -9,13 +9,14 @@
 //   over    a drawing laid over it (an arrow: what a switch does, a flame)
 // or {piece}: a piece of scenery of the kit's
 import { modelOf } from "./catalog.js";
-import { BIG_SWITCHES, BLOCK, CHESTS, PEOPLE, SWITCHES, one } from "./stand.js";
+import { BIG_SWITCHES, BLOCK, CHESTS, CRYSTAL, EYES, PEOPLE, SWITCHES, one } from "./stand.js";
 
 const OF = (id, more) => ({ parts: [one(id)], ...more });
-const DK = "gameplay_dangeon_keep/", ORNATE = CHESTS.ornate, WOOD = CHESTS.small;
+const ORNATE = CHESTS.ornate, WOOD = CHESTS.small;
 const line = (d) => `<path d="${d}" fill="none" stroke="#14102e" stroke-width="6.5"/><path d="${d}" fill="none" ` +
   `stroke="#ffd96a" stroke-width="3"/>`;
 const over = (body) => `<svg viewBox="0 0 48 48" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const ON_OFF = line("M8 19V7M3 12l5-5 5 5M40 7v12M35 14l5 5 5-5");
 const BARRED = [one("gameplay_keep/@77990"), one("gameplay_keep/@78A80", null, [0, 0, 6])];
 const ABOVE = { high: 0.9 }, FRONT = { turn: 0.25, high: 0.12 }, FACE = { turn: 0, high: 0 };
 const FLAME = over(`<path d="M24 1c5 5 8 8 8 13a8 8 0 0 1-16 0c0-4 2-5 4-7 0 2 1 3 2 3 0-3 0-6 2-9z" fill="#ff8a2e" ` +
@@ -39,6 +40,9 @@ const ICONS = {
   "switch:hold": { parts: [SWITCHES.hold], ...ABOVE, over: over(line("M24 17V4M18 9l6-6 6 6")) },
   "switch:toggle": { parts: [SWITCHES.toggle], ...ABOVE, over: over(line("M15 17V4M10 9l5-5 5 5M33 3v13M28 11l5 5 5-5")) },
   "switch:big": { parts: [BIG_SWITCHES.once], ...ABOVE },
+  "switch:crystal": { parts: CRYSTAL }, "switch:crystal:toggle": { parts: CRYSTAL, over: over(ON_OFF) },
+  "switch:eye": { parts: EYES.once, ...FACE }, "switch:eye:toggle": { parts: EYES.toggle, ...FACE, over: over(ON_OFF) },
+  gate: OF("kaizoku_obj/gPirateBarredShutterDL", FRONT), platform: OF("raillift/@71B8"),
   // Doors, and what locks them
   "door:door": OF("gameplay_keep/gDoorSkel", FRONT), "door:bars": { parts: BARRED, ...FRONT },
   "door:shutter": { parts: BARRED, ...FRONT },
@@ -51,14 +55,14 @@ const ICONS = {
   // The palette's kinds
   "cat:scenery": { piece: "arch" },
   "cat:things": OF("tsubo/gPotDL"), "cat:enemies": OF("okuta/gOctorokSkel"), "cat:models": OF("cow/gCowSkel"),
-  "cat:puzzles": OF(DK + "gEyeSwitchGoldDL"), "cat:doors": OF("gameplay_keep/gDoorSkel", FRONT), "cat:people": { parts: [PEOPLE.child] },
+  "cat:puzzles": { parts: EYES.once }, "cat:doors": OF("gameplay_keep/gDoorSkel", FRONT), "cat:people": { parts: [PEOPLE.child] },
   "cat:boss": OF("bsmask/gRemainsOdolwaDL"), "cat:items": OF("gi_bomb_1/bomb"),
   // The models' kinds
   "group:people": { parts: [PEOPLE.old_woman] }, "group:link": { parts: LINK }, "group:enemies": OF("okuta/gOctorokSkel"),
   "group:bosses": OF("boss01/gOdolwaSkel"), "group:animals": OF("cow/gCowSkel"), "group:items": OF("gi_bomb_1/bomb"),
   "group:masks": OF("gi_ki_tan_mask/mask_keaton"), "group:props": OF("tsubo/gPotDL"),
   "group:plants": OF("bombf/bomb_flower"), "group:doors": OF("gameplay_keep/gDoorSkel", FRONT),
-  "group:machines": OF(DK + "gEyeSwitchGoldDL"), "group:buildings": OF("gs/gossip_stone"),
+  "group:machines": { parts: EYES.once }, "group:buildings": OF("gs/gossip_stone"),
   "group:effects": OF("gameplay_keep/gStrayFairySkel"),
   // and Ocarina of Time's
   "group:people/oot": OF("oot:sa/gSariaSkel"), "group:link/oot": OF("oot:link_child/gLinkChildSkel"),
@@ -97,9 +101,9 @@ const GI = {
   "gi_key/key_small": "KEY_SMALL", "gi_bosskey/key_boss": "KEY_BOSS", "gi_map/dungeon_map": "MAP",
   "gi_compass/compass": "COMPASS", "gi_hookshot/hookshot": "HOOKSHOT", "gi_glasses/lens": "LENS_OF_TRUTH",
   "gi_camera/pictograph_box": "PICTOGRAPH_BOX", "gi_schedule/bombers_notebook": "BOMBERS_NOTEBOOK",
-  "gi_bottle_red/57": "POTION_RED_BOTTLE", "gi_bottle/bottle": "BOTTLE", "gi_liquid/potion_red": "POTION_RED",
+  "gi_bottle_red/57": "POTION_RED_BOTTLE", "gi_bottle/bottle": "BOTTLE SPRING_WATER HOT_SPRING_WATER", "gi_liquid/potion_red": "POTION_RED",
   "gi_liquid/potion_green": "POTION_GREEN", "gi_liquid/potion_blue": "POTION_BLUE", "gi_milk/milk": "MILK MILK_BOTTLE",
-  "gi_bottle_21/chateau": "CHATEAU", "gi_bottle_04/fairy": "FAIRY", "gi_reserve00/moons_tear": "MOONS_TEAR",
+  "gi_bottle_21/chateau": "CHATEAU CHATEAU_BOTTLE", "gi_bottle_04/fairy": "FAIRY", "gi_reserve00/moons_tear": "MOONS_TEAR",
   "gi_ocarina/ocarina": "OCARINA OCARINA_OF_TIME", "gi_nutsmask/mask_deku": "MASK_DEKU",
   "gi_golonmask/mask_goron": "MASK_GORON", "gi_zoramask/mask_zora": "MASK_ZORA",
   "gi_mask03/mask_fierce_deity": "MASK_FIERCE_DEITY", "gi_mask18/mask_captain": "MASK_CAPTAIN",
@@ -110,7 +114,17 @@ const GI = {
   "gi_mask15/mask_gibdo": "MASK_GIBDO", "gi_mask16/mask_don_gero": "MASK_DON_GERO", "gi_mask17/mask_kamaro": "MASK_KAMARO",
   "gi_truth_mask/mask_truth": "MASK_TRUTH", "gi_stonemask/mask_stone": "MASK_STONE", "gi_mask20/mask_bremen": "MASK_BREMEN",
   "gi_mask21/mask_blast": "MASK_BLAST", "gi_mask22/mask_scents": "MASK_SCENTS", "gi_mask05/mask_kafeis_mask": "MASK_KAFEIS_MASK",
-  "gi_mssa/mask_sun": "MASK_SUN",
+  "gi_mssa/mask_sun": "MASK_SUN", "bsmask/gRemainsOdolwaDL": "REMAINS_ODOLWA", "bsmask/gRemainsGohtDL": "REMAINS_GOHT",
+  "bsmask/gRemainsGyorgDL": "REMAINS_GYORG", "bsmask/gRemainsTwinmoldDL": "REMAINS_TWINMOLD",
+  "gi_fish/fish": "FISH", "gi_insect/bug": "BUG", "gi_ghost/big_poe": "BIG_POE", "gi_bottle_15/zora_egg": "ZORA_EGG",
+  "gi_gold_dust/gold_dust": "GOLD_DUST", "gi_magicmushroom/mushroom": "MUSHROOM", "gi_bottle_16/seahorse": "SEAHORSE",
+  "gi_loach/hylian_loach": "HYLIAN_LOACH", "gi_reserve01/deed_land": "DEED_LAND", "gi_reserve01/deed_swamp": "DEED_SWAMP",
+  "gi_reserve01/deed_mountain": "DEED_MOUNTAIN", "gi_reserve01/deed_ocean": "DEED_OCEAN",
+  "gi_reserve_b_00/room_key": "ROOM_KEY", "gi_reserve_b_01/letter_mama": "LETTER_TO_MAMA",
+  "gi_reserve_c_00/letter_to_kafei": "LETTER_TO_KAFEI", "gi_reserve_c_01/pendant_of_memories": "PENDANT_OF_MEMORIES",
+  "gi_fieldmap/tingle_map": "TINGLE_MAP_CLOCK_TOWN TINGLE_MAP_WOODFALL TINGLE_MAP_SNOWHEAD TINGLE_MAP_ROMANI_RANCH " +
+    "TINGLE_MAP_GREAT_BAY TINGLE_MAP_STONE_TOWER",
+  "ice_block/gIceBlockIceBergDL": "ICE_TRAP",
 };
 const GOT = {};
 for (const [id, names] of Object.entries(GI)) for (const n of names.split(" ")) GOT["GI_" + n] = OF(id);

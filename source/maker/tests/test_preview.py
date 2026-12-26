@@ -69,11 +69,12 @@ def drawn(room):
     return out
 
 
-def room_file_triangles(room_file, files, names):
+def room_file_triangles(room_file, files, names, fills=None):
     """A room file's triangles as the game draws them (F3DEX2's display lists read back: its shape's opaque and
     see-through lists): Counter of (texture, tint, (three vertices)); the texture named by its texels (`names`: greys
     -> name), read from the file its image is in (`files`: segment -> bytes), the tint a scrolling texture's primitive
-    colour"""
+    colour. One of the games' textures is the hole its faces' lists call (`fills`: [(its first address, its end, its
+    name, its tint)]), which loads it once it's filled in and sets the tint, laid on its faces' colours here"""
     def word(data, off):
         return struct.unpack_from(">II", data, off)
 
@@ -96,7 +97,7 @@ def room_file_triangles(room_file, files, names):
     for dl in lists:
         data, at = seg(dl)
         buf = [None] * 32
-        on, image, prim = False, None, None
+        on, image, prim, fill, wash = False, None, None, None, None
         while True:
             w0, w1 = word(data, at)
             at += 8
@@ -114,19 +115,37 @@ def room_file_triangles(room_file, files, names):
                 tris = [((w0 >> 16) & 0xFF, (w0 >> 8) & 0xFF, w0 & 0xFF)]
                 if op == 0x06:
                     tris.append(((w1 >> 16) & 0xFF, (w1 >> 8) & 0xFF, w1 & 0xFF))
-                name = names[image] if on else None
+                name = (fill or names[image]) if on else None
                 tint = prim if name in scenekit.SCROLL_TEXTURES else None
-                for a, b, c in tris:
-                    out[(name, tint, (buf[a // 2], buf[b // 2], buf[c // 2]))] += 1
+                for corners in tris:
+                    vs = [buf[c // 2] for c in corners]
+                    if fill and on:
+                        vs = [(*v[:5], *(round(c * t / 255) for c, t in zip(v[5:8], wash)), v[8]) for v in vs]
+                    out[(name, tint, tuple(vs))] += 1
             elif op == 0xD7:  # G_TEXTURE
                 on = bool((w0 >> 1) & 0x7F)
             elif op == 0xFD:  # G_SETTIMG
-                image = w1
+                image, fill = w1, None
             elif op == 0xFA:  # G_SETPRIMCOLOR
                 prim = (w1 >> 24, (w1 >> 16) & 0xFF, (w1 >> 8) & 0xFF, w1 & 0xFF)
-            elif op == 0xDE:  # G_DL: only a material's own segment (8 on: its scroll or colour), which draws nothing
-                assert w1 >> 24 >= 8, f"a display list called at {w1:08X}"
+            elif op == 0xDE:  # G_DL: a hole's, or a material's own segment (8 on: its scroll or colour): neither draws
+                fill, wash = next((f[2:] for f in fills or () if f[0] <= w1 < f[1]), (None, None))
+                assert fill or w1 >> 24 >= 8, f"a display list called at {w1:08X}"
     return out
+
+
+def apart(ours, theirs):
+    """What two Counters of triangles don't share: ([only in ours], [only in theirs]). One of the games' textures' tint
+    and light are laid on in two steps in the game and one in the preview, each rounded: their colours may be 1 apart"""
+    a, b = list((ours - theirs).elements()), list((theirs - ours).elements())
+    for t in list(a):
+        near = next((u for u in b if u[0] == t[0] and u[1] is t[1] is None and ":" in (t[0] or "") and
+                     all(v[:5] == w[:5] and all(abs(x - y) <= 1 for x, y in zip(v[5:], w[5:]))
+                         for v, w in zip(t[2], u[2]))), None)
+        if near is not None:
+            a.remove(t)
+            b.remove(near)
+    return a, b
 
 
 def texture_names(files, room_file_dls, textures):
@@ -243,15 +262,18 @@ class Preview(unittest.TestCase):
             for n in range(len(project["scenes"])):
                 with self.subTest(sample=name, scene=n):
                     tr = ctx.scenes_seen[n]
+                    places = {}
                     scene_file, room_files = scenekit.scene_files(tr.scene, scene_mod.assembler(self.rt),
-                                                                  name=f"mod_maker_{n}")
+                                                                  name=f"mod_maker_{n}", places=places)
+                    fills = [(0x02000000 | places[hole] & 0xFFFFFF, (0x02000000 | places[hole] & 0xFFFFFF) + what.size8,
+                              what.id, what.tint) for hole, what in tr.scene.filled_textures().items()]
                     a = self.answers[(name, n)]
                     for r, room_file in zip(a["rooms"], room_files):
                         files = {2: scene_file, 3: room_file}
                         names = texture_names(files, images(room_file, files), a["textures"])
-                        theirs = room_file_triangles(room_file, files, names)
-                        self.assertEqual(drawn(r), theirs, f"room {r['name']}: the preview's triangles aren't the "
-                                                           "room file's")
+                        theirs = room_file_triangles(room_file, files, names, fills)
+                        self.assertEqual(apart(drawn(r), theirs), ([], []),
+                                         f"room {r['name']}: the preview's triangles aren't the room file's")
 
     def test_one_room_as_in_its_scene(self):
         project = self.samples["rooms.json"]

@@ -11,13 +11,12 @@
 //                                                     fields while its magic is there (magic: true, frames, sceneId,
 //                                                     room, booted, entrance, makerScene, health, pos [x, y, z]);
 //                                                     magic: false and none: true with no live block given
-//                    {type: "keys", keys: {id: name}}   the keys as they are, by EmulatorJS's button numbers, its names of
-//                                                     them ("space", "up arrow"): as it starts, and at each change
 //                    {type: "stopped", reason, message}   reason "frames" (no frame for 3 s while it ran, shown and not
 //                                                     paused), "failed" (the core didn't start), or "stop" (asked)
 //
-// The keys are the maker's own (KEYS), not EmulatorJS's (which walk on T, F, G and H). What a player changes in the
-// emulator's own bar, of the keys and the sound, is kept in this browser for the next game; nothing of the game is.
+// The controls are the maker's own (../editor/src/play/input.js: the keys and the pads' buttons, as the player set them),
+// read here and given to the core as the N64's own pad, its stick from -85 to 85: EmulatorJS's are put away. What a
+// player changes of the sound in the emulator's own bar is kept in this browser for the next game; nothing of the game is.
 //
 // RDRAM is found in the core's memory (EJS_emulator.Module.HEAPU8: no RAM call is exported). The N64's boot code
 // (IPL3) copies the ROM from 0x1000 to its entry point (the header's word at 8, 0x80080000), so the ROM's words from
@@ -29,8 +28,9 @@
 //
 // window.MakerHost is what the tests read: its state, the RDRAM found (base, size), read(address, n) (bytes in the
 // N64's order) and find(bytes) (every address in RDRAM where they are).
+import { NUMBER, controls, onControls, padState } from "../editor/src/play/input.js";
+
 (function () {
-  "use strict";
   const SCRIPTS = ["emulator.js", "nipplejs.js", "shaders.js", "storage.js", "gamepad.js", "GameManager.js",
                    "socket.io.min.js", "compression.js"];  // (the order EmulatorJS's own loader.js loads them in)
   const DATA = new URL("data/", location.href).href;
@@ -38,19 +38,11 @@
   const STALL = 3000;
   const FROM = 0x100;         // (where in the boot code it's looked for: past the entry stub the game clears)
   const CHECKED_WORDS = 256;  // (1 KB of it)
-  // The keys, by EmulatorJS's button number: its name of the key, then of the gamepad's button. The left hand walks and
-  // acts, the right fights, and the arrows are the C buttons, as the screen draws them; a pad's A acts and its X (left of
-  // it, as the N64's B is) swings the sword.
-  const KEYS = {
-    0: ["space", "BUTTON_1"], 1: ["j", "BUTTON_3"], 3: ["enter", "START"],  // A, B, Start
-    10: ["m", "LEFT_TOP_SHOULDER"], 11: ["k", "RIGHT_TOP_SHOULDER"], 12: ["l", "LEFT_BOTTOM_SHOULDER"],  // L, R, Z
-    16: ["d", "LEFT_STICK_X:+1"], 17: ["a", "LEFT_STICK_X:-1"], 18: ["s", "LEFT_STICK_Y:+1"], 19: ["w", "LEFT_STICK_Y:-1"],
-    20: ["right arrow", "RIGHT_STICK_X:+1"], 21: ["left arrow", "RIGHT_STICK_X:-1"],  // the C buttons
-    22: ["down arrow", "RIGHT_STICK_Y:+1"], 23: ["up arrow", "RIGHT_STICK_Y:-1"],
-    4: ["numpad 8", "DPAD_UP"], 5: ["numpad 2", "DPAD_DOWN"], 6: ["numpad 4", "DPAD_LEFT"], 7: ["numpad 6", "DPAD_RIGHT"],
-    24: ["1"], 25: ["2"], 26: ["3"], 27: ["f"], 28: [""], 29: [""],  // a moment saved, gone back to, its slot; faster
-  };
-  const KEPT = "maker-play";  // (this browser's: {keys: {id: [key, pad]} (the changed ones), volume, muted})
+  // The core's own of the stick, so that what it's given is what the game reads: no middle that does nothing (input.js has
+  // the player's), and a way of 88 for the whole of the browser's, so that 85 fits in it
+  const STICK = { "mupen64plus-astick-deadzone": "0", "mupen64plus-astick-sensitivity": "110" };
+  const WHOLE = 88;
+  const KEPT = "maker-play";  // (this browser's: {volume, muted})
 
   const host = {
     state: "waiting",   // waiting, loading, running, stopped
@@ -228,45 +220,55 @@
     }
   };
 
-  // EmulatorJS's table of the keys (its defaultControllers), a player's four of them, the first with keys
-  function controllers() {
-    const mine = {};
-    for (const [id, [value, value2]] of Object.entries(KEYS)) mine[id] = value2 ? { value, value2 } : { value };
-    return { 0: mine, 1: {}, 2: {}, 3: {} };
-  }
-
-  // The keys and the sound as the player left them, put back; from then on each change is kept and said to the parent
-  function takeKeys() {
-    const nameOf = (v) => (typeof v === "number" ? emu.keyMap[v] || "" : v || "");
-    const say = () => post({ type: "keys", keys: Object.fromEntries(Object.entries(emu.controls[0]).map(([id, c]) =>
-      [id, nameOf(c.value)])) });
+  // The sound as the player left it, put back; from then on each change is kept
+  function takeSound() {
     const was = kept();
-    for (const [id, [value, value2]] of Object.entries(was.keys || {})) {
-      if (KEYS[id]) emu.controls[0][id] = value2 ? { value, value2 } : { value };
-    }
-    emu.setupKeys();
-    emu.checkGamepadInputs();
     if (typeof was.volume === "number") {
       emu.volume = was.volume;
       emu.muted = !!was.muted;
       emu.setVolume(emu.muted ? 0 : emu.volume);
     }
     emu.saveSettings = () => {
-      const keys = {};
-      for (const [id, [value, value2]] of Object.entries(KEYS)) {
-        const c = emu.controls[0][id] || {};
-        const now = [nameOf(c.value), c.value2];
-        if (now[0] !== value || now[1] !== value2) keys[id] = now;
-      }
       try {
-        localStorage.setItem(KEPT, JSON.stringify({ keys, volume: emu.volume, muted: emu.muted }));
+        localStorage.setItem(KEPT, JSON.stringify({ volume: emu.volume, muted: emu.muted }));
       } catch (e) {
-        // (a browser that keeps nothing: the keys are as they are for this game)
+        // (a browser that keeps nothing: the sound is as it is for this game)
       }
-      say();
     };
-    say();
   }
+
+  // The N64's pad as it's held, given to the core as it changes: at each key, and every frame for a game pad's
+  const down = new Set();
+  const given = {};
+  function give(what, value) {
+    if ((given[what] || 0) === value) return;
+    given[what] = value;
+    if (what === "x" || what === "y") {  // (EmulatorJS has each way of a stick its own number)
+      const v = Math.round(Math.abs(value) / WHOLE * 0x8000);
+      const [more, less] = what === "x" ? [NUMBER.right, NUMBER.left] : [NUMBER.up, NUMBER.down];
+      emu.gameManager.simulateInput(0, value > 0 ? less : more, 0);
+      emu.gameManager.simulateInput(0, value > 0 ? more : less, v);
+    } else emu.gameManager.simulateInput(0, NUMBER[what], NUMBER[what] >= 16 && NUMBER[what] < 24 ? value * 0x7fff : value);
+  }
+  function play() {
+    if (!emu || !emu.started || !emu.gameManager || host.ended) return;
+    const at = padState(down);
+    for (const what of Object.keys(NUMBER)) {
+      if (NUMBER[what] !== null && !["up", "down", "left", "right"].includes(what)) give(what, at.on[what] ? 1 : 0);
+    }
+    give("x", at.x);
+    give("y", at.y);
+    host.pad = at;
+  }
+  function eachFrame() {
+    play();
+    requestAnimationFrame(eachFrame);
+  }
+  const letGo = () => {
+    down.clear();
+    play();
+  };
+  onControls(letGo);  // (changed while a key is down: it may be another's by now)
 
   async function start(bytes, name, live) {
     if (host.state !== "waiting") return;
@@ -293,13 +295,14 @@
       gameName: host.name,
       startOnLoad: true,
       disableDatabases: true,     // (nothing kept: no saves, no cache in the browser)
-      disableLocalStorage: true,  // (nor its settings: takeKeys keeps the keys and the sound)
-      defaultControllers: controllers(),
+      disableLocalStorage: true,  // (nor its settings: takeSound keeps the sound)
+      defaultOptions: STICK,
       color: "#2f8f88",
       backgroundColor: "#000000",
-      buttonOpts: { exitEmulation: false, cacheManager: false, netplay: false },
+      buttonOpts: { exitEmulation: false, cacheManager: false, netplay: false, gamepad: false },
       shaders: Object.assign({}, window.EJS_SHADERS),
     };
+    Object.assign(window.EmulatorJS.prototype, { keyChange() {}, gamepadEvent() {} });  // (its own controls, put away)
     try {
       emu = new window.EmulatorJS("#game", config);
     } catch (e) {
@@ -312,11 +315,11 @@
       host.state = "running";
       lastChange = performance.now();
       try {
-        takeKeys();
+        takeSound();
       } catch (e) {
-        host.error = "the keys: " + e.message;  // (the game goes on with the emulator's)
+        host.error = "the sound: " + e.message;  // (the game goes on with the emulator's)
       }
-      hear();
+      eachFrame();
       post({ type: "started" });
     });
     timer = setInterval(tick, TICK);
@@ -334,20 +337,30 @@
     }
   }
 
-  // EmulatorJS hears the keys on its own element, once that's been clicked: it's given them whenever this page has them,
-  // so a game that has just started, or a click beside it, needs no click on the game first
-  const hear = () => {
-    const at = document.activeElement;
-    if (emu && emu.started && (!at || at === document.body)) emu.elements.parent.focus({ preventScroll: true });
-  };
-  window.addEventListener("focus", () => setTimeout(hear, 0));
+  // The keys are heard wherever in this page they're pressed, so a game that has just started needs no click on it first;
+  // not in one of the emulator's own boxes, and none stays down once the window is left. A key that plays does nothing else
+  // (Space and the arrows would scroll, Ctrl with a letter is the browser's); any other is the browser's still
   for (const type of ["keydown", "keyup"]) {
-    document.addEventListener(type, (e) => {
-      if (!emu || !emu.started || (e.target !== document.body && e.target !== document.documentElement)) return;
-      hear();
-      emu.keyChange(e);
-    });
+    window.addEventListener(type, (e) => {
+      if (!emu || !emu.started || (e.target.closest && e.target.closest("input, textarea, select"))) return;
+      if (!Object.values(controls().keys.map).some((list) => list.includes(e.code))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (type === "keydown") down.add(e.code);
+      else down.delete(e.code);
+      if (!e.repeat) play();
+    }, true);
   }
+  window.addEventListener("blur", letGo);
+  // Ctrl held as one of the game's buttons, a key pressed with it can be the browser's own: Ctrl and W closes the tab, and
+  // no page hears it. Then, and only then, the browser asks first; and the game goes on if the answer's to stay (the
+  // emulator's own listener, after this one, would end it without knowing)
+  window.addEventListener("beforeunload", (e) => {
+    if (!emu || !emu.started || stopped || !["ControlLeft", "ControlRight"].some((code) => down.has(code))) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    e.returnValue = true;
+  });
 
   window.addEventListener("error", (e) => {
     host.error = String(e.message || e.error || "an error");

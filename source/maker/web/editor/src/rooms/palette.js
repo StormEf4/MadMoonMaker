@@ -9,7 +9,8 @@
 // pointer of what it made (the room view chooses it and opens its bubble) or null. ctx: {ptr (the room's), si, ri,
 // room, project, at: [x, z] (the game's spot clicked), cell: [column, row] or null (a box room), y (the floor's height
 // there)}. fits(ctx), if given, answers null where it can go or one plain sentence why not ("A door goes on a wall
-// another room touches."). shown(project, room), if given, answers whether the palette offers it at all (an item of
+// another room touches."). spot(ctx), if given, answers [x, z] where it would stand there, where that isn't the cell's
+// middle (one on a wall). shown(project, room), if given, answers whether the palette offers it at all (an item of
 // the project's only once there is one). A tool rather than a part (Floor, Pit, Eraser...) is the make lane's own.
 // A category registered again by another lane keeps what the first gave that the second doesn't (its tip; its empty:
 // {when(project), line, part, button}, the line and button an empty category shows, the button arming the part).

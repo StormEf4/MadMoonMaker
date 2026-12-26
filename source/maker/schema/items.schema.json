@@ -27,6 +27,20 @@
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
     },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
+    },
     "half_days": {
      "type": "integer",
      "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",

@@ -77,7 +77,7 @@ def meter_facts(ctx, tr):
     heads = scenekit.way_heads([(w.kind, (w.a.index, w.b.index)) for w in tr.ways])
     for r in tr.rooms:
         r.actor_ids = [rt.actor(p.actor) for p in r.places]
-        r.actors = [struct.pack(">HhhhhhhH", i | (0x2000 if p.raw_z else 0), *p.pos,
+        r.actors = [struct.pack(">HhhhhhhH", i | sum(scenekit.RAW_BITS[a] for a in p.raw), *p.pos,
                                 scenekit._rot(p.rot[0], (p.half_days >> 7) & 7),
                                 scenekit._rot(p.rot[1], scene.place_cs(p) if scene else 0x7F),
                                 scenekit._rot(p.rot[2], p.half_days & 0x7F), p.params & 0xFFFF)
@@ -102,7 +102,7 @@ def write(ctx, number, desc):
         return [ctx.put(item, where)]
 
     tr = rooms.Translation(desc, put, lambda to, where, key: exit_of(ctx, to, where, key), spawns)
-    tr.music, tr.cameras, tr.entrances = music, CAMERAS, spawns
+    tr.music, tr.cameras, tr.entrances, tr.time_speed = music, CAMERAS, spawns, ctx.time_speed
     tr.files, tr.file_size, tr.door_ids = {}, None, []
     ctx.scenes_seen[number] = tr  # (the meter's, a scene with problems too)
     ctx.scene = tr

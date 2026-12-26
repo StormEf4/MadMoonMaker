@@ -48,6 +48,9 @@ VOICES = {
     "phantom": ("BOSU_LAUGH_DEMO", "BOSU_DAMAGE", "BOSU_DEAD_VOICE", "BOSU_ATTACK"),
     "spider": ("STALTU_LAUGH", "STALTU_DAMAGE", "STALTU_DEAD", "STALTU_UP"),
     "giant": ("EYEGOLE_STAND", "EYEGOLE_DAMAGE", "EYEGOLE_DEAD", "EYEGOLE_ATTACK"),
+    "pirate": ("PIRATE_SHOUT", "PIRATE_DAMAGE", "PIRATE_DEAD", "PIRATE_ATTACK"),
+    "wizard": ("WIZ_LAUGH", "WIZ_DAMAGE", "WIZ_DEAD", "WIZ_VOICE"),
+    "servant": ("YASE_LAUGH_K", "YASE_DAMAGE", "YASE_DEAD_VOICE", "YASE_ATTACK_W"),
 }
 
 
@@ -397,6 +400,97 @@ FIGHTERS = {
                  "hurt=Damaged; down=Fall down; die=Collapse; rest=Tremble", "radius": 21, "height": 54,
         "cards": [SLASH, card("vanish", range=160, hold=14, count=1), card("charge", damage=16, speed=16, range=500)],
         "creature": {"health": 8, "speed": 4, "move": "circle"}},
+    "garo": {
+        "name": "Garo", "group": "both", "model": "jso/gGaroSkel", "voice": "thief",
+        "look": {"paints": [[0, 0, 0]]},
+        "poses": "stand=Idle; walk=Bounce; windup=Slash start; attack=Slash loop; jump=Jump back; roar=Laugh; "
+                 "hurt=Damaged; down=Fall down; die=Collapse; rest=Tremble", "radius": 21, "height": 54,
+        "tough": {"armour": "front"},
+        "cards": [SLASH, card("charge", damage=16, speed=14, range=400, attack_anim="Dash attack"),
+                  card("spin", damage=16, speed=6, range=45, hold=24, windup=16, attack_anim="Spin attack", far=180)],
+        "creature": {"health": 6, "speed": 4, "move": "circle", "pause": 26}},
+    "pirate": {
+        "name": "Fighter pirate", "group": "both", "model": "kz/gFighterPirateSkel", "voice": "pirate", "size": 1.25,
+        "look": {"paints": [[255, 130, 10]]},
+        "poses": "stand=Fighting idle; walk=Sidestep; windup=Block; attack=Slash; jump=Jump; roar=Unsheathe; "
+                 "hurt=Damage; down=Defeat; die=Defeat; rest=Lower weapons", "radius": 16, "height": 56,
+        "tough": {"armour": "front"},
+        "cards": [SLASH, card("spin", damage=16, speed=5, range=45, hold=26, windup=18, recovery=34,
+                              attack_anim="Spin attack", far=180), dict(LEAP, attack_anim="Flip")],
+        "creature": {"health": 10, "speed": 4, "move": "circle", "pause": 26},
+        "boss": {"health": 10, "phases": [
+            phase(1.0, [SLASH, card("spin", damage=16, speed=6, range=45, hold=30, windup=18, recovery=34,
+                                    attack_anim="Spin attack"),
+                        card("slam", damage=16, speed=8, range=200, attack_anim="Flip")],
+                  speed=4, pause=22, move="circle")]}},
+    "pirate_guard": {
+        "name": "Pirate guard", "group": "creature", "model": "gla/gGerudoPurpleSkel", "voice": "pirate", "size": 1.2,
+        "poses": "stand=Looking about; walk=Walking; windup=Slash to standing; attack=Horizontal slash; jump=Charging; "
+                 "roar=Charging; hurt=Standing to crouch; down=Falling to ground; die=Falling to ground; "
+                 "rest=Looking about", "radius": 16, "height": 56,
+        "cards": [SLASH, card("charge", damage=8, speed=9, range=300, attack_anim="Charging")],
+        "creature": {"health": 4, "speed": 4, "idle": "wander", "roam": 240, "notice": 300, "catches": True}},
+    "wizrobe": {
+        "name": "Wizrobe", "group": "both", "model": "wiz/gWizrobeSkel", "voice": "wizard", "size": 1.5,
+        "poses": "stand=Idle; walk=Run; windup=Wind up; attack=Attack; jump=Dance; roar=Dance; hurt=Damage; "
+                 "down=Damage; die=Damage; rest=Idle", "radius": 15, "height": 56,
+        "cards": [card("volley", element="fire", damage=16, count=1, speed=12, range=600, windup=24, recovery=18,
+                       near=60),
+                  card("vanish", range=260, hold=20, count=1, windup=10, recovery=10)],
+        "creature": {"health": 8, "speed": 0, "move": "stay", "notice": 600, "pause": 24},
+        "boss": {"health": 10, "phases": [
+            phase(1.0, [card("vanish", range=300, hold=24, count=1, recovery=10),
+                        card("volley", element="fire", damage=16, count=1, speed=13, windup=22)],
+                  "turn", speed=1, pause=16, move="stay"),
+            phase(0.5, [card("vanish", range=360, hold=30, count=3, recovery=10),
+                        card("volley", element="ice", damage=16, count=3, spread="fan", speed=13, windup=18)],
+                  "turn", speed=1, pause=12, move="stay")]}},
+    "eyegore": {
+        "name": "Eyegore", "group": "both", "model": "eg/gEyegoreSkel", "voice": "giant",
+        "poses": "stand=Idle; walk=Walk; windup=Stand; attack=Slam; jump=Slam; roar=Stand; hurt=Damaged; down=Stunned; "
+                 "die=Death; rest=Stun end", "radius": 40, "height": 110,
+        "tough": {"armour": "opening", "stuns": ["arrow", "light", "hookshot"]},
+        "cards": [card("slam", damage=24, speed=5, range=160, windup=22, recovery=46, far=320),
+                  card("swipe", damage=16, range=90, speed=5, hold=14, windup=16, recovery=30, far=170,
+                       attack_anim="Left punch"),
+                  card("beam", element="light", damage=16, range=10, hold=26, windup=26, recovery=44, near=150,
+                       attack_anim="Laser")],
+        "creature": {"health": 10, "speed": 2, "steady": True, "notice": 400, "pause": 30},
+        "boss": {"health": 12, "phases": [
+            phase(1.0, [card("slam", damage=24, speed=6, range=260, windup=20, recovery=44),
+                        card("swipe", damage=16, range=100, speed=6, hold=14, attack_anim="Right punch"),
+                        card("beam", element="light", damage=16, range=12, hold=34, recovery=44, attack_anim="Laser")],
+                  speed=2.4, pause=24)]}},
+    "igos_servant": {
+        "name": "Igos's servant", "group": "both", "model": "knight/gKnightSkel", "voice": "servant",
+        "poses": "stand=Idle; walk=Slow walk shielding; windup=Fast block standing; attack=Left swing; jump=Jump; "
+                 "roar=Laugh 1; hurt=Damaged front; down=Fall backwards; die=Fall backwards; rest=Idle",
+        "radius": 24, "height": 76, "tough": {"armour": "front", "stuns": ["light", "fire"]},
+        "cards": [SLASH, card("swipe", damage=16, range=70, speed=9, hold=16, windup=18, recovery=26, far=170,
+                              attack_anim="Low swing")],
+        "creature": {"health": 8, "speed": 2.5, "pause": 30},
+        "boss": {"health": 10, "phases": [
+            phase(1.0, [SLASH, card("swipe", damage=16, range=70, speed=9, hold=16, attack_anim="Low swing"),
+                        card("slam", damage=16, speed=8, range=220, attack_anim="Jump attack end")],
+                  speed=3, pause=24)]}},
+    "gibdo_guard": {
+        "name": "Gibdo guard", "group": "creature", "model": "rd/gGibdoSkel", "voice": "dead",
+        "poses": "stand=Idle; walk=Walk; windup=Idle; attack=Grab attack; roar=Stand up; hurt=Damage; down=Idle; "
+                 "die=Death; rest=Grab end", "radius": 16, "height": 70, "tough": {"stuns": ["light", "fire"]},
+        "cards": [card("grab", damage=16, speed=7, range=130, hold=60, grip=2, windup=22, recovery=40,
+                       finish="crush", windup_anim="Look back", attack_anim="Grab attack", far=170)],
+        "creature": {"health": 8, "speed": 1, "steady": True, "notice": 260}},
+    "deku_guard": {
+        "name": "Deku Palace guard", "group": "creature", "model": "dnk/gDekuPalaceGuardSkel", "voice": "scrub",
+        "poses": "stand=Wait; walk=Walk; windup=Start; attack=Attack; jump=Jump; roar=Happy; hurt=Start; down=Dig; "
+                 "die=Dig; rest=Wait", "radius": 16, "height": 44, "cards": [SPIT, BITE],
+        "creature": {"health": 2, "speed": 2.5, "idle": "wander", "roam": 200, "notice": 260, "move": "keep",
+                     "catches": True}},
+    "gold_skulltula": {
+        "name": "Gold Skulltula", "group": "creature", "model": "st/object_st_Skel_005298", "voice": "spider",
+        "size": 0.5, "look": {"paints": [[0, 0, 0]], "tint": [255, 190, 30], "wash": 0.55},
+        "poses": "stand=Move 1; walk=Move 1; windup=Move 2; attack=Move 3", "radius": 36, "height": 90,
+        "lift": 36, "cards": [BITE], "creature": {"health": 2, "speed": 0, "move": "stay", "notice": 120}},
     "white_wolfos": {
         "name": "White Wolfos", "group": "both", "model": "wf/gWolfosWhiteSkel", "voice": "wolf", "size": 0.75,
         "poses": "stand=Wait; walk=Run; windup=Sidestep; attack=Slash; jump=Backflip; roar=Block; hurt=Damaged; "
@@ -486,6 +580,12 @@ FIGHTERS = {
         "cards": [SLASH, card("spin", damage=16, speed=5, range=45, hold=26, windup=18, recovery=34,
                               attack_anim="Spin attack", far=180)],
         "creature": {"health": 10, "speed": 4, "move": "circle", "pause": 26}},
+    "gerudo_guard": {
+        "name": "Gerudo guard", "group": "creature", "model": "oot:gla/gObjectGlaSkel", "voice": "thief", "size": 1.2,
+        "poses": "stand=Idle; walk=Walk; windup=Recover from attack; attack=Attack; jump=Run; roar=Run; hurt=Kneel; "
+                 "down=Faint; die=Faint; rest=Idle", "radius": 16, "height": 56,
+        "cards": [SLASH, card("charge", damage=8, speed=9, range=300, attack_anim="Run")],
+        "creature": {"health": 4, "speed": 4, "idle": "wander", "roam": 240, "notice": 300, "catches": True}},
     "club_moblin": {
         "name": "Moblin with a club", "group": "both", "model": "oot:mb/gEnMbClubSkel", "voice": "giant",
         "poses": "stand=Stand still club up; walk=Walk; windup=Lift club; attack=Strike down; jump=Strike down; "
@@ -568,6 +668,11 @@ FIGHTERS = {
         "poses": "stand=Move 1; walk=Move 1; windup=Move 2; attack=Move 3", "radius": 24, "height": 50,
         "lift": 20, "bobs": True, "tough": {"armour": "front"}, "cards": [BITE],
         "creature": {"health": 4, "speed": 0, "move": "stay", "notice": 180}},
+    "oot_gold_skulltula": {
+        "name": "Gold Skulltula (Ocarina's)", "group": "creature", "model": "oot:st/object_st_Skel_005298",
+        "voice": "spider", "look": {"paints": [[0, 0, 0]], "tint": [255, 190, 30], "wash": 0.55},
+        "poses": "stand=Move 1; walk=Move 1; windup=Move 2; attack=Move 3", "radius": 18, "height": 46, "lift": 36,
+        "cards": [BITE], "creature": {"health": 2, "speed": 0, "move": "stay", "notice": 120}},
     "stalchild": {
         "name": "Stalchild", "group": "creature", "model": "oot:skb/gStalchildSkel", "voice": "little_bones",
         "poses": "stand=Walk; walk=Walk; windup=Uncurl; attack=Attack; jump=Uncurl; hurt=Damaged; down=Damaged; "

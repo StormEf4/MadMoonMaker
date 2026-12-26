@@ -7,8 +7,8 @@ import { onRoute } from "../nav.js";
 
 const subs = new Set();
 export const easy = {
-  dialog: null,       // "welcome", "settings", "build", "rom", or null
-  opts: {},           // the dialog's own: {step} for the welcome
+  dialog: null,       // "welcome", "settings", "build", "rom", "controls" (Play's), or null
+  opts: {},           // the dialog's own: {title, lead, temple} for the welcome, {then} for the copies of the games
   help: false,        // Help's panel open
   firstVisit: false,  // no autosave when the editor started (main.js): the welcome shows once
   cameBack: false,    // the autosave found as the editor started in simple mode (main.js): back in the room left

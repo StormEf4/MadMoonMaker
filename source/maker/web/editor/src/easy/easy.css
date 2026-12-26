@@ -312,37 +312,36 @@ button.ez-mi:hover .ez-mi-keys { background: var(--surface); }
 .ez-night-moon { position: absolute; left: 65%; top: 4px; filter: drop-shadow(0 0 16px #ffcf6e80); }
 .ez-night-hills { position: absolute; inset: 0; background: url("hills.svg") center bottom / cover no-repeat; }
 
-.ez-steps { display: flex; gap: 10px; list-style: none; margin: 4px 0 20px; padding: 0; }
-.ez-steps li { flex: 1; }
-.ez-steps button { display: flex; align-items: center; gap: 10px; width: 100%; height: 50px; padding: 0 14px;
-  border: 1.5px solid var(--line-2); border-radius: var(--r-card); background: var(--surface); color: var(--ink-2);
-  font: 500 var(--type-sub) var(--display); cursor: pointer; text-align: left;
-  transition: border-color var(--dur-quick), background var(--dur-quick), color var(--dur-quick); }
-.ez-steps button:hover { border-color: var(--line); color: var(--ink); }
-.ez-steps li.on button { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
-.ez-step-n { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%;
-  background: var(--line); color: var(--ink); font: 600 15px var(--display);
-  transition: background var(--dur-panel), color var(--dur-panel); }
-.ez-steps li.on .ez-step-n { background: var(--gold); color: var(--gold-ink); }
-.ez-steps li.done .ez-step-n { background: var(--good); color: var(--surface); }
-.ez-copy { display: flex; gap: 24px; align-items: flex-start; padding: 6px 4px 2px; }
-.ez-copy-art { margin-top: 4px; }
-.ez-copy-words { flex: 1; min-width: 0; max-width: 62ch; }
 .ez-lead { font-size: 17px; line-height: 1.45; color: var(--ink); }
-.ez-copy-words > p:not(.ez-lead):not(.ez-say) { color: var(--ink-2); }
 .ez-say { display: flex; align-items: center; gap: 8px; font-weight: 650; margin-top: 14px !important;
   animation: ez-fade var(--dur-panel) var(--ease-out); }
 .ez-say.bad { color: var(--error); }
 .ez-say.good { color: var(--good); }
-.ez-forget { color: var(--ink-2); font-weight: 600; }
-.ez-copy-more { display: flex; gap: 14px; align-items: flex-start; margin-top: 20px; padding-top: 16px;
-  border-top: 1px solid var(--line-2); }
-.ez-copy-more b { font: 700 18px/1.2 var(--title); }
-.ez-copy-more p { margin: 3px 0 0; color: var(--ink-2); font-size: 14px; line-height: 1.45; }
-.ez-copy-more .ez-actions { margin-top: 10px; }
-.ez-copy-more .ez-say { margin: 0 !important; }
 .ez-chooser { display: flex; flex-direction: column; }
 .ez-chooser .ez-or { margin: 18px 2px 10px; color: var(--ink-2); font: 500 14.5px var(--display); }
+
+/* What to make: its ways to start, a tab each; and the games' dungeons', one game at a time */
+.ez-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 0 14px; padding: 4px;
+  border-radius: var(--r-card); background: var(--sunk); }
+.ez-ways button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 44px;
+  padding: 4px 10px; border: 1.5px solid transparent; border-radius: var(--r-control); background: none;
+  color: var(--ink-2); font: 700 18px/1.15 var(--title); cursor: pointer;
+  transition: background var(--dur-quick), color var(--dur-quick); }
+.ez-ways button .art { flex: none; }
+.ez-ways button:hover { color: var(--ink); background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.ez-ways button.on { background: var(--surface); color: var(--accent); border-color: var(--accent-line); }
+.ez-ways button:focus-visible, .ez-games button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ez-chooser .ez-or:first-child { margin-top: 0; }
+.ez-games { display: flex; gap: 8px; margin: 0 0 4px; }
+.ez-games button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px;
+  border: 1.5px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink-2);
+  font: 500 15px var(--display); cursor: pointer;
+  transition: border-color var(--dur-quick), color var(--dur-quick), background var(--dur-quick); }
+.ez-games button:hover { border-color: var(--accent); color: var(--ink); }
+.ez-games button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.ez-games-n { padding: 1px 7px; border-radius: 8px; background: var(--sunk); color: var(--ink-2); font-size: 12px;
+  font-weight: 650; }
+.ez-cards-head { margin: 14px 2px 8px; color: var(--ink); font: 700 17px/1.2 var(--title); }
 
 /* The examples: four across, the finished one twice as wide, each its dungeon drawn from above on the plan's stage */
 .ez-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -375,9 +374,16 @@ button.ez-mi:hover .ez-mi-keys { background: var(--surface); }
 .ez-card.done .ez-card-line { -webkit-line-clamp: 4; }
 .ez-card-flag { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 7px;
   border-radius: var(--r-pill); background: var(--gold); color: var(--gold-ink); font: 600 12.5px var(--display); }
-/* The small choices: a blank dungeon, a file (and the tour, after the examples) */
+/* A smaller dungeon: three across, its emblem beside its words */
+.ez-cards.temples.small { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ez-card.small { flex-direction: row; align-items: center; gap: 10px; padding: 5px 10px 5px 5px; }
+.ez-card.small .ez-card-pic { flex: 0 0 84px; height: 64px; }
+.ez-card.small .ez-card-pic .dungeon-pic { height: 64px; }
+.ez-card.small .ez-card-words { padding: 0; }
+.ez-card.small .ez-card-words b { font-size: 16px; }
+.ez-card.small .ez-card-line { font-size: 12.5px; line-height: 1.35; -webkit-line-clamp: 2; }
+/* The small choices: a blank dungeon, a file */
 .ez-alts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.ez-alts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ez-alt { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px 8px 8px;
   border-radius: var(--r-card); border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
   text-align: left; cursor: pointer;
@@ -419,23 +425,23 @@ button.ez-mi:hover .ez-mi-keys { background: var(--surface); }
 .ez-choice-words { display: flex; flex-direction: column; gap: 4px; }
 .ez-choice-words b { font: 700 21px/1.2 var(--title); }
 .ez-choice-words span { color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
-.ez-later { color: var(--ink-3); margin: 16px 2px 0 !important; font-size: 13.5px; }
-.ez-build-dialog { width: min(640px, 100%); }
-.ez-copy-dialog { width: min(600px, 100%); }
+.ez-build-dialog { width: min(720px, 100%); }
+.ez-copy-dialog { width: min(880px, 100%); }
+.ez-dialog-body .ez-copy-small { margin: 0; color: var(--ink-3); font-size: 13px; }
 .ez-fix .ez-hint { border: 1px solid var(--line-2); }
 .ez-fix .ez-hint.error { border-color: color-mix(in srgb, var(--error) 30%, transparent); }
 .ez-hint:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* The project's settings */
-.ez-settings { width: min(600px, 100%); }
-.ez-field { display: flex; flex-direction: column; gap: 7px; margin: 0 0 18px; }
+.ez-settings { width: min(720px, 100%); }
+.ez-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
 .ez-field > span { font: 500 var(--type-sub) var(--display); }
 .ez-field small { color: var(--ink-3); font-size: 13px; line-height: 1.45; }
 .ez-input { min-height: 44px; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: var(--r-control);
   background: var(--surface); font-size: 15px; color: var(--ink);
   transition: border-color var(--dur-quick), box-shadow var(--dur-quick); }
-textarea.ez-input { resize: vertical; line-height: 1.5; field-sizing: content; min-height: calc(4 * 1.5em + 20px);
-  max-height: 40vh; }
+textarea.ez-input { resize: vertical; line-height: 1.5; field-sizing: content; min-height: calc(2 * 1.5em + 20px);
+  max-height: calc(5 * 1.5em + 20px); }
 .ez-input:hover { border-color: var(--ink-3); }
 .ez-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .ez-start-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-card);
@@ -592,7 +598,7 @@ textarea.ez-input { resize: vertical; line-height: 1.5; field-sizing: content; m
   .ez-tour-start > :not(.ez-tour-pic, .ez-btn, .ez-tour-go) { flex: 1 1 160px; }
   .es-dungeon-btn { width: 128px; }
   .ez-dialog { width: calc(100vw - 16px) !important; max-width: none; }
-  .ez-cards, .ez-alts.three { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .ez-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
 
 /* A short window (1280 by 720 and the like): the strip lies down, its tiles' pictures beside their names and bars, so
@@ -613,8 +619,6 @@ textarea.ez-input { resize: vertical; line-height: 1.5; field-sizing: content; m
   .ez-dialog-head.with-banner { height: 92px; padding-bottom: 12px; }
   .ez-dialog-head.with-banner h2 { font-size: 34px; }
   .ez-night-moon { width: 96px !important; height: 96px !important; }
-  .ez-steps { margin-bottom: 14px; }
-  .ez-steps button { height: 44px; }
   .ez-tour-start { padding: 8px 14px 8px 8px; margin-bottom: 10px; }
   .ez-tour-start .ez-tour-pic { width: 66px; height: 54px; }
   .ez-alt { min-height: 56px; padding-top: 5px; padding-bottom: 5px; }
@@ -630,10 +634,12 @@ textarea.ez-input { resize: vertical; line-height: 1.5; field-sizing: content; m
 /* A narrow dialog: the examples three across, then two */
 @media (max-width: 900px) {
   .ez-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ez-alts.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ez-cards.temples.small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .ez-cards, .ez-alts, .ez-alts.three { grid-template-columns: minmax(0, 1fr); }
+  .ez-cards, .ez-cards.temples.small, .ez-alts { grid-template-columns: minmax(0, 1fr); }
+  .ez-ways button { font-size: 15px; }
+  .ez-ways button .art { display: none; }
   .ez-card.done { grid-column: auto; flex-direction: column; }
 }
 
@@ -649,7 +655,7 @@ a.ez-btn { text-decoration: none; }
 .ez-way-in p { flex: 1; margin: 0 !important; color: var(--ink-2); font-size: 13.5px; line-height: 1.4; }
 .ez-way-in p b { color: var(--ink); }
 .ez-way-in .ez-btn { flex: none; height: 38px; padding: 0 14px; }
-.ez-needs { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 10px 12px; border-radius: 14px;
+.ez-needs { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; padding: 10px 12px; border-radius: 14px;
   border: 1px solid var(--line); background: var(--sunk); }
 .ez-needs .art { flex: none; }
 .ez-needs p { flex: 1; margin: 0 !important; color: var(--ink-2); font-size: 13.5px; line-height: 1.4; }
@@ -662,6 +668,9 @@ a.ez-btn { text-decoration: none; }
 .ez-share h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font: 700 20px/1.25 var(--title); }
 .ez-share p { margin: 0 0 12px !important; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
 .ez-share p b { color: var(--ink); }
+.ez-share .ez-open-small { margin: 0 !important; font-size: 13px; color: var(--ink-3); }
+.ez-begins { margin: 0 0 14px; }
+.ez-begins h3 { margin: 0 0 8px; font: 700 17px/1.2 var(--title); }
 .ez-share-acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ez-share-acts .ez-btn { height: 40px; padding: 0 14px; }
 @media (max-height: 820px) {

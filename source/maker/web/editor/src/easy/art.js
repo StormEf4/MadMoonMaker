@@ -63,6 +63,11 @@ const ART = {
                       `stroke-linejoin="round"/><path d="M29 4v9h9" fill="none" stroke="#2c3778" stroke-width="3" ` +
                       `stroke-linejoin="round"/><circle cx="24" cy="28" r="9.5" fill="#5b6fd6" stroke="#2c3778" ` +
                       `stroke-width="2.5"/><path d="M21.5 23.2v9.6l8-4.8z" fill="#fff"/>`),
+  "ui:clock-runs": svg(`<circle cx="24" cy="24" r="18.5" fill="#fff6dc" stroke="#6b4a10" stroke-width="3"/>` +
+                       `<path d="M24 12v12l8 6" fill="none" stroke="#a0412d" stroke-width="3.5" ` +
+                       `stroke-linecap="round" stroke-linejoin="round"/>`),
+  "ui:clock-still": svg(`<circle cx="24" cy="24" r="18.5" fill="#dfe8f5" stroke="#33404f" stroke-width="3"/>` +
+                        `<path d="M18.5 16v16M29.5 16v16" stroke="#33404f" stroke-width="5" stroke-linecap="round"/>`),
   "ui:start": svg(`<path d="M24 5 39 36 24 28 9 36z" fill="#3ddc84" stroke="#14532d" stroke-width="3" ` +
                   `stroke-linejoin="round"/>`),
 

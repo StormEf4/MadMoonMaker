@@ -9,6 +9,8 @@
 // The stage is dark in both themes, as the 3D view beside it and the game-room picker are: the map's own colours.
 import { DIRS, GRID_MAX, LOOK_DEFAULTS, brushParts, fillCells, gridOf, heightIn, heightRange, isCell, letterAt,
          lineCells, rectCells, thingWords, withLetters } from "./model.js";
+import { footprint, isGate, isPlatform } from "./movers.js";
+import { hungAt, isHung, standsAt } from "./spots.js";
 import { canvasFont } from "../ui/index.js";
 import { material } from "./floors.js";
 import { lookParts } from "./look.js";
@@ -21,7 +23,7 @@ export const MAP = {
   chevron: "rgba(255, 255, 255, 0.85)", letter: "rgba(255, 255, 255, 0.45)", hover: "rgba(255, 255, 255, 0.8)",
   select: "#ffd75e", error: "#ff6b61", warn: "#f2b84b", mark: "#5cd0c8", piece: "#e0c48f", pieceEdge: "#2e2414",
   spawn: "#3ddc84", ink: "#14180f", label: "#f5ecd0", labelPlate: "rgba(8, 16, 13, 0.88)",
-  plate: "rgba(246, 236, 205, 0.97)",
+  plate: "rgba(246, 236, 205, 0.97)", foot: "rgba(214, 198, 150, 0.55)",
   way: { door: "#b9793f", shutter: "#a8b4c4", boss: "#ff5a4f", hall: "#7f8cff", opening: "#7fe3ff" },
   thing: ["#f2c14e", "#4ea8f2", "#f25c8a", "#b48cf2", "#5cf2b0", "#f2884e", "#9ef24e", "#4ef2f2"],
 };
@@ -1153,14 +1155,13 @@ export class Plan {
     const top = (it) => order[it.type] + (drag && drag.hit.ptr === it.ptr ? 10 : 0);  // (the one dragged over the rest)
     const list = (d.things || []).slice().sort((a, b) => top(a) - top(b));
     for (const it of list) {
-      const v = it.value || {};
-      let x, z;
-      if (Array.isArray(v.cell) && g) [x, z] = [g.at[0] + (v.cell[0] + 0.5) * g.cell, g.at[1] + (v.cell[1] + 0.5) * g.cell];
-      else if (Array.isArray(v.pos)) [x, z] = [v.pos[0], v.pos[2]];
-      else if (Array.isArray(v.at)) [x, z] = [v.at[0], v.at[1]];
-      else continue;
-      if (typeof x !== "number" || typeof z !== "number") continue;
-      if (drag && drag.hit.ptr === it.ptr) {
+      let v = it.value || {};
+      const held = drag && drag.hit.ptr === it.ptr;
+      if (held && g && isHung(v)) v = hungAt(d.room, v, drag.to);  // (on the wall it would have there)
+      const at = standsAt(d.room, v);
+      if (!at) continue;
+      let { x, z } = at;
+      if (held && !(g && isHung(v))) {
         if (d.kind === "grid" && g) {
           const from = drag.cell || [0, 0];
           x += (drag.to[0] - from[0]) * g.cell;
@@ -1171,7 +1172,7 @@ export class Plan {
         }
       }
       const [sx, sy] = this.toScreen(x, z);
-      const yaw = ((typeof v.yaw === "number" ? v.yaw : 0) * Math.PI) / 180;
+      const yaw = ((at.yaw || 0) * Math.PI) / 180;
       let r = 10;
       const gone = this.erased && this.erased.has(it.ptr);
       const refused = drag && drag.why && drag.hit.ptr === it.ptr ? drag.why : null;
@@ -1187,10 +1188,10 @@ export class Plan {
           this.scaled(ctx, sx, sy, 0.55 + 0.45 * springOut(k), Math.min(1, k * 3));
         }
       }
-      if (d.simple) r = this.drawPart(ctx, it, v, sx, sy, yaw);
+      if (d.simple) r = this.drawPart(ctx, it, v, sx, sy, yaw, at.yaw !== null);
       else if (it.type === "piece") r = this.drawPiece(ctx, v, sx, sy, yaw);
       else if (it.type === "spawn") r = this.drawSpawn(ctx, sx, sy, yaw);
-      else r = this.drawToken(ctx, v, sx, sy, yaw);
+      else r = this.drawToken(ctx, v, sx, sy, yaw, at.yaw !== null);
       if (landing) ctx.restore();
       if (gone || refused) ctx.globalAlpha = 1;
       if (refused) {  // (where it can't go: red, with why, as a part being put is)
@@ -1219,16 +1220,12 @@ export class Plan {
     const t = performance.now();
     this.going = this.going.filter((o) => t - o.t < GO_MS);
     for (const o of this.going) {
-      const v = o.it.value || {};
-      let at = null;
-      if (Array.isArray(v.cell) && g) at = [g.at[0] + (v.cell[0] + 0.5) * g.cell, g.at[1] + (v.cell[1] + 0.5) * g.cell];
-      else if (Array.isArray(v.pos)) at = [v.pos[0], v.pos[2]];
-      else if (Array.isArray(v.at)) at = [v.at[0], v.at[1]];
-      if (!at || typeof at[0] !== "number" || typeof at[1] !== "number") continue;
-      const [sx, sy] = this.toScreen(at[0], at[1]);
+      const v = o.it.value || {}, at = standsAt(d.room, v);
+      if (!at) continue;
+      const [sx, sy] = this.toScreen(at.x, at.z);
       const k = (t - o.t) / GO_MS;
       this.scaled(ctx, sx, sy, 1 - 0.4 * k * k, 0.85 * (1 - k));
-      this.drawPart(ctx, o.it, v, sx, sy, ((typeof v.yaw === "number" ? v.yaw : 0) * Math.PI) / 180);
+      this.drawPart(ctx, o.it, v, sx, sy, ((at.yaw || 0) * Math.PI) / 180, at.yaw !== null);
       ctx.restore();
     }
     for (const [k, at] of this.landing) if (t - at >= LAND_MS) this.landing.delete(k);
@@ -1408,7 +1405,7 @@ export class Plan {
     return r;
   }
 
-  drawToken(ctx, v, sx, sy, yaw) {
+  drawToken(ctx, v, sx, sy, yaw, faces = typeof v.yaw === "number") {
     const kind = typeof v.kind === "string" ? v.kind : "thing";
     const r = 9;
     ctx.fillStyle = thingColour(kind);
@@ -1418,7 +1415,7 @@ export class Plan {
     ctx.arc(sx, sy, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    if (typeof v.yaw === "number") {  // (a nub toward the way it faces)
+    if (faces) {  // (a nub toward the way it faces)
       ctx.fillStyle = MAP.ink;
       ctx.beginPath();
       ctx.arc(sx + Math.sin(yaw) * (r - 2.5), sy + Math.cos(yaw) * (r - 2.5), 2.2, 0, Math.PI * 2);
@@ -1648,7 +1645,9 @@ export class Plan {
   drawGhost(ctx, g, h) {
     if (h.hit && h.hit.movable) return;  // (a press there takes that part)
     let x = h.x, z = h.z;
-    if (g && h.cell) [x, z] = [g.at[0] + (h.cell[0] + 0.5) * g.cell, g.at[1] + (h.cell[1] + 0.5) * g.cell];
+    const own = this.d.placing.spot && this.d.placing.spot(h);  // (a part with a spot of its own: on a wall)
+    if (own) [x, z] = own;
+    else if (g && h.cell) [x, z] = [g.at[0] + (h.cell[0] + 0.5) * g.cell, g.at[1] + (h.cell[1] + 0.5) * g.cell];
     else if (!g) [x, z] = [snap(x), snap(z)];
     const [sx, sy] = this.toScreen(x, z);
     const why = this.fitNow && this.fitNow.why;
@@ -1663,8 +1662,27 @@ export class Plan {
     return Math.max(22, Math.min(60, unit * this.scale));
   }
 
-  // A part as its picture (a piece on its footprint); answers its size on the screen
-  drawPart(ctx, it, v, sx, sy, yaw) {
+  // What a gate or a platform covers of the floor, about (sx, sy) where its picture is
+  drawFoot(ctx, v, sx, sy) {
+    const corners = (isGate(v) || isPlatform(v)) && footprint(this.d.room, v);
+    if (!corners) return;
+    const at = standsAt(this.d.room, v), [bx, by] = this.toScreen(at.x, at.z);
+    ctx.beginPath();
+    for (const [x, z] of corners) {
+      const [px, py] = this.toScreen(x, z);
+      ctx.lineTo(px + sx - bx, py + sy - by);
+    }
+    ctx.closePath();
+    ctx.fillStyle = MAP.foot;
+    ctx.strokeStyle = MAP.ink;
+    ctx.lineWidth = 1.5;
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // A part as its picture (a piece on its footprint, a gate and a platform on theirs), the way it faces shown where it
+  // says one; answers its size on the screen
+  drawPart(ctx, it, v, sx, sy, yaw, faces) {
     const name = this.d.artOf ? this.d.artOf(v, it.type) : null;
     if (it.type === "spawn") return this.drawSpawn(ctx, sx, sy, yaw);
     if (it.type === "piece") {
@@ -1672,7 +1690,8 @@ export class Plan {
       const size = Math.max(18, Math.min(this.pictureSize() * 0.8, r * 1.3));
       return Math.max(r, this.drawPicture(ctx, name, sx, sy, size));
     }
-    return this.drawPicture(ctx, name, sx, sy, this.pictureSize(), typeof v.yaw === "number" ? yaw : null);
+    this.drawFoot(ctx, v, sx, sy);
+    return this.drawPicture(ctx, name, sx, sy, this.pictureSize(), faces ? yaw : null);
   }
 
   // Drawing about (sx, sy) at a scale and an opacity, until ctx.restore()

@@ -32,7 +32,9 @@ FLAT = 6          # How little a texture's brightness varies, at most, that's as
 BOSSES = {"deku_tree_boss": "deku_tree", "dodongos_cavern_boss": "dodongos_cavern", "jabu_jabu_boss": "jabu_jabu",
           "forest_temple_boss": "forest_temple", "fire_temple_boss": "fire_temple", "water_temple_boss": "water_temple",
           "spirit_temple_boss": "spirit_temple", "shadow_temple_boss": "shadow_temple",
-          "ganondorf_boss": "ganons_castle", "ganons_tower": "ganons_castle"}
+          "ganondorf_boss": "ganons_castle", "ganons_tower": "ganons_castle", "gerudos_fortress": "thieves_hideout",
+          "tower_outside": "castle_falling", "tower_falling": "castle_falling", "ganon_boss": "castle_falling"}
+TITLES = {"castle_falling": "Ganon's Castle, falling"}  # (a place of several scenes, where the first's name isn't its)
 # Majora's Mask's places: their key, name and scenes, in the order the picker has them
 PLACES = [
     ("woodfall_temple", "Woodfall Temple", "MITURIN MITURIN_BS"),
@@ -57,6 +59,13 @@ PLACES = [
     ("stone_tower", "Stone Tower", "F40 F41"),
     ("moon", "The Moon", "SOUGEN LAST_DEKU LAST_GORON LAST_ZORA LAST_LINK LAST_BS"),
     ("fairy_fountain", "Fairy Fountains", "YOUSEI_IZUMI"),
+    ("swamp_spiders", "Swamp Spider House", "KINSTA1"),
+    ("ocean_spiders", "Oceanside Spider House", "KINDAN2"),
+    ("beneath_the_well", "Beneath the Well", "REDEAD"),
+    ("secret_shrine", "Secret Shrine", "RANDOM"),
+    ("deku_shrine", "Deku Shrine", "DANPEI"),
+    ("sakons_hideout", "Sakon's Hideout", "SECOM"),
+    ("way_to_town", "The way to Clock Town", "OPENINGDAN"),
 ]
 
 
@@ -73,7 +82,7 @@ def places(game, scenes):
     out = collections.OrderedDict()
     for scene, (row, rooms, _title) in ootroom.DUNGEONS.items():
         out.setdefault(BOSSES.get(scene, scene), []).append((row, [row + 1 + i for i in range(rooms)]))
-    return [(key, ootroom.DUNGEONS[key][2], rows) for key, rows in out.items()]
+    return [(key, TITLES.get(key, ootroom.DUNGEONS[key][2]), rows) for key, rows in out.items()]
 
 
 def found_in(S, game, rows):

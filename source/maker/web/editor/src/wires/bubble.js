@@ -23,8 +23,11 @@ import { COMMON_CHEST, FEW_CHEST, itemArt } from "./art.js";
 import { modelArt } from "../models/catalog.js";
 import { ModelBody } from "../models/settings.js";
 import { ItemPic, itemLabel, itemRef, projectItem } from "../items/pics.js";
+import { isGate, isPlatform, turnedTo } from "../rooms/movers.js";
+import { hasPath, isGrid, nearestWall, pathOf } from "../rooms/spots.js";
 import { arr, causeWords, causesFor, doorName, keyOf, linkWords, obj, partName, ruleWords, whereWords } from "./model.js";
 import { connect, cut, cutWait, deletePart, freeSwitch, spotIn } from "./connect.js";
+import { GateBody, HappensRow, MotionRow, PathRow, PlatformBody } from "./mover-body.js";
 import { wires } from "./state.js";
 import { clearSpot, roomBox } from "./overlay.js";
 
@@ -90,7 +93,8 @@ function Links({ m, si, ri, end, from = false, to = false, offer = false }) {
       }}>Cut</button></div>`)}
     ${causes.length ? html`<div class="wb-offer"><span class="wb-quiet">${list.length ? "Also when:" : "When:"}</span>
       ${causes.map((c, k) => {
-        const what = c.type === "room" ? "all beaten" : obj(c.value).kind === "torch" ? "torch lit" : "switch";
+        const o = obj(c.value), torch = o.kind === "torch";
+        const what = c.type === "room" ? "all beaten" : torch ? "torch lit" : partName(o).replace(/^the (floor )?/, "");
         const where = twice(k) ? whereWords(m, c).replace(/^(at|in) the /, "") : "";
         return html`<button type="button" class="wb-cause" key=${c.id} data-cause=${c.id}
           title=${cap(named[k]) + (where ? ` (the one ${whereWords(m, c)})` : "")} onClick=${() => {
@@ -99,8 +103,8 @@ function Links({ m, si, ri, end, from = false, to = false, offer = false }) {
               sfx("connect");
               if (!res.already) undoToast(res.words);
             } else toast(res.why, { kind: "bad" });
-          }}><${Art} name=${c.type === "room" ? "lock:cleared" : obj(c.value).kind === "torch" ? "torch:lit" :
-            "switch:once"} size=${22} /><span>${what}${where ? ", " + where : ""}</span></button>`;
+          }}><${Art} name=${c.type === "room" ? "lock:cleared" : torch ? "torch:lit" : partArt(o)} size=${22} />
+          <span>${what}${where ? ", " + where : ""}</span></button>`;
       })}</div>` : null}
   </div>`;
 }
@@ -231,24 +235,56 @@ function BlockBody({ m, si, ri, ptr, t, end }) {
         }} /><//>` : null}`;
 }
 
-const SWITCH_MODES = [
-  { id: "once", art: "switch:once", label: "Stays down", tip: "Pressed once, it stays pressed" },
-  { id: "hold", art: "switch:hold", label: "Pops back", tip: "It's pressed only while something stands on it" },
-  { id: "toggle", art: "switch:toggle", label: "On and off", tip: "Each press turns it on or off" }];
+const SWITCH_TYPES = [
+  { id: "floor", art: "switch:once", label: "Floor", tip: "Link steps on it" },
+  { id: "crystal", art: "switch:crystal", label: "Crystal", tip: "Link strikes it with anything he has" },
+  { id: "eye", art: "switch:eye", label: "Eye", tip: "On the wall: an arrow shuts it" }];
+const SWITCH_MODES = {
+  floor: [{ id: "once", art: "switch:once", label: "Stays down", tip: "Pressed once, it stays pressed" },
+          { id: "hold", art: "switch:hold", label: "Pops back", tip: "It's pressed only while something stands on it" },
+          { id: "toggle", art: "switch:toggle", label: "On and off", tip: "Each press turns it on or off" }],
+  crystal: [{ id: "once", art: "switch:crystal", label: "Once", tip: "Struck once, it stays so" },
+            { id: "toggle", art: "switch:crystal:toggle", label: "On and off", tip: "Each blow turns it on or off" }],
+  eye: [{ id: "once", art: "switch:eye", label: "Once", tip: "Shot once, it stays shut" },
+        { id: "toggle", art: "switch:eye:toggle", label: "On and off", tip: "Each arrow turns it on or off" }],
+};
+
+// A switch made another kind: an eye goes on the wall nearest it, the others stand on the floor (null: no wall for one)
+function switchAs(room, t, type) {
+  const v = { ...t, type };
+  for (const k of ["big", "on", "raise"]) delete v[k];
+  if (type === "floor") delete v.type;
+  else if (v.mode === "hold") delete v.mode;
+  if (type !== "eye") return v;
+  if (!isGrid(room) || !Array.isArray(v.cell)) return { ...v, raise: 60 };
+  const wall = nearestWall(room, v.cell, null);
+  return wall ? { ...v, on: "wall", yaw: wall[2] } : null;
+}
 
 function SwitchBody({ m, si, ri, ptr, t, end }) {
   const set = setter(ptr);
+  const type = t.type || "floor";
+  const change = (id) => {
+    const next = switchAs(store.get(`/scenes/${si}/rooms/${ri}`), t, id);
+    if (!next) return toast("An eye hangs on a wall: move the switch beside one first.", { kind: "bad" });
+    store.set(ptr, next, "change the switch's kind");
+    return sfx("pick");
+  };
   return html`
     <${Row} label="Kind">
-      <${Choice} label="what kind of switch" value=${t.mode || "once"} options=${SWITCH_MODES}
-        onPick=${(v) => set({ mode: v === "once" ? undefined : v }, "change the switch's kind")} />
-      <label class="wb-check"><input type="checkbox" checked=${t.big === true} onChange=${(e) => set({ big:
-        e.currentTarget.checked ? true : undefined }, "change the switch's size")} /><${Art} name="switch:big"
-        size=${22} title="A big switch" /><span>Big: only a Goron's pound presses it</span></label>
+      <${Choice} label="what kind of switch" value=${type} options=${SWITCH_TYPES} onPick=${change} />
+    <//>
+    <${Row} label="How it works">
+      <${Choice} label="how it works" value=${t.mode || "once"} options=${SWITCH_MODES[type]}
+        onPick=${(v) => set({ mode: v === "once" ? undefined : v }, "change how the switch works")} />
+      ${type === "floor" ? html`<label class="wb-check"><input type="checkbox" checked=${t.big === true}
+        onChange=${(e) => set({ big: e.currentTarget.checked ? true : undefined }, "change the switch's size")} />
+        <${Art} name="switch:big" size=${22} title="A big switch" /><span>Big: only a Goron's pound presses it</span>
+        </label>` : null}
     <//>
     <${Row} label="It opens or changes"><${Links} m=${m} si=${si} ri=${ri} end=${end} from />
-      ${!m.links.some((l) => l.from.id === end.id) ? html`<p class="wb-quiet">Nothing yet: Connect it to bars, a
-        chest, a torch or a block.</p>` : null}<//>`;
+      ${!m.links.some((l) => l.from.id === end.id) ? html`<p class="wb-quiet">Nothing yet: Connect it to bars, a gate, a
+        chest, a torch, a platform or a block.</p>` : null}<//>`;
 }
 
 function EnemyBody({ m, si, ri, ptr, t }) {
@@ -318,33 +354,11 @@ const AMOUNTS = {
   rupees: [[1, "A green Rupee (1)", "item:rupee_green"], [5, "A blue Rupee (5)", "item:rupee_blue"],
            [20, "A red Rupee (20)", "item:rupee_red"], [50, "A purple Rupee (50)", "item:rupee_purple"]],
 };
-const MOTIONS = [
-  { id: "still", art: "motion:still", label: "Still", tip: "It stays where it is", set: { speed: undefined,
-    radius: undefined } },
-  { id: "spin", art: "motion:spin", label: "Spins", tip: "It turns round and round", set: { speed: 600,
-    radius: undefined } },
-  { id: "bob", art: "motion:bob", label: "Bobs", tip: "It floats up and down", set: { speed: 800, radius: 10 } },
-  { id: "circle", art: "motion:circle", label: "Circles", tip: "It flies round in a ring", set: { speed: 400,
-    radius: 60 } },
-  { id: "float", art: "motion:float", label: "Floats", tip: "It drifts up and down as it turns", set: { speed: undefined,
-    radius: undefined } },
-  { id: "slide", art: "motion:slide", label: "Slides", tip: "It goes back and forth the way it faces", set: { speed:
-    undefined, radius: undefined } },
-  { id: "lift", art: "motion:lift", label: "Lifts", tip: "It rises and comes down again: Link can ride it", set: { speed:
-    undefined, radius: undefined } },
-  { id: "rock", art: "motion:rock", label: "Rocks", tip: "It rocks from side to side", set: { speed: undefined, radius:
-    undefined } },
-  { id: "face", art: "motion:face", label: "Watches", tip: "It turns to face Link", set: { speed: undefined, radius:
-    undefined } }];
-
 function ThingBody({ m, si, ri, ptr, t, end }) {
   const set = setter(ptr);
-  const [waits, setWaits] = useState(false);
   const touch = t.touch || "none";
   const amounts = AMOUNTS[touch];
   const amount = amounts ? (amounts.find(([n]) => n === t.amount) || [null])[0] : null;
-  const linked = m.links.some((l) => l.to.id === end.id);
-  const offers = causesFor(m, end, ri).length;
   const touching = html`
     <${Row} label="Touching it">
       <${Choice} label="what touching it does" value=${touch} options=${TOUCHES} onPick=${(v) => set({ touch:
@@ -358,33 +372,18 @@ function ThingBody({ m, si, ri, ptr, t, end }) {
           "")} onClick=${() => amount !== n && set({ amount: n }, "change how much")}>${w}</button>`)}</div>` : null}
       ${touch === "flag" ? html`<${Links} m=${m} si=${si} ri=${ri} end=${end} from />` : null}
     <//>`;
-  const moves = html`
-    <${Row} label="How it moves">
-      <${Choice} label="how it moves" cols=${5} value=${t.motion || "still"} options=${MOTIONS} onPick=${(v) => set({
-        motion: v === "still" ? undefined : v, ...MOTIONS.find((x) => x.id === v).set }, "make it " + v)} />
-    <//>`;
-  const there = html`
-    <${Row} label="It's there">
-      <${Choice} label="when it's there" value=${linked || waits ? "when" : "start"} options=${[
-        { id: "start", art: "start", label: "From the start" },
-        { id: "when", art: "wire:effect", label: "Shows up when...", tip: "Only once a switch is pressed" }]}
-        onPick=${(v) => {
-          if (v === "when") return setWaits(true);
-          setWaits(false);
-          store.batch("make it there from the start", () => {
-            for (const l of m.links.filter((x) => x.to.id === end.id)) cut(si, l);
-            set({ need: undefined });
-          });
-        }} />
-      ${linked || waits ? html`<${Links} m=${m} si=${si} ri=${ri} end=${end} to offer />` : null}
-      ${!linked && waits && !offers ? html`<p class="wb-quiet">Put a floor switch in this room, then Connect it to
-        the crystal.</p>` : null}
-    <//>`;
+  const rows = { m, si, ri, ptr, t, end, set, Row, Choice, Links };
+  const moves = html`<${MotionRow} ...${rows} />`, happens = html`<${HappensRow} ...${rows} />`;
+  if (isGate(t)) return html`<${GateBody} ...${rows} />`;
+  if (isPlatform(t)) {
+    return html`<${PlatformBody} ...${rows} more=${html`<details class="md-fold" data-fold="more"><summary>More it can
+      do</summary>${moves}${touching}</details>`} />`;
+  }
   if (t.model) {
     return html`<${ModelBody} ptr=${ptr} t=${t} Row=${Row} Choice=${Choice} set=${set} moves=${moves} touch=${touching}
-      there=${there} />`;
+      happens=${happens} />`;
   }
-  return html`${touching}${moves}${there}`;
+  return html`${touching}${moves}${happens}`;
 }
 
 function SignBody({ t }) {
@@ -399,7 +398,7 @@ function SignBody({ t }) {
   <//>`;
 }
 
-function OpenBody({ ptr, t }) {
+function OpenBody({ si, ri, ptr, t }) {
   let to = ptr;
   if (t.kind === "item") {
     const items = arr(store.project.items);
@@ -409,20 +408,32 @@ function OpenBody({ ptr, t }) {
   const what = t.kind === "person" ? "their looks, words and hours" : t.kind === "boss" ? "its looks and attacks" :
     t.kind === "creature" ? "its body, its attacks and how tough it is" :
     "what it does";
-  return html`<${Row} label=${"Open " + what}><button type="button" class="wb-btn primary" data-open
+  const beat = t.kind === "creature" && t.idle === "patrol";
+  return html`${beat ? html`<${PathRow} si=${si} ri=${ri} ptr=${ptr} t=${t} set=${setter(ptr)} Row=${Row}
+    Choice=${Choice} walks />` : null}
+  <${Row} label=${"Open " + what}><button type="button" class="wb-btn primary" data-open
     onClick=${() => {
       sfx("open");
       navigate(to);
     }}>Open</button><//>`;
 }
 
+// How many squares a rule's areas are: where Link stands, and where the foes to beat are
+const SPOTS = [["small", 1], ["medium", 2], ["big", 3]], FOES = [["small", 3], ["medium", 5], ["big", 9]];
+const AREAS = [{ id: "small", art: "block:small", label: "Small" }, { id: "medium", art: "block:medium", label: "Medium" },
+               { id: "big", art: "block:large", label: "Big" }];
+
 function RuleBody({ m, si, ri, ptr, t, rule }) {
   const set = setter(ptr);
   const w = obj(t.when);
-  const area = Array.isArray(w.inside);
+  const area = Array.isArray(w.inside), foes = Array.isArray(w.beaten);
   const p = m.plans[ri];
   const cell = p && !p.boxed ? p.cell : 100;
-  const sizeOf = () => (area ? Math.abs(w.inside[w.inside.length === 6 ? 3 : 2] - w.inside[0]) : 0);
+  // (an area's size: the first of `sizes` it's no bigger than, in squares)
+  const sizeOf = (b, sizes) => {
+    const wide = Math.abs(b[b.length === 6 ? 3 : 2] - b[0]) / cell;
+    return (sizes.find(([, n]) => wide < n + 0.5) || sizes[sizes.length - 1])[0];
+  };
   const centre = (m.ends.get(ptr) || {}).spot || [0, 0];
   const box = (n) => {
     const h = (n * cell) / 2;
@@ -439,20 +450,23 @@ function RuleBody({ m, si, ri, ptr, t, rule }) {
       <label class="wb-check"><input type="checkbox" checked=${area} onChange=${(e) => whenSet({ inside:
         e.currentTarget.checked ? box(1) : undefined }, "change where Link stands")} /><${Art} name="area"
         size=${22} title="The spot" /><span>Link stands on the spot</span></label>
-      ${area ? html`<${Choice} label="how big the spot is" value=${sizeOf() > cell * 2.5 ? "big" : sizeOf() > cell * 1.5 ?
-        "medium" : "small"} options=${[{ id: "small", art: "block:small", label: "Small" },
-          { id: "medium", art: "block:medium", label: "Medium" }, { id: "big", art: "block:large", label: "Big" }]}
-        onPick=${(v) => whenSet({ inside: box({ small: 1, medium: 2, big: 3 }[v]) }, "size the spot")} />` : null}
+      ${area ? html`<${Choice} label="how big the spot is" value=${sizeOf(w.inside, SPOTS)} options=${AREAS}
+        onPick=${(v) => whenSet({ inside: box(SPOTS.find(([k]) => k === v)[1]) }, "size the spot")} />` : null}
       <label class="wb-check"><input type="checkbox" checked=${w.cleared === true} onChange=${(e) => whenSet({
         cleared: e.currentTarget.checked ? true : undefined }, "change whether the room is cleared")} /><${Art}
         name="lock:cleared" size=${22} title="Every enemy beaten" /><span>Every enemy here is beaten</span></label>
+      <label class="wb-check"><input type="checkbox" data-foes checked=${foes} onChange=${(e) => whenSet({ beaten:
+        e.currentTarget.checked ? box(FOES[0][1]) : undefined }, "change whose foes are beaten")} /><${Art}
+        name="area:foes" size=${22} title="The foes round it beaten" /><span>The foes round it are beaten</span></label>
+      ${foes ? html`<${Choice} label="how far round it" value=${sizeOf(w.beaten, FOES)} options=${AREAS}
+        onPick=${(v) => whenSet({ beaten: box(FOES.find(([k]) => k === v)[1]) }, "size where the foes are")} />` : null}
       <${Choice} label="for how long" value=${!w.after ? "now" : w.after >= 3 ? "long" : "short"} options=${[
         { id: "now", art: "wire:cause", label: "Right away" }, { id: "short", art: "wait:short", label: "A second",
           tip: "Link stands there a second first" }, { id: "long", art: "wait:long", label: "Three seconds",
           tip: "Link stands there three seconds first" }]}
         onPick=${(v) => whenSet({ after: v === "now" ? undefined : v === "short" ? 1 : 3 }, "change how long")} />
     <//>
-    <${Row} label="Then"><${Links} m=${m} si=${si} ri=${ri} end=${m.ends.get("area:" + ptr) || m.ends.get(ptr)} from />
+    <${Row} label="Then"><${Links} m=${m} si=${si} ri=${ri} end=${(rule && rule.areas[0]) || m.ends.get(ptr)} from />
       <label class="wb-check"><input type="checkbox" checked=${t.chime !== false} onChange=${(e) => set({ chime:
         e.currentTarget.checked ? undefined : false }, "change the chime")} /><${Art} name="music" size=${22} title="A chime" />
         <span>A chime plays</span></label>
@@ -528,7 +542,7 @@ export function LockPick({ m, si, ri, ptr, d, end }) {
       if (!res.ok) return toast(res.why, { kind: "bad" });
     } else if (v === "switch") {
       if (!switches.length) {
-        return toast("Put a floor switch in a room beside it first, then Connect the switch to it.", { kind: "bad" });
+        return toast("Put a switch in a room beside it first, then Connect the switch to it.", { kind: "bad" });
       }
       const res = connect(si, switches[0], end);
       if (!res.ok) return toast(res.why, { kind: "bad" });
@@ -566,7 +580,10 @@ export const partArt = (t) => {
   if (o.kind === "chest") return "chest:" + (o.size || "small");
   if (o.kind === "pickup") return itemArt(o.item || "rupee_green");
   if (o.kind === "torch") return o.lit === "unlit" || o.lit === "sets_switch" ? "torch:unlit" : "torch:lit";
-  if (o.kind === "switch") return o.big ? "switch:big" : "switch:" + (o.mode || "once");
+  if (o.kind === "switch") {
+    return o.type === "crystal" || o.type === "eye" ? `switch:${o.type}${o.mode === "toggle" ? ":toggle" : ""}` :
+      o.big ? "switch:big" : "switch:" + (o.mode || "once");
+  }
   if (o.kind === "block") return "block:" + (o.size || "medium");
   return KIND_ART[o.kind] || o.kind || "item:item";
 };
@@ -651,11 +668,14 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
         }
       }
     }
-    if (!at) {  // (a room as big as the view: beside the part)
-      let left = sx + 30;
-      if (left + W > w - 8) left = sx - 30 - W;
-      if (left < 8) left = Math.max(8, Math.min(w - W - 8, sx - W / 2));
-      at = clear(left, top);
+    if (!at) {  // (a room as big as the view: beside the part, off the stops of its path where it goes along one)
+      const beside = [sx + 30, sx - 30 - W].filter((l) => l >= 8 && l + W <= w - 8);
+      const tries = beside.length ? beside : [Math.max(8, Math.min(w - W - 8, sx - W / 2))];
+      const stops = kind === "thing" && hasPath(value) ? pathOf(arr(m.scene.rooms)[ri], value).filter(Boolean)
+        .map(([x, y, z]) => plan.toScreen(x, z, y)) : [];
+      if (stops.length) tries.push(w - W - 8, 8);
+      const over = ([l, t]) => stops.filter(([x, y]) => x > l - 18 && x < l + W + 18 && y > t - 18 && y < t + ch + 18).length;
+      at = tries.map((l) => clear(l, top)).reduce((a, b) => (over(b) < over(a) ? b : a));
     }
     if (at[1] + ch > foot(at[0])) {
       el.style.maxHeight = foot(at[0]) - at[1] + "px";
@@ -676,8 +696,7 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
   const canCause = kind === "room" || (kind === "thing" && (["switch", "torch", "event"].includes(t.kind) ||
     keyOf(t) || isFoe(t)));
   const startConnect = () => {
-    const cause = isFoe(t) ? m.roomEnd(ri) : t.kind === "event" && m.ends.get("area:" + ptr) ?
-      m.ends.get(ptr) : end;
+    const cause = isFoe(t) ? m.roomEnd(ri) : end;
     sfx("pick");
     wires.set({ connecting: connecting ? null : { si, ri, cause } });
   };
@@ -698,8 +717,7 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
     undoToast(`Deleted ${name}.`);
   };
   const turn = () => {
-    const v = obj(get(store.project, selected));
-    store.set(join(selected, "yaw"), (((typeof v.yaw === "number" ? v.yaw : 0) + 90) % 360 + 360) % 360, "turn it");
+    store.set(selected, turnedTo(arr(m.scene.rooms)[ri], obj(get(store.project, selected)), 90), "turn it");
     sfx("pick");
   };
   const name = kind === "room" ? "All beaten" : kind === "door" ? cap(doorName(value.kind || "door")) :

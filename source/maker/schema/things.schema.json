@@ -27,6 +27,21 @@
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
     },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How far over the floor it's raised",
+     "minimum": -32767,
+     "maximum": 32767,
+     "default": 0
+    },
     "half_days": {
      "type": "integer",
      "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
@@ -75,13 +90,6 @@
      },
      "minItems": 2,
      "maxItems": 2
-    },
-    "raise": {
-     "type": "number",
-     "description": "How far over the floor it's raised",
-     "minimum": -32767,
-     "maximum": 32767,
-     "default": 0
     },
     "shadow": {
      "type": "boolean",
@@ -135,7 +143,7 @@
      "default": "nothing"
     },
     "motion": {
-     "description": "How it moves",
+     "description": "How it moves (path: along its path)",
      "enum": [
       "still",
       "spin",
@@ -145,14 +153,36 @@
       "slide",
       "lift",
       "rock",
-      "face"
+      "face",
+      "path"
      ],
      "default": "still"
     },
     "speed": {
      "type": "integer",
-     "description": "How fast it moves",
+     "description": "How fast it moves (along a path, tenths of a unit a frame)",
      "default": 0
+    },
+    "path": {
+     "type": "array",
+     "description": "Where it goes from its place, point after point: each a cell of its room, [column, row], or a spot, [x, y, z]",
+     "items": {
+      "type": "array",
+      "description": "A cell or a spot",
+      "items": {
+       "type": "number",
+       "description": "A number"
+      },
+      "minItems": 2,
+      "maxItems": 3
+     },
+     "minItems": 1,
+     "maxItems": 31
+    },
+    "round": {
+     "type": "boolean",
+     "description": "From its path's last point on to its place, round and round (else back the way it came)",
+     "default": false
     },
     "radius": {
      "type": "integer",
@@ -194,6 +224,28 @@
     "need": {
      "$ref": "common.schema.json#/$defs/flag",
      "description": "Shown only while this flag is set"
+    },
+    "moves_on": {
+     "$ref": "common.schema.json#/$defs/flag",
+     "description": "As this flag is set it goes the way \"moves\" says (and back as it's cleared): a gate, a bridge"
+    },
+    "moves": {
+     "description": "What it does as its \"moves_on\" flag is set: goes up, down, aside (to its left), ahead, away (it isn't there), or its motion starts",
+     "enum": [
+      "up",
+      "down",
+      "aside",
+      "ahead",
+      "away",
+      "starts"
+     ],
+     "default": "up"
+    },
+    "moves_by": {
+     "type": "number",
+     "description": "How far it goes (its own size that way, unless it says)",
+     "minimum": -4000,
+     "maximum": 4000
     }
    },
    "required": [

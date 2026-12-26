@@ -18,6 +18,7 @@ other's. The report being written is the module's own state while a check runs (
 still raises and warn keeps its text in WARNINGS.
 """
 
+BACK = "back"  # Of a thing hung on a wall, the way to the wall: makerkit's own (rooms.py says it to things.py)
 WARNINGS = []  # Every warning's text, as it was before diagnostics (kept for the app's older code)
 
 

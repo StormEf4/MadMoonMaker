@@ -19,7 +19,7 @@ import { useWires, wires } from "./state.js";
 import { pretty } from "../easy/words.js";
 import { Bubble } from "./bubble.js";
 
-const COLOURS = { key: "#f2c14e", room: "#ff8a5c", rule: "#c9a7ff", area: "#c9a7ff", flag: "#ffd34d" };
+const COLOURS = { key: "#f2c14e", room: "#ff8a5c", foes: "#ff8a5c", rule: "#c9a7ff", area: "#c9a7ff", flag: "#ffd34d" };
 const INK = "#0d1014";
 
 // The plan (once it's made; the big 3D view's stage, rooms/build3d.js, where that's the one built in), and a key that
@@ -230,7 +230,7 @@ function edgeToward(p, a, b) {
   return [a[0] + dx * t, a[1] + dz * t];
 }
 
-const kindOf = (l) => (l.how === "key" ? "key" : l.from.type === "area" ? "area" : l.rule ? "rule" :
+const kindOf = (l) => (l.how === "key" ? "key" : l.from.type === "area" ? l.from.kind : l.rule ? "rule" :
   l.from.type === "room" ? "room" : "flag");
 
 // The pictures drawn on the canvas, made once
@@ -246,20 +246,20 @@ function image(name, plan) {
   return img.complete && img.naturalWidth ? img : null;
 }
 
-// The plan's layer: the lines, their ends and arrows, the areas Link stands in, and the lit targets
+// The plan's layer: the lines, their ends and arrows, the rules' areas (where Link stands; whose foes are to be beaten),
+// and the lit targets
+const AREA_FILL = { area: "rgba(180, 140, 242, 0.22)", foes: "rgba(255, 138, 92, 0.13)" };
 function drawWires(ctx, plan, s) {
   const { m, ri, focus, connecting } = s;
   if (!m) return;
-  // areas (a rule's "Link stands here")
-  for (const r of m.rules) {
-    if (!r.area || r.ri !== ri) continue;
-    const [x0, z0, x1, z1] = r.area.box;
+  for (const a of m.rules.flatMap((r) => (r.ri === ri ? r.areas : []))) {
+    const [x0, z0, x1, z1] = a.box;
     ctx.beginPath();
     for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) ctx.lineTo(...plan.toScreen(x, z));
     ctx.closePath();
-    ctx.fillStyle = "rgba(180, 140, 242, 0.22)";
+    ctx.fillStyle = AREA_FILL[a.kind];
     ctx.fill();
-    ctx.strokeStyle = COLOURS.area;
+    ctx.strokeStyle = COLOURS[a.kind];
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
     ctx.stroke();

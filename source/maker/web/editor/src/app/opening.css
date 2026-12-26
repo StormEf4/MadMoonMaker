@@ -1,0 +1,50 @@
+/* The maker's copies of the games: a slot for each (copies.js), in the opening and in simple mode's own dialog of them */
+.cp-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0 18px; }
+.cp-slot { display: flex; gap: 14px; align-items: flex-start; padding: 14px; border: 1.5px dashed var(--line);
+  border-radius: var(--r-card); background: var(--surface);
+  transition: border-color var(--dur-quick), background var(--dur-quick); }
+.cp-slot[data-state="ready"] { border-style: solid; border-color: var(--good); }
+.cp-slot[data-state="bad"] { border-color: var(--error); }
+.op.over .cp-slot { border-color: var(--accent); background: var(--accent-soft); }
+.cp-pic { flex: none; display: grid; place-items: center; width: 84px; height: 84px; border-radius: var(--r-control);
+  background: var(--easy-stage); }
+.cp-words { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; flex: 1; }
+.cp-slot h3 { margin: 0; font: 700 20px/1.2 var(--title); }
+.cp-slot p { margin: 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.4; }
+.cp-slot .cp-say { display: flex; align-items: center; gap: 6px; max-width: 100%; min-height: 22px; font-weight: 650; }
+.cp-slot .cp-say .art { flex: none; }
+.cp-slot .cp-say span { min-width: 0; overflow-wrap: anywhere; }
+.cp-slot[data-state="ready"] .cp-say { color: var(--good); }
+.cp-slot[data-state="bad"] .cp-say { color: var(--error); }
+.cp-do { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.cp-forget { color: var(--ink-2); font-weight: 600; }
+.cp-kept { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 14px; }
+
+/* The opening (opening.js): a night over the hills as wide as the window, the title on it, and a dialog of simple mode's
+   with the slots. Its colours are theme.css's (a game's look dresses the dialog as any other) */
+.op { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+  gap: 14px; padding: 24px; overflow: auto; font-size: var(--easy-fs); }
+.op-sky { position: fixed; inset: 0; overflow: hidden;
+  background: radial-gradient(circle at 12% 30%, #fff 0 0.9px, transparent 1.6px) 0 0 / 131px 97px,
+    radial-gradient(circle at 70% 62%, #ffffffb3 0 0.8px, transparent 1.5px) 0 0 / 83px 113px,
+    radial-gradient(ellipse 40% 60% at 84% 22%, #e9b85a66, transparent 70%),
+    linear-gradient(#0a1c2b, #17474f 68%, #4c8069); }
+.op-sky .op-moon { position: absolute; right: 6vw; top: 5vh; filter: drop-shadow(0 0 26px #ffcf6e80); }
+.op-hills { position: absolute; inset: auto 0 0; height: 44vh;
+  background: url("../easy/hills.svg") center bottom / cover no-repeat; }
+.op-title { position: relative; margin: 0; color: var(--gold-hi); font: 700 clamp(38px, 7vh, 64px)/1 var(--title);
+  text-shadow: 0 3px 0 #071512, 0 0 26px #071512, 0 0 8px #071512; }
+.op-panel { position: relative; width: min(880px, 100%); max-height: none; flex: none; }
+.op-panel .ez-dialog-head h2 { padding: 7px 0; }  /* (as high as one with a close button beside it) */
+.op-panel .ez-dialog-body { overflow: visible; }
+.op-foot { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.op-foot .op-go { min-width: 240px; }
+.op .op-small { margin: 14px 0 0; color: var(--ink-3); font-size: 13px; }
+@media (max-width: 760px) {
+  .cp-slots { grid-template-columns: minmax(0, 1fr); }
+  .op-sky .op-moon { opacity: 0.5; }
+}
+@media (max-height: 700px) {
+  .op { padding: 12px 24px; gap: 8px; }
+  .cp-slots { margin: 8px 0 12px; }
+}

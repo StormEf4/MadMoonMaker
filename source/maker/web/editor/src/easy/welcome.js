@@ -1,16 +1,17 @@
-// The welcome (EASY.md, "The rules": a guided start), on a first visit and from New: step 1, the maker's copy of the
-// game (what it's for in a sentence, that it never leaves this computer, its button, and "Later"); step 2, what to
-// make: first the tour (tour.js: a blank dungeon made step by step), then a blank dungeon or a file opened, then the
-// templates (a dungeon's shape to make your own, opened as a new project with no file name: newFromTemplate) and the
-// game's temples (temples.js: each built again from the maker's own copy of the game when it's picked), then the
-// examples, each a card with a drawing of its dungeon as the map shows it (dungeonpic.js), a plain title and a line
-// (the editor's own words for the samples, not their files'), the finished dungeon first and marked so. The menu's
-// Examples opens the same dialog with the examples first. The menu's "Your copies of the games" is step 1 on its own,
-// with the copy kept or forgotten.
+// The welcome (EASY.md, "The rules": a guided start), on a first visit (after the opening, app/opening.js, which asks for
+// the maker's copies of the games) and from New: what to make, in three tabs. Start fresh: the tour (tour.js: a blank
+// dungeon made step by step), a blank dungeon or a file opened, and the templates (a dungeon's shape to make your own,
+// opened as a new project with no file name: newFromTemplate). The games' dungeons: every one of both games' (temples.js:
+// each built again from the maker's own copy of the game when it's picked). Examples: each a card with a drawing of its
+// dungeon as the map shows it (dungeonpic.js), a plain title and a line (the editor's own words for the samples, not
+// their files'), the finished dungeon first and marked so. The menu's Examples and The games' dungeons open the same
+// dialog at their tabs. The menu's "Your copies of the games" is here too: the opening's slots (app/copies.js), each
+// copy chosen, kept or forgotten.
 import { html, useEffect, useState } from "../lib/html.js";
 import { files, newFromTemplate, newProject, openFile, restore, samples, snapshot } from "../app/files.js";
 import { blankProject } from "../app/outline.js";
-import { chooseRom, forgetRom, useOot, useRom } from "../app/rom.js";
+import { Copies } from "../app/copies.js";
+import { chooseRom, useOot, useRom } from "../app/rom.js";
 import { Art } from "../ui/art.js";
 import { sfx } from "../ui/sfx.js";
 import { toast } from "../ui/index.js";
@@ -45,6 +46,8 @@ export const EXAMPLES = {
                    "a platform to ride." },
   "items.json": { title: "A hall of treasures", line: "New items to find: a berry, a key, a wand, a fire rod and " +
                   "two masks." },
+  "moves.json": { title: "The moving works", line: "Gates that rise and sink, a platform to ride, an eye and a crystal " +
+                  "to strike, and a guard on his beat." },
   "core.json": { title: "Two little places", line: "Rooms joined by a door, a few things to find and a way out." },
 };
 const ORDER = Object.keys(EXAMPLES).filter((f) => !EXAMPLES[f].template);
@@ -106,60 +109,6 @@ export const openAFile = () => openFile({ ask: false });
 
 const pickCopy = () => document.getElementById("rom-file") && document.getElementById("rom-file").click();
 
-// Ocarina of Time's copy, for its models: asked for only here and where they're picked, never needed
-function OcarinaToo({ forget }) {
-  const oot = useOot();
-  return html`<div class="ez-copy-more" data-oot=${oot.state}>
-    <${Art} name="group:items/oot" size=${52} />
-    <div><b>Have Ocarina of Time too?</b>
-      <p>Choose your copy of it (the US version, 1.0) and its people, creatures and things are in Models as well, and its dungeons are
-        templates.</p>
-      ${oot.state === "bad" ? html`<p class="ez-say bad" role="alert">${oot.unchecked ? "Sorry" :
-        "That file won't do"}: ${oot.error}.</p>` : null}
-      <div class="ez-actions">${oot.state === "ok" ? html`<span class="ez-say good"><${Art} name="ui:hint-ok"
-          size=${20} /> Ready: Ocarina of Time is here.</span>${forget ? html`<button type="button"
-          class="ez-link ez-forget" onClick=${() => {
-            forgetRom("oot");
-            sfx("erase");
-          }}>Forget it</button>` : null}` : html`<button type="button" class="ez-btn" id="ez-choose-oot"
-          disabled=${oot.state === "checking"} onClick=${pickCopy}>${oot.state === "checking" ? "Checking it..." :
-          "Choose Ocarina of Time"}</button>`}</div>
-    </div>
-  </div>`;
-}
-
-// Step 1: the copy of the game
-function CopyStep({ onLater, laterLabel = "Later", forget = false }) {
-  const rom = useRom();
-  return html`<div class="ez-copy" data-rom=${rom.state}>
-    <${Art} name="ui:copy" size=${72} class="ez-copy-art" />
-    <div class="ez-copy-words">
-      <p class="ez-lead">MadMoonMaker builds your dungeon into your own copy of Majora's Mask (the N64 game, US
-        version), so it needs that copy once.</p>
-      <p>It never leaves this computer: it's kept in this browser for next time. You can choose it later, too: it's
-        needed only to play your dungeon and to build it.</p>
-      <div class="ez-actions">
-        <button type="button" class="ez-btn ez-primary" id="ez-choose-copy" disabled=${rom.state === "checking"}
-          onClick=${pickCopy}>${rom.state === "checking" ? "Checking it..." : rom.state === "ok" ?
-            "Choose another copy" : "Choose your copy of the game"}</button>
-        ${onLater ? html`<button type="button" class="ez-link" id="ez-later" onClick=${onLater}>${laterLabel}</button>` :
-          null}
-        ${forget && rom.state === "ok" ? html`<button type="button" class="ez-link ez-forget" onClick=${() => {
-          forgetRom();
-          sfx("erase");
-        }}>Forget it in this browser</button>` : null}
-      </div>
-      ${rom.state === "bad" ? html`<p class="ez-say bad" role="alert">${rom.unchecked ?
-        "The maker couldn't start, so your copy couldn't be checked. Check your internet, open this page again and " +
-        "choose it once more." : "That file isn't Majora's Mask for the N64 (the US version). Choose another: a .z64 " +
-        "file of the whole game."}</p>` : null}
-      ${rom.state === "ok" ? html`<p class="ez-say good"><${Art} name="ui:hint-ok" size=${20} /> Ready: your copy of
-        the game is here.</p>` : null}
-      <${OcarinaToo} forget=${forget} />
-    </div>
-  </div>`;
-}
-
 const rooms = (n) => `${n} room${n === 1 ? "" : "s"}`;
 
 // An example or a template: its dungeon from above, its title and line; the finished one wider, marked Finished
@@ -196,66 +145,57 @@ function Start({ id, example, pic, title, line, onClick }) {
   </button>`;
 }
 
-// Step 2, what to make. From New (and on a first visit): the tour first (a blank dungeon made in seven steps), then a
-// blank dungeon or a file, then the examples. From Examples: the examples first, then those three
-function Chooser({ onDone, lead = "tour", temple = null }) {
+// The tabs: the ways to start
+const WAYS = [["start", "Start fresh", "tour:start"], ["dungeons", "The games' dungeons", "temple:dekutree"],
+              ["examples", "Examples", "temple:ganons"]];
+
+// The tour first (a blank dungeon made in seven steps), then a blank dungeon, a file or a dungeon's shape; the games' own
+// dungeons; the examples
+function Chooser({ onDone, lead = "start", temple = null }) {
   const [list, setList] = useState(null);
+  const [way, setWay] = useState(temple ? "dungeons" : lead);
   useEffect(() => {
     samples().then((s) => setList(s.map((x) => x.file)));
   }, []);
   const files = list ? [...ORDER.filter((f) => list.includes(f)),
                         ...list.filter((f) => !ORDER.includes(f) && !TEMPLATES.includes(f))] : [];
   const shapes = list ? TEMPLATES.filter((f) => list.includes(f)) : [];
-  const tour = async () => {
-    onDone();
-    await startTour();
-  };
-  const blank = html`<${Start} example="blank" title="A blank dungeon" line="One empty room: you make the rest."
-    pic=${html`<${DungeonPic} scene=${BLANK.scenes[0]} width=${56} height=${44} />`} onClick=${async () => {
+  const start = () => html`<button type="button" class="ez-tour-start" id="ez-take-tour" onClick=${async () => {
       onDone();
-      await startBlank();
-    }} />`;
-  const open = html`<${Start} id="ez-open-file" title="Open a file" line="A project you saved before."
-    pic=${html`<${Art} name="ui:open" size=${28} />`} onClick=${() => {
-      onDone();
-      replaceWith(() => openAFile());
-    }} />`;
-  const gallery = html`<div class="ez-cards">${files.map((f) => html`<${Card} key=${f} file=${f} onPick=${async (file) => {
+      await startTour();
+    }}>
+      <span class="ez-tour-pic"><${Art} name="tour:start" size=${56} /></span>
+      <span class="ez-tour-words"><b>Take the tour</b><span>Make your first dungeon in seven short steps: a room, a key
+        in a chest, a locked door, an enemy, and your game built. About 5 minutes.</span></span>
+      <span class="ez-tour-go">Start</span>
+    </button>
+    <div class="ez-alts">
+      <${Start} example="blank" title="A blank dungeon" line="One empty room: you make the rest."
+        pic=${html`<${DungeonPic} scene=${BLANK.scenes[0]} width=${56} height=${44} />`} onClick=${async () => {
+          onDone();
+          await startBlank();
+        }} />
+      <${Start} id="ez-open-file" title="Open a file" line="A project you saved before."
+        pic=${html`<${Art} name="ui:open" size=${28} />`} onClick=${() => {
+          onDone();
+          replaceWith(() => openAFile());
+        }} />
+    </div>
+    ${shapes.length ? html`<p class="ez-or">Or start from a dungeon's shape, and make it your own:</p>
+      <div class="ez-cards templates">${shapes.map((f) => html`<${Card} key=${f} file=${f} template onPick=${async (file) => {
+        onDone();
+        await startTemplate(file);
+      }} />`)}</div>` : null}`;
+  const examples = () => html`<p class="ez-or">Open one, play it, take it apart:</p>
+    <div class="ez-cards">${files.map((f) => html`<${Card} key=${f} file=${f} onPick=${async (file) => {
       onDone();
       await startExample(file);
     }} />`)}${list ? null : html`<span class="ez-cards-wait">Finding the examples...</span>`}</div>`;
-  const templates = shapes.length ? html`<p class="ez-or">Or start from a dungeon's shape, and make it your own:</p>
-    <div class="ez-cards templates">${shapes.map((f) => html`<${Card} key=${f} file=${f} template onPick=${async (file) => {
-      onDone();
-      await startTemplate(file);
-    }} />`)}</div>` : null;
-  const temples = html`<${Temples} onDone=${onDone} replace=${replaceWith} start=${temple} />`;
-  if (lead === "examples") {
-    return html`<div class="ez-chooser lead-examples">
-      ${gallery}
-      <p class="ez-or">Or start another way:</p>
-      <div class="ez-alts three">
-        <${Start} id="ez-take-tour" title="Take the tour" line="Your first dungeon in seven steps."
-          pic=${html`<${Art} name="tour:start" size=${34} />`} onClick=${tour} />
-        ${blank}${open}
-      </div>
-      ${templates}
-      ${temples}
-    </div>`;
-  }
-  return html`<div class="ez-chooser">
-    <button type="button" class="ez-tour-start" id="ez-take-tour" onClick=${tour}>
-      <span class="ez-tour-pic"><${Art} name="tour:start" size=${56} /></span>
-      <span class="ez-tour-words"><b>Take the tour</b><span>Make your first dungeon in seven short steps: a room, a key
-        in a chest, a locked door, an enemy, and your game file. About 5 minutes.</span></span>
-      <span class="ez-tour-go">Start</span>
-    </button>
-    <div class="ez-alts">${blank}${open}</div>
-    ${templates}
-    ${temples}
-    <p class="ez-or">Or start from an example:</p>
-    ${gallery}
-  </div>`;
+  return html`<div class="ez-ways" role="tablist" aria-label="how to start">${WAYS.map(([w, label, art]) => html`<button
+      type="button" role="tab" key=${w} data-way=${w} aria-selected=${w === way} class=${w === way ? "on" : ""}
+      onClick=${() => setWay(w)}><${Art} name=${art} size=${26} />${label}</button>`)}</div>
+    <div class="ez-chooser" data-way-shown=${way} role="tabpanel">${way === "start" ? start() : way === "examples" ?
+      examples() : html`<${Temples} onDone=${onDone} replace=${replaceWith} start=${temple} />`}</div>`;
 }
 
 // The welcome's picture: a night over the hills, the moon low above them (the game's own, once the maker's copy is here)
@@ -263,31 +203,10 @@ const Night = () => html`<span class="ez-night" aria-hidden="true"><${Art} name=
   class="ez-night-moon" /><span class="ez-night-hills"></span></span>`;
 
 export function Welcome() {
-  const e = useEasy();
-  const rom = useRom();
-  const [step, setStep] = useState(e.opts.step || (rom.state === "ok" ? 2 : 1));
-  // (the steps are shown on a first visit, and from the menu while the copy isn't chosen yet)
-  const [steps] = useState(() => !e.opts.title || rom.state !== "ok");
-  useEffect(() => {  // (the copy chosen, or the one kept found: on to what to make)
-    if (step === 1 && rom.state === "ok") {
-      const t = setTimeout(() => setStep(2), 650);
-      return () => clearTimeout(t);
-    }
-    return undefined;
-  }, [rom.state, step]);
-  const title = e.opts.title || "Welcome to MadMoonMaker";
-  return html`<${Dialog} id="ez-welcome" title=${title} onClose=${closeDialog} wide class="ez-welcome"
-    banner=${html`<${Night} />`}>
-    ${steps ? html`<ol class="ez-steps" aria-label="the steps">
-      <li class=${step === 1 ? "on" : rom.state === "ok" ? "done" : ""}><button type="button"
-        onClick=${() => setStep(1)}><span class="ez-step-n">${rom.state === "ok" ? html`<${Art} name="ui:check"
-        size=${16} />` : "1"}</span>Your copy of the game</button></li>
-      <li class=${step === 2 ? "on" : ""}><button type="button" onClick=${() => setStep(2)}><span
-        class="ez-step-n">2</span>What will you make?</button></li>
-    </ol>` : null}
-    ${step === 1 ? html`<${CopyStep} onLater=${() => setStep(2)} laterLabel=${rom.state === "ok" ? "Next" :
-      "Later"} />` : html`<${Chooser} onDone=${closeDialog} lead=${e.opts.lead || "tour"}
-      temple=${e.opts.temple || null} />`}
+  const { opts } = useEasy();
+  return html`<${Dialog} id="ez-welcome" title=${opts.title || "Welcome to MadMoonMaker"} onClose=${closeDialog} wide
+    class="ez-welcome" banner=${html`<${Night} />`}>
+    <${Chooser} onDone=${closeDialog} lead=${opts.lead || "start"} temple=${opts.temple || null} />
   <//>`;
 }
 
@@ -304,17 +223,19 @@ export function CopyDialog() {
     }
     if (e.opts.then === "temple" && templeReady(e.opts.temple)) {
       const { temple } = e.opts;
-      const t = setTimeout(() => openDialog("welcome", { step: 2, title: "Start from an example",
-        lead: "examples", temple }), 600);
+      const t = setTimeout(() => openDialog("welcome", { title: "What will you make?", temple }), 600);
       return () => clearTimeout(t);
     }
     return undefined;
   }, [rom.state, oot.state]);
-  return html`<${Dialog} id="ez-copy" title="Your copies of the games" onClose=${closeDialog} class="ez-copy-dialog">
+  return html`<${Dialog} id="ez-copy" title="Your copies of the games" onClose=${closeDialog} wide class="ez-copy-dialog">
+    <p class="ez-lead">Everything in the maker comes from your own games, and what you make is built into your copy of
+      Majora's Mask.</p>
     ${e.opts.then === "temple" && fromOcarina(e.opts.temple) ? html`<p class="ez-say" id="ez-copy-both">That dungeon is
       Ocarina of Time's: it's read from your copy of that game and built into your copy of Majora's Mask, so it needs
       both.</p>` : null}
-    <${CopyStep} forget />
+    <${Copies} onPick=${pickCopy} forget />
+    <p class="ez-copy-small">Your files never leave this computer: this browser keeps them for next time.</p>
   <//>`;
 }
 

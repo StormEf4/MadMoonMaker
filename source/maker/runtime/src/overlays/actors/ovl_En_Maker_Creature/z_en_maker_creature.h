@@ -19,12 +19,14 @@
 #define CREATURE_IDLE_STAND 0
 #define CREATURE_IDLE_WANDER 1 // About where it was put, within idleRange of it
 #define CREATURE_IDLE_BURIED 2 // Under the ground, out of sight
-#define CREATURE_IDLES 3
+#define CREATURE_IDLE_PATROL 3 // Along its beat (path), a look round at each of its points
+#define CREATURE_IDLES 4
 
 #define CREATURE_LENS (1 << 0)   // Hidden but to the Lens of Truth
 #define CREATURE_HOPS (1 << 1)   // It goes along in hops
 #define CREATURE_STEADY (1 << 2) // A blow doesn't stop what it's doing
 #define CREATURE_BURSTS (1 << 3) // It goes up in an explosion as it dies
+#define CREATURE_CATCHES (1 << 4) // A guard: it doesn't fight Link, it sees him and he's back where he came in
 
 // Where it is in its life (EnMakerCreature.state: what the play test reads)
 #define CREATURE_STATE_IDLE 0
@@ -32,6 +34,7 @@
 #define CREATURE_STATE_FLINCH 2
 #define CREATURE_STATE_RETURN 3
 #define CREATURE_STATE_DYING 4
+#define CREATURE_STATE_CAUGHT 5 // A guard's: it's seen Link, and has him held
 
 typedef struct ModMakerCreatureRec {
     /* 0x00 */ u16 body;       // Its body's record (MOD_MAKER_TABLE_BODIES)
@@ -51,8 +54,12 @@ typedef struct ModMakerCreatureRec {
     /* 0x1A */ s16 drop;       // What it leaves: the game's drop table's row (0xFFFF: nothing)
     /* 0x1C */ ModMakerFlag beaten; // Set as it dies, and while it's set it isn't there (MOD_FLAG_NONE: it's back
                                     // whenever its room is come into)
-    /* 0x20 */ u8 pad[8];
+    /* 0x20 */ u16 path;       // Its beat: one of its scene's paths (CREATURE_NO_PATH: none)
+    /* 0x22 */ u8 round;       // It goes round its beat, from the last point to the first (else back the way it came)
+    /* 0x23 */ u8 pad[5];
 } ModMakerCreatureRec; // size = 0x28
+
+#define CREATURE_NO_PATH 0xFFFF
 
 struct EnMakerCreature;
 
@@ -72,7 +79,11 @@ typedef struct EnMakerCreature {
     ModHome home;          // Where it's put back if it's knocked somewhere it can't come back from
     ModAttacks attacks;
     Vec3f parts[2];        // Where the game's damage effects are drawn over it
-    Vec3f roam;            // Where it's wandering to
+    Vec3f roam;            // Where it's wandering to, or its beat's next point
+    s16 point;             // Its beat's next point
+    s16 look;              // Frames of its look round left
+    s8 step;               // Which way along its beat (1, -1)
+    u8 calm;               // Frames a guard has yet to notice nobody in: Link's just come back in from being caught
     s16 timer;
     s16 stateTimer;
     s16 lost;              // Frames since it last saw Link, while it hunts him

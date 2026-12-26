@@ -68,17 +68,18 @@ about 20 seconds of it). Chromium is launched with WebGL 2 by SwiftShader (`--us
 | `src/easy/` | simple mode's frame: its top bar, the room strip, the welcome (its examples drawn as dungeons by `dungeonpic.js`), Build's dialog, Help, the tour and the project's dialog (below, "Simple mode: the frame") |
 | `src/refs.js` | where each message, talk, card, flag and item is named (a walk of the project with its format), and a rename that takes every use along, one step of the undo |
 | `src/boss/` | the boss, items and text part (below): the boss, its cards, the items, the text and the flags |
-| `src/app/` | the shell's own screen: the tree and its new entries (`outline.js`, `tree.js`), the top bar, the middle and the inspector (`formview.js`), Problems and the meter (`bottom.js`), files and the autosave, the ROM and Build |
+| `src/app/` | the shell's own screen: the tree and its new entries (`outline.js`, `tree.js`), the top bar, the middle and the inspector (`formview.js`), Problems and the meter (`bottom.js`), files and the autosave, the ROM and Build; the opening (`opening.js`, `copies.js`: below, "The opening"); how a project's game begins (`begins.js`: maker/README.md, "How its game begins") |
 | `src/lib/` | `html.js` (Preact and htm), `pointer.js` (JSON Pointers and the immutable changes), `idb.js` |
 | `src/cutscenes/` | the cutscenes part: the list of a project's cutscenes and a cutscene's editor, its timeline, its preview through the film's camera, its clip panel and recipes, the animation library, the rig, the ready animations and the puppet studio (below, "Cutscenes") |
 | `src/people/` | the puzzles' and people's part: each kind of room thing's inspector, a person's editor, a talk's tree (below, "Puzzles and people") |
 | `src/rooms/overlays.js` | what other parts draw over a room's plan (`registerRoomOverlay`; the plan's `watch` and `addLayer`) |
 | `src/rooms/palette.js` | simple mode's palette: the parts each lane registers (`registerCategory`, `registerPart`) |
-| `src/rooms/` | the rooms part: a room's view (its plan, its tools, its brushes, its look, its 3D view) and the pieces' inspector (below, "Rooms"); `room3d.js`, `Room3D` (maker/README.md, "The 3D view") |
+| `src/rooms/` | the rooms part: a room's view (its plan, its tools, its brushes, its look, its 3D view) and the pieces' inspector (below, "Rooms"); `room3d.js`, `Room3D` (maker/README.md, "The 3D view"); where a thing stands (`spots.js`) and what moves (`movers.js`, `paths.js`: below, "Simple mode: the parts that move") |
 | `src/map/` | the map part: a scene's map, its ways, keys, spawns and 3D view, the places in the game's rooms and the project's start (below) |
-| `src/models/` | the game's models: the picker, their pictures and bodies from the maker's ROM, a model's settings (below, "The game's models") |
+| `src/models/` | the game's models: the picker, their pictures and bodies from the maker's ROM, a model's settings (below, "The game's models"); `first.js`, the few pictures kept for the next visit's first screen (below, "The opening") |
+| `src/wires/` | simple mode's bubbles and connections (below, "Simple mode: connections, bubbles and the map"), and the path of what goes along one (`path.js`, `mover-body.js`: "Simple mode: the parts that move") |
 | `src/places/` | `GameRoomPicker`, a game room from above (maker/README.md, "The game's rooms") |
-| `src/play/` | test-play: the Play button and menu, the check and the test build, the play view over the editor with the game in the emulator's host page, its keys and what the live block says (below, "Test-play") |
+| `src/play/` | test-play: the Play button and menu, the check and the test build, the play view over the editor with the game in the emulator's host page and what the live block says (below, "Test-play"); its controls (`input.js`, `controls.js`, `pad.js`: "The controls") |
 | `src/text/`, `src/items/` | a message's layout, preview and `MessageEditor`; `IconPainter` (maker/README.md, "Text and icons in the editor") |
 | `test-editor.js`, `tests/` | the test, and the parts' tests |
 
@@ -489,6 +490,35 @@ until there is one (`app/rom.js`'s `oot`, kept in the browser as `oot`, beside `
 comes or goes. Build says when a dungeon needs it (`easy/build.js`'s `NeedsOcarina`). The test is `tests/ocarina.js`
 (with `MOD_OOT_ROM`).
 
+## The opening
+
+Each time the editor opens, in either mode, it asks for the maker's copies of the games before anything else (the owner's
+decision, Dec 26: maker/HANDOFF.md): the rooms, the creatures, the people, the pictures and the sounds all come from
+them. `src/main.js` draws `Opening` (`src/app/opening.js`) while makerkit loads behind it, and the mode's own screen once
+it's answered.
+
+- **Two slots** (`Copies`, `src/app/copies.js`): Majora's Mask, which what's made is built into, and Ocarina of Time,
+  which adds its dungeons, creatures and people. Each says how it is in words (not chosen yet, being checked, ready with
+  its file's name, or why a file won't do) and has a button to choose one. Both files can be dropped anywhere on the
+  window at once: a file goes where its header says it belongs (`chooseRom`, `src/app/rom.js`).
+- **The ones this browser has from before** are in place already, their names found before makerkit is there
+  (`findKept`) and the copies themselves checked again once it is (`restoreRom`). So one press goes on: **Start making**
+  has the focus, and Enter does it. The slots' pictures are the games' own from the first moment too: the few drawn from
+  the copies on the last visit are kept beside them (`src/models/first.js`).
+- **Skip: use simple drawings instead** goes on without either for this visit (`skipRoms`): the editor's own look and its
+  own drawings throughout, and nothing of the games' read. What's kept stays kept: the next visit has it ready, and in
+  this one **Use them** takes it up again (`useKept`), in the menu's Your copies of the games or wherever something needs
+  a copy (`askForCopy`).
+- **Your copies of the games**, in the menu, has the same slots with **Forget it** on each: the copy goes from this
+  browser, and the menus' files and the pictures made from it with it.
+
+`?opening=0` in the address leaves the opening out: `url` and `simpleUrl` have it, for the parts' tests, and `openUrl`
+hasn't. The test is `tests/opening.js`, in a browser of its own: a first visit with nothing to go on with but Skip, a file
+that's no copy of the game refused in words, both copies dropped at once and the page dressed as their game, Enter going
+on to the welcome; a second visit asked again with the kept ones ready before makerkit is, and one press back to the
+project as it was left; Skip (the editor's own drawings, nothing of the games' read, the kept copies still kept and taken
+up again from the menu); and a copy forgotten asked for as on a first visit.
+
 ## The game's look
 
 `src/look/`: once the maker's own copy of Majora's Mask is chosen, the whole editor wears that game's own menus, drawn
@@ -497,7 +527,7 @@ its name plates for buttons (A's blue to go on, C's yellow for Build), what's eq
 cursor's four dots going round what's chosen, the message box for notes and for what people say, the hearts and the
 magic meter, the message letters for every word, the items' icons, and the menus' sounds. The menu's "The menus' look"
 (advanced: under ROM ready) changes it to Ocarina of Time's, where there's a copy of that, or to the editor's own
-("Plain"), which is also what shows until a copy is chosen, and on the site's other pages. It sits over `ui/theme.css`,
+("Plain"), which is also what shows until a copy is chosen, after the opening's Skip, and on the site's other pages. It sits over `ui/theme.css`,
 never in place of it: a part still takes everything from theme.css's variables, and must look right in both.
 
 | File | What it does |
@@ -510,7 +540,7 @@ never in place of it: a part still takes everything from theme.css's variables, 
 | `ground.js` | the ground tools' drawings laid with a dungeon's own floor and wall |
 | `icons.js` | which of a game's pictures stands for each of the editor's icons, in both games |
 | `sound.js` | the menus' sounds: the sound program's own lines and samples, read into notes that `ui/sfx.js` plays |
-| `look.js` | what's worn: `wearFrom` (a copy chosen), `takeOff` (forgotten), `setLook`, `useLook`, `restoreLook` (the next visit's, before the first screen) |
+| `look.js` | what's worn: `wearFrom` (a copy chosen), `takeOff` (forgotten, or skipped for this visit), `setLook`, `useLook`, `restoreLook` (the next visit's, before the first screen) |
 | `game.css` | the look itself, every rule under `:root[data-look]`, by game and by `data-shade` (light or dark) |
 
 Nothing drawn or read here leaves the browser: the menus' files are kept in its own store beside the ROM (`look:mm`,
@@ -599,10 +629,10 @@ experts"). Simple mode has no tree, no inspector column and no Problems panel: t
 view at 20 where a part has one, today's view where none has), and the address `#/` lands on the first room of the
 first dungeon, never on the project's form.
 
-- **The top bar**: the menu, in four groups (New, Open, Save, Save as; Examples, Take the tour; Your project, Your
-  copy of the game, with a dot for whether it's in; Advanced mode, Light or dark, Sound), each line its picture on a
-  tile, its name and a few words, Save's and Save as's keys on the right; the arrow keys move through it, Escape shuts
-  it and gives the focus back. The project's name, typed in place; Undo and Redo, big, with a sound; **Map**, the
+- **The top bar**: the menu, in four groups (New, Open, Save, Save as, Save as a ROM; Examples, The games' dungeons, Take
+  the tour; Your project, Your copies of the games, with a dot for whether Majora's Mask is in, Controls; Advanced mode,
+  Light or dark, The menus' look where there's a copy, Sound), each line its picture on a tile, its name and a few words,
+  Save's and Save as's keys on the right; the arrow keys move through it, Escape shuts it and gives the focus back. The project's name, typed in place; Undo and Redo, big, with a sound; **Map**, the
   dungeon's map (`#/scenes/N`), which on the map turns into the way back to the room you were in (a person's, the
   boss's, an item's and the words' views have their own way back, so there it stays Map: one way back, never two);
   **Cutscenes**, the project's cutscenes (`#/cutscenes`, below, "Cutscenes"), lit while one is open; the hints light;
@@ -622,20 +652,19 @@ first dungeon, never on the project's form.
   `addRoomBeside`), with a toast to undo it ("Added a room beside Entry, joined to it by a door.", the same words as
   the map's, wherever it's done). The switcher beside the tiles lists the project's dungeons by name and
   kind (a dungeon, a town, a field, a house), and **New dungeon** makes one with a room to start from.
-- **The welcome** (`welcome.js`), on a first visit (no autosave) and from New: step 1, your copy of the game (what it's
-  for, that it never leaves this computer, its button, and Later); step 2, what to make: first **Take the tour** (about
-  5 minutes), then a blank dungeon or a file, as two small choices, then the samples as cards (`EXAMPLES`): each drawn
-  as its dungeon from above (`dungeonpic.js`: its rooms where its map puts them, floors coloured by height, pits and
-  water, the doors in their colours, its things and its start), with how many rooms it has, a plain title and a line;
-  the game's four temples are cards too, and Ocarina of Time's nine dungeons (`temples.js`; `temple-art.js` their
-  emblems): picking one builds it from the maker's copy of its game in the worker (maker/README.md, "The game's
-  temples"), asking for the copy first where there's none (for one of Ocarina's, both games' copies); the finished one (the Lantern Keep, `done`) twice as wide and marked "Finished: play it through". The menu's
-  Examples opens it with the examples first and the tour, a blank dungeon and a file under them; in a 1280 by 720
-  window it all fits, and where it can't, the dialog scrolls inside. Opening one never asks
-  "are you sure?": its toast says what happened and what Undo brings back ("Opened The Lantern Keep. Undo to go back
-  to My dungeon.", `replacedToast`; a blank one "Started a blank dungeon", the tour "Started the tour with a blank
-  dungeon"), and Undo brings the project back in the room it was in ("Back to My dungeon.": `files.js`'s `snapshot`
-  keeps the route, `restore` goes back to it).
+- **The welcome** (`welcome.js`), on a first visit (no autosave, after "The opening") and from New: what to make, in
+  three tabs. **Start fresh**: **Take the tour** (about 5 minutes), a blank dungeon or a file, and the templates, a
+  dungeon's shape to make your own. **The games' dungeons** (`temples.js`, `temple-art.js` their emblems): a tab for each
+  game, sixteen each, the temples first and then the smaller ones; picking one builds it from the maker's copy of its
+  game in the worker (maker/README.md, "The game's temples"), asking for the copy first where there's none (for one of
+  Ocarina's, both games'). **Examples**: the samples as cards (`EXAMPLES`), each drawn as its dungeon from above
+  (`dungeonpic.js`: its rooms where its map puts them, floors coloured by height, pits and water, the doors in their
+  colours, its things and its start), with how many rooms it has, a plain title and a line; the finished one (the Lantern
+  Keep, `done`) twice as wide and marked "Finished: play it through". The menu's Examples and The games' dungeons open the
+  same dialog at their tabs; where a window can't hold it, the dialog scrolls inside. Opening one never asks
+  "are you sure?": its toast says what happened, and its button brings back what was put away ("Opened The Lantern Keep."
+  with **Back to My dungeon**, `replacedToast`; a blank one "Started a blank dungeon.", the tour "Started the tour with a
+  blank dungeon."), in the room it was in (`files.js`'s `snapshot` keeps the route, `restore` goes back to it).
 - **Coming back** (`app.js`, `state.js`): a visit that finds the autosave opens on the room the maker was last in
   (kept in this browser, `maker.room`: `keptRoom`), never the welcome, and says where they are in a toast over the room:
   "Welcome back to The Lantern Keep. You're in Crypt, where you left off." and what's next (the tour stopped part way,
@@ -645,19 +674,23 @@ first dungeon, never on the project's form.
   the chest in hand; gone once anything is put or the floor is touched); the map with one room (`map/easy.js`: "One
   room so far." with **Add a room beside it**); a palette category with an `empty` entry (`registerCategory`: Items
   with no item of the project's own, its line and **Make an item**).
-- **Build** (`build.js`): "Making your game file...", then "Your game file is ready" with **Save it** (the `.bps`,
-  what players share) and **Save a copy ready to play** (the `.z64`, the maker's alone, never shared), or, when it
-  can't be made, its hints in plain words, each with **Show me**, a click to its place; without the copy of the game, a
-  button to choose it, and Build goes on. A dungeon no player can reach (no place leads into it: no door in Termina,
-  `map/actions.js`'s `waysIn`) is said first, "A friend can't get in yet", with **Add a door in Termina** (one step of
-  the undo, in Clock Town where the game begins, `addTerminaDoor`), and the game file is made again. Once **Save it** has
-  saved it ("Your game file is saved"), the next step, **Share it with a friend** (`#ez-share`): send the `.bps`; a
-  friend plays it on the player's page (`PLAYER_PAGE`, `../play/` beside the editor, so it's right on the site and
-  locally); **Try it as a friend would** opens that page in a new tab with this game file already in it (handed over in
-  the browser's own store, idb `try`, by a token in its address: maker/README.md, "The player's page"); **Open the
-  player's page**; **Copy the link**. Its foot offers the game here and now: **Play this room** and **Play from the
-  start** ("Test-play"). In a window 820 pixels tall or less its choices lie down and its foot is one row, so it fits
-  1280 by 720 with the warning and the share step.
+- **Build** (`build.js`), which is Save as a ROM too: "Making your game...", then "Your game is ready", or, when it
+  can't be made, its hints in plain words, each with **Show me**, a click to its place; without Majora's Mask, a button to
+  choose it, and Build goes on. The game made is a whole one, and first comes **How your game begins** (`begins.js`,
+  maker/README.md, "How its game begins"): right in the dungeon (what a new project has), in Clock Town, or as the game
+  does; another choice is one step of the undo and makes the game again. Then the two ways to have it. **Save as a ROM**
+  (`#ez-save-copy`, the `.z64`, the maker's alone, never shared) is the whole game with the dungeon in it, for an N64
+  emulator or a flash cartridge; once saved, the next step is there (`#ez-open-rom`): in Rosalie's Mupen GUI, System, then
+  Start ROM. **Save a file to share** (`#ez-save-patch`, the `.bps`) is what a friend puts on their own copy; once saved,
+  **Share it with a friend** (`#ez-share`): a friend plays it on the player's page (`PLAYER_PAGE`, `../play/` beside the
+  editor, so it's right on the site and locally); **Try it as a friend would** opens that page in a new tab with this game
+  file already in it (handed over in the browser's own store, idb `try`, by a token in its address: maker/README.md, "The
+  player's page"); **Open the player's page**; **Copy the link**; and, for a dungeon with things of Ocarina of Time's, that
+  the friend needs that game too. A game that begins in Clock Town or as the game does, with no way in from there (no
+  door in Termina, `map/actions.js`'s `waysIn`), says so first, "Nobody can get in yet", with **Add a door in Termina**
+  (one step of the undo, in Clock Town, `addTerminaDoor`), and is made again. Its foot offers the game here and now:
+  **Play this room** and **Play from the start** ("Test-play"). In a window 820 pixels tall or less its choices lie down
+  and its foot is one row, so it fits 1280 by 720.
 - **Help** (`help.js`): a drawer over the right side of the room (`.ez-help.ez-drawer`, `data-open`, the hook for its
   motion) that never resizes the room; its × or Escape puts it away (Escape once nothing else takes it: a held or
   chosen part, a menu, a dialog, Show me's spotlight, which Escape ends first). The tour on offer on top (Take the tour; Go on with the tour where it
@@ -668,9 +701,9 @@ first dungeon, never on the project's form.
   then the doors, Build), put away by Got it, Escape, or a click on the thing. Its foot (`about.js`) links the site's
   manual (`../manual/`, `MANUAL`) and names the app and its version, read from the page's `version.json`
   (maker/README.md, "The site"). **Your project** (`settings.js`, from the menu): its name, what it's about (a box
-  that grows with its words), and where Link starts ("the start point in the Entry room") with **Show me**: where Play
-  from the start begins (the game you share keeps the game's own start, its players coming in by the doors in
-  Termina), with its hints under it and Done in the dialog's foot.
+  that grows with its words), where Link starts ("the start point in the Entry room") with **Show me**, how its game
+  begins (as in Build) and how time goes in it, going by or standing still (`begins.js`), with its hints under it and Done
+  in the dialog's foot.
 - **The tour** (`tour.js`), "Make your first dungeon": from the welcome's first choice, Help or the menu, a blank
   dungeon ("My first dungeon") made in seven steps: your room (the palette, the room, the 3D view), raise the floor
   (Ground, Raise, a drag), a chest holding a small key (Things, Chest, a click, the key in its bubble), a second room
@@ -698,8 +731,8 @@ tip: `Tip` or `tipProps` from `src/ui/tip.js`, for any part:
 The look is `easy.css` on `theme.css`'s variables (its own `--easy-*`, light and dark; above, "The look"): the frame
 night, Build gold, a dialog rising on open and sinking on close; the dialogs are `dialog.js`'s
 `Dialog`, and which one is open is `state.js`'s (`openDialog`, `closeDialog`). The test, `tests/easy-frame.js`, plays
-it by mouse in a browser of its own (a first visit): the welcome (the copy of the game chosen, then an example), the
-example opened on its first room; the strip's tiles, their fullness and a click from one room to another; Build's
+it by mouse in a browser of its own (a first visit): the opening (the copy of the game chosen), the welcome (its tabs,
+an example), the example opened on its first room; the strip's tiles, their fullness and a click from one room to another; Build's
 dialog, its patch the command line's byte for byte and its copy to play saved; + Room (a room and its door, one step of
 the undo); the hints light, a door taken away lighting it red, its hint in plain words going to the room, undone to "All
 good"; the start shown from the project's dialog; Help (the tour on offer, a Show me in each how-to); Map and back, and
@@ -709,11 +742,12 @@ room; the sound switch kept through a reload, with no welcome the second time. W
 `tests/easy-flow.js` is the flow from a first visit to a shared dungeon, in a browser of its own: the empty room's
 invite (Start with a chest: Things open, the chest in hand) and the empty Items category's (Make an item); Help's
 drawer, the room's width the same with it open, Escape and its × closing it, a Show me ended by Escape with Help kept;
-the map's one-room card adding the next room, its toast in the strip's words; Build saying no friend can get in, Save
-it, the share step (its words, the player's page beside the editor, the dialog inside the window), Try it as a friend
-would (the player's page in a new tab with the game file "from the maker", every checksum checked), and Add a door in
-Termina; an example opened over the project ("Opened The Lantern Keep. Undo to go back to A new project."), Undo back
-in the room left ("Back to A new project."); and a reload: the room left, and "Welcome back to ...".
+the map's one-room card adding the next room, its toast in the strip's words; Build (how the game begins, each way in
+turn; Save as a ROM and the step that opens it; Save a file to share and its step: its words, the player's page beside
+the editor, the dialog inside the window), Try it as a friend would (the player's page in a new tab with the game file
+"from the maker", every checksum checked), and a game that begins in Clock Town with no way in, and Add a door in
+Termina; an example opened over the project ("Opened The Lantern Keep."), its toast's button back in the room left
+("Back to A new project."); and a reload: the room left, and "Welcome back to ...".
 
 `tests/easy-tour.js` plays the tour by the mouse in a browser of its own (a first visit): the welcome's Take the tour,
 each step done as its card says with the spotlight checked on what it names (Ground and Raise and a drag; Skip and
@@ -807,6 +841,35 @@ keys put right with Fix it, the start flag dragged to the gallery; the room name
 In the items sample, the vault's chest of the berry: its bubble shows the project's items first by their pictures (the
 berry's marked by its painted icon, and named, More left shut), and the gem put in it by its picture. Each edited
 project checks clean and builds.
+
+## Simple mode: the parts that move
+
+The parts that move and what sets them off (maker/README.md, "Things that move"), put and set by the mouse, on the plan
+and in the big 3D view alike. In the palette's Puzzles: **Crystal switch** and **Eye switch** beside the Switch, **Gate**
+and **Moving platform**; in Creatures, **Guard**.
+
+- **Where a part stands** is read in one place (`src/rooms/spots.js`), as makerkit reads it: on its cell's floor, hung on
+  the wall beside it, or at a spot of its own; and what goes with it as it's moved, turned or copied (its path, the part
+  of the room a rule waits on). An eye switch goes on the wall the pointer's nearest, never on open floor.
+- **A gate** (`src/rooms/movers.js`) shuts the way it's put in, from wall to wall: moved, turned or copied to another way
+  it's fitted again. Its bubble has which gate, how wide (Wall to wall, or so many squares), how it opens (Rises, Sinks,
+  Slides, Goes) and what opens it, by a connection; until something does, a hint says so.
+- **A platform** is put with a path that suits its place: across the pit it's over, up to the ledge beside it, or along
+  the floor. Its bubble has which one, how big, how it goes along its path and what starts it.
+- **A path** (`src/rooms/paths.js` its rules, `src/wires/path.js` what's drawn) is a line from the part to its stops, with
+  arrows the way it goes: a stop dragged (or moved with the arrow keys), one more made by the + on a leg, and, by a click
+  on a stop, a platform's put higher or lower, or the stop taken away. Each is one step of the undo; a stop let go behind
+  a wall goes back, with why. A guard's beat is the same, on the floor.
+- **A guard** walks its beat and sends Link back to where he came in when it sees him. It's a creature of the project's
+  (its page: "It catches him", "Walks a beat"), so its look and its sight are changed there.
+- **Any thing drawn as one of the games' models** can take these too: a path to go along, and what it does as what it's
+  connected to happens (`src/wires/mover-body.js`).
+- **A rule** can wait for the foes of one part of the room only: "The foes round it are beaten", and how far round it.
+
+Advanced mode draws the same paths on its plan, and its inspectors have every field of these. The test, `tests/easy-movers.js`, does all of
+this by the mouse in a room of its own, two halls joined by a way two squares wide, and a pit: the gate fitted and
+connected to a crystal switch, an eye switch on the wall, the platform's path drawn over the pit, the guard's beat, a
+rule for the foes round its spot, and a gate turned, moved, copied and widened. The room checks with no error, and builds.
 
 ## Simple mode: characters
 
@@ -984,9 +1047,8 @@ room"). Play (`openPlay(from, ptr)`, `state.js`) opens the play view over the ed
    (makerkit's `api.build(..., test=...)`: Link starts there, part 1's "start here"; its answer's `test` says where);
 4. the game: the test build's ROM handed to the emulator's host page in a frame (`view.js`), and let go of here.
 
-The play view: the game as large as the window allows (4:3, on black); its keys in a card beside it
-(`controls.js`: the host page's, below, in words, the tests checking them against the emulator's; a pad works too), which
-the game hears from its start with no click on it first;
+The play view: the game as large as the window allows (4:3, on black); its controls in a card beside it
+("The controls", below), which the game hears from its start with no click on it first;
 what the live block says, in the editor's words: "In" the room by its name and the dungeon's title, with Link's hearts,
 "Outside your dungeon" in a scene of the game's, "Starting the game..." before it's there, or, with a runtime that has
 no live block, "Playing" with a note that where Link is isn't shown; **Restart here** (the console's reset: the game
@@ -1017,15 +1079,12 @@ else is ignored.
   after it stopped), `{type: "live", ...}` about twice a second once RDRAM is found: `emuFrames` (the emulator's frames
   since the start or the last reset) and, while the live block's magic is there, `magic: true` and its fields
   (`frames`, `sceneId`, `room`, `booted`, `entrance`, `makerScene`, `health`, `pos` [x, y, z]); otherwise
-  `magic: false` (and `none: true` with no live block given); `{type: "keys", keys}`, the keyboard's as they are now
-  (the button's number to its key's name), at the start and whenever the player changes one; `{type: "stopped", reason,
-  message}`, `reason` `"frames"`
+  `magic: false` (and `none: true` with no live block given); `{type: "stopped", reason, message}`, `reason` `"frames"`
   (no frame for 3 s while it ran, shown and not paused), `"failed"` (the core didn't start) or `"stop"` (asked).
 
-The keys are the maker's own (`KEYS` in host.js), not EmulatorJS's, which walk on T, F, G and H: W, A, S and D walk, Space
-is A, J is B, K is R, L is Z, the arrows are the C buttons as the screen has them, Enter is Start and M is L; F held runs
-the game faster, 1 keeps this moment and 2 goes back to it. What a player changes in the emulator's bar, and the sound, is
-kept in their browser (`maker-play`).
+The keys and the pads are the maker's own ("The controls"), read in the host page and given to the core as the N64's
+pad: EmulatorJS's own settings of them are put away. What a player changes of the sound in the emulator's bar is kept in
+their browser (`maker-play`).
 
 It starts EmulatorJS with no databases, no local storage, no netplay and no way out of its own menu, and loads its
 scripts in the loader's order; nothing is fetched from outside the page's own server (the tests watch). The core asks
@@ -1049,15 +1108,43 @@ runtime's id, from runtime.json) once in RDRAM, cleared by Restart here and read
 editor's; with a runtime that has none, the view gets no place and says so. The host page reads it at that address
 only while its magic is there, its fields as `mod_maker.h` lays them out (`host.js`'s `readLive`).
 
-**The player's page** (`maker/web/play/`, `dist/play/`) shares the host page, the keys card's words and the editor's
-store for the copy of the game: maker/README.md, "The player's page".
+**The player's page** (`maker/web/play/`, `dist/play/`) shares the host page, the controls and the editor's
+store for the copies of the games: maker/README.md, "The player's page".
 
 **Its tests.** `tests/play.js` (run by `test-editor.js`, which launches headless Chromium with WebGL 2 by SwiftShader,
 `--use-angle=swiftshader --enable-unsafe-swiftshader`): in advanced mode, Play with an error in the project lists it
 and starts nothing; in simple mode, by the mouse, the core sample's second room played: the check, the test build, the
-play view's title, the game's frames going on, RDRAM found right (above), the keys card the emulator's own keys, the
-live block saying that room of the project's scene with no button pressed, a held key walking Link with no click on the
-game first, Restart here rebooting the game, Back to
-editing (the game and its frame gone, the project and the route as they were), and Build's dialog offering Play. A
-runtime without the live block fails it (`LIVE_GUARD` in the test, off; on, it would report "skipped" instead). `maker/web/test-play-page.js` is the player's page's (maker/README.md,
-"Testing").
+play view's title, the game's frames going on, RDRAM found right (above), the keys card the controls as they're kept,
+another layout chosen in the panel while the game waits and played with, the live block saying that room of the
+project's scene with no button pressed, a held key walking Link with no click on the game first, Restart here rebooting
+the game, Back to editing (the game and its frame gone, the project and the route as they were), and Build's dialog
+offering Play. A runtime without the live block fails it (`LIVE_GUARD` in the test, off; on, it would report "skipped"
+instead). `maker/web/test-play-page.js` is the player's page's (maker/README.md, "Testing").
+
+### The controls
+
+What Play's keys and game pads are (the owner's decision, Dec 26: maker/HANDOFF.md): the same in the editor and on the
+player's page, kept in the browser (`maker-controls`), and read by the host page as they're changed (`src/play/input.js`:
+what's set, and how it's read).
+
+- **The keys**: two layouts, and every button's changeable. The maker's own, the one it starts with: W, A, S and D walk,
+  Space is A, J is B, K is R, L is Z, the arrows are the C buttons as the game's screen has them, Enter is Start and M is
+  L; Mupen64Plus's own: the arrows walk, Left Shift is A, Left Ctrl is B, Z, X and C are Z, L and R, and I, J, K and L the
+  C buttons. In both, F held runs the game faster, 1 keeps this moment and 2 goes back to it, and a key held walks
+  softly.
+- **A game pad** the browser knows works at once: with its buttons where the N64's lie (A below, B left of it, the C
+  buttons on the right stick and the other two), or by its letters, which a Nintendo pad starts with. One it doesn't know
+  is set up by pressing each of the N64's buttons in turn. Each pad's is kept by its name.
+- **Rosalie's Mupen GUI's own**: its settings file (`mupen64plus.cfg`) chosen in the panel gives the keys or the pad set
+  there, with its dead zone and its reach (`fromMupen`), as one more layout to come back to; the file is read in the page
+  and nothing else of it is kept.
+- **The stick** reaches what the N64's does (`stick`): 85 straight and 69 by 69 into a corner, eight-sided as its gate is.
+  The core's own dead zone is off, so what the game reads is what's worked out here.
+- **The card** beside the game (`KeysCard`, `src/play/controls.js`) says what Link does and what to press for it, the pad's
+  names too once one is plugged in, with **Change the controls**; **the panel** (`ControlsPanel`, `src/play/pad.js`) has a
+  drawing of the N64's pad: a button clicked and then a key or a pad's button pressed is its, the one that had it getting
+  the old one; what's pressed lights up, so a layout can be tried first. It opens over the game, which waits, and from
+  simple mode's menu, advanced mode's Play menu and the player's page.
+
+Its test is `tests/controls.js` (the layouts, a key given, the settings file and one that isn't, pads known and unknown,
+all kept through a reload), and `tests/play.js` plays with another layout and reads what reaches the game.

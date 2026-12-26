@@ -24,7 +24,7 @@
   /* (a plain rounded corner where a browser hasn't corner-shape) */
   .ez-btn, .ez-tb.ez-build, .em-add, .ez-tour-go, .ez-dialog, .et-card, .ez-card, .ez-choice, .ez-alt, .ez-tour-start,
   .es-tile, .es-add, .es-dungeon-btn, .rc-hand, .em-card, .pv-btn, .pv-card, .ez-help-tour, .ez-help-manual,
-  .ez-steps button, .ez-share, .ez-way-in, .pv-play-tb.ez-tb, .ch-sec, .ch-btn, .ct-card, .ct-btn {
+  .ez-share, .ez-way-in, .pv-play-tb.ez-tb, .ch-sec, .ch-btn, .ct-card, .ct-btn {
     corner-shape: var(--corner); }
 
   /* Gold: Build, a dialog's first choice, + Room */
@@ -55,12 +55,12 @@
   .rc-cat.on > .art { position: relative; box-shadow: var(--slot-edge); }
 
   .rc-tile.on::after, .wb-pick.on::after, .wb-item.on::after, .rc-cat.on > .art::after, .es-tile.here::after,
-  .ez-steps li.on button::after, .em-kind.on::after, .ch-tile.on::after, .look-tile.on::after, .use-tile.on::after {
+  .em-kind.on::after, .ch-tile.on::after, .look-tile.on::after, .use-tile.on::after {
     content: ""; position: absolute; inset: -6px; border: 13px solid transparent; border-image: var(--cursor) 24 / 13px;
     pointer-events: none; animation: cursor-in var(--dur-pop) var(--ease-spring); }
   .rc-cat.on > .art::after { inset: -5px; border-width: 10px; border-image-width: 10px; }
   .wb-item.on::after { inset: -4px; border-width: 9px; border-image-width: 9px; }
-  .es-tile.here, .em-kind.on, .ez-steps button { position: relative; }
+  .es-tile.here, .em-kind.on { position: relative; }
 
   /* What kind of place, on the map's head: slots in a tray */
   .em-kind.on { border-color: transparent; }
@@ -90,7 +90,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .rc-tile.on::after, .wb-pick.on::after, .wb-item.on::after, .rc-cat.on > .art::after, .es-tile.here::after,
-    .ez-steps li.on button::after, .em-kind.on::after, .ch-tile.on::after, .look-tile.on::after, .use-tile.on::after {
+    .em-kind.on::after, .ch-tile.on::after, .look-tile.on::after, .use-tile.on::after {
       animation: none; }
   }
 }

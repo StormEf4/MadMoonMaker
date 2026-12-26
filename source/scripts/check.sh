@@ -351,6 +351,11 @@ else
     echo "== skipped: no built ROM (scripts/build.sh runs it)"
 fi
 
+echo "==> A changed header takes the objects that include it, and no other"
+# tools/stale_objects.py (a step of scripts/build.sh; docs/how-it-works.md, "The ROM layout and the text table") on a
+# decomp the test makes
+python3 "$MOD_DIR/tools/test_stale_objects.py"
+
 echo "==> The readers of other games' ROMs read, pack and refuse as they should (and, with your ROMs, their numbers)"
 # tools/romio/ (docs/how-it-works.md, "The readers of other games' ROMs"): its codecs, display-list walkers (F3DEX2 and
 # Fast3D), programs, packer, OoT's formats and Mario 64's (level scripts, geo layouts, animations, sound banks) on data

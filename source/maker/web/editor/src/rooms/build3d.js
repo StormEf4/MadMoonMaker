@@ -8,7 +8,7 @@
 // connected, the hints. A point of the room is on its floor there.
 import { store } from "../store.js";
 import { clearOf, MAP, rampColour } from "./plan.js";
-import { gridOf, heightIn, letterAt } from "./model.js";
+import { cellMiddle, gridOf, heightIn, letterAt } from "./model.js";
 import { picture } from "./pictures.js";
 
 const CLICK = 4;  // px: a press that moves less is a click (plan.js's)
@@ -95,8 +95,12 @@ export class Builder {
     const g = view.groundAt(x, y, view.room, base(d.room));
     if (!g) return null;
     if (!g.cell) return { ptr: null, x: g.at[0], z: g.at[2] };
-    const gr = gridOf(d.room);
-    return { ptr: null, x: gr.at[0] + (g.cell[0] + 0.5) * gr.cell, z: gr.at[1] + (g.cell[1] + 0.5) * gr.cell };
+    const gr = gridOf(d.room);  // (the point itself, kept off its square's edges: what hangs goes on the wall nearest)
+    const [at, to] = [g.at[0], g.at[2]].map((v, k) => {
+      const lo = gr.at[k] + g.cell[k] * gr.cell;
+      return Math.max(lo + 1, Math.min(lo + gr.cell - 1, v));
+    });
+    return { ptr: null, x: at, z: to };
   }
 
   // A press: the hand's when something's held or it's on a part, else the camera's
@@ -223,8 +227,9 @@ export class Builder {
         out.cells.push({ corners: corners(room, own.cells, legend, h.cell), fill: 0.25,
                          colour: why ? TONES.error : TONES.select });
       }
+      const [x, z] = (d.placing.spot && d.placing.spot(h)) || (h.cell ? cellMiddle(own, ...h.cell) : [h.x, h.z]);
       out.ghost = { image: plate(d.placing.art, why ? MAP.error : MAP.select, () => this.show(), why ? 0.6 : 0.92),
-                    at: [h.x, base(room) + y, h.z], size };
+                    at: [x, base(room) + y, z], size };
       out.why = why;
       return out;
     }
@@ -299,14 +304,15 @@ export class Stage3D {
                          clamp((z - g.at[1]) / g.cell, g.rows)) || 0);
   }
 
-  toScreen(x, z) {
-    const at = this.view.screenOf([x, this.floorAt(x, z), z]), r = this.box.getBoundingClientRect();
+  // (y: how high the point is, where that isn't on the floor: a platform's path; toWorld's the same)
+  toScreen(x, z, y = this.floorAt(x, z)) {
+    const at = this.view.screenOf([x, y, z]), r = this.box.getBoundingClientRect();
     return at ? [at[0] - r.left, at[1] - r.top] : [-9999, -9999];  // (behind the camera: off the stage)
   }
 
-  toWorld(sx, sy) {
+  toWorld(sx, sy, y = base(this.plan.d.room)) {
     const r = this.box.getBoundingClientRect();
-    const p = this.view.planeAt(sx + r.left, sy + r.top, base(this.plan.d.room));
+    const p = this.view.planeAt(sx + r.left, sy + r.top, y);
     return p ? [p[0], p[2]] : [0, 0];
   }
 

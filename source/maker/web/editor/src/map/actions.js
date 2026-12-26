@@ -24,9 +24,11 @@ export function moveRoom(i, index, dx, dz) {
   const next = g.moveRoomInScene(scene, index, dx, dz);
   store.batch(`move room ${roomName(scene, index)}`, () => {
     store.set(join(scenePtr(i), "rooms", index), next.rooms[index]);
-    g.arr(next.doors).forEach((d, k) => {
-      if (d !== scene.doors[k]) store.set(join(scenePtr(i), "doors", k), d);
-    });
+    for (const list of ["doors", "spawns"]) {
+      g.arr(next[list]).forEach((d, k) => {
+        if (d !== scene[list][k]) store.set(join(scenePtr(i), list, k), d);
+      });
+    }
   });
   return true;
 }

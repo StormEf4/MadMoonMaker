@@ -18,7 +18,7 @@ if, then, else): standard library only, so it runs in the browser as the rest of
 import json
 import re
 
-from . import formats, oot_songs, rooms, setpieces, text
+from . import formats, oot_songs, project, rooms, setpieces, text
 from .base import at, warn
 from .parts import boss, creatures, cutscenes, fight, items as items_part, models, people, places, puzzles, things
 
@@ -171,7 +171,16 @@ PUT_COMMON = {
     "pos": POS,
     "cell": ref("room.schema.json#/$defs/cell", "Or its cell, in a room on a grid: its middle, on its floor"),
     "yaw": YAW,
+    "on": enum("Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+               rooms.PLACES, "floor"),
+    "raise": number("How high over its floor it is (on the wall: 60 unless it says, a creature 20)", -2000,
+                    2000),
     "half_days": integer("The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)", 0, 0xFFFF, 0),
+}
+PATH = {
+    "path": array("Where it goes from its place, point after point: each a cell of its room, [column, row], or a spot, "
+                  "[x, y, z]", array("A cell or a spot", number("A number"), 2, 3), 1, rooms.PATH_POINTS),
+    "round": boolean("From its path's last point on to its place, round and round (else back the way it came)"),
 }
 PUT_KINDS = {}  # kind -> (its file, its definition)
 
@@ -351,8 +360,9 @@ THINGS = {"description": "The things part (makerkit/parts/things.py)", "$defs": 
         "hit": enum("What striking it does: nothing, it breaks, or it sets its flag", things.HITS, "none"),
         "hits": integer("How many hits that takes", 1, 100, 1),
         "drop": enum("What it leaves as it breaks", things.DROPS, "nothing"),
-        "motion": enum("How it moves", things.MOTIONS, "still"),
-        "speed": integer("How fast it moves", default=0),
+        "motion": enum("How it moves (path: along its path)", things.MOTIONS, "still"),
+        "speed": integer("How fast it moves (along a path, tenths of a unit a frame)", default=0),
+        **PATH,
         "radius": integer("How far it moves: a circle's radius, a bob's height, how far it slides or lifts, a rock's "
                           "degrees", default=0),
         "start": number("Where in its motion it starts (0 to 1)", 0, 1, 0),
@@ -360,7 +370,13 @@ THINGS = {"description": "The things part (makerkit/parts/things.py)", "$defs": 
         "amount": integer("A heal's or hurt's health (16 a heart), or rupees", default=0),
         "flag": flag_ref("The flag a \"flag\" touch (or \"once\") sets"),
         "once": boolean("Taken away for good once touched (its flag set)"),
-        "need": flag_ref("Shown only while this flag is set")})}), model=MODEL, modelLook=MODEL_LOOK)}
+        "need": flag_ref("Shown only while this flag is set"),
+        "moves_on": flag_ref("As this flag is set it goes the way \"moves\" says (and back as it's cleared): a gate, a "
+                             "bridge"),
+        "moves": enum("What it does as its \"moves_on\" flag is set: goes up, down, aside (to its left), ahead, away "
+                      "(it isn't there), or its motion starts", things.MOVES, "up"),
+        "moves_by": number("How far it goes (its own size that way, unless it says)", -things.MOVES_FAR,
+                           things.MOVES_FAR)})}), model=MODEL, modelLook=MODEL_LOOK)}
 
 PUZZLES = {"description": "The puzzles part (makerkit/parts/puzzles.py)", "$defs": kinds("puzzles.schema.json", {
     "event": put_kind("An event: unseen, it waits on what it asks, then does it", {
@@ -369,6 +385,9 @@ PUZZLES = {"description": "The puzzles part (makerkit/parts/puzzles.py)", "$defs
             "any": boolean("Any one of its flags, not all"),
             "cleared": {"description": "A room's enemies all beaten: true (its own room) or a room's name",
                         "type": ["boolean", "string", "integer"]},
+            "beaten": {"description": "No foe left of a part of the room, a box: none in it, and none that was put "
+                                      "there gone after Link", "type": "array", "items": {"type": "number"},
+                       "minItems": 4, "maxItems": 6},
             "inside": {"description": "Link inside a box: [x0, z0, x1, z1] (from the floor up) or [x0, y0, z0, x1, "
                                       "y1, z1]", "type": "array", "items": {"type": "number"}, "minItems": 4,
                        "maxItems": 6},
@@ -380,9 +399,12 @@ PUZZLES = {"description": "The puzzles part (makerkit/parts/puzzles.py)", "$defs
             "at": POS, "seconds": number("How long it lasts", default=puzzles.LOOK_SECONDS)}, ["at"])),
         "cutscene": string("A cutscene of the project's played as it happens, by its name (never with a look)"),
         "every": boolean("Every time its condition comes to hold again (else once)")}),
-    "switch": put_kind("A floor switch (Obj_Switch)", {
-        "flag": switch("Its switch flag"), "mode": enum("Once, toggled or held down", puzzles.SWITCH_MODES, "once"),
-        "big": boolean("The big one")}, ["flag"]),
+    "switch": put_kind("A switch (Obj_Switch)", {
+        "type": enum("On the floor, stepped on; a crystal, set by anything that strikes it; or an eye, by an arrow",
+                     puzzles.SWITCH_TYPES, "floor"),
+        "flag": switch("Its switch flag"),
+        "mode": enum("Once, toggled or held down (a floor switch's alone)", puzzles.SWITCH_MODES, "once"),
+        "big": boolean("The big floor switch, for a Goron's pound")}, ["flag"]),
     "chest": put_kind("A chest (En_Box; one of the project's items: the runtime's chest of it, En_Maker_Item's)", {
         "item": ref(C + "item", "What it holds: one of the game's by its get-item name (GI_RUPEE_RED, "
                                 "GI_KEY_SMALL...), or one of the project's \"items\" by its id or name"),
@@ -531,7 +553,9 @@ CREATURE = {
     "touch": integer("The damage of bumping into it (16 a heart)", *creatures.TOUCH[1:], creatures.TOUCH[0]),
     "drop": enum("What it leaves", creatures.DROPS, "a_bit_of_everything"),
     "hops": boolean("It goes in hops"), "steady": boolean("A blow doesn't stop what it's doing"),
-    "bursts": boolean("It goes up in an explosion"), "lens": boolean("Seen only with the Lens of Truth")}
+    "bursts": boolean("It goes up in an explosion"), "lens": boolean("Seen only with the Lens of Truth"),
+    "catches": boolean("A guard: it doesn't fight Link, it sees him and he's back where he came into the scene"),
+    **PATH}
 PHASE = obj("A phase of the fight", {
     "from": number("The share of its health it starts at (the first 1.0)", 0, 1),
     "order": enum("Dealt in turn or at random", boss.ORDERS, "turn"),
@@ -751,6 +775,9 @@ PROJECT = obj("A Zelda maker project (maker/README.md, \"The project file\")", {
         string("A kept flag's name"),
         obj("A flag", {"name": string("Its name"), "cycle": boolean("For the cycle only")}, ["name"])]}),
     "start": entrance("The project's way in"),
+    "begin": enum("How a new file of its game begins: with the game's own opening, at the project's start (what's done in "
+                  "it kept as Link goes on), or in Clock Town, past the opening", list(project.BEGINS), "game"),
+    "clock": enum("Whether the game's clock goes on in its scenes, or time stands still there", list(project.CLOCKS), "runs"),
     "scenes": array("Its scenes", ref("#/$defs/scene")),
     "places": array("Changes to the game's own rooms", ref("places.schema.json#/$defs/place")),
     "talks": ref("people.schema.json#/$defs/talks"),

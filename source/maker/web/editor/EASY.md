@@ -38,8 +38,8 @@ same project format, makerkit and checks: simple mode is a new face, and advance
    on the part itself: a small marker with one plain sentence and, where the fix is plain, a "Fix it" button.
 7. **Limits you can see.** Each room's fullness (the memory meter) is a bar on its tile, green to red; a part that
    won't fit says why in the palette.
-8. **A guided start.** The game file (the ROM) in two clicks with what it's for, then a blank dungeon or an example
-   with a picture, then a short tour that makes a tiny dungeon (round 2).
+8. **A guided start.** The maker's copies of the games first, each time it opens (README.md, "The opening"), then the
+   tour that makes a tiny dungeon, a blank one, one of the games' own, or an example with a picture.
 9. **Advanced keeps everything.** The top bar's menu switches to advanced mode: today's editor, the tree, every field.
    Nothing a maker can do now is lost, and both modes write the same project.
 10. **A Zelda look, in our own hand: The temple and the map.** Friendly, bold and clear, with big targets, light and
@@ -74,8 +74,8 @@ same project format, makerkit and checks: simple mode is a new face, and advance
     +--------------------------------------------------------------------------------------------------+
 
 - **Top bar.** The menu ([=], in four groups, each line a picture, its name and a few words, the keys on the right:
-  New, Open, Save, Save as; Examples, Take the tour; Your project, Your copy of the game; Advanced mode, Light or dark,
-  Sound), the project's name, Undo and Redo, Map, the hints light, the speaker, Help, Play, Build.
+  New, Open, Save, Save as, Save as a ROM; Examples, The games' dungeons, Take the tour; Your project, Your copies of the
+  games, Controls; Advanced mode, Light or dark, The menus' look, Sound), the project's name, Undo and Redo, Map, the hints light, the speaker, Help, Play, Build.
 - **The palette.** Categories as pictures; the chosen one's parts as tiles (picture and name), recent parts first.
   Choose a part, then click (or drag) on the room to put it; Shift keeps putting; Escape stops.
 - **Ground tools.** Floor (at a height: steps up and down), Raise, Lower, Pit, Water, Stairs, Slope, Wall, Exit (a way
@@ -91,7 +91,8 @@ same project format, makerkit and checks: simple mode is a new face, and advance
 - **Map.** The dungeon from above: rooms dragged into place, a door drawn from one room's wall to the next, a lock put
   on it by connecting a key or a switch, the start point, and the doors in Termina that lead in.
 - **Hints.** The check's problems as a count in the top bar; each in plain words on the part it's about.
-- **Build.** Makes the game file (the patch) and says what to do with it; test-play in the editor is phase 5.
+- **Build.** Makes the game: how a new file of it begins, Save as a ROM (the whole game, for an emulator), Save a file to
+  share (the patch), and Play right here.
 
 ## The words
 
@@ -115,8 +116,10 @@ same project format, makerkit and checks: simple mode is a new face, and advance
 | a boss's health and pause | how hard it is: Easy, Normal, Hard; Custom when its numbers are none of them |
 | place | a door in Termina (into your dungeon), a change in Termina |
 | item (the project's) | item |
-| runtime, patch, BPS | your game file |
-| ROM | your copy of the game |
+| patch, BPS | your game file; Save a file to share |
+| the built ROM | a ROM (what emulators call it): Save as a ROM |
+| the player's own ROM | your copy of the game |
+| `begin`, `clock` | how your game begins; time goes by, or stands still |
 | meter: heap, objects | room fullness |
 | check, diagnostics | hints |
 | (a guided start) | the tour, "Make your first dungeon", in steps ("2 of 7"); Show me (Help's spotlight on a tool) |

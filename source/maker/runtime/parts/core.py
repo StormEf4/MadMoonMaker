@@ -8,6 +8,34 @@ project's scene and room files, the message lookup's hook, and the place module'
 import re
 import sys
 
+# Every item of the game's Link can be given (its get-item table's, z_player.c), but its maps and compasses, tied to its
+# own dungeons, a skull token (counted for its own houses) and what's stolen and bought back. What fills a bottle (a
+# potion alone, a fish, a big poe) needs an empty one
+GETS = [
+    "GI_RUPEE_GREEN", "GI_RUPEE_BLUE", "GI_RUPEE_10", "GI_RUPEE_RED", "GI_RUPEE_PURPLE", "GI_RUPEE_SILVER",
+    "GI_RUPEE_HUGE", "GI_WALLET_ADULT", "GI_WALLET_GIANT", "GI_RECOVERY_HEART", "GI_HEART_PIECE",
+    "GI_HEART_CONTAINER", "GI_MAGIC_JAR_SMALL", "GI_MAGIC_JAR_BIG", "GI_BOMBS_1", "GI_BOMBS_5", "GI_BOMBS_10",
+    "GI_BOMBS_20", "GI_BOMBS_30", "GI_BOMB_BAG_20", "GI_BOMB_BAG_30", "GI_BOMB_BAG_40", "GI_BOMBCHUS_1",
+    "GI_BOMBCHUS_5", "GI_BOMBCHUS_10", "GI_BOMBCHUS_20", "GI_POWDER_KEG", "GI_DEKU_STICKS_1", "GI_DEKU_NUTS_1",
+    "GI_DEKU_NUTS_5", "GI_DEKU_NUTS_10", "GI_MAGIC_BEANS", "GI_ARROWS_10", "GI_ARROWS_30", "GI_ARROWS_40",
+    "GI_ARROWS_50", "GI_QUIVER_30", "GI_QUIVER_40", "GI_QUIVER_50", "GI_ARROW_FIRE", "GI_ARROW_ICE",
+    "GI_ARROW_LIGHT", "GI_SHIELD_HERO", "GI_SHIELD_MIRROR", "GI_SWORD_KOKIRI", "GI_SWORD_RAZOR",
+    "GI_SWORD_GILDED", "GI_SWORD_GREAT_FAIRY", "GI_HOOKSHOT", "GI_LENS_OF_TRUTH", "GI_PICTOGRAPH_BOX",
+    "GI_OCARINA_OF_TIME", "GI_BOMBERS_NOTEBOOK", "GI_BOTTLE", "GI_POTION_RED_BOTTLE", "GI_MILK_BOTTLE",
+    "GI_CHATEAU_BOTTLE", "GI_GOLD_DUST", "GI_POTION_RED", "GI_POTION_GREEN", "GI_POTION_BLUE", "GI_FAIRY",
+    "GI_MILK", "GI_CHATEAU", "GI_FISH", "GI_BUG", "GI_POE", "GI_BIG_POE", "GI_SPRING_WATER",
+    "GI_HOT_SPRING_WATER", "GI_ZORA_EGG", "GI_MUSHROOM", "GI_SEAHORSE", "GI_HYLIAN_LOACH", "GI_MASK_DEKU",
+    "GI_MASK_GORON", "GI_MASK_ZORA", "GI_MASK_FIERCE_DEITY", "GI_MASK_CAPTAIN", "GI_MASK_GIANT",
+    "GI_MASK_ALL_NIGHT", "GI_MASK_BUNNY", "GI_MASK_KEATON", "GI_MASK_GARO", "GI_MASK_ROMANI",
+    "GI_MASK_CIRCUS_LEADER", "GI_MASK_POSTMAN", "GI_MASK_COUPLE", "GI_MASK_GREAT_FAIRY", "GI_MASK_GIBDO",
+    "GI_MASK_DON_GERO", "GI_MASK_KAMARO", "GI_MASK_TRUTH", "GI_MASK_STONE", "GI_MASK_BREMEN", "GI_MASK_BLAST",
+    "GI_MASK_SCENTS", "GI_MASK_KAFEIS_MASK", "GI_MOONS_TEAR", "GI_DEED_LAND", "GI_DEED_SWAMP", "GI_DEED_MOUNTAIN",
+    "GI_DEED_OCEAN", "GI_ROOM_KEY", "GI_LETTER_TO_MAMA", "GI_LETTER_TO_KAFEI", "GI_PENDANT_OF_MEMORIES",
+    "GI_REMAINS_ODOLWA", "GI_REMAINS_GOHT", "GI_REMAINS_GYORG", "GI_REMAINS_TWINMOLD", "GI_TINGLE_MAP_CLOCK_TOWN",
+    "GI_TINGLE_MAP_WOODFALL", "GI_TINGLE_MAP_SNOWHEAD", "GI_TINGLE_MAP_ROMANI_RANCH", "GI_TINGLE_MAP_GREAT_BAY",
+    "GI_TINGLE_MAP_STONE_TOWER",
+]
+
 SCENES = 4  # mod_maker.h's MOD_MAKER_SCENES
 SPAWNS = 32  # MOD_MAKER_SPAWNS: all an entrance's 5 bits of spawn have (tools/scenekit.py's SPAWNS_MAX)
 # The maker's flags (MOD_MAKER_FLAGS_KEEP, _CYCLE): every place flag of the save's (64 kept, 64 for the cycle) left
@@ -30,13 +58,20 @@ ROW_NEW_MODULE = (r'    // [^\n]*\n    MOD_MODULE\("maker"\)\n        MODHOOK_AT
                   r'MODHOOK_AT\(onCycleReset, ModMaker_OnCycleReset\),\n        MODHOOK_AT\(frameWorld, '
                   r'ModMaker_UpdateWorld\),\n')
 ROW = ("    // The Zelda maker's runtime (mod_maker.h): a project's pool read and the maker's scenes pointed at its own, as\n"
-       "    // the first scene is entered, and a test build's start taken there (onSceneEnter, before its file is read); a\n"
+       "    // the first scene is entered, and a test build's start taken there (onSceneEnter, before its file is read), or\n"
+       "    // a file's that begins in the project (one opened, onFileLoad, or a new cycle, onCycleReset), its progress kept\n"
+       "    // as Link goes on (post); what a new file has past the game's opening (onNewFile); the moon fallen in a test\n"
+       "    // build, whose file isn't in the flash (onMoonCrashBefore, onMoonCrashAfter); a\n"
        "    // scene's place records registered as the place module's lines, before the place module's row finds them\n"
        "    // (onSceneStart); the live block written every frame of Play (post, in stopped time too, and drawHud, while\n"
        "    // the game is paused too)\n"
        "    MOD_MODULE(\"maker\")\n"
        "        MODHOOK_AT(onSceneStart, ModMaker_OnSceneStart), MODHOOK_AT(post, ModMaker_Post),\n"
-       "        MODHOOK_AT(drawHud, ModMaker_DrawHud), MODHOOK_AT(onSceneEnter, ModMaker_OnSceneEnter),\n")
+       "        MODHOOK_AT(drawHud, ModMaker_DrawHud), MODHOOK_AT(onSceneEnter, ModMaker_OnSceneEnter),\n"
+       "        MODHOOK_AT(onNewFile, ModMaker_OnNewFile), MODHOOK_AT(onFileLoad, ModMaker_OnFileLoad),\n"
+       "        MODHOOK_AT(onCycleReset, ModMaker_OnCycleReset),\n"
+       "        MODHOOK_AT(onMoonCrashBefore, ModMaker_OnMoonCrashBefore),\n"
+       "        MODHOOK_AT(onMoonCrashAfter, ModMaker_OnMoonCrashAfter),\n")
 
 FIND_OLD = """s32 ModHooks_FindMessage(PlayState* play, u16 textId) {
     // No text bank of a mod's own yet: the game's table
@@ -104,7 +139,7 @@ FLAG_ROWS = ("// Written by maker/runtime/parts/core.py: the maker's flags' plac
 # The play test's maker routes' parts (tools/playtest/route_parts/: maker.py, the helpers every part's route uses and the
 # core's route, maker_core; maker_rooms.py; maker_start.py, a test build's start, maker_start; maker_smoke.py, the
 # smoke test's route, maker_smoke)
-ROUTE_PARTS = ["maker.py", "maker_rooms.py", "maker_start.py", "maker_smoke.py"]
+ROUTE_PARTS = ["maker.py", "maker_begin.py", "maker_rooms.py", "maker_start.py", "maker_smoke.py"]
 
 
 def commands(kit):

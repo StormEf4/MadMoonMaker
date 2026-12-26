@@ -6,7 +6,8 @@
 // and where a door leads (the project's scenes and their spawns) and whether it's the way back out.
 import { html, useEffect, useMemo, useRef, useState } from "../lib/html.js";
 import { get, join } from "../lib/pointer.js";
-import { useRom } from "../app/rom.js";
+import { askForCopy } from "../app/copies.js";
+import { skippedKept, useRom } from "../app/rom.js";
 import { useProblems } from "../checks.js";
 import { NumberInput, PICKERS, Row, SchemaForm, Select } from "../forms/index.js";
 import { ProblemList } from "../forms/inputs.js";
@@ -152,11 +153,9 @@ export function RomNeeded({ state }) {
   return html`<div class="map-rom-needed">
     <p><b>The game's rooms are read from your own ROM.</b> Choose it to see this room from above and click where the
       place goes. It stays in this browser: nothing is uploaded.</p>
-    <${Button} kind="primary" icon="chip" disabled=${state === "checking"} onClick=${() => {
-      const input = document.getElementById("rom-file");
-      if (input) input.click();
-    }}>${state === "checking" ? "Checking the ROM..." : state === "bad" ? "Not that ROM: choose again" :
-      "Choose your ROM"}<//>
+    <${Button} kind="primary" icon="chip" disabled=${state === "checking"} onClick=${askForCopy}>${state ===
+      "checking" ? "Checking the ROM..." : state === "bad" ? "Not that ROM: choose again" : skippedKept() ?
+      "Use the ROM kept here" : "Choose your ROM"}<//>
   </div>`;
 }
 

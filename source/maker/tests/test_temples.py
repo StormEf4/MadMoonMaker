@@ -3,14 +3,15 @@ The game's temples built again of the maker's own parts (maker/README.md, "The g
 Without a ROM: a made-up floor walked, cut, flooded, given pits and slopes. With your ROM (MAKER_ROM: Majora's Mask US
 1.0) and a runtime's manifest (MAKER_RUNTIME, or maker/out/runtime.json): every temple made, checked by makerkit with
 nothing to warn of, held to the schema, and walked on the kit's own grid by this file's rules, not temple.py's: every
-door, stair, chest and switch reached from every way in, nowhere to fall and never come back from, and the whole of it
-played to its boss with the keys and switches it finds, whatever door the small keys are spent on. With MOD_OOT_ROM
-(Ocarina of Time US 1.0) too, that game's as well.
+door, stair, chest and switch reached from every way in, nowhere to fall and never come back from, every guard's beat
+walked, every gate opened by one Link, and the whole of it played to its end with the keys and switches it finds,
+whatever door the small keys are spent on. With MOD_OOT_ROM (Ocarina of Time US 1.0) too, that game's as well.
 
     python3 -m unittest discover -s maker/tests      (from the kit's root; standard library only)
 """
 
 import json
+import math
 import os
 import sys
 import unittest
@@ -31,12 +32,14 @@ OUT_OF_WATER = 14
 SOLID = ("chest", "crate", "torch", "block")
 MS = 8000        # A temple's making, in CPython (about 1 to 3 s)
 # What the meter may say of a temple as big as a project can be: near what there's room for, and still in it
-NEAR = ("meter.rooms", "meter.spawns", "meter.exits")
+NEAR = ("meter.rooms", "meter.spawns", "meter.exits", "meter.scenes", "meter.objects", "meter.collision_nodes")
+FOES = ("enemy", "creature", "boss")
 
 
 def floor(rows, heights, start=(0, 0)):
     room = SimpleNamespace(index=0, read={"water": []})
-    f = T.Floor(room, {(i, j): heights[ch] for j, row in enumerate(rows) for i, ch in enumerate(row) if ch != "."}, "r")
+    cells = {(i, j): heights[ch] for j, row in enumerate(rows) for i, ch in enumerate(row) if ch != "."}
+    f = T.Floor(room, cells, "r", None)
     f.start = start
     return f
 
@@ -114,7 +117,12 @@ class Walk:
         self.grids = {r.name: r.grid for r in self.tr.rooms}
 
     def blocked(self, name):
-        return {tuple(p["cell"]) for p in self.rooms[name].get("put", []) if p["kind"] in SOLID or p.get("solid")}
+        """The cells with something solid on them for good (not a gate, that a switch opens, nor a block that's pushed)"""
+        return {tuple(p["cell"]) for p in self.rooms[name].get("put", []) if p["kind"] in SOLID and not
+                (p["kind"] == "block" and self.gates(name)) or p.get("solid") and "moves_on" not in p}
+
+    def gates(self, name):
+        return {tuple(p["cell"]): p["moves_on"]["switch"] for p in self.rooms[name].get("put", []) if "moves_on" in p}
 
     def exits(self, name):
         r = self.rooms[name]
@@ -134,9 +142,10 @@ class Walk:
         yb = cb.water if cb.water is not None else cb.height(x, z)
         return yb - ya <= (OUT_OF_WATER if ca.water is not None and cb.water is None else HOP)
 
-    def reach(self, name, start, back=False):
-        """The cells Link gets to from one (`back`: gets to it from); the last cell may be an exit's"""
-        blocked, exits = self.blocked(name), self.exits(name)
+    def reach(self, name, start, back=False, shut=()):
+        """The cells Link gets to from one (`back`: gets to it from; `shut`: past none of these); the last cell may be
+        an exit's"""
+        blocked, exits = self.blocked(name) | set(shut), self.exits(name)
         seen, todo = {start}, [start]
         while todo:
             c = todo.pop()
@@ -171,7 +180,9 @@ class Walk:
 
 @unittest.skipUnless(_rom(), "needs your ROM (MAKER_ROM) and a runtime (maker/out)")
 class Temples(unittest.TestCase):
-    GAME, IDS = "mm", ["greatbay", "snowhead", "stonetower", "woodfall"]
+    GAME = "mm"
+    IDS = ["dekupalace", "dekushrine", "graveyard", "greatbay", "ikanacastle", "moon", "oceanspiders", "opening", "pirates",
+           "sakons", "secretshrine", "snowhead", "stonetower", "swampspiders", "well", "woodfall"]
     OOT = None
 
     @classmethod
@@ -253,84 +264,145 @@ class Temples(unittest.TestCase):
                 self.assertGreater(max(abs(x - d["at"][0]), abs(z - d["at"][1])), 200,
                                    f"{a['id']} {r}: a stair by an open way")
 
+    def test_every_guard_walks_its_beat(self):
+        beats = 0
+        for a in self.made.values():
+            for scene in a["project"]["scenes"]:
+                w = Walk(scene)
+                for name, r in w.rooms.items():
+                    for p in r.get("put", []):
+                        if "path" in p:
+                            beats += 1
+                            points = [p["cell"], *p["path"], *([p["cell"]] if p.get("round") else [])]
+                            for m, n in zip(points, points[1:]):
+                                with self.subTest(temple=a["id"], room=name, guard=p["cell"], way=(m, n)):
+                                    self.assertNotEqual(m, n)
+                                    self.straight(w, name, m, n)
+        self.assertGreater(beats, 3)
+
+    def straight(self, w, name, m, n):
+        """Floor, with no more than a step from cell to cell, all along the straight line between two cells' middles"""
+        steps, was = 8 * max(abs(n[0] - m[0]), abs(n[1] - m[1])), tuple(m)
+        for k in range(1, steps + 1):
+            c = tuple(math.floor(m[i] + 0.5 + (n[i] - m[i]) * k / steps) for i in (0, 1))
+            if c != was:
+                self.assertIn(c, w.grids[name].cells)
+                self.assertTrue(w.step(name, was, c) and w.step(name, c, was), f"{was} to {c}")
+                was = c
+
+    def test_every_gate_is_opened_by_one_link(self):
+        for a in self.made.values():
+            for scene in a["project"]["scenes"]:
+                w = Walk(scene)
+                for name, r in w.rooms.items():
+                    gates = w.gates(name)
+                    if gates:
+                        with self.subTest(temple=a["id"], room=name):
+                            self.gates(w, name, r, gates)
+
+    def gates(self, w, name, r, gates):
+        start = next((tuple(c) for _, es in w.ways() for n, c in es if n == name), None) or \
+            next(tuple(s["cell"]) for s in w.scene["spawns"] if s["room"] == name)
+        flags, was = set(), None
+        while flags != was:
+            was, seen = set(flags), w.reach(name, start, shut=[c for c, flag in gates.items() if flag not in flags])
+            foes = [(p["cell"], tuple(p["cell"]) in seen) for p in r["put"] if p["kind"] in FOES]
+            for p in r["put"]:
+                if p["kind"] == "switch" and tuple(p["cell"]) in seen:
+                    flags.add(p["flag"])
+                area = (p.get("when") or {}).get("beaten")
+                if area:
+                    x0, z0 = (area[k] / 60 - r["at"][k] / 60 for k in (0, 1))
+                    x1, z1 = (area[k + 2] / 60 - r["at"][k] / 60 for k in (0, 1))
+                    self.assertTrue(any(x0 <= i < x1 and z0 <= j < z1 for (i, j), _ in foes))
+                    if all(there for (i, j), there in foes if x0 <= i < x1 and z0 <= j < z1):
+                        flags.add(p["then"]["set"]["switch"])
+        self.assertEqual({flag for flag in gates.values() if flag not in flags}, set())
+
     def test_every_one_can_be_finished(self):
         for a in self.made.values():
-            for n, scene in enumerate(a["project"]["scenes"]):
-                self.play(scene, last=n == len(a["project"]["scenes"]) - 1)
+            with self.subTest(temple=a["id"]):
+                self.play(a["project"])
 
-    def play(self, scene, last):
-        """Every order of the small keys: each comes to all the rooms, or to a door it still has a key for"""
-        rooms_ = {r["name"]: r for r in scene["rooms"]}
-        links = []
-        for r in scene["rooms"]:
-            for b in r["legend"].values():
-                if isinstance(b, dict) and isinstance(b.get("exit"), dict) and b["exit"]["scene"] == scene["name"]:
-                    links.append((r["name"], scene["spawns"][b["exit"]["spawn"]]["room"]))
+    def play(self, project):
+        """Every order of the small keys: each comes to all the rooms of all its scenes, or to a door it still has a key
+        for (a scene counts its own, and has its own switch flags)"""
+        rooms_ = {(s["name"], r["name"]): r for s in project["scenes"] for r in s["rooms"]}
+        spawns = {s["name"]: s["spawns"] for s in project["scenes"]}
+        doors = [(s["name"], d) for s in project["scenes"] for d in s["doors"]]
+        links = [(at, (b["exit"]["scene"], spawns[b["exit"]["scene"]][b["exit"]["spawn"]]["room"]))
+                 for at, r in rooms_.items() for b in r["legend"].values()
+                 if isinstance(b, dict) and isinstance(b.get("exit"), dict) and b["exit"].get("scene") in spawns]
+        first = project["scenes"][0]["name"]
         todo, done = [frozenset()], set()
         while todo:
             opened = todo.pop()
             if opened in done:
                 continue
             done.add(opened)
-            seen, flags, keys, boss, closed = {scene["spawns"][0]["room"]}, set(), 0, False, []
+            seen, flags, boss = {(first, spawns[first][0]["room"])}, set(), set()
             size = None
             while size != (len(seen), len(flags)):
                 size = (len(seen), len(flags))
-                keys, closed = 0, []
-                for name in list(seen):
-                    puts = rooms_[name].get("put", [])
-                    beaten = any(p["kind"] in ("enemy", "creature", "boss") for p in puts)
+                keys, closed = {}, []
+                for at in list(seen):
+                    scene, puts = at[0], rooms_[at].get("put", [])
+                    beaten = any(p["kind"] in FOES for p in puts)
                     for p in puts:
                         there = p.get("appear")
                         if p["kind"] == "chest" and (there is None or there == "cleared" and beaten or
-                                                     isinstance(there, dict) and there["switch"] in flags):
-                            keys += p["item"] == "GI_KEY_SMALL"
-                            boss = boss or p["item"] == "GI_KEY_BOSS"
-                        elif p["kind"] == "switch":
-                            flags.add(p["flag"])
-                        elif p["kind"] == "torch" and p.get("lit") == "sets_switch":
-                            flags.add(p["flag"])
-                        elif p["kind"] == "thing" and isinstance(p.get("flag"), dict):
-                            flags.add(p["flag"]["switch"])
-                        elif p["kind"] == "event" and (beaten or "cleared" not in p.get("when", {})):
-                            flags.add(p["then"]["set"]["switch"])
-                for x, y in links:
-                    if x in seen:
-                        seen.add(y)
-                for k, d in enumerate(scene["doors"]):
-                    x, y = d["rooms"]
+                                                     isinstance(there, dict) and (scene, there["switch"]) in flags):
+                            keys[scene] = keys.get(scene, 0) + (p["item"] == "GI_KEY_SMALL")
+                            if p["item"] == "GI_KEY_BOSS":
+                                boss.add(scene)
+                        elif p["kind"] == "switch" or p["kind"] == "torch" and p.get("lit") == "sets_switch":
+                            flags.add((scene, p["flag"]))
+                        elif p["kind"] in ("thing", "creature") and isinstance(p.get("flag"), dict):
+                            flags.add((scene, p["flag"]["switch"]))
+                        elif p["kind"] == "event" and (beaten or "cleared" not in p.get("when", {})) and \
+                                all((scene, f["switch"]) in flags for f in p.get("when", {}).get("flags", [])):
+                            flags.add((scene, p["then"]["set"]["switch"]))
+                seen |= {y for x, y in links if x in seen}
+                for k, (scene, d) in enumerate(doors):
+                    x, y = ((scene, r) for r in d["rooms"])
                     if (x in seen) == (y in seen):
                         continue
                     lock = d.get("lock")
                     if d["kind"] == "boss":
-                        go = boss and y in seen
+                        go = scene in boss and y in seen
                     elif isinstance(lock, dict) and "key" in lock:
                         go = k in opened
                         if not go:
                             closed.append(k)
                     elif isinstance(lock, dict):
-                        go = lock["switch"] in flags or x in seen
+                        go = (scene, lock["switch"]) in flags or x in seen
                     elif lock == "clear":
-                        go = x in seen or any(p["kind"] in ("enemy", "creature", "boss") for p in rooms_[y].get("put", []))
+                        go = x in seen or any(p["kind"] in FOES for p in rooms_[y].get("put", []))
                     else:
                         go = True
                     if go:
                         seen |= {x, y}
             if closed:
-                self.assertGreater(keys, len(opened), f"{scene['name']}: no key left at doors {closed}, {sorted(opened)} "
-                                                      "opened")
+                for scene in {doors[k][0] for k in closed}:
+                    self.assertGreater(keys.get(scene, 0), sum(doors[k][0] == scene for k in opened),
+                                       f"{scene}: no key left at doors {closed}, {sorted(opened)} opened")
                 todo += [opened | {k} for k in closed]
             else:
-                self.assertEqual(set(rooms_) - seen, set(), f"{scene['name']}: rooms never reached")
-        if last:
-            self.assertTrue(any(p["kind"] == "boss" for p in rooms_["lair"]["put"]))
+                self.assertEqual(set(rooms_) - seen, set(), "rooms never reached")
+                for at in seen:
+                    for p in rooms_[at].get("put", []):
+                        if p["kind"] == "chest" and isinstance(p.get("appear"), dict):
+                            self.assertIn((at[0], p["appear"]["switch"]), flags, f"{at}: a chest that never appears")
+        lairs = [r for (_, name), r in rooms_.items() if name == "lair"]
+        self.assertTrue(all(any(p["kind"] == "boss" for p in r["put"]) for r in lairs))
 
 
 @unittest.skipUnless(_rom() and Path(os.environ.get("MOD_OOT_ROM") or "-").exists(),
                      "needs your ROMs (MAKER_ROM, and MOD_OOT_ROM: Ocarina of Time US 1.0) and a runtime (maker/out)")
 class OcarinasTemples(Temples):
     GAME, OOT = "oot", os.environ.get("MOD_OOT_ROM")
-    IDS = ["dekutree", "dodongos", "fire", "forest", "ganons", "jabujabu", "shadow", "spirit", "water"]
+    IDS = ["bottomwell", "dampesgrave", "dekutree", "dodongos", "escape", "fire", "forest", "ganons", "gerudotraining",
+           "hideout", "icecavern", "jabujabu", "royaltomb", "shadow", "spirit", "water"]
 
     def test_none_without_its_rom(self):
         with self.assertRaises(MakerError) as e:

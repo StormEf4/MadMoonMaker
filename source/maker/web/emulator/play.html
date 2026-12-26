@@ -7,7 +7,8 @@
 <!--
   The host page (maker/web/editor/README.md, "Test-play"): EmulatorJS (data/, written here by maker/web/emulator.py)
   for one ROM, given by its parent page with postMessage, never fetched. host.js says the contract. Nothing of the game
-  is kept, no saves in the browser: only the keys and the sound as the player set them. The game on black; its one line of words in the night frame's ink
+  is kept, no saves in the browser: only the sound as the player set it (the controls are kept by the editor's
+  src/play/input.js). The game on black; its one line of words in the night frame's ink
   (editor/src/ui/theme.css's --night-ink), as the play views round it are.
 -->
 <style>
@@ -20,6 +21,6 @@
 <body>
 <div id="game"></div>
 <div id="wait">Waiting for the game...</div>
-<script src="host.js"></script>
+<script type="module" src="host.js"></script>
 </body>
 </html>

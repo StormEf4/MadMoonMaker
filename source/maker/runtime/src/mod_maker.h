@@ -165,6 +165,13 @@ typedef struct ModMakerScene {
     /* 0xB */ u8 pad[5];
 } ModMakerScene; // size = 0x10
 
+// How a new file of the game begins (the header's `begin`; makerkit's "begin")
+#define MOD_MAKER_BEGIN_GAME 0 // As the game's own does, with its opening: the project is where its places have it
+#define MOD_MAKER_BEGIN_HERE 1 // At the project's start: a file opened, and a new cycle (the Song of Time's, or after
+                               // the moon fell). What's done in the project's scenes is kept in the flash as Link goes on
+#define MOD_MAKER_BEGIN_TOWN 2 // Past the game's opening: South Clock Town at the first day's dawn, with what Link has
+                               // by then (the ocarina, the Song of Time, the Song of Healing, the Deku Mask)
+
 typedef struct ModMakerHeader {
     /* 0x000 */ u32 magic;   // MOD_MAKER_MAGIC
     /* 0x004 */ u16 format;  // MOD_MAKER_FORMAT
@@ -178,7 +185,7 @@ typedef struct ModMakerHeader {
     /* 0x08C */ u16 testStart; // A test build's start (an entrance): the game boots straight in (0: none, the shared
                                // build's: it boots to the title as ever). Never in a build that's shared
     /* 0x08E */ u8 testFlags;  // MOD_MAKER_TEST_* (none yet: 0)
-    /* 0x08F */ u8 pad2;
+    /* 0x08F */ u8 begin;      // How a new file begins: MOD_MAKER_BEGIN_*
     /* 0x090 */ ModMakerTable table[MOD_MAKER_TABLES];
     /* 0x190 */ u8 reserved[0x70];
 } ModMakerHeader; // size = 0x200
@@ -307,9 +314,16 @@ void ModMaker_Flag(const ModMakerFlag* flag, struct ModBossFlag* out);
 s32 ModMaker_FlagGet(struct PlayState* play, const ModMakerFlag* flag);
 void ModMaker_FlagPut(struct PlayState* play, const ModMakerFlag* flag, s32 on);
 
-// The dispatcher's (z_mod_hooks.c): the header read and the scenes pointed at the pool's, and a test build's start
-// taken (onSceneEnter); a scene's place records registered (onSceneStart, before the place module's); the live block
-// written (post and drawHud); a project's message found (ModHooks_FindMessage)
+// The dispatcher's (z_mod_hooks.c): what a new file begins with (onNewFile); a file opened (onFileLoad), a cycle over
+// (onCycleReset) and the moon fallen in a test build (onMoonCrashBefore, _After); the header read and the scenes pointed
+// at the pool's, a test build's start taken, and a file's that begins in the project (onSceneEnter); a scene's place
+// records registered (onSceneStart, before the place module's); the live block written (post and drawHud), and such a
+// file's progress kept (post); a project's message found (ModHooks_FindMessage)
+void ModMaker_OnNewFile(void);
+void ModMaker_OnFileLoad(void);
+void ModMaker_OnCycleReset(void);
+void ModMaker_OnMoonCrashBefore(void);
+void ModMaker_OnMoonCrashAfter(void);
 void ModMaker_OnSceneEnter(void);
 void ModMaker_OnSceneStart(struct PlayState* play);
 void ModMaker_Post(struct PlayState* play, struct Player* player);

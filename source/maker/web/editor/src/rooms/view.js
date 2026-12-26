@@ -21,8 +21,8 @@ import { useMode } from "../mode.js";
 import { RIcon } from "./icons.js";
 import { BoxRoomFields, BrushList, Fold, GridRoomFields, Looks, Spawns } from "./panel.js";
 import { PIECE_KINDS, PIECE_NOTES, PIECE_WORDS, SOLID, THING_ORDER, THING_WORDS, brushWords, cellMiddle,
-         cellOfMessage, cellSentence, gridOf, heightIn, isCell, newThing, resized, spawnHere, thingWords, words }
-  from "./model.js";
+         cellOfMessage, cellSentence, gridOf, isCell, newThing, resized, spawnHere, thingWords, words } from "./model.js";
+import { carried, turnedTo } from "./movers.js";
 
 // What the maker chose last, kept from room to room
 const prefs = { tool: "paint", layout: "both", scope: "room", side: true };
@@ -193,17 +193,10 @@ function Editor({ ptr, si, ri }) {
     setMarked(null);
   };
   A.cells = (cells, label) => store.set(join(ptr, "cells"), cells, label);
-  A.floorY = (cell) => (cell ? heightIn(gridOf(A.room).cells, A.room.legend || {}, cell[0], cell[1]) : null);
   A.move = (p, m) => {
     const v = store.get(p);
     if (!v || typeof v !== "object") return;
-    let next = null;
-    if (m.cell && Array.isArray(v.cell)) next = { ...v, cell: m.cell };
-    else if (Array.isArray(v.pos)) {
-      const a = A.floorY(m.from), b = A.floorY(m.cell);
-      next = { ...v, pos: [v.pos[0] + m.dx, v.pos[1] + (a !== null && b !== null ? b - a : 0), v.pos[2] + m.dz] };
-    } else if (Array.isArray(v.at)) next = { ...v, at: [v.at[0] + m.dx, v.at[1] + m.dz] };
-    else if (m.cell) next = { ...v, cell: m.cell };
+    const next = carried(A.room, v, m);
     if (next) store.set(p, next, "move " + (v.piece ? words(v.piece) : v.kind ? words(v.kind) : "a spawn"));
   };
   A.place = ({ cell, x, z, shift }) => {
@@ -248,7 +241,7 @@ function Editor({ ptr, si, ri }) {
     const p = currentSelection();
     if (!A.deletable(p)) return false;
     const v = store.get(p);
-    store.set(join(p, "yaw"), (((typeof v.yaw === "number" ? v.yaw : 0) + deg) % 360 + 360) % 360, "turn it");
+    store.set(p, turnedTo(A.room, v, deg), "turn it");
     return true;
   };
   A.nudge = (dc, dr) => {

@@ -16,7 +16,18 @@
 #define EN_MAKER_THING_MOTION_LIFT 6   // Up from its spot and down again: radius how high
 #define EN_MAKER_THING_MOTION_ROCK 7   // Rocks from side to side: radius how far, degrees
 #define EN_MAKER_THING_MOTION_FACE 8   // Turns to face Link: speed its turn a frame at most
-#define EN_MAKER_THING_MOTION_MAX 9
+#define EN_MAKER_THING_MOTION_PATH 9   // From point to point of its scene's path: speed in tenths of a unit a frame
+#define EN_MAKER_THING_MOTION_MAX 10
+
+// What it does while its `on` flag is set (and back again as it's cleared): a gate, a bridge, a floor that comes up
+#define EN_MAKER_THING_ON_NOTHING 0
+#define EN_MAKER_THING_ON_UP 1     // Up by `far`, as the game's bars go
+#define EN_MAKER_THING_ON_DOWN 2   // Down by it
+#define EN_MAKER_THING_ON_ASIDE 3  // To its left (the way it faces)
+#define EN_MAKER_THING_ON_AHEAD 4  // The way it faces
+#define EN_MAKER_THING_ON_GONE 5   // It isn't there
+#define EN_MAKER_THING_ON_START 6  // Its motion goes (until then it's still)
+#define EN_MAKER_THING_ON_MAX 7
 
 // What touching it does
 #define EN_MAKER_THING_TOUCH_NONE 0
@@ -60,18 +71,28 @@ typedef struct ModMakerThingRec {
     /* 0x1F */ u8 start;      // Where in its motion it starts (of 256): two that aren't in step
     /* 0x20 */ s16 stretch[3]; // Its width, height and depth, hundredths of its size
     /* 0x26 */ s16 lean[2];   // Its turns about x and z, binary angles
-    /* 0x2A */ u8 pad[6];
-} ModMakerThingRec; // size = 0x30
+    /* 0x2A */ u8 onDoes;     // EN_MAKER_THING_ON_*
+    /* 0x2B */ u8 round;      // MOTION_PATH: round from its last point to its first (else back the way it came)
+    /* 0x2C */ ModMakerFlag on;
+    /* 0x30 */ s16 far;       // How far ON_UP to ON_AHEAD take it
+    /* 0x32 */ u16 path;      // MOTION_PATH's: one of its scene's paths
+} ModMakerThingRec; // size = 0x34
 
 typedef struct EnMakerThing {
     /* 0x000 */ DynaPolyActor dyna;
     /* 0x15C */ ModMakerThingRec rec; // Its record, read at Init (its params the record's index)
-    /* 0x18C */ s16 angle;            // Where its bob or circle is
-    /* 0x18E */ u8 touching;          // Link is touching it now (its effect happens once a touch)
-    /* 0x18F */ u8 hidden;            // Not there: its `need` flag isn't set
-    /* 0x190 */ s32 touches;          // Times Link has touched it (read by the play test)
-    /* 0x194 */ s16 struck;           // Times it's been hit
-    /* 0x196 */ s16 hitWait;          // Frames until it can be hit again
+    /* 0x190 */ s16 angle;            // Where its bob or circle is
+    /* 0x192 */ u8 touching;          // Link is touching it now (its effect happens once a touch)
+    /* 0x193 */ u8 hidden;            // Not there: its `need` flag isn't set, or its `on` flag took it away
+    /* 0x194 */ s32 touches;          // Times Link has touched it (read by the play test)
+    /* 0x198 */ s16 struck;           // Times it's been hit
+    /* 0x19A */ s16 hitWait;          // Frames until it can be hit again
+    Vec3f base;                       // Where it was put: its home goes from there as its `on` flag moves it
+    f32 gone;                         // How far its `on` flag has taken it (of rec.far)
+    f32 going;                        // ...and how fast
+    s16 point;                        // MOTION_PATH's next point
+    s8 step;                          // Which way along its path (1, -1)
+    u8 lit;                           // Its `on` flag was set, last it looked
     s16 flash;                        // Frames of its shake left (hit, and still whole)
     s8 solidOn;                       // Its box's collision: MODSOLID_* as ModSolid_Attach answers
     ModMakerModel model;              // Its model (shape 1)

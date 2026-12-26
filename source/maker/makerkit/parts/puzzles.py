@@ -6,6 +6,8 @@ The event, a record of MOD_MAKER_TABLE_EVENTS (ModMakerEventRec), the actor's pa
   {"kind": "event", "pos": [x, y, z],
    "when": {"flags": [FLAG, ...], "any": false,          up to 4 flags: all of them set (or any one, "any": true)
             "cleared": true | "room name",                a room's enemies all beaten (true: the event's own room)
+            "beaten": [x0, z0, x1, z1] | [x0, y0, z0, x1, y1, z1],   no foe left of a part of the room: none in it,
+                                                          and none that was put there gone after Link
             "inside": [x0, z0, x1, z1] | [x0, y0, z0, x1, y1, z1],   Link inside a box (4 numbers: from the floor up)
             "after": seconds},                            what it asks held this long, in a row (20 frames a second)
    "then": {"set": FLAG} | {"clear": FLAG} | {},          what it does to a flag
@@ -21,6 +23,9 @@ nothing in "when", it happens as Link comes into its room ("after" later).
 The game's own pieces, each the game's actor with its params built from its fields (the numbers from the runtime's
 manifest, read from the game's own headers; "flag" a switch flag of the scene, a number or {"switch": n}):
   {"kind": "switch", "flag": n, "mode": "once" | "toggle" | "hold", "big": false}     a floor switch (Obj_Switch)
+  {"kind": "switch", "type": "crystal" | "eye", "flag": n, "mode": "once" | "toggle"}  its crystal, set by anything that
+                                                                                       strikes it, or its eye, by an
+                                                                                       arrow ("on": "wall")
   {"kind": "chest", "item": "GI_RUPEE_RED", "flag": n, "size": "small" | "big",        a chest (En_Box): what it holds by
    "appear": {"switch": n} | "cleared", "falls": false, "yaw": 0}                      the game's get-item name, or one
                                                                                        of the project's own items by
@@ -147,7 +152,9 @@ ENEMIES = {
     "lily_pad": ("ACTOR_EN_RAF", "OBJECT_RAF", {"normal": 0x0F7F}),
 }
 
-# Obj_Switch (z_obj_switch.h): params (flag << 8) | (subtype << 4) | type
+# Obj_Switch (z_obj_switch.h): params (flag << 8) | (subtype << 4) | type. (Its crystal that can be locked on is never
+# made: Init leaves it without its colours' animation, which its Draw reads)
+SWITCH_TYPES = {"floor": "OBJSWITCH_TYPE_FLOOR", "crystal": "OBJSWITCH_TYPE_CRYSTAL", "eye": "OBJSWITCH_TYPE_EYE"}
 SWITCH_MODES = {"once": "OBJSWITCH_SUBTYPE_ONCE", "toggle": "OBJSWITCH_SUBTYPE_TOGGLE", "hold": "OBJSWITCH_SUBTYPE_RESET"}
 # Obj_Syokudai (z_obj_syokudai.h): params (type << 12) | lit 0x800 | (group size << 7) | flag
 TORCH_LIT = {"by_switch": ("OBJ_SYOKUDAI_TYPE_SWITCH_CAUSES_FLAME", 0),
@@ -240,9 +247,9 @@ def choice(item, key, options, default, where):
 def put_event(ctx, item, where):
     rt = ctx.runtime
     when = item.get("when") or {}
-    need(isinstance(when, dict), f"{where}: an event's \"when\" is {{\"flags\": [...], \"cleared\": ..., \"inside\": "
-                                 "[...], \"after\": seconds}", "when")
-    unknown = set(when) - {"flags", "any", "cleared", "inside", "after"}
+    need(isinstance(when, dict), f"{where}: an event's \"when\" is {{\"flags\": [...], \"cleared\": ..., \"beaten\": "
+                                 "[...], \"inside\": [...], \"after\": seconds}", "when")
+    unknown = set(when) - {"flags", "any", "cleared", "beaten", "inside", "after"}
     need(not unknown, f"{where}: an event's \"when\" has no {', '.join(sorted(unknown))}", ["when", min(unknown or [""])])
     bits = 0
     flags = when.get("flags") or []
@@ -258,11 +265,17 @@ def put_event(ctx, item, where):
         bits |= rt.value("EN_MAKER_EVENT_WHEN_CLEARED")
         with at("when", "cleared"):
             room = cleared_room(ctx, when["cleared"], where)
-    box = (0, 0, 0, 0, 0, 0)
+    box = foes = (0, 0, 0, 0, 0, 0)
     if when.get("inside") is not None:
         bits |= rt.value("EN_MAKER_EVENT_WHEN_INSIDE")
         with at("when", "inside"):
             box = inside_box(ctx, when["inside"], where)
+    if when.get("beaten") is not None:
+        need(rt.has("EN_MAKER_EVENT_WHEN_BEATEN"), f"{where}: this runtime has no events that wait for a part of a "
+                                                    "room's foes (build it again)", ["when", "beaten"], "runtime-old")
+        bits |= rt.value("EN_MAKER_EVENT_WHEN_BEATEN")
+        with at("when", "beaten"):
+            foes = inside_box(ctx, when["beaten"], where, "beaten")
     after = int(round(float(when.get("after", 0)) * FRAMES_A_SECOND))
     need(0 <= after <= 0xFFFF, f"{where}: its \"after\" is 0 to {0xFFFF // FRAMES_A_SECOND} seconds", ["when", "after"])
     then = item.get("then") or {}
@@ -307,7 +320,7 @@ def put_event(ctx, item, where):
         need(cs.get("scene") == ctx.scene.name, f"{where}: cutscene {item.get('cutscene')!r} "
              f"happens in scene {cs.get('scene')!r}, not this one", "cutscene", "event.cutscene")
         ctx.at_run_time(rt.actor("ACTOR_EN_MAKER_CUTSCENE"))
-    rec += struct.pack(">B", cutscene)
+    rec += struct.pack(">Bx3h3h", cutscene, *foes)
     index = ctx.record("MOD_MAKER_TABLE_EVENTS", rec)
     return rt.actor("ACTOR_EN_MAKER_EVENT"), index, 0
 
@@ -329,8 +342,8 @@ def _path():
     return report().keys() if report() else []
 
 
-def inside_box(ctx, box, where):
-    need(isinstance(box, (list, tuple)) and len(box) in (4, 6), f"{where}: \"inside\" is [x0, z0, x1, z1] or "
+def inside_box(ctx, box, where, key="inside"):
+    need(isinstance(box, (list, tuple)) and len(box) in (4, 6), f"{where}: \"{key}\" is [x0, z0, x1, z1] or "
                                                                 "[x0, y0, z0, x1, y1, z1]", code="event.inside")
     if len(box) == 4:
         floor = ctx.room.y if ctx.room is not None else 0
@@ -346,9 +359,16 @@ def inside_box(ctx, box, where):
 # ------------------------------------------------------------------------------------------------------------- pieces
 
 def put_switch(ctx, item, where):
-    in_dungeon(ctx, where, "a floor switch")
+    what = choice(item, "type", SWITCH_TYPES, "floor", where)
+    in_dungeon(ctx, where, "a floor switch" if what == "floor" else f"the game's {what} switch")
     mode = choice(item, "mode", SWITCH_MODES, "once", where)
-    kind = "OBJSWITCH_TYPE_FLOOR_LARGE" if item.get("big") else "OBJSWITCH_TYPE_FLOOR"
+    kind = SWITCH_TYPES[what]
+    if what != "floor":
+        need(mode != "hold", f"{where}: only a floor switch is held down (a crystal or an eye is struck once, or on and "
+                             "off)", "mode", "switch-hold")
+        need(not item.get("big"), f"{where}: only a floor switch has a big one", "big", "switch-big")
+    elif item.get("big"):
+        kind = "OBJSWITCH_TYPE_FLOOR_LARGE"
     flag = switch_flag(item.get("flag"), where)
     params = (flag << 8) | (value(ctx, SWITCH_MODES[mode], where) << 4) | value(ctx, kind, where)
     return ctx.runtime.actor("ACTOR_OBJ_SWITCH"), params, ctx.runtime.object("GAMEPLAY_DANGEON_KEEP")
@@ -373,7 +393,8 @@ def put_chest(ctx, item, where):
                                                      "maker/runtime/parts/puzzles.py's CHEST_ITEMS), or one of the "
                                                      "project's items by its id or name", "item", "gi-unknown")
         gi = rt.value(name)
-        need(0 < gi <= 0x7F, f"{where}: {name} can't go in a chest (its number is past the chest's 7 bits)", "item")
+        need(0 < gi <= 0x7F or rt.has("ENBOX_ITEM_HIGH"), f"{where}: this runtime has no chest for {name} (build it "
+                                                          "again)", "item", "runtime-old")
         need(name not in KEY_CHEST_ITEMS or ctx.room is not None, f"{where}: a key ({name}) is put only in a room of "
                                                                   "the project's own scenes (each counts its own "
                                                                   "keys)", "item", "maker-scene-only")
@@ -384,7 +405,7 @@ def put_chest(ctx, item, where):
                                                       "31 (opened is kept for the cycle)", "flag", "chest-flag")
     size = choice(item, "size", ("small", "big", "ornate"), "small", where)
     appear = item.get("appear")
-    raw_z = None
+    plain = {}
     need(size != "ornate" or appear is None, f"{where}: the ornate chest (the game's boss key chest) is there from the "
                                              "start (only a small or big one appears)", "appear")
     if size == "ornate":
@@ -399,7 +420,7 @@ def put_chest(ctx, item, where):
         # Its switch flag is its entry's z rotation (ENBOX_GET_SWITCH_FLAG): a room of the project's scenes only
         need(ctx.room is not None, f"{where}: a chest that appears on a switch flag is put only in a room of the "
                                    "project's own scenes", "appear", "maker-scene-only")
-        raw_z = switch_flag(appear, where, "what it appears on", "appear")
+        plain["z"] = switch_flag(appear, where, "what it appears on", "appear")
         falls = "_FALL" if item.get("falls") else ""
         # (En_Box drops a falling chest from where its entry is: up in the air, as the game's own are)
         if falls and isinstance(item.get("pos"), (list, tuple)) and len(item["pos"]) == 3 and \
@@ -418,12 +439,14 @@ def put_chest(ctx, item, where):
         params -= 0x10000  # (its chest bit the top one: the game's params are signed, a place line's too)
         actor = rt.actor("ACTOR_EN_MAKER_ITEM")
     else:
-        params = ((value(ctx, kind, where) & 0xF) << 12) | (gi << 5) | flag
+        params = ((value(ctx, kind, where) & 0xF) << 12) | ((gi & 0x7F) << 5) | flag
+        if gi > 0x7F:  # (its eighth bit its entry's x rotation: the runtime's own reading, runtime/parts/puzzles.py)
+            plain["x"] = rt.value("ENBOX_ITEM_HIGH")
         actor = rt.actor("ACTOR_EN_BOX")
     # (its yaw is the way its front faces, where Link stands to open it: En_Box turns its model half round itself, and
     # the runtime's chest likewise; both draw OBJECT_BOX)
     out = (actor, params, rt.object("OBJECT_BOX"))
-    return out if raw_z is None else out + ({"raw_z": raw_z},)
+    return out + ({"plain": plain},) if plain else out
 
 
 def put_pot(ctx, item, where):

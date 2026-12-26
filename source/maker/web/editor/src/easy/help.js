@@ -41,8 +41,9 @@ export const HOWTOS = [
   ] },
   { id: "build", art: "help:build", title: "Build and play", show: "Show me Build", steps: [
     "Press Build at the top right. The first time, it asks for your copy of the game.",
-    "Save it: that's your game file, the one to share. Players put it on their own copy of the game.",
-    "Save a copy ready to play, and open it in an emulator. Keep that copy to yourself: it's the whole game.",
+    "Choose how your game begins: in your dungeon, in Clock Town, or as the game does.",
+    "Save as a ROM to play it in an N64 emulator. Keep the ROM to yourself: it's the whole game.",
+    "Save a file to share, and friends put it on their own copy of the game.",
     "Or press Play at the top: your dungeon runs right here, in the editor.",
   ] },
 ];

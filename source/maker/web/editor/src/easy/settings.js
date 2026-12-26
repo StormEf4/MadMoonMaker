@@ -1,8 +1,10 @@
 // The project's own settings (EASY.md: the project is never a form in simple mode): a small dialog from the menu with
-// its name, what it's about, and where Link starts ("the start point in the Entry room", with "Show me", which goes to
-// that room and chooses it there). Each edit is one step of the undo, through the store.
+// its name, what it's about, where Link starts ("the start point in the Entry room", with "Show me", which goes to that
+// room and chooses it there), how its game begins and how time goes in it (src/app/begins.js). Each edit is one step of
+// the undo, through the store.
 import { html } from "../lib/html.js";
 import { useProblems } from "../checks.js";
+import { BeginPick, ClockPick } from "../app/begins.js";
 import { navigate } from "../nav.js";
 import { store, useProject } from "../store.js";
 import { Art } from "../ui/art.js";
@@ -57,7 +59,7 @@ export function SettingsDialog() {
       <input class="ez-input" id="ez-set-name" value=${name} maxlength="80" placeholder="Name your dungeon"
         onInput=${(e) => store.set("/name", e.currentTarget.value, "rename the project")} /></label>
     <label class="ez-field"><span>What it's about</span>
-      <textarea class="ez-input" id="ez-set-about" rows="4" placeholder="A line or two for the people who play it"
+      <textarea class="ez-input" id="ez-set-about" rows="3" placeholder="A line or two for the people who play it"
         value=${about} onInput=${(e) => store.set("/about", e.currentTarget.value, "edit what it's about")} />
     </label>
     <div class="ez-field"><span id="ez-set-start-label">Where Link starts</span>
@@ -76,13 +78,13 @@ export function SettingsDialog() {
           <button type="button" class="ez-btn" id="ez-show-start" disabled=${at < 0} onClick=${show}>
             <${Art} name="ui:show-me" size=${18} />Show me</button>
         </div>
-        <small>Play from the start begins here. Players of the game you share come in by a door in Termina (the
-          map's Doors in Termina).</small>
         ${problems.length ? html`<ul class="ez-field-hints">${problems.map((d, i) => html`<li key=${i}>
           <${Art} name=${d.level === "error" ? "ui:hint-error" : "ui:hint-warn"} size=${18} />
           ${plainHint(d, p).text}</li>`)}</ul>` : null}
       </div>
     </div>
+    <div class="ez-field"><span>How your game begins</span><${BeginPick} /></div>
+    <div class="ez-field"><span>How time goes</span><${ClockPick} /></div>
     <div class="ez-dialog-foot"><button type="button" class="ez-btn ez-primary" onClick=${closeDialog}>Done</button></div>
   <//>`;
 }

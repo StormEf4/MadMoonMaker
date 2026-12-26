@@ -7,7 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 
-module.exports = async ({ browser, simpleUrl, rom, work }) => {
+module.exports = async ({ browser, openUrl, rom, work }) => {
   const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   const problems = [];
@@ -53,16 +53,17 @@ module.exports = async ({ browser, simpleUrl, rom, work }) => {
   };
   const scene = () => ed(() => window.editor.store.project.scenes[0]);
   try {
-    await page.goto(simpleUrl);
+    await page.goto(openUrl);
     await waitFor(() => window.editor && (window.editor.ready || window.editor.error), "the editor's start", 30000);
     await waitFor(() => window.editor.status.state !== "loading", "makerkit's load", 180000);
     const t0 = Date.now();
 
-    // The welcome: the copy of the game, then a blank dungeon
-    await page.waitForSelector("#ez-welcome #ez-choose-copy", { timeout: 10000 });
-    await page.setInputFiles("#rom-file", rom);
+    // The opening: the copy of the game; then the welcome: a blank dungeon
+    await page.waitForSelector("#opening", { timeout: 10000 });
+    await page.setInputFiles("#op-file", rom);
     clicks++;  // (the file chosen in its dialog)
     await waitFor(() => window.editor.rom.state === "ok", "the copy of the game", 120000);
+    await click("#op-start");
     await click('#ez-welcome [data-example="blank"]');
     await waitFor(() => !document.querySelector("#ez-welcome") && window.editor.roomView &&
       window.editor.store.project.scenes[0].rooms.length === 1, "the blank dungeon's room", 15000);

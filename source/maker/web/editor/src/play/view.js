@@ -9,11 +9,13 @@ import { Art } from "../ui/art.js";
 import { sfx } from "../ui/sfx.js";
 import { baseName } from "../app/files.js";
 import { goTo } from "../app/bottom.js";
-import { chooseRom, useRom } from "../app/rom.js";
+import { chooseRom, skippedKept, useKept, useRom } from "../app/rom.js";
 import { manifest } from "../manifest.js";
 import { HintButton, hintsOf } from "../easy/hints.js";
 import { roomName, sceneTitle } from "../easy/words.js";
-import { CONTROLS, keysOf } from "./controls.js";
+import { Dialog } from "../easy/dialog.js";
+import { KeysCard } from "./controls.js";
+import { ControlsPanel } from "./pad.js";
 import { closePlay, liveSpec, play, playAgain, setPlay, usePlay } from "./state.js";
 
 const HOST = new URL("../emulator/play.html", document.baseURI).href;
@@ -105,8 +107,6 @@ function GameFrame({ seq }) {
         if (first) frame.focus();
       } else if (m.type === "live") {
         setPlay({ live: m });
-      } else if (m.type === "keys") {
-        setPlay({ keys: m.keys });
       } else if (m.type === "stopped" && m.reason !== "stop") {
         setPlay({ step: "stopped", stopped: m });
         sfx("hint");
@@ -135,14 +135,15 @@ function Making({ step }) {
 function NoCopy() {
   const rom = useRom();
   const input = useRef(null);
+  const kept = skippedKept();  // (the opening's Skip left it out)
   return html`<div class="pv-card pv-copy">
     <h2>First, your copy of the game</h2>
     <p>Your dungeon is played on your own copy of Majora's Mask (the US version for the N64), so the maker needs it
       once. It never leaves this computer.</p>
     ${rom.state === "bad" ? html`<p class="pv-bad">${rom.error}</p>` : null}
     <button type="button" class="pv-btn pv-primary" id="pv-choose-copy" disabled=${rom.state === "checking"}
-      onClick=${() => input.current && input.current.click()}>${rom.state === "checking" ? "Checking it..." :
-      "Choose your copy of the game"}</button>
+      onClick=${() => (kept ? useKept().then(playAgain) : input.current && input.current.click())}>${rom.state ===
+      "checking" ? "Checking it..." : kept ? "Use the copy kept here" : "Choose your copy of the game"}</button>
     <input ref=${input} type="file" hidden accept=".z64,.n64,.v64,.rom,.bin" onChange=${async (e) => {
       const f = e.currentTarget.files[0];
       e.currentTarget.value = "";
@@ -189,17 +190,26 @@ function Stopped({ p }) {
   </div></div>`;
 }
 
-function Controls({ keys }) {
-  return html`<section class="pv-side-card pv-keys" id="pv-keys" aria-label="The controls">
-    <h3><${Art} name="play:keys" size=${22} />Keys</h3>
-    <table><tbody>${CONTROLS.map((c) => html`<tr key=${c.what} data-button=${c.button}>
-      <th scope="row">${c.what}${c.button ? html`<small>${c.button}</small>` : null}</th>
-      <td>${keysOf(c, keys).map(([id, k]) => html`<kbd key=${id} data-id=${id}>${k}</kbd>`)}${c.note ? html`<small
-        class="pv-keys-note">${c.note}</small>` : null}</td>
-    </tr>`)}</tbody></table>
-    <p class="pv-pad"><${Art} name="play:pad" size=${22} />A game pad works too: plug it in and press a button. The
-      bar under the game changes the keys and the sound, and remembers them.</p>
-  </section>`;
+// The controls' panel, over the game (which waits while it's open)
+function ChangeControls() {
+  useEffect(() => {
+    const keys = (e) => {
+      if (e.key === "Escape" && !document.querySelector(".pc[data-asking]")) setPlay({ controls: false });
+    };
+    toHost({ type: "pause" });
+    window.addEventListener("keydown", keys, true);  // (the dialog's own hears none: hold, below)
+    return () => {
+      window.removeEventListener("keydown", keys, true);
+      toHost({ type: "resume" });
+      setTimeout(() => {  // (after the dialog has given the focus back to the button that opened it)
+        const frame = document.getElementById("pv-game");
+        if (frame) frame.focus();
+      }, 0);
+    };
+  }, []);
+  return html`<${Dialog} id="pc-dialog" title="Controls" wide onClose=${() => setPlay({ controls: false })}>
+    <${ControlsPanel} />
+  <//>`;
 }
 
 function PlayView() {
@@ -214,7 +224,7 @@ function PlayView() {
   // (a click beside the game, on no button: the keys are the game's again)
   const refocus = (e) => {
     const frame = e.currentTarget.querySelector("#pv-game");
-    if (frame && p.step === "running" && !e.target.closest("button, a, input, select")) frame.focus();
+    if (frame && p.step === "running" && !p.controls && !e.target.closest("button, a, input, select")) frame.focus();
   };
   return html`<div class="pv" id="pv" data-state=${p.step} role="dialog" aria-modal="true" aria-label=${title}
     onClick=${refocus}>
@@ -243,10 +253,11 @@ function PlayView() {
           data-room=${p.live && p.live.magic ? p.live.room : null} aria-live="polite">
           <b>${where.text}</b>${where.note ? html`<span>${where.note}</span>` : null}
         </section>
-        <${Controls} keys=${p.keys} />
+        <${KeysCard} cls="pv-side-card" btn="pv-btn" onChange=${() => setPlay({ controls: true })} />
         <p class="pv-note">A test of your dungeon: nothing of this game is kept. Back to editing ends it.</p>
       </aside>
     </div>
+    ${p.controls ? html`<${ChangeControls} />` : null}
   </div>`;
 }
 

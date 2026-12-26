@@ -8,7 +8,12 @@ A project:
    "text": {"name": {"text": "...", "box": "plain"}, ...},     its messages (text.py)
    "flags": ["name", {"name": "name", "cycle": true}, ...],   its flags: kept, or for the cycle
    "start": {"scene": "hall", "spawn": 0},                     the project's way in (kept in its header for the app
-                                                               and later runtimes: the game's own start is untouched)
+                                                               and for a game that begins there)
+   "begin": "dungeon",                                         how a new file of its game begins (BEGINS): "game", the
+                                                               game's own opening (the same without); "dungeon", at the
+                                                               project's start; "town", in Clock Town, past the opening
+   "clock": "still",                                           whether the game's clock goes on in its scenes (CLOCKS):
+                                                               "runs", as in the game (the same without), or "still"
    "scenes": [{...}, ...],                                     its scenes (scene.py, rooms.py): the runtime has
                                                                MOD_MAKER_SCENES
    "places": [{...}, ...],                                     changes to the game's rooms (parts/places.py)
@@ -33,6 +38,11 @@ FORMAT = formats.FORMAT
 # The parts, in order (makerkit/parts/<part>.py); a part that isn't there yet is skipped
 PARTS = ["models", "things", "places", "puzzles", "people", "creatures", "fight", "boss", "items", "cutscenes"]
 WAY_BACK = 0xFFFF
+# How a new file of the project's game begins ("begin"): the runtime's own number for it (mod_maker.h)
+BEGINS = {"game": "MOD_MAKER_BEGIN_GAME", "dungeon": "MOD_MAKER_BEGIN_HERE", "town": "MOD_MAKER_BEGIN_TOWN"}
+# Whether the game's clock goes on in the project's scenes ("clock"): how fast time goes in their rooms (scenekit.Room)
+TIME_SPEED = 3
+CLOCKS = {"runs": TIME_SPEED, "still": 0}
 
 
 def load(path_or_dict):
@@ -78,6 +88,7 @@ class Context:
         self.run_time = {}  # (scene, room index): [(ACTOR_X, how many)] its things spawn as the game runs
         self._names = {}  # (name_of's)
         self.kinds["actor"] = put_actor
+        self.time_speed = TIME_SPEED  # How fast time goes in its rooms ("clock")
         # The project's own: its models of Ocarina of Time's (`oot`: that ROM), and its rooms' textures of either game's
         # (`plain`: the maker's own Majora's Mask)
         self.objects = Objects(self, oot, plain)
@@ -192,9 +203,8 @@ class Context:
     def put(self, item, where):
         """Something put into a room by its kind's part (the room being written is self.room, of the scene self.scene:
         a rooms.GridRoom and its rooms.Translation): an entry of the room's actor list, as the translator's put hook
-        gives it (rooms.Translation.thing): (actor, pos, rot, params, object, {"half_days": n, "raw_z": True,
-        "objects": [more
-        the room loads for it]})"""
+        gives it (rooms.Translation.thing): (actor, pos, rot, params, object, {"half_days": n, "raw": "z",
+        "objects": [more the room loads for it]})"""
         need(isinstance(item, dict), f"{where}: a thing put in a room is {{\"kind\": ..., \"pos\": [x, y, z], ...}}",
              code="put-form")
         kind = item.get("kind")
@@ -211,21 +221,26 @@ class Context:
              "half_days")
         got = self.kinds[kind](self, item, where)
         actor, params, obj = got[:3]
-        # (a fourth, a kind's say on its entry: {"raw_z": n} its z rotation as a plain number, for an actor of the
-        # game's that reads a number there, as En_Box its switch flag; {"up": n} how far over its spot it stands;
+        # (a fourth, a kind's say on its entry: {"plain": {"z": n}} its z rotation (or x, or y) as a plain number, for
+        # an actor of the game's that reads a number there, as En_Box its switch flag; {"turn": (x, z)} how it leans, in
+        # degrees; {"up": n} how far over its spot it stands,
+        # {"out": (x, z)} how far off it;
         # {"objects": [names]} more the room loads for it)
         entry = got[3] if len(got) > 3 else {}
         if obj and obj in self.keeps():
             obj = 0
-        raw_z = entry.get("raw_z")
-        need(raw_z is None or 0 <= raw_z <= 180, f"internal: an entry's plain z rotation is 0 to 180, not {raw_z}")
+        plain, turn = entry.get("plain", {}), entry.get("turn", (0, 0))
+        need(all(a in "xyz" and -180 < n <= 180 for a, n in plain.items()),
+             f"internal: an entry's plain rotations are -179 to 180, not {plain}")
+        rot = [plain.get(a, d) for a, d in zip("xyz", (int(round(turn[0])), int(round(yaw)), int(round(turn[1]))))]
         half_days &= self.value("HALFDAYBIT_ALL")
         if half_days == self.value("HALFDAYBIT_ALL"):
             half_days = 0  # (every half-day: the game reads 0 as all of them)
-        pos = (pos[0], pos[1] + entry.get("up", 0), pos[2])
-        return (self.name_of("actors", self.runtime.actor(actor)), pos, (0, int(round(yaw)), raw_z or 0),
+        out = entry.get("out", (0, 0))
+        pos = (pos[0] + out[0], pos[1] + entry.get("up", 0), pos[2] + out[1])
+        return (self.name_of("actors", self.runtime.actor(actor)), pos, tuple(rot),
                 int(params) & 0xFFFF, self.name_of("objects", obj) if obj else None,
-                {"half_days": half_days, "raw_z": raw_z is not None, "objects": entry.get("objects", [])})
+                {"half_days": half_days, "raw": "".join(sorted(plain)), "objects": entry.get("objects", [])})
 
     def name_of(self, what, number):
         """An actor's or an object's name (the kit's scenes name them: its checks read them by name), from its
@@ -290,6 +305,20 @@ def build(project, runtime, pool_vrom, test=None, oot=None, plain=None):
     return ctx.pool_bytes, ctx
 
 
+def begins(ctx, project):
+    """How a new file of the project's game begins ("begin"), written in the pool's header; a game that begins in the
+    project does at its start, or its first scene's first spawn when it names none (or names the way back)"""
+    begin = project.get("begin", "game")
+    need(isinstance(begin, str) and begin in BEGINS, f"a game begins as one of {', '.join(BEGINS)}, not {begin!r}", "begin",
+         "begin")
+    ctx.pool.begin = ctx.value(BEGINS[begin])
+    if begin != "dungeon" or ctx.pool.start not in (0, WAY_BACK):
+        return
+    first = next((name for name, n in ctx.scene_numbers.items() if n == 0), None)
+    need(first is not None, "its game begins in the project, which has no scene to begin in", "begin", "begin-scene")
+    ctx.pool.start = ctx.entrance({"scene": first, "spawn": 0}, "where its game begins")
+
+
 def write(project, runtime, pool_vrom, test=None, oot=None, plain=None):
     """The project written for the runtime inside a check (base.checking): every problem kept in the check's report,
     each part of the project that can still be read written; the context (its pool's bytes `pool_bytes`, None when a
@@ -345,6 +374,10 @@ def write(project, runtime, pool_vrom, test=None, oot=None, plain=None):
                     ctx.flags[name] = nk
                     nk += 1
     ctx.flag_counts = (nk, nc)
+    with guard("clock", topic="clock"):
+        need(project.get("clock", "runs") in CLOCKS, f"the project's clock is one of {', '.join(CLOCKS)}, not "
+                                                     f"{project.get('clock')!r}", code="clock")
+        ctx.time_speed = CLOCKS[project.get("clock", "runs")]
     scenes = project.get("scenes") or []
     with guard("scenes", topic="scene"):
         need(isinstance(scenes, list), "the project's scenes are a list", code="scenes-form")
@@ -392,6 +425,8 @@ def write(project, runtime, pool_vrom, test=None, oot=None, plain=None):
     if project.get("start"):
         with guard("start", topic="start"):
             ctx.pool.start = ctx.entrance(project["start"], "the project's start")
+    with guard(topic="begin"):
+        begins(ctx, project)
     if chosen is not None:
         with guard(topic="test"):
             ctx.test = testplay.answer(ctx, chosen)

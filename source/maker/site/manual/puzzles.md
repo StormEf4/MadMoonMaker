@@ -21,6 +21,11 @@ A floor switch Link steps on. Its bubble has its kind:
 - **On and off**: each press turns it on or off.
 - **Big**: only a heavy pound presses it (the bubble says which form of Link's can).
 
+![Crystal switch](art:switch:crystal) ![Eye switch](art:switch:eye)
+
+Two more are struck, not stepped on: the **Crystal switch** stands on the floor and any blow sets it off, a sword's or an
+arrow's; the **Eye switch** hangs on a wall (put it by the wall you want) and closes when an arrow hits it.
+
 ### Torch
 
 A torch on a stand, **lit** or **unlit** at the start. Link lights an unlit one with a burning stick or a fire arrow.
@@ -36,11 +41,27 @@ switch is pressed.
 
 ![Light](art:block:small) ![Heavy](art:block:medium) ![Huge](art:block:large)
 
+### Gate
+
+![Gate](art:gate)
+
+A **Gate** shuts the way you put it in, from wall to wall, until something opens it: connect a switch, a torch or a beaten
+room to it. Its bubble has which gate it is, how wide, and how it opens: it rises, sinks, slides aside or is gone at once.
+
+### Moving platform
+
+![Moving platform](art:platform)
+
+A **Moving platform** carries Link along its path: across a pit, or up to a ledge. The path is drawn on the floor, with a
+number at each stop. Drag a stop to move it; the **+** between two makes another; click one to put it higher, lower, or
+take it away. Its bubble says how fast it goes, whether it goes there and back or round and round, and what starts it:
+nothing (it's always moving), or whatever you connect to it.
+
 ### Rule
 
 A **Rule** is a "When... then...": when Link stands on its spot, or when every enemy in a room is beaten, what it's
 connected to happens. Its bubble is a little sentence you build: *when* (Link standing on the spot, and how big the
-spot is; every enemy beaten), *then* (what it opens, a chime), and *once* or *every time*.
+spot is; every enemy beaten, or only the foes round it), *then* (what it opens, a chime), and *once* or *every time*.
 
 ## Making a connection
 
@@ -57,7 +78,7 @@ What can make something happen, and what it can change:
 
 | Makes it happen | Can change |
 | --- | --- |
-| A switch | Bars, a chest appearing, a push block appearing or going away, a torch lit, a crystal showing up |
+| A switch, of any kind | Bars, a gate opening, a platform starting, a chest appearing, a push block appearing or going away, a torch lit, a crystal showing up |
 | A torch, lit | The same |
 | The room's enemies all beaten (the *All beaten* badge) | Bars opening, a chest appearing |
 | A chest opened | The same, through a rule the maker makes for you |
@@ -77,4 +98,5 @@ A small key in a chest and a door it opens are a connection of their own, made o
 - Bars shut the player into a room until every enemy is beaten; a chest appears with the key.
 - Two unlit torches; light both, and the way on opens.
 - A switch that pops back, a push block across the room: push the block onto the switch to hold the bars open.
+- An eye over a pit: an arrow in it brings the platform.
 - A hidden chest that appears only when the player stands on a spot at the end of a narrow ledge.

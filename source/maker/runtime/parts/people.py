@@ -11,6 +11,8 @@ import re
 import sys
 from pathlib import Path
 
+from core import GETS
+
 ACTOR = "En_Maker_Person"
 DIR = "src/overlays/actors/ovl_En_Maker_Person"
 HEADER = f"{DIR}/z_en_maker_person.h"
@@ -43,21 +45,7 @@ DOS = ["END", "SAY", "ASK", "IF", "GIVE", "PAY", "SET", "CLEAR", "RUPEES", "HEAL
 # The game's items a person gives or sells, by their GI_ names (makerkit's "give" and a shop item's "item"): their ids
 # read from the build's own headers, and each one's get-item model on a shop's counter (its object and draw id) from
 # the game's get-item table (MODELS). The project's own items are the items part's (ITEM_MOD_MAKER_*)
-GIVES = [
-    "GI_RUPEE_GREEN", "GI_RUPEE_BLUE", "GI_RUPEE_10", "GI_RUPEE_RED", "GI_RUPEE_PURPLE", "GI_RUPEE_SILVER",
-    "GI_RUPEE_HUGE", "GI_WALLET_ADULT", "GI_WALLET_GIANT", "GI_RECOVERY_HEART", "GI_HEART_PIECE",
-    "GI_HEART_CONTAINER", "GI_MAGIC_JAR_SMALL", "GI_MAGIC_JAR_BIG", "GI_BOMBS_5", "GI_BOMBS_10", "GI_BOMBS_20",
-    "GI_DEKU_STICKS_1", "GI_BOMBCHUS_10", "GI_BOMB_BAG_20", "GI_BOMB_BAG_30", "GI_ARROWS_10", "GI_ARROWS_30",
-    "GI_ARROWS_50", "GI_QUIVER_30", "GI_QUIVER_40", "GI_DEKU_NUTS_5", "GI_DEKU_NUTS_10", "GI_SHIELD_HERO",
-    "GI_SHIELD_MIRROR", "GI_POWDER_KEG", "GI_MAGIC_BEANS", "GI_SWORD_KOKIRI", "GI_SWORD_RAZOR", "GI_SWORD_GILDED",
-    "GI_HOOKSHOT", "GI_LENS_OF_TRUTH", "GI_PICTOGRAPH_BOX", "GI_BOMBERS_NOTEBOOK", "GI_POTION_RED_BOTTLE",
-    "GI_BOTTLE", "GI_POTION_RED", "GI_POTION_GREEN", "GI_POTION_BLUE", "GI_MILK_BOTTLE", "GI_MILK", "GI_CHATEAU",
-    "GI_MASK_DEKU", "GI_MASK_GORON", "GI_MASK_ZORA", "GI_MASK_CAPTAIN", "GI_MASK_GIANT", "GI_MASK_ALL_NIGHT",
-    "GI_MASK_BUNNY", "GI_MASK_KEATON", "GI_MASK_GARO", "GI_MASK_ROMANI", "GI_MASK_CIRCUS_LEADER",
-    "GI_MASK_POSTMAN", "GI_MASK_COUPLE", "GI_MASK_GREAT_FAIRY", "GI_MASK_GIBDO", "GI_MASK_DON_GERO",
-    "GI_MASK_KAMARO", "GI_MASK_TRUTH", "GI_MASK_STONE", "GI_MASK_BREMEN", "GI_MASK_BLAST", "GI_MASK_SCENTS",
-    "GI_MOONS_TEAR",
-]
+GIVES = GETS
 
 
 # Its overlay's size budget (tools/check_sizes.py: new-actor's line is a starting budget), raised on purpose with any of

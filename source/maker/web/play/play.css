@@ -93,15 +93,13 @@ body { font-size: 15px; background: var(--grain-paper), var(--surface); }
 .pp-stopped h2 { margin: 0 0 6px; font: 700 24px var(--title); color: var(--error); }
 .pp-stopped p { margin: 0; color: var(--ink-2); }
 .pp-keys { overflow: auto; align-self: start; max-height: 100%; }
-.pp-keys h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 18px var(--title); }
-.pp-keys h3 .art { color: var(--accent); }
-.pp-keys table { width: 100%; border-collapse: collapse; }
-.pp-keys th { text-align: left; font-weight: 600; padding: 4px 8px 4px 0; vertical-align: top; font-size: 13px; }
-.pp-keys th small { margin-left: 6px; color: var(--ink-3); font-weight: 500; font-size: 11.5px; }
-.pp-keys td { padding: 3px 0; vertical-align: top; }
-.pp-keys kbd { display: inline-block; min-width: 26px; margin: 0 3px 3px 0; padding: 2px 7px; text-align: center;
-  border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 7px; background: var(--sunk);
-  font: 650 12.5px/1.4 var(--mono); color: var(--ink); }
+.pp-link { border: 0; background: none; padding: 0; color: var(--accent); font: 600 13.5px var(--font); text-decoration: underline;
+  text-underline-offset: 3px; cursor: pointer; }
+.pp-change { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: var(--easy-backdrop); }
+.pp-change > .pp-card { width: min(960px, 100%); max-height: 100%; overflow: auto; padding: 18px 22px 22px; }
+.pp-change header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; }
+.pp-change h2 { margin: 0; font: 700 26px var(--title); }
 @keyframes pp-done { from { transform: scale(0.6); } }
 @media (prefers-reduced-motion: reduce) { .pp-step.ok .pp-n, .pp-quiet p { animation: none; } }
 

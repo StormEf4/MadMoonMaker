@@ -127,14 +127,19 @@ export async function wearFrom(game, bytes) {
   await wear();
 }
 
-export async function takeOff(game) {
-  delete kept[game];
-  delete heard[game];
-  delete dressed[game];
-  if (game === "oot") ootAt = null;
+// Copies forgotten: their looks go with them ({forget: false}: for this visit, what's kept of them left as it is)
+export async function takeOff(games, { forget = true } = {}) {
+  for (const game of games) {
+    delete kept[game];
+    delete heard[game];
+    if (game === "oot") ootAt = null;
+  }
   pictures.clear();
-  await idbDelete("look:" + game).catch(() => {});
   await wear();
+  for (const game of games) {  // (once they aren't worn: until then the page is still drawn in one)
+    if (look.on !== game) delete dressed[game];
+    if (forget) await idbDelete("look:" + game).catch(() => {});
+  }
 }
 
 // Before the first screen: what was kept from the last visit

@@ -3,12 +3,13 @@
 // second room played (Play, Play this room): the check, the test build in the worker, the play view with the emulator
 // in its host page; the game's frames going on; RDRAM found in the core's memory, and found right (the pool's header,
 // which the runtime reads into RAM at its start, read there byte for byte as the built ROM has it); the keys card the
-// emulator's own keys; the live block saying that room of the project's scene, with no button pressed (part 1's start
-// here: until part 1's merge, a runtime with no live block is reported "skipped"); a key held that walks Link, with no
-// click on the game first; Restart here (the game rebooted:
-// the host page's frames counted from it, the pool's header cleared and read in again); Back to editing (the game and
-// its frame gone, the editor as it was). It ends on the core sample, unedited and autosaved. No page errors (the
-// harness's, the host page's included), and nothing fetched from outside the page's server while it plays.
+// controls as they're kept, and another layout chosen in their panel, while the game waits, played with; the live block
+// saying that room of the project's scene, with no button pressed (part 1's start here: until part 1's merge, a runtime
+// with no live block is reported "skipped"); a key held that walks Link, with no click on the game first; Restart here
+// (the game rebooted: the host page's frames counted from it, the pool's header cleared and read in again); Back to
+// editing (the game and its frame gone, the editor as it was). It ends on the core sample, unedited and autosaved. No
+// page errors (the harness's, the host page's included), and nothing fetched from outside the page's server while it
+// plays.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -134,20 +135,48 @@ module.exports = async ({ page, simpleUrl, out, editor: ed, waitFor }) => {
   say.push(`RDRAM found at the core's heap offset 0x${rdram.base.toString(16)} (${rdram.size >> 20} MB): osMemSize ` +
            `8 MB, the boot code at 0x80080060 the ROM's, the pool's header read at 0x${found[0].toString(16)}`);
 
-  // The keys card: the emulator's own keys
-  const keys = await host((h, w) => {
-    const d = w.EJS_emulator.defaultControllers[0];
-    return Object.fromEntries(Object.keys(d).map((k) => [k, d[k].value]));
-  });
-  const card = await ed(() => [...document.querySelectorAll("#pv-keys kbd")].map((k) => [k.dataset.id, k.textContent]));
-  const KEY_VALUES = await ed(async () => (await import(new URL("src/play/controls.js", document.baseURI).href))
-    .KEY_VALUES);
-  for (const [id] of card) {
-    const want = (KEY_VALUES || {})[id];
-    if (!want || keys[id] !== want) throw new Error(`the keys card's button ${id}: the emulator's key is ${keys[id]}`);
+  // The keys card, as the controls are kept (src/play/input.js); then the panel over the game, which waits for it: another
+  // layout chosen is the card's and the game's, with no click on the game once it's closed (tests/controls.js has the rest)
+  const card = () => ed(() => [...document.querySelectorAll("#pc-keys kbd")].map((k) => k.dataset.id + " " + k.textContent.trim()).join(", "));
+  const N64 = "up W, left A, down S, right D, a Space, b J, r K, z L, cleft ←, cdown ↓, cright →, cup ↑, start Enter, l M, " +
+    "soft Left Shift, fast F";
+  if (await card() !== N64) throw new Error("the keys card: " + await card());
+  await page.click("#pc-change");
+  await page.waitForSelector("#pc-dialog .pc");
+  await page.waitForTimeout(300);
+  const frames = () => host((h, w) => w.EJS_emulator.gameManager.getFrameNum());
+  const waits = await frames();
+  await page.click('[data-layout="mupen"]');
+  await page.waitForTimeout(700);
+  if (await frames() !== waits) throw new Error("the game goes on behind the controls' panel");
+  await page.keyboard.press("Escape");
+  await waitFor(() => !document.querySelector("#pc-dialog") && document.activeElement.id === "pv-game", "back in the game", 5000);
+  if (!(await card()).startsWith("up ↑, left ←, down ↓, right →, a Left Shift, b Left Ctrl")) {
+    throw new Error("the keys card, another layout chosen: " + await card());
   }
-  const shown = card.map(([id]) => Number(id)).sort((a, b) => a - b).join();
-  if (shown !== "0,1,3,10,11,12,16,17,18,19,20,21,22,23,27") throw new Error("the keys card shows the buttons " + shown);
+  await page.keyboard.down("Shift");
+  await page.keyboard.down("ArrowUp");
+  await hostWait((h) => h.pad && h.pad.y === 85 && h.pad.on.a, null, "the other layout's keys, held in the game", 5000);
+  await page.keyboard.up("ArrowUp");
+  await page.keyboard.up("Shift");
+  // (Ctrl is B in it, and Ctrl with W the browser's: the tab isn't closed under the game without asking)
+  await page.keyboard.down("Control");
+  await hostWait((h) => h.pad && h.pad.on.b, null, "Ctrl held in the game", 5000);
+  const accepts = page.listeners("dialog");  // (the harness's own, which says yes to any)
+  page.removeAllListeners("dialog");
+  const asks = page.waitForEvent("dialog", { timeout: 5000 });
+  await page.close({ runBeforeUnload: true });
+  const leave = await asks;
+  if (leave.type() !== "beforeunload") throw new Error("closing the tab with Ctrl held: " + leave.type());
+  await leave.dismiss();
+  for (const fn of accepts) page.on("dialog", fn);
+  await page.keyboard.up("Control");
+  await hostWait((h) => h.pad && !h.pad.y && !h.pad.on.a, null, "the keys let go", 5000);
+  await ed(async () => (await import(new URL("src/play/input.js", document.baseURI).href)).keepControls({ keys: { layout: "n64",
+    map: (await import(new URL("src/play/input.js", document.baseURI).href)).KEY_LAYOUTS.n64.map } }));
+  await waitFor((w) => [...document.querySelectorAll("#pc-keys kbd")].map((k) => k.dataset.id + " " + k.textContent.trim())
+    .join(", ") === w, "the maker's keys again", 5000, N64);
+  say.push("the keys card and another layout, chosen while the game waited, are the game's");
 
   // The live block: that room of the project's scene, with no button pressed
   if (hasLive) {

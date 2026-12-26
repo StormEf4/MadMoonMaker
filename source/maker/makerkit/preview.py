@@ -41,7 +41,8 @@ in its worker after each edit (APP_CALLS), the same in CPython and Pyodide.
            "yaw" (degrees, 0 facing +z (south), 90 +x (east)), "cell": [column, row] (None in a box room), ...}:
     a spawn ("/scenes/0/spawns/1"; "kind" its mode, "name");
     a thing put in a room ("/scenes/0/rooms/2/put/1"; "kind" its part's kind, "name" if it has one, "item" the thing
-      as the project has it, for the look it's drawn with);
+      as the project has it, for the look it's drawn with, "path": [[x, y, z], ...] where one with a path goes, from its
+      own place);
     a piece ("/scenes/0/rooms/2/pieces/0"; "kind" column, block...; "bounds" [x0, y0, z0, x1, y1, z1] its model's);
     a way ("/scenes/0/doors/3"; "kind" door, shutter, boss, hall, opening; "rooms": [behind, facing] (indexes),
       "pos" its doorway's middle on its floor, "yaw" facing the second room, "lock", "wide", "tall", and "deep": the
@@ -74,7 +75,7 @@ import sys
 import time
 
 from . import game_textures, rooms
-from .base import Report, checking, guard, need, pointer, warn
+from .base import BACK, Report, checking, guard, need, pointer, warn
 from .parts import things
 
 import modelkit  # noqa: E402 (the kit's tools/, which rooms.py puts on the path in a checkout)
@@ -359,10 +360,10 @@ def _yaw(item):
     return yaw if isinstance(yaw, (int, float)) and not isinstance(yaw, bool) else 0
 
 
-def _up(rt, item):
-    """How far over its spot a thing's model stands (parts/things.py)"""
+def _up(rt, item, how=things.up_of):
+    """How far over its spot a thing's model stands, or out of its wall (parts/things.py)"""
     try:
-        return things.up_of(rt, item)
+        return how(rt, item)
     except (TypeError, ValueError, IndexError, ArithmeticError):
         return 0  # (a size half typed: the check says so)
 
@@ -435,15 +436,24 @@ def _markers(tr, desc, n, room, out):
                 where = f"{r.where}, its put {k}"
                 need(isinstance(item, dict), f"{where}: a thing is {{\"kind\", \"pos\" or \"cell\", ...}}",
                      code="put-form")
-                x, y, z, cell = _where(r, item, where)
+                spot = r.placed(item, where)
+                (x, y, z), cell = spot["pos"], item.get("cell")
                 mark = {"type": "thing", "kind": item.get("kind"), "ptr": pointer(["scenes", n, "rooms", r.index, "put",
                                                                                    k]),
-                        "room": r.index, "pos": [x, y, z], "yaw": _yaw(item), "cell": cell}
+                        "room": r.index, "pos": [x, y, z], "yaw": _yaw(spot),
+                        "cell": list(cell) if cell else _cell_of(r, x, z)}
                 if isinstance(item.get("name"), str):
                     mark["name"] = item["name"]
                 if item.get("kind") == "thing":
-                    up = item.get("raise", 0)
+                    up = spot.get("raise", 0)
                     mark["pos"][1] += (up if isinstance(up, (int, float)) else 0) + _up(tr.runtime, item)
+                    if BACK in spot:
+                        off = _up(tr.runtime, item, things.depth_of)
+                        mark["pos"][0] -= spot[BACK][0] * off
+                        mark["pos"][2] -= spot[BACK][1] * off
+                if isinstance(spot.get("path"), list):  # (where it goes, from its own place: the view moves it along)
+                    first = spot["path"][0]
+                    mark["path"] = [[v - f for v, f in zip(p, first)] for p in spot["path"]]
                 mark["item"] = item
                 marks.append(mark)
         for k, p in enumerate(r.desc.get("pieces") or [] if isinstance(r.desc.get("pieces"), list) else []):

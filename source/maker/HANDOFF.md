@@ -1,16 +1,16 @@
 # MadMoonMaker: start here
 
-MadMoonMaker is a dungeon maker for Majora's Mask (N64, US 1.0) that anyone can use without code: rooms on a grid, a
-3D view as you build, chests, switches, torches, blocks, enemies, people who talk, items of your own and a boss, then
-one button that makes a small patch (`.bps`) players apply to their own copy of the game, and play it right in the
-browser. It was built from December 18, 2026, on the mod kit in this folder's parent (`source/`). This page is what
+MadMoonMaker is a dungeon maker for Majora's Mask and Ocarina of Time (N64, US 1.0) that anyone can use without code:
+rooms on a grid, a 3D view as you build, chests, switches, torches, blocks, enemies, people who talk, items of your own
+and a boss, then one button that makes the whole game, to play right in the browser, to save as a ROM for an emulator,
+or to share as a small patch (`.bps`) players put on their own copy. It was built from December 18, 2026, on the mod kit in this folder's parent (`source/`). This page is what
 someone new needs to carry on: where it stands, where everything is, how to set up a fresh machine, what its owner
 decided, and what's left.
 
 Read this, then `maker/CLAUDE.md` (the maker's rules), then `source/CLAUDE.md` (the kit's rules, which still hold
 inside the maker's runtime).
 
-## Where it stands (December 20, 2026)
+## Where it stands (December 26, 2026)
 
 - **Every phase of the plan is built**: 0 proof, 1 the kit split, 2 the runtime, 3 the data build, 4 the editor (with
   simple mode, "easy like Mario Maker"), 5 test-play in the browser, 6 the sample dungeon, tutorial, manual and site.
@@ -19,9 +19,19 @@ inside the maker's runtime).
   share step).
 - **Templates** (Dec 21): four dungeon shapes to start from in the welcome (a dungeon of keys, a tower to climb, a
   sunken temple, a hidden grotto), each opened as a new project: maker/README.md, "The templates".
-- **The games' temples** (Dec 22): Majora's Mask's four and Ocarina of Time's nine (its eight dungeons and Ganon's
-  Castle) among the welcome's templates, each read from the maker's own ROM when it's picked and built again of the
-  maker's own parts, so all of it can be changed and it can be finished. maker/README.md, "The game's temples".
+- **Every dungeon of both games** (Dec 22, and the nineteen smaller ones Dec 26): sixteen of Majora's Mask's and sixteen
+  of Ocarina of Time's in the welcome's own tab, each read from the maker's own ROM when it's picked and built again of
+  the maker's own parts, so all of it can be changed and it can be finished. maker/README.md, "The game's temples".
+- **Parts that move** (Dec 26): gates and bridges on a switch, platforms that carry Link along a path, crystal and eye
+  switches, guards that walk a beat and send him back, and rules that wait for the foes of one part of a room.
+  maker/README.md, "Things that move"; maker/web/editor/README.md, "Simple mode: the parts that move"; the sample
+  `projects/moves.json`.
+- **The opening** (Dec 26): the maker asks for the ROMs every time it opens; its own drawings are only for Skip.
+  maker/web/editor/README.md, "The opening".
+- **The controls** (Dec 26): two keyboard layouts and any key changeable, game pads, and Rosalie's Mupen GUI's own
+  settings read in. maker/web/editor/README.md, "The controls".
+- **Save as a ROM** (Dec 26): a whole game whose new file begins in the dungeon, in Clock Town or as the game does, with
+  its progress kept as Link goes on. maker/README.md, "How its game begins".
 - **Cutscenes** (Dec 21): a cutscene maker laid out like a video editor (a timeline of camera, words, moves, screen
   and sound tracks, the preview through the film's camera, a clip panel in plain words, eight recipes), played by the
   runtime's `En_Maker_Cutscene` on the boss kit's director; started by an event's spot, coming into a room or a door.
@@ -40,14 +50,16 @@ inside the maker's runtime).
   "Ocarina of Time's models"; the test project `tests/ocarina.json`.
 - **The Zelda look** (Dec 22): the whole app, the site and the player's page as "The temple and the map", and every tool,
   part and thing's picture the game's own model, drawn live from the maker's ROM (`web/editor/src/models/icons.js`).
-- **Version 0.1.0** (`maker/web/version.json`). Runtime id `0x18213440` (`maker/out/runtime-id.txt` after a build; a
-  project is written for exactly one build of the runtime).
+- **Bosses and creatures of both games** (Dec 22), with attacks from one book of cards, both games' own walls, floors and
+  music, and the games' own menus as the editor's look (Dec 23).
+- **Version 0.1.0** (`maker/web/version.json`). A project is written for exactly one build of the runtime, whose id is
+  `maker/out/runtime-id.txt` after a build.
 - **The site is live** at https://stormef4.github.io/MadMoonMaker/ (GitHub Pages, from the public repository
-  StormEf4/MadMoonMaker, branch `main`, folder `/`). The GitHub release isn't published yet: its notes are
-  `maker/site/RELEASE.md`, and the owner fills in the form at
+  StormEf4/MadMoonMaker, branch `main`, folder `/`), the build of December 20: a newer one waits for the owner's word.
+  The GitHub release isn't published yet: its notes are `maker/site/RELEASE.md`, and the owner fills in the form at
   https://github.com/StormEf4/MadMoonMaker/releases/new?tag=v0.1.0 (a cloud session can't push tags or make releases).
-- **No real person has made a dungeon with it yet.** Everything is tested in headless Chromium and the desktop
-  emulator; real browsers, gamepads, touch and phones are untried.
+- **No real person has made a dungeon with it yet.** Everything is tested in headless Chromium and the desktop emulator
+  (its pads made up); real browsers, real game pads, touch, phones and Rosalie's Mupen GUI itself are untried.
 
 ## This repository
 
@@ -93,15 +105,15 @@ exported too, each one that knows Ocarina of Time's models tests them; without i
 | Command | What it tests | Time |
 | --- | --- | --- |
 | `maker/build-runtime.sh --check` | the runtime builds and every kit check holds inside it | minutes |
-| `MAKER_ROM=$ROM python3 -m unittest discover -s maker/tests` | the format, the game's rooms, the meter, cutscenes, previews, test builds (85 tests) | ~1 min |
+| `MAKER_ROM=$ROM python3 -m unittest discover -s maker/tests` | the format, the game's rooms, the meter, cutscenes, previews, test builds, how a game begins, and every dungeon of both games converted | ~5 min |
 | `python3 maker/test_makerkit.py` | makerkit without a ROM | <1 s |
 | `python3 -m makerkit schema --check schema` (from `maker/`) | the format's schema matches makerkit | <1 s |
-| `node maker/web/editor/test-editor.js --rom $ROM --pyodide $PY --out maker/out --work /tmp/ed` | the editor: every sample, its patch byte for byte the command line's, then each `tests/<part>.js` (25) | ~6 min |
+| `node maker/web/editor/test-editor.js --rom $ROM --pyodide $PY --out maker/out --work /tmp/ed` | the editor: every sample, its patch byte for byte the command line's, then each `tests/<part>.js` (30) | ~15 min |
 | `node maker/web/test-page.js --rom $ROM --pyodide $PY --out maker/out` | the build page | ~1 min |
 | `node maker/web/test-play-page.js --rom $ROM --out maker/out` | the player's page | ~1 min |
 | `node maker/web/test-site.js --out maker/out --pyodide $PY` | the site: every page, link and license | ~1 min |
-| `maker/test.sh` | every sample played in the desktop emulator, step by step (9 routes, 173 steps) | ~3 min |
-| `maker/smoke.sh` | Link put in every room of every sample and template (47 rooms), or of the projects named (`tests/ocarina.json`); the games' temples when their files are named (83 rooms, and Ocarina's 234: maker/README.md, "The game's temples") | ~50 s, ~80 s, ~4 min |
+| `maker/test.sh` | every sample played in the desktop emulator, step by step, and the core sample as a test build and as a game that begins in it and in town | ~5 min |
+| `maker/smoke.sh` | Link put in every room of every sample and template (47 rooms), or of the projects named (`tests/ocarina.json`); the games' dungeons when their files are named (506 rooms: maker/README.md, "The game's temples") | ~50 s, ~80 s, ~9 min |
 
 `maker/test.sh` and `maker/smoke.sh` run alone: under another test's load the play test's timing slips (a walk misses
 by a frame). Nothing runs in CI: the kit's workflows are in

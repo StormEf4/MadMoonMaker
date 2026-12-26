@@ -93,18 +93,6 @@
 .pv-live.stopped { border-color: var(--error); background: var(--error-soft); }
 .pv-live.stopped b { color: var(--error); }
 .pv-live.waiting b, .pv-live.none b { color: var(--ink-2); }
-.pv-keys h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 18px/1.2 var(--title); }
-.pv-keys h3 .art, .pv-pad .art { color: var(--accent); flex: none; }
-.pv-keys table { width: 100%; border-collapse: collapse; }
-.pv-keys th { text-align: left; font-weight: 600; padding: 4px 8px 4px 0; vertical-align: top; font-size: 13px; }
-.pv-keys th small { margin-left: 6px; color: var(--ink-3); font-weight: 500; font-size: 11.5px; }
-.pv-keys td { padding: 2px 0; vertical-align: top; white-space: nowrap; }
-.pv-keys kbd { display: inline-block; min-width: 26px; margin: 0 3px 2px 0; padding: 1px 7px; text-align: center;
-  border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 7px; background: var(--sunk);
-  font: 650 12.5px/1.4 var(--mono); color: var(--ink); }
-.pv-keys-note { margin-left: 3px; color: var(--ink-3); font-size: 11.5px; }
-.pv-pad { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; color: var(--ink-2); font-size: 12.5px;
-  line-height: 1.45; }
 .pv-note { margin: 0; padding: 0 4px; color: var(--night-ink-2); font-size: 12.5px; line-height: 1.45; }
 
 @keyframes pv-fade { from { opacity: 0; } }

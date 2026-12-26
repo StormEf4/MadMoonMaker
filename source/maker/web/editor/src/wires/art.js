@@ -120,6 +120,8 @@ add("item:moons_tear", `<path d="M24 4c8 12 14 19 14 27a14 14 0 0 1-28 0c0-8 6-1
 add("item:pictograph", `<rect x="6" y="14" width="36" height="24" rx="4" fill="#7a8394" ${st()}/><circle cx="24" ` +
   `cy="26" r="8" fill="#2a3140" ${st(2.5)}/><circle cx="24" cy="26" r="3" fill="#8fa6ff"/><rect x="11" y="9" width="10" ` +
   `height="6" rx="2" fill="#9aa3b5" ${st(2)}/>`);
+add("item:ice_trap", `<path d="M13 44 8 22l9-9 5-9 9 6 9 14-4 20z" fill="#a9e2f7" ${st()}/><path d="M17 13l5 12-8 8M22 25l12-3M22 ` +
+  `25l5 15" stroke="#e9fbff" stroke-width="3" fill="none"/>`);
 add("item:nothing", `<circle cx="24" cy="24" r="16" fill="none" stroke="#8a93a3" stroke-width="3.5" ` +
   `stroke-dasharray="6 5"/><path d="M17 31 31 17" stroke="#8a93a3" stroke-width="3.5"/>`);
 add("item:item", `<rect x="9" y="9" width="30" height="30" rx="8" fill="#f2c14e" ${st()}/><path d="M24 15v18M15 24h18" ` +
@@ -190,6 +192,10 @@ add("area", `<rect x="7" y="7" width="34" height="34" rx="5" fill="#b48cf2" fill
   `stroke-width="3" stroke-dasharray="6 4"/><circle cx="24" cy="18" r="5" fill="#36c46b" ${st(2.5)}/><path d="M24 23v9` +
   `M18 27h12M24 32l-5 6M24 32l5 6" stroke="${O}" stroke-width="3" fill="none"/>`);
 
+add("area:foes", `<rect x="7" y="7" width="34" height="34" rx="5" fill="#ff8a5c" fill-opacity=".3" stroke="${O}" ` +
+  `stroke-width="3" stroke-dasharray="6 4"/><path d="M14 20l4-7 6 5 6-5 4 7v8a10 10 0 0 1-20 0z" fill="#8a4fd0" ` +
+  `${st(2.5)}/><path d="M19 24l3 2M29 24l-3 2" ${st(2.5)}/><path d="M21 31h6" ${st(2.5)}/>`);
+
 // ------------------------------------------------------------------------------------------------- the bubbles' choices
 const chest = (body, lid, trim) => `<path d="M7 22h34v18a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="${body}" ${st()}/>` +
   `<path d="M7 22v-4a9 9 0 0 1 9-9h16a9 9 0 0 1 9 9v4z" fill="${lid}" ${st()}/><path d="M7 22h34" ${st()}/>` +
@@ -213,6 +219,38 @@ add("switch:toggle", plate(5) + `<path d="M16 16V5M12 9l4-4 4 4M32 5v11M28 12l4 
   `fill="none"/>`);
 add("switch:big", `<rect x="3" y="28" width="42" height="13" rx="4" fill="#7a8394" ${st()}/><path d="M9 28c0-8 7-13 15-13` +
   `s15 5 15 13z" fill="#c0563a" ${st()}/><path d="M15 23h18" stroke="#f2c14e" stroke-width="3"/>`);
+// The switches struck and shot, for good or on and off (their arrows)
+const onOff = `<path d="M9 17V6M5 10l4-4 4 4M39 6v11M35 13l4 4 4-4" stroke="${O}" stroke-width="3" fill="none"/>`;
+const crystal = `<path d="M13 44l3-9h16l3 9z" fill="#8f98a6" ${st()}/><path d="M24 3l10 14-10 20-10-20z" fill="#7fd6ff" ` +
+  `${st()}/><path d="M24 3l-4 14 4 20 4-20z" fill="#e4f8ff"/><path d="M14 17h20M20 17l4-14 4 14M20 17l4 20 4-20" ` +
+  `stroke="${O}" stroke-width="1.6" fill="none"/>`;
+add("switch:crystal", crystal);
+add("switch:crystal:toggle", crystal + onOff);
+const eye = (metal) => `<path d="M24 3l21 21-21 21L3 24z" fill="${metal}" ${st()}/><path d="M9 24c6-9 24-9 30 0-6 9-24 9` +
+  `-30 0z" fill="#ffffff" ${st(2.5)}/><circle cx="24" cy="24" r="6" fill="#6b4b2a" ${st(2)}/><ellipse cx="24" cy="24" ` +
+  `rx="2" ry="4.5" fill="${O}"/>`;
+add("switch:eye", eye("#f2c14e"));
+add("switch:eye:toggle", eye("#c9d1dc") + onOff);
+
+// The gate, and how it goes as it opens; the moving platform, and how its path goes
+const bars = `<path d="M9 4h30v36H9z" fill="#2a3140"/>` + [15, 24, 33].map((x) => bar(`M${x} 6v33`, "#c9d1dc", 3)).join("") +
+  bar("M10 15h28", "#c9d1dc", 2.5) + bar("M10 28h28", "#c9d1dc", 2.5);
+const posts = `<path d="M3 4h7v40H3zM38 4h7v40h-7z" fill="#8f98a6" ${st(2.5)}/>`;
+add("gate", bars + posts);
+const goes = (d, x, y, deg) => bar(d, "#2f7de1", 3) + head(x, y, deg);
+const small = (body, x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${body}</g>`;
+add("gate:up", small(bars + posts, 2, 17, 0.62) + goes("M40 40V14", 40, 11, -90));
+add("gate:down", small(bars + posts, 2, 2, 0.62) + goes("M40 8V34", 40, 37, 90));
+add("gate:aside", small(bars + posts, 9, 2, 0.62) + goes("M38 41H14", 11, 41, 180));
+add("gate:away", `<g opacity=".35">${small(bars + posts, 6, 6, 0.75)}</g><path d="M12 38 36 10" ${st(4)}/>`);
+const slab = (x, y, k) => small(`<path d="M0 6 14 0l14 6-14 6z" fill="#8fd16a" ${st(2.5)}/><path d="M0 6v7l14 6V12zM28 6v7l` +
+  `-14 6V12z" fill="#b98a5a" ${st(2.5)}/>`, x, y, k);
+add("platform", slab(6, 8, 1.28) + goes("M12 41h24", 38, 41, 0) + head(10, 41, 180));
+const stops = (...at) => at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#ffd34d" ${st(2.5)}/>`).join("");
+add("motion:path", `<path d="M9 38V24H26V38H40" fill="none" stroke="#2f7de1" stroke-width="3" stroke-dasharray="4 4"/>` +
+  stops([9, 38], [26, 24], [40, 38]) + slab(3, 5, 0.6));
+add("path:back", goes("M13 18H35", 38, 18, 0) + goes("M35 31H13", 10, 31, 180));
+add("path:round", bar("M38 24A14 14 0 1 1 30 11", "#2f7de1", 3.5) + head(33, 12, 25) + stops([38, 26], [12, 31]));
 const block = (s) => {
   const x = 24 - s / 2, y = 44 - s;
   return `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="3" fill="#9aa3b5" ${st()}/><path d="M${x + 4} ` +
@@ -265,7 +303,10 @@ const GI_ART = {
   GI_LENS_OF_TRUTH: "lens", GI_QUIVER_30: "quiver", GI_QUIVER_40: "quiver", GI_QUIVER_50: "quiver",
   GI_BOMB_BAG_20: "bomb_bag", GI_BOMB_BAG_30: "bomb_bag", GI_BOMB_BAG_40: "bomb_bag", GI_WALLET_ADULT: "wallet",
   GI_WALLET_GIANT: "wallet", GI_BOMBERS_NOTEBOOK: "notebook", GI_MOONS_TEAR: "moons_tear",
-  GI_PICTOGRAPH_BOX: "pictograph", GI_FAIRY: "fairy",
+  GI_PICTOGRAPH_BOX: "pictograph", GI_FAIRY: "fairy", GI_CHATEAU_BOTTLE: "chateau", GI_SPRING_WATER: "bottle",
+  GI_HOT_SPRING_WATER: "bottle", GI_SWORD_GREAT_FAIRY: "sword", GI_ICE_TRAP: "ice_trap", GI_TINGLE_MAP_CLOCK_TOWN: "map",
+  GI_TINGLE_MAP_WOODFALL: "map", GI_TINGLE_MAP_SNOWHEAD: "map", GI_TINGLE_MAP_ROMANI_RANCH: "map",
+  GI_TINGLE_MAP_GREAT_BAY: "map", GI_TINGLE_MAP_STONE_TOWER: "map",
 };
 const DROP_ART = {
   nothing: "nothing", rupee_green: "rupee_green", rupee_blue: "rupee_blue", rupee_red: "rupee_red",
@@ -275,7 +316,8 @@ const DROP_ART = {
   arrows_30: "arrows", small_key: "small_key",
 };
 
-// item:<name> (and the GI_ name after a slash, for its own picture from the ROM) for one of the game's items (a GI_ name) or a drop's key; a mask's or another's: the general pictures
+// item:<name> (and the GI_ name after a slash, for its own picture from the ROM) for one of the game's items (a GI_ name)
+// or a drop's key; a mask's or another's: the general pictures
 export function itemArt(name) {
   if (typeof name !== "string") return "item:nothing";
   if (GI_ART[name]) return `item:${GI_ART[name]}/${name}`;
@@ -296,4 +338,4 @@ export const COMMON_CHEST = ["GI_RUPEE_GREEN", "GI_RUPEE_BLUE", "GI_RUPEE_RED", 
   "GI_HEART_CONTAINER", "GI_MAGIC_JAR_SMALL", "GI_MAGIC_JAR_BIG", "GI_ARROWS_10", "GI_ARROWS_30", "GI_BOMBS_5",
   "GI_BOMBS_10", "GI_BOMBCHUS_10", "GI_DEKU_NUTS_5", "GI_DEKU_STICKS_1", "GI_MAGIC_BEANS", "GI_POWDER_KEG",
   "GI_BOTTLE", "GI_POTION_RED", "GI_HOOKSHOT", "GI_LENS_OF_TRUTH", "GI_ARROW_FIRE", "GI_ARROW_ICE", "GI_ARROW_LIGHT",
-  "GI_SWORD_RAZOR", "GI_SHIELD_MIRROR", "GI_QUIVER_40", "GI_BOMB_BAG_30", "GI_WALLET_ADULT"];
+  "GI_SWORD_RAZOR", "GI_SHIELD_MIRROR", "GI_QUIVER_40", "GI_BOMB_BAG_30", "GI_WALLET_ADULT", "GI_ICE_TRAP"];

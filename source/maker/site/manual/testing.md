@@ -27,8 +27,7 @@ While you play:
 
 ## The controls
 
-Click on the game first, so it hears your keys. A gamepad works too: plug it in and press a button. The card beside
-the game lists the keys. Your left hand walks, your right hand fights:
+The card beside the game says what to press. Your left hand walks, your right hand fights:
 
 | In the game | Your keyboard | The N64's |
 | --- | --- | --- |
@@ -45,17 +44,32 @@ the game lists the keys. Your left hand walks, your right hand fights:
 Three more are for trying things out: hold [[F]] and the game runs faster, [[1]] saves this very moment and [[2]] goes
 back to it, as often as you like.
 
-Rather have other keys? The bar under the game has a gamepad button that changes them. Your browser remembers them, and
-the sound, for next time.
+### Your own keys, or a game pad
 
-## A copy for your own emulator
+**Change the controls**, on the card (or **Controls** in the menu), shows the N64's pad. Click a button on it, then press
+the key you'd like for it. What you press lights up on the picture, so you can try a layout before you play. Your browser
+remembers it, for the player's page too.
 
-To play somewhere else, use **Build**, then **Save a copy ready to play**: a `.z64` file, the whole game with your
-dungeon in it, for any N64 emulator you already use. Unlike Play, that copy starts the game as usual, at the title
-screen: walk to your dungeon's door in the game's world the way a player would (see
-[Doors and the map](doors.md#doors-in-termina-the-way-in)).
+- **Another layout**: *Mupen64Plus's* has the arrows for walking and [[I]] [[J]] [[K]] [[L]] for the C buttons, as that
+  emulator starts out.
+- **A game pad**: plug it in and press a button on it. Most work at once; for one your browser doesn't know, the maker
+  asks for each button in turn. The stick reaches just as far as the N64's.
+- **The same as in Rosalie's Mupen GUI**: if you've set up your controls there, choose its settings file and the maker
+  takes them over, keys or pad. The panel says where to find the file.
 
-That copy is the whole game: keep it to yourself. What you share is the game file: see [Sharing](sharing.md).
+If the keys do nothing, click on the game once, so it hears them.
+
+## A ROM for your emulator
+
+To play somewhere else, press **Build**, then **Save as a ROM**: a `.z64` file, the whole game with your dungeon in it, for
+an N64 emulator or a flash cartridge. In Rosalie's Mupen GUI, choose **System**, then **Start ROM**, and pick the file.
+
+A new game in it begins in your dungeon, in Clock Town or as Majora's Mask does: you choose, right there in Build (see
+[How your game begins](sharing.md#how-your-game-begins)). It's a game of its own, with its own saves: the ones of your
+Majora's Mask aren't touched. When you change your dungeon and save it again, that's a new game too, so start a new file
+in it.
+
+That ROM is the whole game: keep it to yourself. What you share is the game file: see [Sharing](sharing.md).
 
 ## Testing well
 

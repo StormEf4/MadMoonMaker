@@ -53,8 +53,9 @@ the boss key in a big chest somewhere along the way.
 
 ## Doors in Termina: the way in
 
-Your dungeon has to be reachable from the game's own world. A player who puts your game file on their copy starts
-the game as usual, in the town where it begins, and walks in through a door you put there.
+A game of yours can begin right in your dungeon, and then it needs no door: see
+[How your game begins](sharing.md#how-your-game-begins). For one that begins in Clock Town, or as Majora's Mask does, your
+dungeon has to be reachable from the game's own world: a player walks in through a door you put there.
 
 The map's **Doors in Termina** list is where you add them:
 

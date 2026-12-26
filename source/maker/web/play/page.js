@@ -13,7 +13,8 @@ import { idbDelete, idbGet, idbSet } from "../editor/src/lib/idb.js";
 import { Art } from "../editor/src/ui/art.js";
 import "../editor/src/easy/art.js";
 import "../editor/src/play/art.js";
-import { CONTROLS, keysOf } from "../editor/src/play/controls.js";
+import { KeysCard } from "../editor/src/play/controls.js";
+import { ControlsPanel } from "../editor/src/play/pad.js";
 import { OOT_SHA1, countOf, fillTable, filled, looksOot, plainOot } from "./fill.js";
 import { PLAIN_SHA1, RomError, applyBps, bpsHead, plainRom } from "./rom.js";
 
@@ -31,7 +32,7 @@ const S = {
   game: { state: "none", error: null, bytes: null, ms: 0 },
   playing: false,
   run: { state: "none", message: "" },  // the game in the host page: none, loading, running, stopped
-  keys: null,  // the keys as the host page says them
+  controls: false,  // the controls' panel, over the game
 };
 window.playerPage = S;
 const subs = new Set();
@@ -213,7 +214,7 @@ function Steps() {
   return html`<section class="pp-pick">
     <h1>Play a dungeon</h1>
     <p class="pp-lede">Someone made a dungeon with MadMoonMaker and shared its file. Put it on your own copy of the
-      game here, then play it in this page, or save a copy ready to play in your own emulator. Nothing is uploaded.</p>
+      game here, then play it in this page, or save it as a ROM for your own emulator. Nothing is uploaded.</p>
     <ol class="pp-steps">
       <${Step} n="1" id="copy" art="ui:copy" title="Your copy of the game" state=${c.state}
         input=${html`<${Picker} id="pp-rom-file" label=${c.state === "ok" ? "Choose another" : "Choose it"}
@@ -235,10 +236,10 @@ function Steps() {
             S.run = { state: "loading", message: "" };
             emit();
           }}><${Art} name="play:play" size=${20} />Play here</button>
-          <button type="button" class="pp-btn" id="pp-save" disabled=${!ready} onClick=${save}>Save a copy ready
-            to play</button>
+          <button type="button" class="pp-btn" id="pp-save" disabled=${!ready} onClick=${save}>Save as a
+            ROM</button>
         </div>
-        ${ready ? html`<p class="pp-small">The copy is ${stem(d.name)}.z64, for your own emulator or a flash
+        ${ready ? html`<p class="pp-small">The ROM is ${stem(d.name)}.z64, for your own emulator or a flash
           cartridge. It's the whole game: keep it to yourself, and share the .bps instead.</p>` : null}
       <//>
     </ol>
@@ -246,15 +247,21 @@ function Steps() {
   </section>`;
 }
 
-function Keys({ keys }) {
-  return html`<section class="pp-card pp-keys" aria-label="The controls">
-    <h3><${Art} name="play:keys" size=${22} />Keys</h3>
-    <table><tbody>${CONTROLS.map((c) => html`<tr key=${c.what}>
-      <th scope="row">${c.what}${c.button ? html`<small>${c.button}</small>` : null}</th>
-      <td>${keysOf(c, keys).map(([id, k]) => html`<kbd key=${id} data-id=${id}>${k}</kbd>`)}</td></tr>`)}</tbody></table>
-    <p class="pp-small"><${Art} name="play:pad" size=${20} />A game pad works too: plug it in and press a button. The
-      bar under the game changes the keys and the sound, and remembers them.</p>
-  </section>`;
+// The controls, changed over the game, which waits (../editor/src/play/pad.js)
+function ChangeControls({ onClose }) {
+  useEffect(() => {
+    const keys = (e) => {
+      if (e.key === "Escape" && !document.querySelector(".pc[data-asking]")) onClose();
+    };
+    window.addEventListener("keydown", keys, true);
+    return () => window.removeEventListener("keydown", keys, true);
+  }, []);
+  return html`<div class="pp-change" onPointerDown=${(e) => {
+      if (e.target === e.currentTarget) onClose();
+    }}><section class="pp-card" id="pp-controls" role="dialog" aria-modal="true" aria-label="Controls">
+    <header><h2>Controls</h2><button type="button" class="pp-btn" id="pp-controls-done" onClick=${onClose}>Done</button></header>
+    <${ControlsPanel} btn="pp-btn" go="pp-go" link="pp-link" />
+  </section></div>`;
 }
 
 function Game() {
@@ -273,9 +280,6 @@ function Game() {
         S.run = { state: "running", message: "" };
         emit();
         frame.focus();
-      } else if (m.type === "keys") {
-        S.keys = m.keys;
-        emit();
       } else if (m.type === "stopped" && m.reason !== "stop") {
         S.run = { state: "stopped", message: m.reason === "failed" ? `The emulator couldn't run it: ${m.message}. ` +
           "It needs a browser with WebGL 2." : "Nothing has moved for a few seconds: the game may have crashed." };
@@ -292,6 +296,12 @@ function Game() {
     S.playing = false;
     S.run = { state: "none", message: "" };
     emit();
+  };
+  const change = (on) => {
+    to({ type: on ? "pause" : "resume" });
+    S.controls = on;
+    emit();
+    if (!on && ref.current) ref.current.focus();
   };
   return html`<section class="pp-playing" data-run=${s.run.state}>
     <div class="pp-bar">
@@ -312,8 +322,9 @@ function Game() {
         ${s.run.state === "stopped" ? html`<div class="pp-over"><div class="pp-card pp-stopped"><h2>The game
           stopped</h2><p>${s.run.message}</p></div></div>` : null}
       </div></div>
-      <${Keys} keys=${s.keys} />
+      <${KeysCard} cls="pp-card pp-keys" btn="pp-btn" onChange=${() => change(true)} />
     </div>
+    ${s.controls ? html`<${ChangeControls} onClose=${() => change(false)} />` : null}
   </section>`;
 }
 

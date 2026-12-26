@@ -9,13 +9,13 @@ import { kit, status } from "../kit.js";
 import { manifest } from "../manifest.js";
 import { currentRoute } from "../nav.js";
 import { store } from "../store.js";
-import { rom } from "../app/rom.js";
+import { romReady } from "../app/rom.js";
 import { sfx } from "../ui/sfx.js";
 
 const subs = new Set();
 // step: idle, no-copy, checking, fix, building, loading (the host page starting the game), running, stopped
 export const play = { open: false, seq: 0, step: "idle", from: null, target: null, problems: [], error: null,
-                      rom: null, test: null, live: null, keys: null, stopped: null, started: 0, times: {} };
+                      rom: null, test: null, live: null, controls: false, stopped: null, started: 0, times: {} };
 
 function emit() {
   for (const f of [...subs]) f(play);
@@ -68,11 +68,13 @@ const errorsOf = (r) => ((r && r.diagnostics) || []).filter((d) => d.level === "
 
 async function run(seq) {
   const still = () => play.open && play.seq === seq;
-  if (rom.state !== "ok") {
+  setPlay({ step: "checking" });
+  const have = await romReady();
+  if (!still()) return;
+  if (!have) {
     setPlay({ step: "no-copy" });
     return;
   }
-  setPlay({ step: "checking" });
   const t0 = performance.now();
   const r = await checkedNow();
   if (!still()) return;
@@ -123,5 +125,5 @@ export function playAgain() {
 // Back to editing: the game stops (the view takes its frame away) and nothing of it is kept
 export function closePlay() {
   play.seq++;
-  setPlay({ open: false, step: "idle", rom: null, test: null, live: null, stopped: null });
+  setPlay({ open: false, step: "idle", rom: null, test: null, live: null, controls: false, stopped: null });
 }

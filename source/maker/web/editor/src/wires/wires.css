@@ -7,7 +7,8 @@
 :root { --pl-r-small: var(--r-fine); --pl-r-pick: var(--r-control); --pl-r-tile: var(--r-control);
   --pl-r-card: var(--r-card); }
 
-.wr, .wh { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.wr, .wh, .wp { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.wp.open { z-index: 4; }  /* (a stop's choices, over the part's bubble) */
 .wh { z-index: 4; }
 
 /* a connection's knob, at its middle */
@@ -40,6 +41,29 @@
   box-shadow: var(--easy-pop-shadow); font-size: 13px; z-index: 6; animation: wb-in var(--dur-pop) var(--ease-out); }
 .wr-pop p { margin: 0 0 8px; line-height: 1.4; }
 .wr-pop-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* the chosen part's path (path.js): its stops, numbered, the + of each leg, and why a stop can't go where it's dragged.
+   (z-index: under its bubble, which the lines and stops may pass behind) */
+.wp-stop, .wp-add { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; padding: 0;
+  display: grid; place-items: center; border-radius: 50%; cursor: grab; touch-action: none; user-select: none;
+  transition: scale var(--dur-quick) var(--ease-spring); }
+.wp-stop { width: 30px; height: 30px; border: 2.5px solid var(--stage); background: #7fe3ff; color: #0d1014;
+  font: 700 14px/1 var(--display); box-shadow: 0 1px 5px #000000a0; }
+.wp-stop::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
+.wp-stop:hover, .wp-stop:focus-visible { scale: 1.16; }
+.wp-stop:active, .wp-add:active { cursor: grabbing; }
+.wp-stop.on { background: var(--gold); }
+.wp-stop.bad { background: #ff6b61; }
+.wp-add { width: 22px; height: 22px; border: 1.5px solid #7fe3ff; background: var(--glass); color: #7fe3ff;
+  font: 700 15px/1 var(--display); }
+.wp-add::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
+.wp-add:hover, .wp-add:focus-visible { scale: 1.2; background: var(--glass-hover); }
+.wp-why { position: absolute; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; font-size: 13px;
+  border-radius: var(--pl-r-small); background: var(--glass); color: #ff8d84; }
+.wp-pop { position: absolute; pointer-events: auto; display: flex; gap: 6px; width: max-content; max-width: 276px;
+  padding: 8px; z-index: 6; flex-wrap: wrap; background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  border-radius: var(--pl-r-card); box-shadow: var(--easy-pop-shadow); animation: wb-in var(--dur-pop) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .wp-pop { animation: none; } .wp-stop, .wp-add { transition: none; } }
 
 /* a part's bubble: compact, so the room stays free to build in (its width is W in bubble.js). It pops in by its part,
    and when it's put away its afterimage (.wb-gone, ui/motion.js) fades */

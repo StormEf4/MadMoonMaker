@@ -42,6 +42,11 @@ countries' versions, and versions for other machines, won't do.
 Ocarina of Time is the same: the US version for the N64, the first one (1.0). It goes in its own place, beside Majora's
 Mask's.
 
+## The maker shows simple drawings, not the game's
+
+You're on without your copies of the games: **Skip** was pressed as the maker opened, or none is chosen yet. Choose them
+in the menu's **Your copies of the games** (or press **Use them** there, if your browser still has them).
+
 ## There are violet crystals in the dungeon
 
 Each stands where someone or something of Ocarina of Time's would be (and its walls and songs have others in their place).
@@ -74,7 +79,7 @@ on the game first.
 ## Where did my work go?
 
 - **Undo** brings back what you just did, a step at a time.
-- Choosing **New**, **Open** or an example puts your project away, and the note that pops up has **Undo** to bring it
-  back.
+- Choosing **New**, **Open** or an example puts your project away, and the note that pops up has a button, **Back to** and
+  its name, to bring it back.
 - The maker keeps your project in this browser as you work. Clearing your browser's data, or using a private window,
   loses that copy: **Save** your project as a file now and then, and you'll always have it.

@@ -1,6 +1,6 @@
 # MadMoonMaker (the Zelda maker)
 
-- A dungeon maker for Majora's Mask that anyone can use without code, on the mod kit in the folder above (`source/`, the
+- A dungeon maker for Majora's Mask and Ocarina of Time that anyone can use without code, on the mod kit in the folder above (`source/`, the
   kit's root). Where it stands, how to set up a fresh machine, the owner's decisions and what's left: maker/HANDOFF.md.
   The kit's own CLAUDE.md (`source/CLAUDE.md`) is the kit's rules, and they hold inside the maker's runtime too.
 - Where things are written down. Each rule has one home: change a rule there, and here only its line.
@@ -23,7 +23,8 @@
 - The project file is the format in `maker/schema/` (written from makerkit's tables by `python3 -m makerkit schema
   --write ../schema`, never by hand); every key makerkit reads is in it, and every sample keeps to it. Keep it free of
   anything only the N64 has: a PC export of the same file is planned. (maker/HANDOFF.md, "The owner's decisions")
-- Players bring their own ROM: it's chosen in the browser, checked, and never uploaded.
+- Players bring their own ROMs: the maker asks for them every time it opens, checks them in the browser and never uploads
+  them. (maker/web/editor/README.md, "The opening")
 
 ## The editor
 
@@ -43,9 +44,10 @@
   write or publish (the site, the zip, the icon, sounds) has no art, sounds, names or screens of Nintendo's or Mario
   Maker's, and no likeness of the game's people, its Moon's face or Majora's Mask. The game's real models, and
   since Dec 23 its menus, letters, icons and sounds, show only where they're read live from the maker's own ROM, on
-  their own screen; until a ROM is chosen, ours do. (EASY.md, rule 10; web/editor/README.md, "The game's look")
-- "Game file" is the `.bps` only; the `.z64` is "a copy ready to play" everywhere. (FINISH.md, "The names")
-- Words a maker reads are plain, in sentence case, and name what happens ("Play from the start", "Save it").
+  their own screen; ours do for whoever presses Skip as it opens. (EASY.md, rule 10; web/editor/README.md, "The game's look")
+- "Game file" is the `.bps` only; the built `.z64` is "a ROM" everywhere ("Save as a ROM"), and the player's own is
+  "your copy of the game". (FINISH.md, "The names")
+- Words a maker reads are plain, in sentence case, and name what happens ("Play from the start", "Save as a ROM").
 
 ## Testing and putting out
 

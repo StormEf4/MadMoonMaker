@@ -276,6 +276,8 @@ step "Checking the place lines against the ROM's scenes" python3 "$MOD_DIR/tools
 # The mod's messages against the game's own (extracted from the ROM above): only the ids are compared
 step "Checking the mod's text ids against the game's" python3 "$MOD_DIR/tools/check_game_text_ids.py" \
     "$MOD_DIR/assets/text/mod_message_data.h" extracted/n64-us/text/message_data.h
+# (make knows nothing of the headers a C file includes: the objects a changed one leaves stale go first)
+step "Finding what a changed header leaves to compile again" python3 "$MOD_DIR/tools/stale_objects.py" "$DECOMP_DIR"
 step "Compiling the game and the mod" make "${MAKE_ARGS[@]}" rom
 # Every file of the built ROM against the base ROM's by name: the game's own unchanged but for what the mod means to
 # change (tools/check_rom_files.py prints names and numbers only)

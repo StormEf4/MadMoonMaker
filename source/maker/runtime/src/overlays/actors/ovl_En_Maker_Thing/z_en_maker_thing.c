@@ -5,6 +5,7 @@
  * (src/mod_maker.h, MOD_MAKER_TABLE_THINGS), written by makerkit from a project, so a new thing needs no compiler. Its
  * params are its record's index. Its shape is a diamond, or any of the game's models (src/mod_maker_model.h), which may
  * be solid (a cylinder Link's kept off, or its whole box, stood on and riding with it) and may be struck and broken.
+ * A flag may move it (a gate that rises as a switch is pressed, a bridge, a floor that sinks), take it away or start it.
  */
 
 #include "z_en_maker_thing.h"
@@ -31,6 +32,9 @@
 #define EN_MAKER_THING_DIAMOND_SCALE 0.01f // The diamond's units
 #define EN_MAKER_THING_HIT_WAIT 12         // Frames between one hit and the next
 #define EN_MAKER_THING_BITS 12             // The bits it breaks into
+#define EN_MAKER_THING_OPEN_SPEED 15.0f    // Its `on` flag moves it as fast as the game's own bars rise...
+#define EN_MAKER_THING_OPEN_STEP 1.5f
+#define EN_MAKER_THING_SHUT_SPEED 30.0f    // ...and fall
 
 void EnMakerThing_Init(Actor* thisx, PlayState* play);
 void EnMakerThing_Destroy(Actor* thisx, PlayState* play);
@@ -165,6 +169,9 @@ void EnMakerThing_Init(Actor* thisx, PlayState* play) {
     if (rec->scale <= 0) {
         rec->scale = 100;
     }
+    if (rec->onDoes >= EN_MAKER_THING_ON_MAX) {
+        rec->onDoes = EN_MAKER_THING_ON_NOTHING;
+    }
     unit = ((rec->shape != 0) ? MAKER_MODEL_UNIT : EN_MAKER_THING_DIAMOND_SCALE) * rec->scale / 100.0f;
     actor->scale.x = unit * rec->stretch[0] / 100.0f;
     actor->scale.y = unit * rec->stretch[1] / 100.0f;
@@ -172,6 +179,13 @@ void EnMakerThing_Init(Actor* thisx, PlayState* play) {
     actor->shape.rot.x = rec->lean[0];
     actor->shape.rot.z = rec->lean[1];
     this->angle = rec->start << 8;
+    this->base = actor->home.pos;
+    this->step = 1;
+    if ((rec->on.kind != MOD_FLAG_NONE) && ModMaker_FlagGet(play, &rec->on)) {
+        // Set before Link came in: it's where that took it already
+        this->lit = true;
+        this->gone = rec->far;
+    }
     // (the game draws the shadow at its scale times this: 20 keeps it the diamond's size at every scale)
     across = 20.0f;
     if (rec->shape != 0) {
@@ -328,14 +342,99 @@ static void EnMakerThing_Touched(EnMakerThing* this, PlayState* play) {
 }
 
 /**
+ * Where its `on` flag has it: a frame of the way there or back, with the sound of the game's bars. Its home goes with it
+ * (its motion's round it)
+ */
+static void EnMakerThing_Opened(EnMakerThing* this, PlayState* play, s32 on) {
+    Actor* actor = &this->dyna.actor;
+    ModMakerThingRec* rec = &this->rec;
+    f32 to = on ? rec->far : 0.0f;
+    s16 yaw = actor->home.rot.y;
+
+    if (on != this->lit) {
+        this->lit = on;
+        this->going = 0.0f;
+        if (this->gone != to) {
+            Actor_PlaySfx(actor, NA_SE_EV_SLIDE_DOOR_OPEN);
+        }
+    }
+    if (this->gone != to) {
+        Math_StepToF(&this->going, on ? EN_MAKER_THING_OPEN_SPEED : EN_MAKER_THING_SHUT_SPEED,
+                     on ? EN_MAKER_THING_OPEN_STEP : EN_MAKER_THING_OPEN_STEP * 2.0f);
+        if (Math_StepToF(&this->gone, to, this->going)) {
+            Actor_PlaySfx(actor, NA_SE_EV_SLIDE_DOOR_CLOSE);
+        }
+    }
+    actor->home.pos = this->base;
+    if (rec->onDoes == EN_MAKER_THING_ON_ASIDE) {
+        yaw += 0x4000;
+    }
+    switch (rec->onDoes) {
+        case EN_MAKER_THING_ON_UP:
+            actor->home.pos.y += this->gone;
+            break;
+
+        case EN_MAKER_THING_ON_DOWN:
+            actor->home.pos.y -= this->gone;
+            break;
+
+        default:
+            actor->home.pos.x += this->gone * Math_SinS(yaw);
+            actor->home.pos.z += this->gone * Math_CosS(yaw);
+            break;
+    }
+    actor->world.pos = actor->home.pos;
+}
+
+/**
+ * Along its scene's path a frame on: point to point, and round again or back the way it came
+ */
+static void EnMakerThing_Path(EnMakerThing* this, PlayState* play) {
+    Actor* actor = &this->dyna.actor;
+    ModMakerThingRec* rec = &this->rec;
+    Path* path;
+    Vec3f to;
+
+    if (play->setupPathList == NULL) {
+        return;
+    }
+    path = &play->setupPathList[rec->path];
+    this->point = CLAMP(this->point, 0, path->count - 1);
+    Math_Vec3s_ToVec3f(&to, (Vec3s*)Lib_SegmentedToVirtual(path->points) + this->point);
+    // (its points are where it stands on the floor there: over them as it was put over its first)
+    to.y += this->base.y - ((Vec3s*)Lib_SegmentedToVirtual(path->points))[0].y;
+    if (Math_Vec3f_StepTo(&actor->world.pos, &to, ABS(rec->speed) / 10.0f) >= 1.0f) {
+        return;
+    }
+    if (rec->round) {
+        this->point = (this->point + 1) % path->count;
+        return;
+    }
+    if ((this->point + this->step < 0) || (this->point + this->step >= path->count)) {
+        this->step = -this->step;
+    }
+    this->point += this->step;
+}
+
+/**
  * Its motion a frame on
  */
 static void EnMakerThing_Move(EnMakerThing* this, PlayState* play) {
     Actor* actor = &this->dyna.actor;
     ModMakerThingRec* rec = &this->rec;
+    s32 on = (rec->on.kind != MOD_FLAG_NONE) && ModMaker_FlagGet(play, &rec->on);
     f32 far;
 
+    if ((rec->onDoes >= EN_MAKER_THING_ON_UP) && (rec->onDoes <= EN_MAKER_THING_ON_AHEAD)) {
+        EnMakerThing_Opened(this, play, on);
+    } else if ((rec->onDoes == EN_MAKER_THING_ON_START) && !on) {
+        return;
+    }
     switch (rec->motion) {
+        case EN_MAKER_THING_MOTION_PATH:
+            EnMakerThing_Path(this, play);
+            break;
+
         case EN_MAKER_THING_MOTION_SPIN:
             actor->shape.rot.y += rec->speed;
             break;
@@ -422,8 +521,9 @@ void EnMakerThing_Update(Actor* thisx, PlayState* play) {
     if ((rec->shape != 0) && !ModMakerModel_Ready(&this->model, play, actor)) {
         return;
     }
-    // Only there while its `need` flag is set
-    this->hidden = (rec->need.kind != MOD_FLAG_NONE) && !ModMaker_FlagGet(play, &rec->need);
+    // Only there while its `need` flag is set, and not once its `on` flag has taken it away
+    this->hidden = ((rec->need.kind != MOD_FLAG_NONE) && !ModMaker_FlagGet(play, &rec->need)) ||
+                   ((rec->onDoes == EN_MAKER_THING_ON_GONE) && ModMaker_FlagGet(play, &rec->on));
     if (this->solidOn == MODSOLID_ATTACHED && (this->hidden != was)) {
         ModSolid_Enable(&this->dyna, play, !this->hidden);
     }

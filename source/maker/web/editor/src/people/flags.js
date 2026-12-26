@@ -118,10 +118,14 @@ export function sceneUses(project, si) {
         }
         case "thing":
           if (t.flag !== undefined) {
-            add(t.flag, "s", join(p, "flag"), who, t.touch === "flag" ? "sets it when touched" :
-              "sets it as it's taken", true);
+            add(t.flag, "s", join(p, "flag"), who, t.touch === "flag" ? "sets it when touched" : t.hit === "flag" ?
+              "sets it when struck" : "sets it as it's taken", true);
           }
           if (t.need !== undefined) add(t.need, "s", join(p, "need"), who, "is shown while it's set");
+          if (t.moves_on !== undefined) add(t.moves_on, "s", join(p, "moves_on"), who, "moves as it's set");
+          break;
+        case "creature":
+          if (t.flag !== undefined) add(t.flag, "s", join(p, "flag"), who, "sets it once beaten", true);
           break;
         case "item":
           if (t.once !== undefined) add(t.once, "s", join(p, "once"), who, "is gone once it's set", true);

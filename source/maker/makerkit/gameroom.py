@@ -8,11 +8,13 @@ a click, never a number typed. Bytes in, JSON out, the same in CPython and in th
   room(S, scene, room)   one of its rooms, as the picker draws it from above: its collision ("vertices" [x, y, z, ...],
                          "triangles" [a, b, c, ...] and each one's kind, "kinds", an index into KINDS: floor, wall or
                          ceiling by its normal as the game sorts them; "exits" and "voids", the triangles that are a
-                         loading zone or a floor that voids Link out), its "bounds", its "water" boxes, the scene's
-                         "spawns" in it, its "actors" and the "doors" into it, each by its manifest's name, with its
-                         place and yaw (degrees, as a place's: 0 faces +z, 90 faces +x; None where the actor's entry
-                         keeps the number as its own), and an actor's "rot" (each axis's 9 bits, as its entry has
-                         them)
+                         loading zone or a floor that voids Link out; "exit_ids", which of the scene's zones each of
+                         the "exits" is), its "bounds", its "water" boxes, the scene's "spawns" in it, its "actors" and
+                         the "doors" into it, each by its manifest's name, with its place and yaw (degrees, as a
+                         place's: 0 faces +z, 90 faces +x; None where the actor's entry keeps the number as its own),
+                         and an actor's "rot" (each axis's 9 bits, as its entry has them)
+  leads(S, scene)        {a loading zone's number (its "exit_ids"): (the scene of the game's it leads to, which of its
+                         entrances)}, for temple.py; and arrivals(S, scene), [(room, pos, yaw)] of a scene's entrances
 
 S is the editor's worker's state: S.manifest the runtime's (a Runtime, or its manifest's dict), S.plain the maker's
 own ROM (Majora's Mask US 1.0, as .z64 bytes) or None. Where each scene's files are is the manifest's ("game_scenes":
@@ -38,13 +40,15 @@ import time
 from . import rom as romkit
 from . import yaz0
 from .base import MakerError, need
+from .rooms import scenekit  # (the kit's, where rooms.py finds it)
 from .runtime import Runtime
 
 APP_CALLS = ("scenes", "room")
 
 # The header commands read here (z64scene.h, SceneCommandTypeID), each 8 bytes: its code, a byte, and a word
 CMD_SPAWN_LIST, CMD_ACTOR_LIST, CMD_COL_HEADER, CMD_ROOM_LIST, CMD_ENTRANCE_LIST = 0x00, 0x01, 0x03, 0x04, 0x06
-CMD_ROOM_SHAPE, CMD_TRANSI_ACTOR_LIST, CMD_END = 0x0A, 0x0E, 0x14
+CMD_ROOM_SHAPE, CMD_TRANSI_ACTOR_LIST, CMD_EXIT_LIST, CMD_END = 0x0A, 0x0E, 0x13, 0x14
+CMD_PATH_LIST = 0x0D
 COMMANDS_MAX = 64
 SCENE_SEGMENT, ROOM_SEGMENT = 2, 3
 ROM_Z64 = b"\x80\x37\x12\x40"
@@ -103,6 +107,36 @@ def room(S, scene, room):
     out = dict(_CACHE["rooms"][key])
     out["ms"] = round((time.perf_counter() - t0) * 1000, 1)
     return out
+
+
+def leads(S, scene):
+    """Where a scene's loading zones lead: {its number: (the scene of the game's, which of its entrances)}. The number
+    in its list is an entrance: the entrance scene's 7 bits, then which of its 32, then its cutscene's layer (z64save.h's
+    ENTRANCE)"""
+    rt = _runtime(S)
+    plain, rows = _rom(S, rt)
+    names = {n: name for name, n in rt.entrance_scenes.items()}
+    of = {name: s for s, info in rt.game_scenes.items() for name in info["entrances"]}
+    out = {}
+    for n, value in _scene(plain, rows, scene, rt.game_scenes[scene])["zones"].items():
+        to = of.get(names.get(value >> 9))
+        if to is not None:
+            out[n] = (to, (value >> 4) & 0x1F)
+    return out
+
+
+def paths(S, scene):
+    """[[(x, y, z), ...]]: a scene's paths, by their numbers (what its actors that walk one name)"""
+    rt = _runtime(S)
+    plain, rows = _rom(S, rt)
+    return _scene(plain, rows, scene, rt.game_scenes[scene])["paths"]
+
+
+def arrivals(S, scene):
+    """[(room, [x, y, z], yaw)]: where Link comes in by each of a scene's entrances"""
+    rt = _runtime(S)
+    plain, rows = _rom(S, rt)
+    return _scene(plain, rows, scene, rt.game_scenes[scene])["arrivals"]
 
 
 def scene_name(scene, info=None):
@@ -256,13 +290,37 @@ def _scene(plain, rows, scene, info):
     need(listed == [rows[r][1:3] for r in info["rooms"]], f"{scene}'s room list isn't the runtime's manifest's: "
          "this ROM isn't the plain game's, or the runtime's build doesn't know it", code="rom-not-plain")
     sc = {"collision": _collision(data, head), "spawns": _spawns(data, head, len(listed)), "doors": _doors(data, head)}
+    sc["zones"] = zones(data, head, sc["collision"])
+    sc["arrivals"], sc["paths"] = arrive(data, head, sc["spawns"], len(listed)), walks(data, head)
     _CACHE["scenes"][scene] = sc
     return sc
 
 
+def zones(data, head, col):
+    """{a loading zone's number: its entry of the scene's exit list} of those its collision has"""
+    if CMD_EXIT_LIST not in head or head[CMD_EXIT_LIST][1] is None:
+        return {}
+    off = head[CMD_EXIT_LIST][1]
+    return {n: struct.unpack_from(">H", data, off + 2 * (n - 1))[0] for n in sorted({p[4] for p in col["polys"]} - {0})
+            if off + 2 * n <= len(data)}
+
+
+def walks(data, head):
+    """The points of a scene's paths, by its path list"""
+    if CMD_PATH_LIST not in head or head[CMD_PATH_LIST][1] is None:
+        return []
+    return [p["points"] for p in scenekit.path_list(data, head[CMD_PATH_LIST][1])]
+
+
+def arrive(data, head, spawns, rooms):
+    """[(room, pos, yaw)] of a scene's entrances, by its entrance list and its spawns (_spawns')"""
+    return [(r, spawns[spawn]["pos"], spawns[spawn]["yaw"] or 0) for spawn, r in _entrances(data, head)
+            if spawn < len(spawns) and r < rooms]
+
+
 def _collision(data, head):
     """The scene's collision (CollisionHeader, z64bgcheck.h): {"vertices": [(x, y, z)], "polys": [(a, b, c, kind,
-    exit, void)], "water": [...]}"""
+    the number of the loading zone it is or 0, void)], "water": [...]}"""
     need(CMD_COL_HEADER in head and head[CMD_COL_HEADER][1] is not None, "the scene has no collision",
          code="rom-file")
     off = head[CMD_COL_HEADER][1]
@@ -286,7 +344,7 @@ def _collision(data, head):
         exit_, prop = surfaces[stype]
         a, b, c = va & 0x1FFF, vb & 0x1FFF, vc & 0x1FFF
         if max(a, b, c) < nv:
-            polys.append((a, b, c, kind, exit_ != 0, kind == 0 and prop in VOID_FLOORS))
+            polys.append((a, b, c, kind, exit_, kind == 0 and prop in VOID_FLOORS))
     water = []
     for i in range(nw if wo + 16 * nw <= len(data) else 0):
         x, y, z, xlen, zlen, props = struct.unpack_from(">5h2xI", data, wo + 16 * i)  # (WaterBox, z64bgcheck.h)
@@ -307,16 +365,20 @@ def _spawns(data, head, rooms):
             break
         raw_id, x, y, z, _rx, ry, _rz, params = struct.unpack_from(">H6hH", data, off + 16 * i)
         out.append({"spawn": i, "pos": [x, y, z], "yaw": _yaw(ry, raw_id), "params": params, "rooms": set()})
-    # The entrance list ({spawn, room} each) has no length: it's read to the next thing the header names
-    if CMD_ENTRANCE_LIST in head and head[CMD_ENTRANCE_LIST][1] is not None:
-        start = head[CMD_ENTRANCE_LIST][1]
-        ends = [o for _, o in head.values() if o is not None and o > start]
-        end = min(ends + [start + 2 * 256, len(data)])
-        for o in range(start, end - 1, 2):
-            spawn, r = data[o], data[o + 1]
-            if spawn < len(out) and r < rooms:
-                out[spawn]["rooms"].add(r)
+    for spawn, r in _entrances(data, head):
+        if spawn < len(out) and r < rooms:
+            out[spawn]["rooms"].add(r)
     return out
+
+
+def _entrances(data, head):
+    """[(spawn, room)] of the scene's entrance list. It has no length: it's read to the next thing the header names"""
+    if CMD_ENTRANCE_LIST not in head or head[CMD_ENTRANCE_LIST][1] is None:
+        return []
+    start = head[CMD_ENTRANCE_LIST][1]
+    ends = [o for _, o in head.values() if o is not None and o > start]
+    end = min(ends + [start + 2 * 256, len(data)])
+    return [(data[o], data[o + 1]) for o in range(start, end - 1, 2)]
 
 
 def _doors(data, head):
@@ -379,7 +441,7 @@ def shape(col, data, head, room, several, more=()):
     whole = keep is None
     polys = col["polys"] if whole else keep
     # The triangles' vertices, each once, in the order they're first named
-    index, vertices, triangles, kinds, exits, voids = {}, [], [], [], [], []
+    index, vertices, triangles, kinds, exits, exit_ids, voids = {}, [], [], [], [], [], []
     for t, (a, b, c, kind, exit_, void) in enumerate(polys):
         for v in (a, b, c):
             if v not in index:
@@ -389,6 +451,7 @@ def shape(col, data, head, room, several, more=()):
         kinds.append(kind)
         if exit_:
             exits.append(t)
+            exit_ids.append(exit_)
         if void:
             voids.append(t)
     if vertices:
@@ -399,8 +462,8 @@ def shape(col, data, head, room, several, more=()):
     water = [{k: w[k] for k in ("x", "y", "z", "xlen", "zlen")} for w in col["water"]
              if w["room"] in (room, WATERBOX_ROOM_ALL)]
     return {"whole_scene": whole, "bounds": {"min": lo, "max": hi}, "kind_names": list(KINDS),
-            "vertices": vertices, "triangles": triangles, "kinds": kinds, "exits": exits, "voids": voids,
-            "water": water}
+            "vertices": vertices, "triangles": triangles, "kinds": kinds, "exits": exits, "exit_ids": exit_ids,
+            "voids": voids, "water": water}
 
 
 def _actor_names(rt):

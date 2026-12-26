@@ -298,8 +298,8 @@ async function main() {
       await page.close();
     }
 
-    // 6. The editor's own words, on a first visit (a browser of its own): its title, the welcome, Help's footer and
-    // its manual
+    // 6. The editor's own words, on a first visit (a browser of its own): its title, the opening (skipped), the
+    // welcome, Help's footer and its manual
     {
       const first = await browser.newContext();
       await first.route(/^https?:\/\/(?!127\.0\.0\.1[:/])/, (route) => route.abort());
@@ -309,6 +309,8 @@ async function main() {
       await page.goto(site + "editor/?mode=simple" + (pyodide ? "&pyodide=/pyodide/" : ""));
       await waitFor(page, () => window.editor && (window.editor.ready || window.editor.error), "the editor's start",
                     60000);
+      await waitFor(page, () => document.querySelector("#opening"), "the opening, asking for the games", 20000);
+      await page.click("#op-skip");
       await waitFor(page, () => document.querySelector("#ez-welcome"), "the welcome", 20000);
       const welcome = await page.evaluate(() => document.querySelector("#ez-welcome h2").textContent.trim());
       if (welcome !== "Welcome to MadMoonMaker") fail(`the welcome says "${welcome}"`);

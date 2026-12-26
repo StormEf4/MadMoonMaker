@@ -115,10 +115,10 @@ export const PEOPLE = {
 // A boss's or a creature's body: its model as it stands, and the models beside it where they stand by it (makerkit's
 // fighters: a part's place is in the world's units, its model at its body's size); null for the flame, whose drawing's
 // its own
-export function fighterParts(look) {
+export function fighterParts(look, pose = "stand") {
   const body = bodyOf(look);
   if (!body || !modelOf(body.model)) return null;
-  const stand = obj(body.poses).stand;
+  const stand = obj(body.poses)[pose] || obj(body.poses).stand;
   // (as high as it floats, its feet on the floor where its model's middle is its root: parts/fight.py's `base`)
   const [, low, , , high] = modelOf(body.model).box, tall = high - low;
   const float = typeof body.lift === "number" ? body.lift : 0;
@@ -132,11 +132,12 @@ export function fighterParts(look) {
   return [main, ...beside, ...tail];
 }
 function fighterStand(v) {
-  const c = v.kind === "creature" ? creatureOf(v) : v;
-  const parts = fighterParts(c.look);
+  const c = v.kind === "creature" ? creatureOf(v) : v, walks = c.idle === "patrol";
+  const parts = fighterParts(c.look, walks ? "walk" : "stand");
   if (!parts || parts.some((p) => !modelOf(p.id))) return null;
   const size = (typeof c.scale === "number" ? c.scale : 1) * (bodyOf(c.look).size || 1);
-  return { parts, scale: [size, size, size], lean: [0, 0] };
+  // (walks: a guard on its beat, at its speed: the 3D view has it walk along)
+  return { parts, scale: [size, size, size], lean: [0, 0], ...(walks ? { walks, speed: c.speed } : {}) };
 }
 // The rest at the sizes their actors give them (the lists' own are a thing's)
 // A chest: its lid shut on its hinge, where its skeleton has it (En_Box: a big one is the gilded one, a third bigger), all
@@ -150,6 +151,11 @@ const SWITCH = { once: ["gFloorSwitch1DL", { prim: [255, 255, 255, 255] }], togg
 const switched = (mode, wide, tall) => one(DK + SWITCH[mode][0], SWITCH[mode][1], null, [wide * 10, tall * 10, wide * 10]);
 export const SWITCHES = Object.fromEntries(Object.keys(SWITCH).map((k) => [k, switched(k, 0.123, 0.165)]));
 export const BIG_SWITCHES = Object.fromEntries(Object.keys(SWITCH).map((k) => [k, switched(k, 0.248, 0.2475)]));
+// Its others: a crystal on its stand, and an eye open on the wall, gold for good and silver on and off
+const WHITE = { prim: [255, 255, 255, 255] };
+export const CRYSTAL = ["Base", "Core", "Diamond"].map((n) => one(DK + `gCrystalSwitch${n}DL`, WHITE, null, 1.18));
+const eye = (metal) => [one(DK + `gEyeSwitch${metal}DL`, { faces: [`Eye switch ${metal.toLowerCase()} open`] })];
+export const EYES = { once: eye("Gold"), toggle: eye("Silver") };
 // A push block of each size, with its own picture (Obj_Oshihiki's)
 const block = (texture, size) => [one(DK + "@182A8", { wears: { 8: texture }, prim: [255, 255, 255, 255] }, null, size)];
 export const BLOCKS = { small: block(0x05018350, 1), medium: block(0x05019350, 2), large: block(0x0501A350, 4) };
@@ -195,7 +201,8 @@ function partsOf(v) {
     case "sign": return [at("kanban/wooden_sign")];
     case "torch": return (v.lit || "lit") === "lit" ? [TORCH, flame(52)] : [TORCH];
     case "chest": return CHESTS[(v.size || "small") === "small" && v.item === "GI_KEY_SMALL" ? "key" : v.size] || CHESTS.small;
-    case "switch": return [(v.big ? BIG_SWITCHES : SWITCHES)[v.mode || "once"]];
+    case "switch": return v.type === "crystal" ? CRYSTAL : v.type === "eye" ? EYES[v.mode] || EYES.once :
+      [(v.big ? BIG_SWITCHES : SWITCHES)[v.mode || "once"]];
     case "block": return BLOCKS[v.size || "medium"];
     case "pickup": return (PICKUPS[v.item || "rupee_green"] || {}).parts || null;
     case "actor": {  // (an actor of the game's by name: the first whole model of its object)

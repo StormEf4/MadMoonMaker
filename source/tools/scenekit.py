@@ -1732,15 +1732,35 @@ class Place:
     cutscene (`cs`): a Cutscene, or a chain of them (a tuple), for an actor that plays one of its own; None, none
     (CS_ID_NONE). With `raw_z`, its z rotation is a plain number (0 to 180), not degrees, for an actor of the game's
     that reads a number there (En_Box its switch flag, ENBOX_GET_SWITCH_FLAG): the entry's id has its 0x2000 bit, as
-    the game's own lists write it (Actor_SpawnEntry, z_actor.c)"""
+    the game's own lists write it (Actor_SpawnEntry, z_actor.c). `raw`: every one of its rotations that is ("x", "xz":
+    0x4000 for x's, 0x8000 for y's; each -179 to 180)"""
 
-    def __init__(self, actor, pos, rot=(0, 0, 0), params=0, half_days=0, name=None, cs=None, raw_z=False):
+    def __init__(self, actor, pos, rot=(0, 0, 0), params=0, half_days=0, name=None, cs=None, raw_z=False, raw=""):
         self.actor = actor
         self.pos = _ints(pos, f"{actor}'s pos")
         self.rot = _ints(rot, f"{actor}'s rot")
         self.params, self.half_days, self.name = params, half_days, name
         self.cs = (cs,) if isinstance(cs, Cutscene) else tuple(cs or ())
-        self.raw_z = bool(raw_z)
+        self.raw = "".join(a for a in "xyz" if a in raw or (a == "z" and raw_z))
+
+    @property
+    def raw_z(self):
+        return "z" in self.raw
+
+
+RAW_BITS = {"x": 0x4000, "y": 0x8000, "z": 0x2000}  # An actor entry's id's, for each rotation that's a plain number
+
+
+def raw_errors(p, where):
+    """What's wrong with a place's plain rotations (each -179 to 180: Actor_SpawnEntry reads 9 bits of it)"""
+    return [f"{where}: its plain {a} rotation is {p.rot['xyz'.index(a)]}, not -179 to 180"
+            for a in getattr(p, "raw", "") if not -180 < p.rot["xyz".index(a)] <= 180]
+
+
+def entry_actor(p):
+    """A place's actor as its entry's id has it: the bits of its plain rotations with it"""
+    bits = sum(RAW_BITS[a] for a in getattr(p, "raw", ""))
+    return f"(s16)({p.actor} | 0x{bits:04X})" if bits & 0x8000 else f"{p.actor} | 0x{bits:04X}" if bits else p.actor
 
 
 class Room:
@@ -2392,8 +2412,7 @@ class Scene:
             for p in room.places:
                 if not 0 <= p.half_days <= HALFDAYBIT_ALL:
                     errors.append(f"room {i}'s {p.actor}: half-days 0x{p.half_days:X} aren't HALFDAYBIT_* bits")
-                if getattr(p, "raw_z", False) and not 0 <= p.rot[2] <= 180:
-                    errors.append(f"room {i}'s {p.actor}: its plain z rotation is {p.rot[2]}, not 0 to 180")
+                errors += raw_errors(p, f"room {i}'s {p.actor}")
                 if p.actor == "ACTOR_EN_TEST4":
                     errors.append(f"room {i} names ACTOR_EN_TEST4: the generator puts the clock first in every "
                                   "room's list (room_actors)")
@@ -2969,8 +2988,7 @@ class ForeignScene:
             for p in room.places:
                 if not 0 <= p.half_days <= HALFDAYBIT_ALL:
                     errors.append(f"room {i}'s {p.actor}: half-days 0x{p.half_days:X} aren't HALFDAYBIT_* bits")
-                if getattr(p, "raw_z", False) and not 0 <= p.rot[2] <= 180:
-                    errors.append(f"room {i}'s {p.actor}: its plain z rotation is {p.rot[2]}, not 0 to 180")
+                errors += raw_errors(p, f"room {i}'s {p.actor}")
                 if p.actor == "ACTOR_EN_TEST4":
                     errors.append(f"room {i} names ACTOR_EN_TEST4: the generator puts the clock first in every "
                                   "room's list (room_actors)")
@@ -3600,10 +3618,10 @@ def room_c(name, scene, index, checked=False):
         half = p.half_days
         cs = scene.place_cs(p) if hasattr(scene, "place_cs") else 0x7F
         rot = (_rot(p.rot[0], (half >> 7) & 7), _rot(p.rot[1], cs), _rot(p.rot[2], half & 0x7F))
-        raw = getattr(p, "raw_z", False)  # (its z rotation a plain number: the id's 0x2000 bit)
-        out.append(f"    {{ {p.actor}{' | 0x2000' if raw else ''}, {{ {p.pos[0]}, {p.pos[1]}, {p.pos[2]} }}, "
+        raw = getattr(p, "raw", "")
+        out.append(f"    {{ {entry_actor(p)}, {{ {p.pos[0]}, {p.pos[1]}, {p.pos[2]} }}, "
                    f"{{ {rot[0]}, {rot[1]}, {rot[2]} }}, {_params(p.params)} }}, "
-                   f"// rot ({p.rot[0]}, {p.rot[1]}, {p.rot[2]}{' plain' if raw else ''})"
+                   f"// rot ({p.rot[0]}, {p.rot[1]}, {p.rot[2]}{f' plain ({raw})' if raw else ''})"
                    + (f", half-days 0x{half:03X}" if half else "") + (f", cutscene {cs}" if cs != 0x7F else ""))
     out += ["};", ""]
     if objects:
@@ -3924,10 +3942,10 @@ def foreign_room_c(name, scene, index):
         half = p.half_days
         cs = scene.place_cs(p) if hasattr(scene, "place_cs") else 0x7F
         rot = (_rot(p.rot[0], (half >> 7) & 7), _rot(p.rot[1], cs), _rot(p.rot[2], half & 0x7F))
-        raw = getattr(p, "raw_z", False)  # (its z rotation a plain number: the id's 0x2000 bit)
-        out.append(f"    {{ {p.actor}{' | 0x2000' if raw else ''}, {{ {p.pos[0]}, {p.pos[1]}, {p.pos[2]} }}, "
+        raw = getattr(p, "raw", "")
+        out.append(f"    {{ {entry_actor(p)}, {{ {p.pos[0]}, {p.pos[1]}, {p.pos[2]} }}, "
                    f"{{ {rot[0]}, {rot[1]}, {rot[2]} }}, {_params(p.params)} }}, "
-                   f"// rot ({p.rot[0]}, {p.rot[1]}, {p.rot[2]}{' plain' if raw else ''})"
+                   f"// rot ({p.rot[0]}, {p.rot[1]}, {p.rot[2]}{f' plain ({raw})' if raw else ''})"
                    + (f", half-days 0x{half:03X}" if half else "") + (f", cutscene {cs}" if cs != 0x7F else ""))
     out += ["};", ""]
     if room.objects:

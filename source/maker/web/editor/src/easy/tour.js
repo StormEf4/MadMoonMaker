@@ -315,16 +315,16 @@ export const STEPS = [
   },
   {
     id: "build", title: "Build your game", art: "help:build",
-    say: "Press Build: MadMoonMaker puts your dungeon into a game file you can play and share.",
+    say: "Press Build: MadMoonMaker puts your dungeon into the game, to play and to share.",
     now: () => {
       if (easy.dialog === "build" || easy.dialog === "rom") {
-        return { words: rom.state === "ok" ? "Making your game file..." :
+        return { words: rom.state === "ok" ? "Making your game..." :
           "Build needs your copy of the game once: choose it here", spots: [], docked: true };
       }
       return { words: "Press Build, at the top right", spots: [{ sel: "#ez-build-btn" }] };
     },
     done: (c) => rom.builds.length > (c.base.builds || 0) && !!rom.last && !!rom.last.ok,
-    did: () => "Your game file is ready.",
+    did: () => "Your game is ready.",
   },
 ];
 
@@ -349,7 +349,7 @@ export const SHOW = {
     { words: "Each new room comes with a door: press + Room", spots: [{ sel: "#es-add-room", last: true }] } :
     c.onMap ? { words: "Click a door, then choose Small key", spots: [{ sel: "[data-door]", all: true, last: true }] } :
     { words: "Press Map: the doors are there", spots: [{ sel: "#ez-map", last: true }] }),
-  build: () => ({ words: "Press Build to make your game file", spots: [{ sel: "#ez-build-btn", last: true }] }),
+  build: () => ({ words: "Press Build to make your game", spots: [{ sel: "#ez-build-btn", last: true }] }),
 };
 
 // ------------------------------------------------------------------------------------------------- moving through it
@@ -647,7 +647,7 @@ export function TourLayer() {
     const enemies = c.rooms.some((r) => arr(r && r.put).some(isFoe));
     const made = [c.rooms.length === 1 ? "a room" : c.rooms.length === 2 ? "two rooms" : `${c.rooms.length} rooms`,
                   keyDoors(c).length ? "a door locked by a key" : null, keyChests(c).length ? "the key in a chest" : null,
-                  enemies ? "an enemy" : null, built ? "your game file" : null].filter(Boolean);
+                  enemies ? "an enemy" : null, built ? "your own game" : null].filter(Boolean);
     const list = made.length > 1 ? made.slice(0, -1).join(", ") + " and " + made[made.length - 1] : made[0];
     return html`<section class="et-card end" ref=${card} role="dialog" aria-label="The tour is done" data-tour-card="end"
       style="visibility:hidden">
@@ -655,9 +655,9 @@ export function TourLayer() {
         <div class="et-titles"><${Dots} at=${STEPS.length} /><h2>You made your first dungeon!</h2></div>
         <button type="button" class="et-x" aria-label="Close the tour" onClick=${() => stopTour()}><${Art}
           name="ui:close" size=${18} /></button></header>
-      <p class="et-say">${list[0].toUpperCase() + list.slice(1)}. ${built ? "Save your game file from Build's " +
-        "window, and share it with anyone who has the game." : "Press Build when you're ready: it makes the game " +
-        "file to share."}</p>
+      <p class="et-say">${list[0].toUpperCase() + list.slice(1)}. ${built ? "Save it from Build's window: as a ROM " +
+        "to play in an emulator, or as a file to share with anyone who has the game." : "Press Build when you're " +
+        "ready: it makes your game, to play and to share."}</p>
       <p class="et-say quiet">Make it your own now: Help has every how-to.</p>
       <div class="et-foot"><span class="et-fill" /><button type="button" class="ez-btn ez-primary et-next"
         data-tour="done" onClick=${() => stopTour()}>Done</button></div>

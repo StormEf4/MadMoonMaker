@@ -40,6 +40,7 @@ from . import game_textures, gameroom, ootroom, skins
 from .base import need
 from .fighters import FIGHTERS
 from .parts import puzzles
+from .rooms import PATH_POINTS
 from .runtime import Runtime
 
 APP_CALLS = ("temples", "temple")
@@ -48,6 +49,9 @@ CELL = 60           # A cell's side: the game's temples are laid out in 30s
 STEP = 15           # Heights are multiples of this
 HOP = 45            # Link hops up this much without stopping (and down): two cells this far apart are joined
 RISE = 30           # What a way cut for him rises a cell (slopes: Floor.slopes)
+BUILT, DUG = 2.2, 4.2  # What a cell raised or lowered for a way costs it (one that's walked as it is: 1), and a new one
+BESIDE = 8          # How many cells outside a room a way is looked for
+TRIES = 40000       # Steps a way is looked for in before a stair's put there instead
 CLIMB = 14          # Out of water onto a floor at most this far over its surface (rooms.CLIMB_OUT)
 WATER_UNDER = 10    # A pool's surface under the floor round it
 DEEP = 120          # A pool's floor under its surface, at most: Link swims, and the plan stays simple
@@ -71,6 +75,18 @@ SIDES = ((1, 0), (-1, 0), (0, 1), (0, -1))
 FLOORS_MOST, FLOOR_LEAST = 4, 5  # Floors a room has of the game's own at most, and the cells one's worth having for
 PATCHES_TO = 40     # Kinds of floor a room has before its patches are left out
 LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+ASIDE = 2000        # Cells between the game's scenes that share one of the project's, as they're read
+FAR_OUT = 10        # A loading zone at least this many cells from where Link comes in is another way out
+ISLAND = 4          # Cells a platform over a pit has, at least, to get a way of its own
+WALL_AT = 50        # A wall this far over a floor is one Link can't step over or jump onto
+PIT_DEPTH = 300     # A pit is this deep (rooms.PIT_DEPTH)
+JETTY = 5           # Cells to the nearest dry floor, past which a stair in the water stands on a jetty of its own
+SEA_DEEP, SEA_WIDE = 400, 1500  # A sea: water this deep, over more cells than this
+PIT_ROUND = 8       # Cells of a pit there are round the floor over it, at most
+ABYSS_ROUND = 5     # and of one that's nothing at all (a course's is long: its edge is what counts)
+ROOF_LOW = 75       # Over the top of a wall inside a room, to the floor of the room over it
+WALL_TOP = 300      # ... and one whose top is no further than this over it is there to look over: the rest go right up
+SAME_GATE = 500     # Two loading zones are one gate, seen from its two sides, if each leads this near to the other
 
 # The temples: their scenes in the order they're played (each its boss's scene, whose arena is the last one's lair),
 # the song (of Ocarina's: its own, oot_songs.py), the looks its rooms are given (texkit's textures, the maker's own; of
@@ -153,17 +169,133 @@ TEMPLES = {
         "looks": [("oot:ganons_castle/floor_2", "oot:ganons_castle/wall_5", (40, 36, 48)),
                   ("oot:ganons_castle/floor_5", "oot:ganons_castle/wall_4", (38, 34, 46))],
         "boss_music": "oot:ganondorf", "boss": "ganondorf"},
+    # Majora's Mask's smaller ones, in the order the game has them
+    "opening": {
+        "small": True, "name": "The Way to Clock Town", "scenes": ["SCENE_OPENINGDAN"], "blocks": True,
+        "papers": ("clock_tower", "way_to_town"), "music": ["NA_BGM_CAVERN"],
+        "looks": [("mm:clock_tower/floor_1", "mm:clock_tower/wall_1", (34, 40, 34)),
+                  ("mm:clock_tower/floor_1", "mm:clock_tower/wall_2", (38, 36, 32))]},
+    "dekupalace": {
+        "small": True, "scenes": ["SCENE_22DEKUCITY", "SCENE_DEKU_KING"], "joined": True, "blocks": True,
+        "papers": ("deku_palace", "termina_field", "swamp"), "music": ["NA_BGM_DEKU_PALACE"],
+        "looks": [("mm:deku_palace/floor_1", "mm:deku_palace/wall_2", (52, 70, 44)),
+                  ("mm:deku_palace/floor_2", "mm:deku_palace/wall_1", (60, 52, 36))]},
+    "dekushrine": {
+        "small": True, "scenes": ["SCENE_DANPEI"], "blocks": True, "papers": "deku_palace", "music": ["NA_BGM_CAVERN"],
+        "looks": [("mm:deku_palace/wall_7", "mm:deku_palace/wall_4", (44, 44, 34)),
+                  ("mm:deku_palace/wall_7", "mm:deku_palace/wall_5", (46, 42, 32))]},
+    "swampspiders": {
+        "small": True, "scenes": ["SCENE_KINSTA1"], "blocks": True, "papers": ("swamp", "swamp_spiders"),
+        "prize": "GI_MASK_TRUTH",
+        "music": ["NA_BGM_CAVERN"],
+        "looks": [("mm:swamp/floor_3", "mm:swamp/wall_3", "mm:swamp/ceiling_3"),
+                  ("mm:swamp/floor_4", "mm:swamp/wall_4", "mm:swamp/ceiling_2")]},
+    "pirates": {
+        "small": True, "name": "Pirates' Fortress", "scenes": ["SCENE_TORIDE", "SCENE_KAIZOKU", "SCENE_PIRATE"],
+        "joined": True, "blocks": True,
+        "papers": ("pirates_fortress", "deku_palace", "mountain", "great_bay", "woodfall_temple"),
+        "music": ["NA_BGM_PIRATES_FORTRESS"],
+        "looks": [("mm:pirates_fortress/floor_1", "mm:pirates_fortress/wall_1", (52, 48, 42)),
+                  ("mm:pirates_fortress/floor_3", "mm:pirates_fortress/wall_2", (54, 48, 40))]},
+    "oceanspiders": {
+        "small": True, "scenes": ["SCENE_KINDAN2"], "blocks": True, "papers": ("great_bay", "deku_palace", "ocean_spiders"),
+        "prize": "GI_WALLET_GIANT",
+        "music": ["NA_BGM_CAVERN"],
+        "looks": [("mm:deku_palace/wall_15", "mm:great_bay/wall_5", (40, 42, 40)),
+                  ("mm:great_bay/wall_11", "mm:great_bay/wall_10", (40, 38, 34))]},
+    "graveyard": {
+        "small": True, "name": "Beneath the Graveyard", "titles": {"SCENE_DANPEI2TEST": "Beneath Dampe's House"},
+        "scenes": ["SCENE_HAKASHITA", "SCENE_DANPEI2TEST"], "blocks": True, "papers": ("graves", "deku_palace"),
+        "music": ["NA_BGM_CAVERN"],
+        "looks": [("mm:graves/floor_1", "mm:graves/wall_1", (42, 40, 36)),
+                  ("mm:graves/floor_2", "mm:graves/wall_3", (40, 38, 34))]},
+    "well": {
+        "small": True, "scenes": ["SCENE_REDEAD"], "blocks": True, "papers": ("ikana", "beneath_the_well"),
+        "music": ["NA_BGM_CAVERN"],
+        "looks": [("mm:ikana/floor_1", "mm:ikana/wall_3", (44, 40, 34)),
+                  ("mm:ikana/floor_1", "mm:ikana/wall_6", (42, 38, 34))]},
+    "ikanacastle": {
+        "small": True, "name": "Ancient Castle of Ikana", "scenes": ["SCENE_CASTLE"], "joined": True, "blocks": True,
+        "papers": ("ikana_castle", "ikana"), "music": ["NA_BGM_IKANA_CASTLE"],
+        "looks": [("mm:ikana_castle/floor_1", "mm:ikana_castle/wall_1", "mm:ikana_castle/ceiling_1"),
+                  ("mm:ikana_castle/floor_2", "mm:ikana/wall_2", (48, 42, 36))],
+        "lair": "SCENE_IKNINSIDE", "boss": "igos", "with": ("igos_servant", "igos_servant")},
+    "secretshrine": {
+        "small": True, "scenes": ["SCENE_RANDOM"], "blocks": True, "papers": ("ikana", "woodfall_temple", "secret_shrine"),
+        "after": {1: (2, 3, 4, 5)},
+        "music": ["NA_BGM_CAVERN"],
+        "looks": [("mm:ikana/floor_3", "mm:ikana/ceiling_1", "mm:ikana/ceiling_1"),
+                  ("mm:ikana/floor_12", "mm:ikana/wall_8", "mm:ikana/ceiling_1")]},
+    "sakons": {
+        "small": True, "scenes": ["SCENE_SECOM"], "papers": ("town_houses", "sakons_hideout"),
+        "music": ["NA_BGM_CAVERN"], "gift": ("GI_MASK_COUPLE", (2, 0, -1083), 0x45),
+        "looks": [("mm:town_houses/floor_2", "mm:town_houses/wall_3", (44, 38, 34)),
+                  ("mm:town_houses/floor_8", "mm:town_houses/wall_7", (42, 38, 36))]},
+    "moon": {
+        "small": True, "name": "The Moon", "joined": True, "blocks": True, "papers": "moon",
+        "scenes": [("SCENE_SOUGEN", "SCENE_LAST_DEKU"), "SCENE_LAST_GORON", "SCENE_LAST_ZORA", "SCENE_LAST_LINK"],
+        "within": {"SCENE_SOUGEN": 22}, "abyss": ("SCENE_LAST_GORON",),
+        "ways": {"SCENE_LAST_DEKU": ("SCENE_SOUGEN", "ACTOR_EN_JS", 1), "SCENE_LAST_GORON": ("SCENE_SOUGEN", "ACTOR_EN_JS", 2),
+                 "SCENE_LAST_ZORA": ("SCENE_SOUGEN", "ACTOR_EN_JS", 3), "SCENE_LAST_LINK": ("SCENE_SOUGEN", "ACTOR_EN_JS", 4)},
+        "music": ["NA_BGM_WOODFALL_TEMPLE", "NA_BGM_SNOWHEAD_TEMPLE", "NA_BGM_GREAT_BAY_TEMPLE", "NA_BGM_CAVERN"],
+        "looks": [("mm:moon/floor_1", "mm:moon/wall_5", (52, 60, 70)), ("mm:moon/floor_4", "mm:moon/wall_6", (50, 58, 60))],
+        "lair": "SCENE_LAST_BS", "lair_in": 0, "lair_by": ("SCENE_SOUGEN", "ACTOR_EN_JS", 0), "boss": "majoras_wrath",
+        "boss_title": "Majora's Wrath", "boss_music": "NA_BGM_MAJORAS_WRATH"},
+    # ... and Ocarina of Time's
+    "royaltomb": {
+        "small": True, "game": "oot", "scenes": ["royal_tomb"], "blocks": True, "music": ["oot:dodongos_cavern"],
+        "looks": [("oot:royal_tomb/floor_1", "oot:royal_tomb/wall_1", (40, 38, 34)),
+                  ("oot:royal_tomb/floor_2", "oot:royal_tomb/wall_2", (38, 36, 34))]},
+    "bottomwell": {
+        "small": True, "game": "oot", "scenes": ["bottom_of_the_well"], "blocks": True, "music": ["oot:shadow_temple"],
+        "papers": ("bottom_of_the_well", "shadow_temple", "fire_temple"),
+        "looks": [("oot:shadow_temple/wall_2", "oot:shadow_temple/wall_1", (32, 30, 32)),
+                  ("oot:shadow_temple/wall_1", "oot:shadow_temple/wall_3", (34, 30, 30))]},
+    "dampesgrave": {
+        "small": True, "game": "oot", "scenes": ["dampes_grave"], "blocks": True, "music": ["oot:dodongos_cavern"],
+        "papers": ("dampes_grave", "royal_tomb"),
+        "looks": [("oot:royal_tomb/floor_1", "oot:dampes_grave/wall_1", (40, 38, 34)),
+                  ("oot:royal_tomb/floor_1", "oot:dampes_grave/wall_2", (38, 36, 34))]},
+    "icecavern": {
+        "small": True, "game": "oot", "scenes": ["ice_cavern"], "blocks": True, "music": ["oot:ice_cavern"],
+        "looks": [("oot:ice_cavern/floor_1", "oot:ice_cavern/wall_2", (66, 84, 104)),
+                  ("oot:ice_cavern/floor_3", "oot:ice_cavern/wall_1", (62, 80, 100))]},
+    "hideout": {
+        "small": True, "game": "oot", "name": "Thieves' Hideout", "scenes": ["gerudos_fortress", "thieves_hideout"],
+        "joined": True, "blocks": True, "music": ["oot:gerudo_valley"], "papers": "thieves_hideout",
+        "looks": [("oot:thieves_hideout/floor_3", "oot:thieves_hideout/wall_3", (56, 46, 36)),
+                  ("oot:thieves_hideout/floor_1", "oot:thieves_hideout/wall_1", (60, 50, 38))]},
+    "gerudotraining": {
+        "small": True, "game": "oot", "scenes": ["gerudo_training"], "blocks": True, "music": ["oot:dodongos_cavern"],
+        "looks": [("oot:gerudo_training/floor_1", "oot:gerudo_training/wall_1", "oot:gerudo_training/ceiling_1"),
+                  ("oot:gerudo_training/floor_2", "oot:gerudo_training/wall_2", "oot:gerudo_training/ceiling_1")]},
+    "escape": {
+        "small": True, "game": "oot", "name": "The Escape from Ganon's Castle",
+        "scenes": ["tower_outside", "tower_falling", "castle_falling"], "joined": True, "blocks": True,
+        "papers": ("castle_falling", "ganons_castle"), "music": ["oot:escape"],
+        "looks": [("oot:castle_falling/floor_1", "oot:castle_falling/wall_3", (44, 36, 38)),
+                  ("oot:ganons_castle/floor_2", "oot:ganons_castle/wall_1", (40, 34, 38))],
+        "lair": "ganon_boss", "boss_music": "oot:ganon", "boss": "ganon"},
 }
 
 # What stands for a creature of the game's the maker hasn't got: (one of puzzles.ENEMIES, a variant), (one of fighters.py's
 # creatures, None), or a small boss of fighters.py's
 STANDINS = {
-    "ACTOR_EN_TANRON1": ("bad_bat", "swarm"), "ACTOR_EN_BBFALL": ("keese", "fire"), "ACTOR_EN_EGOL": ("iron_knuckle", "silver"),
-    "ACTOR_BOSS_05": ("deku_baba", "big"), "ACTOR_BOSS_04": ("octorok", "normal"), "ACTOR_EN_ENCOUNT1": ("shellblade", "normal"),
-    "ACTOR_OBJ_ARMOS": ("armos", "normal"), "ACTOR_EN_ELFBUB": None,
+    "ACTOR_EN_TANRON1": ("bad_bat", "swarm"), "ACTOR_EN_BBFALL": ("keese", "fire"), "ACTOR_EN_EGOL": ("eyegore", None),
+    "ACTOR_BOSS_05": ("deku_baba", "big"), "ACTOR_EN_ENCOUNT1": ("shellblade", "normal"),
+    "ACTOR_OBJ_ARMOS": ("armos", "normal"), "ACTOR_EN_ELFBUB": None, "ACTOR_EN_GE2": ("pirate_guard", None),
+    "ACTOR_EN_LOOK_NUTS": ("deku_guard", None), "ACTOR_EN_GUARD_NUTS": ("deku_guard", None),
+    "ACTOR_EN_SW": ("gold_skulltula", None),
+    "ACTOR_EN_RAILGIBUD": ("gibdo", "normal"), "ACTOR_EN_HINT_SKB": ("stalchild", "normal"),
+    "ACTOR_EN_ENCOUNT3": ("garo", None),
 }
-SMALL_BOSSES = {"ACTOR_EN_PAMETFROG": "gekko", "ACTOR_EN_BIGSLIME": "gekko", "ACTOR_EN_WIZ": "garo_master",
-                "ACTOR_EN_DEATH": "gomess"}
+SMALL_BOSSES = {"ACTOR_EN_PAMETFROG": "gekko", "ACTOR_EN_BIGSLIME": "gekko", "ACTOR_EN_WIZ": "wizrobe",
+                "ACTOR_EN_DEATH": "gomess", "ACTOR_EN_KAIZOKU": "pirate", "ACTOR_BOSS_04": "wart"}
+# The game's guards that walk a beat: where each one's params have its path (its lowest bit, a mask that's all set for none)
+BEATS = {"ACTOR_EN_GE2": (10, 0x3F), "ACTOR_EN_LOOK_NUTS": (7, 0x1F)}
+BEAT_NEAR, BEAT_UP = 3, 100  # A beat's point is the free cell nearest it, at most this many cells off, and this high
+ALONE = ("big_poe",)  # Creatures that are one to a room (the game's others of it there are its fires, to choose from)
+ON_WALLS = ("gold_skulltula", "oot_gold_skulltula")  # Creatures that cling to a wall: beside one, their backs to it
 # The creatures that live in water, and those a sword can't beat (or that come back): never what a lock waits for
 SWIMMERS = ("skullfish", "desbreko", "lily_pad")
 NEVER_BEATEN = ("beamos", "death_armos", "armos", "wallmaster", "lily_pad", "dexihand", "skullfish", "desbreko",
@@ -177,7 +309,7 @@ CHEST_FOR = {"GI_MAP": "GI_RUPEE_PURPLE", "GI_COMPASS": "GI_RUPEE_PURPLE", "GI_S
 STRAY_FAIRY, MAP, COMPASS = 0x11, 0x3E, 0x3F  # (GetItemId, z64item.h: those the manifest leaves out)
 CHEST_BIG, CHEST_ORNATE = (0, 1, 3, 4, 9, 10, 11), 2       # En_Box's types (z_en_box.h)
 CHEST_CLEAR, CHEST_SWITCH = (1, 7), (3, 8, 11, 12)
-SWITCH_FLOOR = (0, 1, 5)                                   # Obj_Switch's types (z_obj_switch.h)
+SWITCH_FLOOR, SWITCH_EYE = (0, 1, 5), 2                    # Obj_Switch's types (z_obj_switch.h)
 DOOR_CLEAR, DOOR_SWITCH, DOOR_ONE_WAY, DOOR_KEY, DOOR_BOSS = (1, 6), (2, 7), 3, 4, 5  # Door_Shutter's (its params' 7-9)
 HOLL_DOWN = 1                                              # En_Holl's vertical kind
 UPSIDE_DOWN = 180
@@ -186,7 +318,11 @@ FLAG_AT = {"ACTOR_OBJ_SWITCH": 8, "ACTOR_OBJ_LIGHTSWITCH": 8, "ACTOR_OBJ_SYOKUDA
            "ACTOR_EN_BOX": "z"}
 SWITCH_KEPT = 0x40  # The switch flags kept for the cycle are under this (scenekit.SWITCH_RANGES): a stair loads the
 #                     scene again, and what's past it is lost
-SWITCH_MODEL = "gameplay_dangeon_keep/gCrystalSwitchDiamondDL"
+EYE_MODEL = "gameplay_dangeon_keep/gEyeSwitchGoldDL"
+GATE_MODEL, GATE_UP = "secom_obj/@1A58", 200  # Sakon's Hideout's gates, and how far they go up
+BELT_FLAGS = (0x46, 0x47)  # The switches there that only drive its belt
+EYE_UP, EYE_NEAR = 40, 6  # How high an eye's put on its wall, and how many cells from its place at most
+CLING_UP = 40  # How high over its floor a creature of the walls is at most
 TOWN_DOOR = {"what": "door", "scene": "SCENE_CLOCKTOWER", "room": 0, "pos": [-398, 0, -521], "yaw": 157,
              "way_back": True}  # (the samples' and the other templates')
 
@@ -200,8 +336,9 @@ def _look(v):
 
 def temples(S):
     rt = gameroom._runtime(S)
-    return {"temples": [{"id": k, "name": name_of(rt, t), "game": t.get("game", "mm")} for k, t in TEMPLES.items()
-                        if "game" in t or all(s in rt.game_scenes for s in t["scenes"])]}
+    return {"temples": [{"id": k, "name": name_of(rt, t), "game": t.get("game", "mm"), "small": "small" in t}
+                        for k, t in TEMPLES.items()
+                        if "game" in t or all(s in rt.game_scenes for s in scenes_of(t))]}
 
 
 def temple(S, id):
@@ -213,22 +350,58 @@ def temple(S, id):
             "ms": round((time.perf_counter() - t0) * 1000, 1)}
 
 
+def scenes_of(t):
+    """The game's scenes a temple is made of, its boss's apart"""
+    return [s for each in t["scenes"] for s in ([each] if isinstance(each, str) else each)]
+
+
 def name_of(rt, t):
-    return scene_name(rt, t, t["scenes"][0])
+    return t.get("name") or scene_name(rt, t, scenes_of(t)[0])
 
 
 def scene_name(rt, t, scene):
-    return ootroom.name(scene) if "game" in t else gameroom.scene_name(scene, rt.game_scenes[scene])
+    return t.get("titles", {}).get(scene) or \
+        (ootroom.name(scene) if "game" in t else gameroom.scene_name(scene, rt.game_scenes[scene]))
 
 
 def read_rooms(S, rt, t, scene):
     """Every room of one of a temple's scenes, from the ROM of its game (gameroom.room's answers), each with its scene's
     file's row and its own ("files")"""
     if "game" in t:
-        row = ootroom.DUNGEONS[scene][0]
-        return [dict(ootroom.room(S, rt, scene, i), files=(row, row + 1 + i)) for i in range(ootroom.rooms(scene))]
-    info = rt.game_scenes[scene]
-    return [dict(gameroom.room(S, scene, i), files=(info["file"], row)) for i, row in enumerate(info["rooms"])]
+        row, paths = ootroom.DUNGEONS[scene][0], ootroom.paths(S, scene)
+        return [dict(ootroom.room(S, rt, scene, i), files=(row, row + 1 + i), paths=paths)
+                for i in range(ootroom.rooms(scene))]
+    info, paths = rt.game_scenes[scene], gameroom.paths(S, scene)
+    return [dict(gameroom.room(S, scene, i), files=(info["file"], row), paths=paths)
+            for i, row in enumerate(info["rooms"])]
+
+
+def leads(S, t, scene):
+    """Where a scene's loading zones lead: {its number: (the scene, which of its entrances)}"""
+    return ootroom.leads(S, scene) if "game" in t else gameroom.leads(S, scene)
+
+
+def arrival(S, t, scene, n):
+    """(room, pos) of one of a scene's entrances"""
+    room, pos, _ = (ootroom.arrivals(S, scene) if "game" in t else gameroom.arrivals(S, scene))[n]
+    return room, pos
+
+
+def aside(read, first, far, k):
+    """A room's answer as the k-th scene's of a dungeon of several in one: its rooms numbered from `first`, and all of
+    it `far` further east than where the game has it"""
+    if not k:
+        return read
+    move = lambda pos: [pos[0] + far, pos[1], pos[2]]
+    v = read["vertices"]
+    return dict(read, vertices=[c + far if i % 3 == 0 else c for i, c in enumerate(v)],
+                water=[dict(w, x=w["x"] + far) for w in read["water"]],
+                spawns=[dict(s, pos=move(s["pos"]), spawn=s["spawn"] + 100 * k) for s in read["spawns"]],
+                actors=[dict(a, pos=move(a["pos"]), **({"beat": [move(p) for p in a["beat"]]} if "beat" in a else {}))
+                        for a in read["actors"]],
+                paths=[[move(p) for p in path] for path in read["paths"]],
+                doors=[dict(d, pos=move(d["pos"]), door=d["door"] + 100 * k, rooms=[r + first for r in d["rooms"]],
+                            params=d["params"] + (100 * k << 10)) for d in read["doors"]])
 
 
 class Papers:
@@ -238,8 +411,9 @@ class Papers:
     def __init__(self, S, game, group):
         self.S, self.game = S, game
         self.read = game_textures.GAMES[game].files(S)
+        groups = [group] if isinstance(group, str) else group
         self.ids = {self.sha(t): t["id"] for t in game_textures.catalog()["list"]
-                    if t["group"] == group and game_textures.game_of(t) == game}
+                    if t["group"] in groups and game_textures.game_of(t) == game}
         self.known, self.rooms = {}, {}
 
     def sha(self, entry):
@@ -272,6 +446,11 @@ def cell_of(x, z):
     return int(math.floor(x / CELL)), int(math.floor(z / CELL))
 
 
+def around(c, n):
+    """The cells n steps from one"""
+    return {(c[0] + i, c[1] + j) for i in range(-n, n + 1) for j in (n - abs(i), abs(i) - n)}
+
+
 def near(c):
     return [(c[0] + dx, c[1] + dz) for dx, dz in SIDES]
 
@@ -284,20 +463,47 @@ class Room:
     """One room of the game's scene: its floors on the lattice ({cell: [heights]}), its patches and the anchors on it
     (a way's or a thing's cell and height)"""
 
-    def __init__(self, index, read):
-        self.index, self.read = index, read
+    def __init__(self, index, read, far=0, finer=False):
+        self.index, self.read, self.far, self.finer = index, read, far, finer
         self.heights = self.sample(read)
+        # (finer: the cells with nothing but a floor that voids Link out)
+        self.hole = {c for c in self.sample(read, void=True) if c not in self.heights} if finer else set()
         self.anchors = []  # [(cell, y)]: where its ways stand
+        if finer:
+            self.shoal()
+
+    def shoal(self):
+        """A sea's bed brought up to where Link swims over it, and of a wide one only what's round its shores"""
+        deep, shore = set(), set()
+        for (i, j), ys in self.heights.items():
+            spot = [(i + 0.5) * CELL, 0, (j + 0.5) * CELL]
+            for k, y in enumerate(ys):
+                spot[1] = y
+                top = self.sea(spot)
+                if top is not None and top - y >= SEA_DEEP:
+                    deep.add((i, j))
+                else:
+                    shore.add((i, j))
+                if top is not None and top - y > DEEP:
+                    ys[k] = snap(top - DEEP)
+            self.heights[(i, j)] = sorted(set(ys))
+        if len(deep) > SEA_WIDE and shore:
+            row, kept = list(shore), set(shore)
+            for _ in range(PIT_ROUND):
+                row = [n for n in dict.fromkeys(n for c in row for n in near(c)) if n in deep and n not in kept]
+                kept |= set(row)
+            self.heights = {c: ys for c, ys in self.heights.items() if c in kept}
 
     @staticmethod
-    def sample(read):
-        """{cell: [height, ...]}: each floor over a cell (at 3 or more of its 5 samples), from the lowest"""
+    def sample(read, void=False):
+        """{cell: [height, ...]}: each floor over a cell (at 3 or more of its 5 samples), from the lowest (`void`: of
+        those that void Link out)"""
         v, t = read["vertices"], read["triangles"]
         voids = set(read["voids"])
         at = ((0.5, 0.5), (0.22, 0.22), (0.78, 0.22), (0.22, 0.78), (0.78, 0.78))
         hits = {}
         for i, kind in enumerate(read["kinds"]):
-            if kind != 0 or i in voids:
+            if kind != 0 or (i in voids) != void:
                 continue
             (ax, ay, az), (bx, by, bz), (cx, cy, cz) = (v[3 * t[3 * i + k]:3 * t[3 * i + k] + 3] for k in range(3))
             d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
@@ -323,6 +529,109 @@ class Room:
             kept = sorted({snap(g[len(g) // 2][0]) for g in groups if len({k for _, k in g}) >= 3})
             if kept:
                 out[c] = kept
+        return out
+
+    def abyss(self):
+        """The cells there's no floor at all in, that Link gets to over the edge of one: up to the room's walls"""
+        v, t = self.read["vertices"], self.read["triangles"]
+        shut = set()  # Cells a wall stands on, from under the floors to over them
+        for i, kind in enumerate(self.read["kinds"]):
+            if kind != 1:
+                continue
+            p = [v[3 * t[3 * i + k]:3 * t[3 * i + k] + 3] for k in range(3)]
+            for a, b in ((p[0], p[1]), (p[1], p[2]), (p[2], p[0])):
+                n = max(1, int(max(abs(a[0] - b[0]), abs(a[2] - b[2])) / (CELL / 2)))
+                shut |= {cell_of(a[0] + (b[0] - a[0]) * k / n, a[2] + (b[2] - a[2]) * k / n) for k in range(n + 1)}
+        i0, i1 = min(c[0] for c in self.heights), max(c[0] for c in self.heights)
+        j0, j1 = min(c[1] for c in self.heights), max(c[1] for c in self.heights)
+        out, row = set(), list(self.heights)
+        for _ in range(ABYSS_ROUND):
+            row = [n for n in dict.fromkeys(n for c in row for n in near(c)) if n not in out and
+                   n not in self.heights and (n not in shut or any(m in self.heights for m in near(n))) and
+                   i0 <= n[0] <= i1 and j0 <= n[1] <= j1]
+            out |= set(row)
+        return out
+
+    def sea(self, pos):
+        """The water's surface over a spot, or None where it's dry"""
+        over = [w["y"] for w in self.read["water"] if w["y"] - pos[1] >= 2 * STEP and
+                w["x"] <= pos[0] <= w["x"] + w["xlen"] and w["z"] <= pos[2] <= w["z"] + w["zlen"]]
+        return max(over) if over else None
+
+    def walls(self, cells):
+        """{cell: its top, or None}: the cells of a floor ({cell: height}) that the game's walls inside the room stand
+        on (a hedge, a fence, a cell's bars), one cell thick, none where the floor would come apart that Link walks
+        round. None: a wall that goes right up"""
+        v, t = self.read["vertices"], self.read["triangles"]
+        shut = {}  # {(cell, the one east or south of it): [how far along from the first the wall is, its top]}
+        for i, kind in enumerate(self.read["kinds"]):
+            if kind != 1:
+                continue
+            p = [v[3 * t[3 * i + k]:3 * t[3 * i + k] + 3] for k in range(3)]
+            low, high, cut = min(q[1] for q in p), max(q[1] for q in p), {}
+            for ci in range(min(q[0] for q in p) // CELL - 1, max(q[0] for q in p) // CELL + 1):
+                for cj in range(min(q[2] for q in p) // CELL - 1, max(q[2] for q in p) // CELL + 1):
+                    h = cells.get((ci, cj))
+                    if h is None:
+                        continue
+                    for n in ((ci + 1, cj), (ci, cj + 1)):
+                        if n not in cells or abs(cells[n] - h) > HOP:
+                            continue
+                        y = max(h, cells[n]) + WALL_AT
+                        if not low <= y <= high:
+                            continue
+                        if y not in cut:  # (where the wall is at that height: a line on the plan)
+                            cut[y] = [(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]),
+                                       a[2] + (b[2] - a[2]) * (y - a[1]) / (b[1] - a[1]))
+                                      for a, b in ((p[0], p[1]), (p[1], p[2]), (p[2], p[0]))
+                                      if min(a[1], b[1]) <= y <= max(a[1], b[1]) and a[1] != b[1]]
+                        if len(cut[y]) < 2:
+                            continue
+                        a, b = cut[y][0], cut[y][1]
+                        if len(cut[y]) > 2 and a == b:
+                            b = cut[y][2]
+                        k = 1 if n[1] == cj else 0  # (the line's coordinate that both cells' middles share)
+                        at, along = ((cj if k else ci) + 0.5) * CELL, ((ci if k else cj) + 0.5) * CELL
+                        if a[k] == b[k] or (a[k] - at) * (b[k] - at) > 0:
+                            continue
+                        x = a[1 - k] + (b[1 - k] - a[1 - k]) * (at - a[k]) / (b[k] - a[k])
+                        if along <= x <= along + CELL:
+                            got = shut.setdefault(((ci, cj), n), [[], 0])
+                            got[0].append((x - along) / CELL)
+                            got[1] = max(got[1], high)
+        kept = {n for c, _ in self.anchors for n in [c] + near(c)}
+        by = {}
+        for (a, b), (ats, _) in shut.items():
+            off = sum(ats) / len(ats)
+            by.setdefault(a, {})[b] = off
+            by.setdefault(b, {})[a] = 1 - off
+        out = {}
+
+        def open_(a, b):
+            return b in cells and b not in out and b not in by.get(a, ()) and abs(cells[a] - cells[b]) <= HOP
+
+        def whole_without(c):
+            round_ = [n for n in near(c) if open_(c, n)]
+            if len(round_) < 2:
+                return True
+            left, seen, todo = set(round_[1:]), {c, round_[0]}, [round_[0]]
+            while todo and left:
+                at = todo.pop(0)
+                for n in near(at):
+                    if n not in seen and open_(at, n):
+                        seen.add(n)
+                        left.discard(n)
+                        todo.append(n)
+            return not left
+
+        todo = {c for c in by if c not in kept}
+        while todo:
+            c = min(todo, key=lambda c: (-sum(n not in out for n in by[c]), sum(by[c].values()) / len(by[c]), c))
+            todo.discard(c)
+            if all(n in out for n in by[c]) or not whole_without(c):
+                continue
+            top = max(shut.get((c, n), shut.get((n, c)))[1] for n in by[c])
+            out[c] = snap(top) if top - cells[c] <= WALL_TOP else None
         return out
 
     def surface(self, cell, y, reach=3):
@@ -412,8 +721,8 @@ class Room:
 
 
 class Floor:
-    def __init__(self, room, cells, name):
-        self.room, self.name = room, name
+    def __init__(self, room, cells, name, home):
+        self.room, self.name, self.home = room, name, home
         self.h = dict(cells)      # {cell: height}
         self.water = {}           # {cell: its surface}
         self.fixed = set()        # Cells no one changes: a way's floor, a stair, what's been made walkable
@@ -432,6 +741,9 @@ class Floor:
         self.sets, self.torches, self.cleared, self.enter = set(), set(), [], []
         self.shift = (0, 0)       # How far it's moved from where it is in the game, in cells
         self.enemies = 0
+        self.hole, self.walls = set(), {}  # Cells of the game's pits, and of its walls inside the room (Room.walls)
+        self.stood = set()        # Those of the two that are in it (Dungeon.stand_in)
+        self.gates = {}           # {a gate's cell: the switch flag it's up by}
 
     def low(self):
         return min(self.h.values()) if self.h else 0
@@ -472,6 +784,8 @@ class Floor:
                         left.discard(n)
                         todo.append(n)
             shore = [self.h[n] for c in body for n in near(c) if n in self.h and n not in self.water]
+            if not shore and self.home.finer:  # (a tunnel under water: a canal)
+                shore = [snap(min(self.water[c] for c in body))]
             if not shore or len(body) < 4:
                 for c in body:
                     del self.water[c]
@@ -516,7 +830,8 @@ class Floor:
             ys = [self.h[c] for c in cells]
             y = max(sorted(set(ys)), key=ys.count)
             for c in [(2 * i + a, 2 * j + b) for a in (0, 1) for b in (0, 1)]:
-                out.setdefault(c, y)
+                if c not in self.walls:
+                    out.setdefault(c, y)
         self.h = out
 
     # ------------------------------------------------------------------------------------- walking it
@@ -581,51 +896,64 @@ class Floor:
         self.fixed.update(c for c in walk if c not in self.water)
         return True
 
+    def _ahead(self, end, free):
+        """{cell: the least a way from it to `end` can cost, whatever their heights}, over the floor there is and what
+        may be dug beside it: a cell with no way at all isn't in it"""
+        (x0, x1), (z0, z1) = ((min(c[k] for c in self.h) - BESIDE, max(c[k] for c in self.h) + BESIDE) for k in (0, 1))
+        far, heap = {end: 0.0}, [(0.0, end)]
+        while heap:
+            d, c = heapq.heappop(heap)
+            if d > far[c]:
+                continue
+            d += 1.0 if c in self.h else DUG
+            for m in near(c):
+                if d < far.get(m, 1e9) and x0 <= m[0] <= x1 and z0 <= m[1] <= z1 and m not in self.pads and \
+                        (m in self.h or free(m)):
+                    far[m] = d
+                    heapq.heappush(heap, (d, m))
+        return far
+
     def _cut(self, end, free):
         ys = list(self.h.values())
         low, high = min(ys), max(ys)
-        best, heap, n, told = set(), [], 0, {}
-        goal = self.h[end]
+        heap, n, told, best, times = [], 0, {}, set(), {}
+        goal, ahead = self.h[end], self._ahead(end, free)
+        bit = {c: 1 << k for k, c in enumerate(ahead)}  # (the cells behind a node are a mask of these)
 
         def left(c, y):  # The steps there are to go, at the least
-            return max(abs(c[0] - end[0]) + abs(c[1] - end[1]), abs(goal - y) / HOP - 1)
+            return max(ahead[c], abs(goal - y) / HOP - 1)
 
         for c in self.reached():
-            y = self.h[c] if c not in self.water else self.water[c] + WATER_UNDER
-            heapq.heappush(heap, (left(c, y), n, 0.0, c, y, None))
-            n += 1
+            if c in ahead:
+                y = self.h[c] if c not in self.water else self.water[c] + WATER_UNDER
+                heapq.heappush(heap, (left(c, y), n, 0.0, c, y, None))
+                n += 1
         spent = 0
-        while heap and spent < 60000:
+        while heap and spent < TRIES:
             _, _, cost, c, y, back = heapq.heappop(heap)
             state = (c, y, back and back[0])  # (where from too: a way doubling back on itself is no way)
-            if state in best:
+            if state in best or times.get((c, y), 0) > 1:  # (from two sides at the most: the ways it's likely to be)
                 continue
             best.add(state)
+            times[(c, y)] = times.get((c, y), 0) + 1
             spent += 1
-            node = (c, y, back)
+            behind = bit[c] | (back[3] if back else 0)
+            node = (c, y, back, behind)
             if c == end:
                 return self._apply(node)
-            behind = set()
-            b = back
-            while b is not None:
-                behind.add(b[0])
-                b = b[2]
+            # (swimming, he's at his water's surface: out of it onto a floor hardly over that, and no higher)
+            swims = c in self.water and y == self.water[c] + WATER_UNDER
             for m in near(c):
+                if m not in ahead or behind & bit[m]:
+                    continue
                 turn = 0.8 if back and (c[0] - back[0][0], c[1] - back[0][1]) != (m[0] - c[0], m[1] - c[1]) else 0
-                if m in behind or m in self.pads and m != end:
-                    continue
-                have = self.h.get(m)
-                if have is None and not free(m):
-                    continue
-                wet = m in self.water
+                have, wet = self.h.get(m), m in self.water
                 if m in self.fixed or m == end:
-                    if m in self.water or not -HOP <= have - y <= (HOP if c not in self.water else CLIMB - WATER_UNDER):
+                    if wet or not -HOP <= have - y <= (HOP if c not in self.water else CLIMB - WATER_UNDER):
                         continue
                     options = ((have, 1.0),)
                 else:
                     options = []
-                    # (swimming, he's at his water's surface: out of it onto a floor hardly over that, and no higher)
-                    swims = c in self.water and y == self.water[c] + WATER_UNDER
                     over = CLIMB - WATER_UNDER if swims else HOP
                     if have is not None and not wet and -HOP <= have - y <= over:
                         options.append((have, 1.0))
@@ -638,7 +966,8 @@ class Floor:
                             # (a bridge costs the same however deep it is under it, and goes straight and flat: no
                             # winding stair where a walkway will do)
                             away = min(120, abs(t - have) if have is not None else abs(t - goal) / 2)
-                            options.append((t, 2.2 + away / 60 + (2 if have is None else 0) + (1.5 if d else 0) + turn))
+                            options.append((t, BUILT + away / 60 + (DUG - BUILT if have is None else 0) +
+                                            (1.5 if d else 0) + turn))
                 for t, extra in options:
                     so_far = cost + extra
                     if so_far < told.get((m, t, c), 1e9):
@@ -731,6 +1060,23 @@ class Floor:
             i, j = sum(c[0] for c in body) / len(body), sum(c[1] for c in body) / len(body)
             if not self.carve(min(sorted(body), key=lambda c: abs(c[0] - i) + abs(c[1] - j)), free):
                 return
+
+    def islands(self, free):
+        """A way to each platform over a pit, the nearest first: the game's Link flies there, or is pulled there"""
+        for _ in range(24):
+            self.seen = self.reached()
+            bodies = [b for b in self.lost() if len(b) >= ISLAND and not any(c in self.water for c in b) and
+                      any(n in self.hole for c in b for n in near(c))]
+            if not bodies:
+                return
+            shore = [c for c in self.seen if any(n not in self.seen for n in near(c))]
+            _, body = min((min(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a in shore for b in body), body)
+                          for body in map(sorted, bodies))
+            i, j = sum(c[0] for c in body) / len(body), sum(c[1] for c in body) / len(body)
+            if not self.carve(min(body, key=lambda c: abs(c[0] - i) + abs(c[1] - j)), free):
+                self.hole -= {n for c in body for n in near(c)}  # (left alone)
+                for c in body:
+                    del self.h[c]
 
     def prune(self):
         """What Link can't reach: floor standing apart from where he goes is left out; a scrap beside it is made level
@@ -934,24 +1280,112 @@ class Link:
         self.pad, self.out = [None, None], [None, None]
         self.spawn = [None, None]
 
+    def floors(self):
+        return [self.ends[0][0], self.ends[1][0]]
+
 
 # ---------------------------------------------------------------------------------------------------------------------
 # A scene of the game's, built again
 
 
+def joined(start, pairs):
+    """{floor: how many ways it is from the nearest of `start`} of every one that pairs of them (their doors', their
+    stairs') lead to"""
+    far, row = {f: 0 for f in start}, list(start)
+    while row:
+        row = list(dict.fromkeys(g for f in row for pair in pairs if f in pair for g in pair if g not in far))
+        far.update((g, max(far.values()) + 1) for g in row)
+    return far
+
+
+def closest(f, g):
+    """(how far it is, a stair between them) where two floors come nearest each other"""
+    mine, theirs = ({c for c in e.h if c not in e.fixed} or set(e.h) for e in (f, g))
+    row, over, steps = theirs, set(theirs), 0
+    while not mine & row:
+        row = {n for c in row for n in near(c)} - over
+        over |= row
+        steps += 1
+    pairs = [(abs(f.h[a] - g.h[b]), a, b) for a in mine & row for b in around(a, steps) if b in theirs]
+    up, a, b = min(pairs)
+    return steps * CELL + up, Link([f, (a, f.h[a])], [g, (b, g.h[b])])
+
+
 class Dungeon:
-    def __init__(self, S, rt, scene, plan, number, notes):
-        self.rt, self.scene, self.plan, self.number, self.notes = rt, scene, plan, number, notes
+    """`scenes`: the game's scene it is, or several small ones side by side in one of the project's (ASIDE apart, the
+    first where it is; only one of them may use switch flags)"""
+
+    def __init__(self, S, rt, scenes, plan, number, notes):
+        self.scenes = [scenes] if isinstance(scenes, str) else list(scenes)
+        self.S, self.rt, self.scene, self.plan, self.number, self.notes = S, rt, self.scenes[0], plan, number, notes
         self.name = "temple" if number == 0 else f"temple_{number + 1}"
-        self.rooms = [Room(i, r) for i, r in enumerate(read_rooms(S, rt, plan, scene))]
+        # (the smaller dungeons: the game's pits, its walls inside the rooms and its other ways out, in their places)
+        self.finer, self.outs = "small" in plan, []
+        self.chains = []  # [({switch flags}, the one set once they all are)]
+        self.rooms, self.first = [], {}  # (first: {a scene: (its first room's number, how far it's moved)})
+        for k, scene in enumerate(self.scenes):
+            first, far = len(self.rooms), k * ASIDE * CELL
+            self.first[scene] = (first, far)
+            self.rooms += [Room(first + i, aside(r, first, far, k), far // CELL, self.finer)
+                           for i, r in enumerate(read_rooms(S, rt, plan, scene))]
+            if scene in plan.get("abyss", ()):  # (nothing at all under its ways, not even a floor that voids Link out)
+                for r in self.rooms[first:]:
+                    r.hole |= r.abyss()
+            within = plan.get("within", {}).get(scene)
+            if within is not None:  # (a plain: what's near its middle)
+                for r in self.rooms[first:]:
+                    r.heights = {c: ys for c, ys in r.heights.items()
+                                 if math.hypot(c[0] + 0.5 - far // CELL, c[1] + 0.5) <= within}
         self.flags = {}  # A switch flag of the game's past SWITCH_KEPT -> one that's kept
         self.events = []
+        self.ways, self.links, self.lair = [], [], None
         self.read_ways()
-        self.share()
-        self.make_floors()
+
+    def build(self):
         self.place()
         self.part()
         self.join()
+
+    # ------------------------------------------------------------------------------------- its loading zones
+
+    def zones(self):
+        """[((scene, entrance) it leads to, room, pos)] of the game's loading zones in it: each in the room that has the
+        most of it, its middle at its foot"""
+        out = []
+        for scene, (first, _) in self.first.items():
+            to, by_zone = leads(self.S, self.plan, scene), {}
+            for r in self.rooms[first:first + sum(1 for q in self.rooms if q.far == self.rooms[first].far)]:
+                v, t = r.read["vertices"], r.read["triangles"]
+                for k, zone in zip(r.read["exits"], r.read["exit_ids"]):
+                    by_zone.setdefault(zone, {}).setdefault(r.index, []).extend(
+                        v[3 * t[3 * k + c]:3 * t[3 * k + c] + 3] for c in range(3))
+            for zone, rooms in sorted(by_zone.items()):
+                if zone in to:
+                    room = max(rooms, key=lambda r: (len(rooms[r]), -r))
+                    at = rooms[room]
+                    out.append((to[zone], room, [(min(p[0] for p in at) + max(p[0] for p in at)) // 2,
+                                                 min(p[1] for p in at),
+                                                 (min(p[2] for p in at) + max(p[2] for p in at)) // 2]))
+        return out
+
+    def arrival(self, scene, n):
+        """(room, pos) where Link comes in by one of its scenes' entrances"""
+        first, far = self.first[scene]
+        room, pos = arrival(self.S, self.plan, scene, n)
+        return room + first, [pos[0] + far, pos[1], pos[2]]
+
+    def actor(self, scene, name, k):
+        """(room, pos) of the k-th actor of a name in one of its scenes"""
+        first, far = self.first[scene]
+        found = [(r.index, a["pos"]) for r in self.rooms if r.index >= first and r.far * CELL == far
+                 for a in r.read["actors"] if a["actor"] == name]
+        return found[k]
+
+    def gate(self, room, pos):
+        """A way out of a room to another of the temple's scenes, or to another end of its own: where it stands, one of
+        its ways from now on"""
+        got = self.rooms[room].surface(cell_of(pos[0], pos[2]), pos[1])
+        self.rooms[room].anchors.append(got or (cell_of(pos[0], pos[2]), snap(pos[1])))
 
     # ------------------------------------------------------------------------------------- the ways
 
@@ -1071,22 +1505,79 @@ class Dungeon:
 
     # ------------------------------------------------------------------------------------- its floors
 
-    def make_floors(self):
+    def make_floors(self, gates=()):
+        """`gates`: the rooms with ways to other scenes, or to other ends of its own (Builder.gates)"""
+        self.share()
         self.floors, self.of = [], {}
-        joined = {r for d in self.doors for r in d[0]} | {r for s in self.stairs for r in (s[0], s[2])}
-        parted = {r.index: [p for cells in r.floors() for p in self.narrow(r, self.whole_part(r, cells))]
-                  for r in self.rooms
-                  if r.index in joined or r.index == self.entry_room()}
+        on = {r for d in self.doors for r in d[0]} | {r for s in self.stairs for r in (s[0], s[2])} | set(gates)
+        parted, across = {}, []
+        for r in self.rooms:
+            if r.index in on or r.index == self.entry_room():
+                parted[r.index] = []
+                for cells in r.floors():
+                    whole = self.whole_part(r, cells)
+                    parts = self.narrow(r, whole)
+                    parted[r.index] += parts
+                    across += [(r.index, *ends) for ends in self.across(whole, parts)]
         self.fold(parted)
         for r in self.rooms:
             parts = parted.get(r.index, ())
             for k, cells in enumerate(parts):
-                name = f"room{r.index + 1}" + (f"_{'abcdefgh'[k]}" if len(parts) > 1 else "")
-                f = Floor(r, cells, name)
+                name = f"room{r.index + 1}" + (f"_{LETTERS[k]}" if len(parts) > 1 else "")
+                f = Floor(r, cells, name, self)
                 self.floors.append(f)
                 self.of.setdefault(r.index, []).append(f)
+                if self.finer:
+                    f.walls = r.walls(f.h)
+                    f.h = {c: y for c, y in f.h.items() if c not in f.walls}
+            self.holes(r)
         need(len(self.floors) <= ROOMS_MAX, f"this temple comes to {len(self.floors)} rooms, past the maker's "
                                             f"{ROOMS_MAX}", code="temple-rooms")
+        for r, a, b in across:
+            f, g = (next((f for f in self.of[r] if f.h.get(c) == y), None) for c, y in (a, b))
+            if f is not None and g is not None and f is not g:
+                self.links.append(Link([f, a], [g, b]))
+
+    @staticmethod
+    def across(whole, parts):
+        """[((cell, height), (cell, height))]: where Link walks from one part of a floor cut in two (Dungeon.narrow) to
+        another, a stair for each place he does, however wide"""
+        out = []
+        for a in parts:
+            for b in parts:
+                for k in (0, 1):
+                    line = {}
+                    for c in a if a is not b else ():
+                        way = [tuple(c[m] + (n if m == k else 0) for m in (0, 1)) for n in range(4)]
+                        if way[3] in b and all(n in whole for n in way) and \
+                                all(abs(whole[m] - whole[n]) <= HOP for m, n in zip(way, way[1:])):
+                            line.setdefault(c[k], []).append(way)
+                    for ways in line.values():
+                        ways.sort()
+                        run = []
+                        for way in ways + [None]:
+                            if run and (way is None or way[0][1 - k] != run[-1][0][1 - k] + 1):
+                                m, *_, n = run[len(run) // 2]
+                                out.append(((m, whole[m]), (n, whole[n])))
+                                run = []
+                            run.append(way)
+        return out
+
+    def holes(self, r):
+        """A room's pits, each cell the floor's that's nearest: of floors over one another, the lowest's"""
+        floors = sorted(self.of.get(r.index, ()), key=lambda f: (f.low(), f.name))
+        floors = [f for k, f in enumerate(floors) if not any(c in g.h for g in floors[:k] for c in f.h)]
+        row, whose = [(c, f) for f in floors for c in sorted(f.h)], {}
+        while row:
+            later = []
+            for c, f in row:
+                for n in near(c):
+                    if n in r.hole and n not in whose:
+                        whose[n] = f
+                        later.append((n, f))
+            row = later
+        for c, f in whose.items():
+            f.hole.add(c)
 
     @staticmethod
     def narrow(r, cells):
@@ -1129,7 +1620,7 @@ class Dungeon:
     def whole_part(r, cells):
         """A floor without what's far off it (a pipe's end seen from another room): the parts of it with a way on
         them, and what's within a cell or two of those"""
-        left, bodies = set(cells), []
+        left, bodies = set(cells) | r.hole, []
         while left:
             body, todo = set(), [left.pop()]
             while todo:
@@ -1143,7 +1634,7 @@ class Dungeon:
         ways = [c for c, y in r.anchors if any(abs(cells.get(n, 9999) - y) <= 2 * HOP for n in [c] + near(c))]
         kept = [b for b in bodies if any(n in b for c in ways for n in [c] + near(c))] or [max(bodies, key=len)] \
             if bodies else []
-        return {c: cells[c] for b in kept for c in b}
+        return {c: cells[c] for b in kept for c in b if c in cells}
 
     def entry_room(self):
         for r in self.rooms:
@@ -1169,7 +1660,6 @@ class Dungeon:
     def place(self):
         """Which doors stand between rooms side by side (self.ways), and which are stairs (self.links): locked ones
         first, each kept if its two groups of rooms fit together. The groups are then moved clear of each other"""
-        self.ways, self.links = [], []
         order = {"boss": 0, "shutter": 1, "door": 1, "hall": 3}
         group = {f: [f] for f in self.floors}
         for rooms, pos, yaw, kind, lock in sorted(self.doors, key=lambda d: (not isinstance(d[4], dict), order[d[3]],
@@ -1178,6 +1668,9 @@ class Dungeon:
             s, c = math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
             axis, sign = (0, 1 if s > 0 else -1) if abs(s) > abs(c) else (2, 1 if c > 0 else -1)
             t, u = (pos[0], pos[2]) if axis == 0 else (pos[2], pos[0])
+            tops = [self.rooms[r].sea(pos) for r in rooms] if self.finer else [None]
+            if None not in tops:  # (a door under water: on a jetty over it, for a Link who only swims)
+                pos = [pos[0], min(tops) + WATER_UNDER, pos[2]]
             way = Way(kind, lock, axis, int(round(t / CELL)), int(round(u / 10.0)) * 10, snap(pos[1]), sign)
             way.floors = floors
             if any(w.floors in (floors, floors[::-1]) for w in self.ways) and lock is None:
@@ -1217,18 +1710,16 @@ class Dungeon:
         self.south = z + deep + GAP + 4
 
     def whole(self):
-        """A stair between two floors of one room wherever no way of the game's leads from one to the other"""
+        """A stair between two floors of one room wherever no way of the game's leads from one to the other (a way to
+        another of the temple's scenes leads on from there: Builder.whole)"""
         while True:
-            seen = {self.floor_near(self.entry_room(), self.entry_pos())}
-            while True:
-                more = {f for pair in [w.floors for w in self.ways] + [[e[0] for e in link.ends] for link in self.links]
-                        if seen & set(pair) for f in pair} - seen
-                if not more:
-                    break
-                seen |= more
+            seen = joined([self.floor_near(self.entry_room(), self.entry_pos())] +
+                          [f for link in self.links for f in link.floors() if f.home is not link.ends[0][0].home or
+                           f.home is not link.ends[1][0].home],
+                          [w.floors for w in self.ways] + [link.floors() for link in self.links])
             lost = [f for f in self.floors if f not in seen]
-            pairs = [(abs(f.low() - g.low()), k, f, g) for k, f in enumerate(lost) for g in seen
-                     if g.room is f.room and f.h and g.h]
+            pairs = [(abs(f.low() - g.low()), k, f, g) for k, f in enumerate(lost) for g in self.of[f.room.index]
+                     if g in seen and f.h and g.h]
             if not pairs:
                 for f in lost:  # (nothing leads to it in the game either)
                     self.floors.remove(f)
@@ -1239,10 +1730,7 @@ class Dungeon:
                 self.links = [link for link in self.links if link.ends[0][0] in seen]
                 return
             _, _, f, g = min(pairs, key=lambda p: p[:2])
-            a, b = min(((a, b) for a in f.h if a not in f.fixed for b in g.h if b not in g.fixed),
-                       key=lambda p: (abs(p[0][0] - p[1][0]) + abs(p[0][1] - p[1][1]), p),
-                       default=(min(f.h), min(g.h)))
-            self.links.append(Link([g, (b, g.h[b])], [f, (a, f.h[a])]))
+            self.links.append(closest(g, f)[1])
 
     def entry_pos(self):
         read = next(r for r in self.rooms if r.index == self.entry_room()).read
@@ -1254,6 +1742,8 @@ class Dungeon:
             f.h = {(i + dx, j + dz): y for (i, j), y in f.h.items()}
             f.fixed = {(i + dx, j + dz) for i, j in f.fixed}
             f.flat = {(i + dx, j + dz) for i, j in f.flat}
+            f.hole = {(i + dx, j + dz) for i, j in f.hole}
+            f.walls = {(i + dx, j + dz): top for (i, j), top in f.walls.items()}
         for w in self.ways:
             if w.floors[0] in group:
                 w.line += dx if w.axis == 0 else dz
@@ -1346,11 +1836,15 @@ class Dungeon:
         # Water, once each room has its own floor
         for f in self.floors:
             ways = [w.y for w in self.ways if f in w.floors] + \
-                   [y for link in self.links for e, (_, y) in link.ends if e is f]
+                   [y for link in self.links for e, (c, y) in link.ends if e is f and not (self.finer and self.at_sea(f, c, y))]
             boxes = [dict(w, x=w["x"] + f.shift[0] * CELL, z=w["z"] + f.shift[1] * CELL) for w in f.room.read["water"]]
             f.flood(boxes, min(ways) if ways else None)
             f.pools()
             f.smooth()
+
+    def at_sea(self, f, cell, y):
+        """Whether a stair's spot is under water: it comes out over it, on the shore or a jetty"""
+        return f.room.sea([(cell[0] - f.shift[0] + 0.5) * CELL, y, (cell[1] - f.shift[1] + 0.5) * CELL]) is not None
 
     def claim(self, f, cell):
         """A cell for room f, taken from the rooms beside it that can spare it"""
@@ -1363,9 +1857,9 @@ class Dungeon:
                         del g.h[n]
                         g.water.pop(n, None)
 
-    def free(self, f, held=False):
+    def free(self, f, held=False, through=False):
         """Which cells outside room f may be dug for it: clear of every room beside it (`held`: of what they can't
-        spare: Dungeon.claim)"""
+        spare: Dungeon.claim), and of its own walls (`through`: those too)"""
         (l0, h0) = self.span(f)
         others = []
         for g in self.floors:
@@ -1379,7 +1873,7 @@ class Dungeon:
             for c in g.fixed if held else g.h:
                 near_them.add(c)
                 near_them.update(near(c))
-        return lambda c: c not in near_them
+        return lambda c: c not in near_them and (through or c not in f.walls)
 
     # ------------------------------------------------------------------------------------- walkable
 
@@ -1401,14 +1895,19 @@ class Dungeon:
                 f.start = f.ends[0]
         for link in list(self.links):
             self.stair(link)
+        for k, (room, pos) in enumerate(self.outs):
+            f = self.floor_near(room, pos) if room in self.of else None
+            self.outs[k] = f and (f, self.pad(f, self.shifted(f, cell_of(pos[0], pos[2])), snap(pos[1]), None)[0])
         for f in self.floors:
             if f.start is None and f.h:
                 f.start = max(f.h, key=lambda c: sum(n in f.h for n in near(c)))
             for end in list(f.ends):
-                if not f.carve(end, self.free(f)):
+                if not f.carve(end, self.free(f)) and not (f.walls and f.carve(end, self.free(f, through=True))):
                     self.climb(f, end)
             if f.start is not None:
                 f.open_up(self.free(f))
+                if f.hole:
+                    f.islands(self.free(f))
         self.reach()
 
     def settle(self):
@@ -1427,13 +1926,64 @@ class Dungeon:
                             del spare.h[cell]
                             spare.water.pop(cell, None)
 
+    def unstand(self):
+        """The game's pits and walls inside the rooms taken out again: no way is made through them"""
+        for f in self.floors:
+            for c in f.stood:
+                f.h.pop(c, None)
+            f.stood = set()
+
     def reach(self):
+        self.unstand()
         self.settle()
         for f in self.floors:
             f.seen = f.reached() if f.start is not None else {}
             f.prune()
             f.seen = f.reached() if f.start is not None else {}
             f.traps()
+        for f in self.floors:
+            if f.seen and (f.hole or f.walls):
+                self.stand_in(f)
+
+    def stand_in(self, f):
+        """The game's pits and its walls inside a room, once all that's walked in it is made: a pit where the game has
+        only a floor that voids Link out, a few cells round the floor and clear of the rooms beside and under it; a
+        wall's cells as high as the wall is"""
+        low, high = f.low(), f.high()
+        beside, under, top = set(), set(), 9999
+        for g in self.floors:
+            if g is f or not g.h:
+                continue
+            l1, h1 = self.span(g)
+            if l1 >= high + ROOF or h1 <= low - PIT_DEPTH - UNDER:
+                if l1 > high:
+                    top = min(top, l1)
+                continue
+            cells = {n for c in g.h for n in [c] + near(c)}
+            if l1 < high + ROOF and h1 > low:
+                beside |= cells
+            under |= cells
+            if l1 > high:
+                top = min(top, l1)
+        ends = [(min(c[k] for c in f.h), max(c[k] for c in f.h)) for k in (0, 1)]
+        spare = [(SIDE_MAX - (b - a + 1)) // 2 for a, b in ends]
+        inside = lambda c: all(a - s <= c[k] <= b + s for k, ((a, b), s) in enumerate(zip(ends, spare)))
+        row = [c for c in f.h if any(n in f.hole for n in near(c))]
+        for _ in range(PIT_ROUND):
+            row = [n for n in dict.fromkeys(n for c in row for n in near(c))
+                   if n in f.hole and n not in f.h and n not in under and inside(n)]
+            for c in row:
+                f.h[c] = low
+                f.pit.add(c)
+                f.stood.add(c)
+        for c, y in sorted(f.walls.items()):
+            by = [f.h[n] for n in near(c) if n in f.h and n not in f.walls and n not in f.pit]
+            if y is None or c in f.h or c in beside or not by or not inside(c):
+                continue
+            y = max(y, max(by) + HOP + STEP)
+            if y + ROOF_LOW < top:
+                f.h[c] = y
+                f.stood.add(c)
 
     def by_hall(self, f, c):
         """Whether a cell is where an open way (the game's En_Holl) is at work: put there by a stair, Link would be
@@ -1455,35 +2005,46 @@ class Dungeon:
         def cost(c):
             d = max(abs(c[0] - cell[0]), abs(c[1] - cell[1]))
             open_ = sum(1 for n in near(c) if n in f.h and n not in f.water and f.h[n] == f.h[c] and n not in f.pads)
-            return d * 40 + abs(f.h[c] - y) + (120 if open_ < clear else 0) + (400 if c in f.fixed else 0) + \
+            return d * 40 + abs(f.h[c] - y) + (120 if open_ < clear else 0) + ((4000 if self.finer else 400) if c in f.fixed else 0) + \
                 (300 if self.by_hall(f, c) else 0)
 
         cells = [c for c in f.h if c not in f.water and c not in f.pads]
+        if self.finer and f.water:
+            dry = min((max(abs(c[0] - cell[0]), abs(c[1] - cell[1])) for c in cells), default=LAID)
+            wet = min(f.water, key=lambda c: (max(abs(c[0] - cell[0]), abs(c[1] - cell[1])), c))
+            if dry > JETTY + max(abs(wet[0] - cell[0]), abs(wet[1] - cell[1])):  # (a jetty in the water, for it alone)
+                f.h[wet] = snap(f.water.pop(wet) + WATER_UNDER)
+                return wet
         if not cells:
             f.h[cell] = snap(y)
             return cell
         return min(sorted(cells), key=cost)
 
     def stair(self, link):
-        """A stair's pad and the cell before it, on each of its floors"""
+        """A stair's pad and the cell before it, on each of its floors (of this scene's)"""
         for k, (f, (cell, y)) in enumerate(link.ends):
-            pad = self.stand(f, cell, y)
-            beside = [n for n in near(pad) if n not in f.pads and (n in f.h or self.free(f, held=True)(n))]
-            beside.sort(key=lambda n: (self.by_hall(f, n), n not in f.h, n in f.water, abs(f.h.get(n, 1000) - f.h[pad]),
-                                       -sum(m in f.h and m not in f.water for m in near(n))))
-            need(beside, f"{f.name} has no floor for a stair", code="temple-stair")
-            out = beside[0]
-            self.claim(f, out)
-            if out not in f.fixed:
-                f.h[out] = f.h[pad]
-                f.water.pop(out, None)
-            f.pads[pad] = link
-            f.fixed |= {pad, out}
-            f.flat |= {pad, out}
-            link.pad[k], link.out[k] = pad, out
-            f.ends.append(out)
-            if f.start is None:
-                f.start = out
+            if f.home is self:
+                link.pad[k], link.out[k] = self.pad(f, cell, y, link)
+
+    def pad(self, f, cell, y, link):
+        """(an exit pad on a floor near a spot, the cell before it), one of its ends from now on"""
+        pad = self.stand(f, cell, y)
+        beside = [n for n in near(pad) if n not in f.pads and (n in f.h or self.free(f, held=True)(n))]
+        beside.sort(key=lambda n: (self.by_hall(f, n), n not in f.h, n in f.water, abs(f.h.get(n, 1000) - f.h[pad]),
+                                   -sum(m in f.h and m not in f.water for m in near(n))))
+        need(beside, f"{f.name} has no floor for a stair", code="temple-stair")
+        out = beside[0]
+        self.claim(f, out)
+        if out not in f.fixed:
+            f.h[out] = f.h[pad]
+            f.water.pop(out, None)
+        f.pads[pad] = link
+        f.fixed |= {pad, out}
+        f.flat |= {pad, out}
+        f.ends.append(out)
+        if f.start is None:
+            f.start = out
+        return pad, out
 
     def climb(self, f, end):
         """A part of a floor no slope reaches: a stair of its own up to it"""
@@ -1539,7 +2100,7 @@ class Furnish:
                                        next(iter(variants)))
         self.drops = {v: k for k, v in puzzles.DROPS.items()}
         self.pickups = {rt.value(v): k for k, v in puzzles.PICKUPS.items() if rt.has(v)}
-        self.minis = []
+        self.minis, self.later = [], []
         self.chests, self.collected = set(), set()
 
     def run(self):
@@ -1549,7 +2110,8 @@ class Furnish:
                 continue
             tilted = "SCENE_INISIE" in d.scene
             actors = [a for a in r.read["actors"] if not (tilted and a["rot"][0] == UPSIDE_DOWN)]
-            order = {"ACTOR_EN_BOX": 0, "ACTOR_OBJ_SWITCH": 1, "ACTOR_OBJ_LIGHTSWITCH": 1, "ACTOR_OBJ_SYOKUDAI": 2}
+            order = {"ACTOR_EN_BOX": 0, "ACTOR_OBJ_NOZOKI": 0, "ACTOR_OBJ_SWITCH": 1, "ACTOR_OBJ_LIGHTSWITCH": 1,
+                     "ACTOR_OBJ_PZLBLOCK": 1, "ACTOR_OBJ_SYOKUDAI": 2, **dict.fromkeys(BEATS, 2)}
             for a in sorted(actors, key=lambda a: order.get(a["actor"], 3)):
                 f = d.floor_near(r.index, a["pos"])
                 call = getattr(self, "do_" + (a["actor"] or "ACTOR_")[len("ACTOR_"):].lower(), None)
@@ -1557,6 +2119,14 @@ class Furnish:
                     call(f, a, a["params"])
                 else:
                     self.creature(f, a)
+        for f, a, put in self.later:
+            cell = self.spot(f, a, solid=False, reach=40)
+            if cell is not None:
+                self.put(f, cell, put)
+        for f in d.floors:
+            if f.gates and not self.gates_open(f):
+                self.notes.append(f"{f.name}'s gates can't all be opened from inside it: left out")
+                f.puts = [(c, t) for c, t in f.puts if "moves_on" not in t]
 
     def spot(self, f, a, solid=True, wet=False, reach=14, must=False, off=0):
         """The free flat cell nearest a thing's place that Link reaches (`solid`: not the only way through; `must`: a
@@ -1572,8 +2142,13 @@ class Furnish:
             if off and any(max(abs(c[0] - e[0]), abs(c[1] - e[1])) < off for e in lands):
                 continue
             if dist <= reach:
-                cells.append((dist * 40 + abs(f.h[c] - y) * 0.7, c))
-        for _, c in sorted(cells)[:40]:
+                # (two as near as each other: the one on its side of the cell it was in)
+                by = math.dist(((c[0] + 0.5) * CELL, (c[1] + 0.5) * CELL),
+                               (a["pos"][0] + (c0[0] - cell_of(a["pos"][0], a["pos"][2])[0]) * CELL,
+                                a["pos"][2] + (c0[1] - cell_of(a["pos"][0], a["pos"][2])[1]) * CELL)) \
+                    if self.d.finer else 0
+                cells.append((dist * 40 + abs(f.h[c] - y) * 0.7, by, c))
+        for *_, c in sorted(cells)[:40]:
             if solid and not f.whole_without(c):
                 continue
             return c
@@ -1644,7 +2219,11 @@ class Furnish:
         return best[1]
 
     def do_obj_switch(self, f, a, p):
+        if f.gates and (p >> 8) & 0x7F in BELT_FLAGS:
+            return
         flag = self.d.switch((p >> 8) & 0x7F)
+        if (p & 7) == SWITCH_EYE and self.eye(f, a, flag):
+            return
         cell = self.spot(f, a, solid=(p & 7) not in SWITCH_FLOOR, reach=40, must=True)
         if cell is None:
             return
@@ -1658,12 +2237,20 @@ class Furnish:
             self.crystal(f, cell, flag)
 
     def crystal(self, f, cell, flag):
-        """An eye or a crystal switch: the crystal's model, struck by anything, low enough for a sword"""
-        if self.rt.model(SWITCH_MODEL) is None:
-            self.put(f, cell, {"kind": "switch", "flag": flag})
-            return
-        self.put(f, cell, {"kind": "thing", "model": SWITCH_MODEL, "scale": CRYSTAL_SCALE(self.rt), "solid": "round",
-                           "hit": "flag", "flag": {"switch": flag}}, solid=True)
+        """A crystal switch: the game's own, struck by anything"""
+        self.put(f, cell, {"kind": "switch", "type": "crystal", "flag": flag}, solid=True)
+
+    def eye(self, f, a, flag):
+        """An eye switch: the game's look, on the wall by its place, struck by anything and low enough for a sword (who
+        plays this dungeon alone may have no bow). False with no wall by a free cell near it"""
+        wall = self.wall(f, a, near=EYE_NEAR) if self.rt.model(EYE_MODEL) else None
+        if wall is None:
+            return False
+        cell, yaw, _ = wall
+        f.sets.add(flag)
+        self.put(f, cell, {"kind": "thing", "model": EYE_MODEL, "on": "wall", "yaw": yaw, "raise": EYE_UP,
+                           "shadow": False, "hit": "flag", "flag": {"switch": flag}})
+        return True
 
     def do_obj_lightswitch(self, f, a, p):
         cell = self.spot(f, a, reach=40, must=True)
@@ -1735,6 +2322,58 @@ class Furnish:
             f.kinds.add("block")
             self.put(f, cell, {"kind": "block", "size": "small"}, solid=True)
 
+    def do_obj_nozoki(self, f, a, p):
+        """A gate of Sakon's Hideout (the actor's other kinds are its belt and what rides it), up as its switch is
+        pressed, or once no foe's left on its near side"""
+        cell = self.d.shifted(f, cell_of(a["pos"][0], a["pos"][2]))
+        if (p >> 7) & 3 or cell not in f.h or cell in f.used or self.rt.model(GATE_MODEL) is None:
+            return
+        flag = self.d.switch(p & 0x7F)
+        if p & 0x200:
+            flag = self.d.free_flag()
+            cols, rows = [c[0] for c in f.h], [c[1] for c in f.h]
+            area = [min(cols) * CELL, cell[1] * CELL, (max(cols) + 1) * CELL, (max(rows) + 1) * CELL]
+            self.later.append((f, a, {"kind": "event", "when": {"beaten": area}, "then": {"set": {"switch": flag}}}))
+        f.gates[cell] = flag
+        self.put(f, cell, {"kind": "thing", "model": GATE_MODEL, "yaw": int(a["yaw"] or 0), "solid": "box",
+                           "stretch": [1, 1.5, 1], "shadow": False, "moves_on": {"switch": flag}, "moves": "up",
+                           "moves_by": GATE_UP})
+        gift = self.d.plan.get("gift")
+        if gift and not self.chests:
+            # (what its belt carries, at its end)
+            item, pos, flag = gift
+            self.do_en_box(f, dict(a, pos=pos, rot=(0, 0, flag), yaw=0), (CHEST_SWITCH[0] << 12) | 0)
+            f.puts[-1][1].update({"item": item, "size": "big"})
+
+    def do_obj_pzlblock(self, f, a, p):
+        """A push block of a puzzle's: where it is, in a room whose floor is the game's cell for cell"""
+        cell = self.d.shifted(f, cell_of(a["pos"][0], a["pos"][2]))
+        if f.gates and cell in f.seen and cell not in f.used:
+            self.put(f, cell, {"kind": "block", "size": "small"})
+
+    def gates_open(self, f):
+        """Whether one Link opens every gate of a floor, from where he comes into it: its switches and foes, as each
+        gate lets him to them"""
+        flags, height = set(), dict(f.h)
+        while True:
+            for c, flag in f.gates.items():
+                if flag not in flags:
+                    f.h.pop(c, None)
+            seen = f.reached()
+            f.h = dict(height)
+            foes = [(c, c in seen) for c, t in f.puts if t["kind"] in FOES]
+            more = set()
+            for c, t in f.puts:
+                if t["kind"] == "switch" and c in seen:
+                    more.add(t["flag"])
+                area = (t.get("when") or {}).get("beaten")
+                if area and all(there for (i, j), there in foes if area[0] <= (i + 0.5) * CELL <= area[2] and
+                                area[1] <= (j + 0.5) * CELL <= area[3]):
+                    more.add(t["then"]["set"]["switch"])
+            if more <= flags:
+                return all(flag in flags for flag in f.gates.values())
+            flags |= more
+
     def creature(self, f, a):
         actor = a["actor"]
         small = a.get("small_boss") or SMALL_BOSSES.get(actor)
@@ -1755,14 +2394,112 @@ class Furnish:
         name, variant = got
         wet = name in SWIMMERS
         kinds = {t[t["kind"]] for _, t in f.puts if t["kind"] in FOES}
-        if f.enemies >= ENEMIES_A_ROOM or (name not in kinds and len(kinds) >= KINDS_A_ROOM):
+        if f.enemies >= ENEMIES_A_ROOM or (name not in kinds and len(kinds) >= KINDS_A_ROOM) or \
+                (name in ALONE and name in kinds):
             return
+        if name in ON_WALLS:
+            return self.on_wall(f, a, name)
         cell = self.spot(f, a, solid=False, wet=wet, reach=10, off=CALM)
         if cell is None:
             return
         f.enemies += 1
-        self.put(f, cell, {"kind": "creature", "creature": name} if variant is None else
-                 {"kind": "enemy", "enemy": name, "variant": variant})
+        put = {"kind": "creature", "creature": name} if variant is None else \
+            {"kind": "enemy", "enemy": name, "variant": variant}
+        if actor in BEATS or "beat" in a:
+            put.update(self.beat(f, a, cell))
+        elif name == "deku_guard":  # (those by the door to the throne, who only bar the way)
+            put.update({"yaw": int(a["yaw"] or 0), "idle": "stand", "catches": False})
+        self.put(f, cell, put)
+
+    def beat(self, f, a, start):
+        """What a guard does: its path in the game as cells of its floor from its own place on, or where it stands"""
+        d, points = self.d, a.get("beat")
+        if points is None:
+            at, none = BEATS[a["actor"]]
+            n = (a["params"] >> at) & none
+            points = f.room.read["paths"][n] if n != none and n < len(f.room.read["paths"]) else ()
+        cells, free = [start], [c for c in f.seen if c not in f.water and c not in f.solid and c not in f.pads]
+        for x, y, z in points:
+            c0 = d.shifted(f, cell_of(x, z))
+            far = lambda c: (max(abs(c[0] - c0[0]), abs(c[1] - c0[1])) * 40 + abs(f.h[c] - y) * 0.7, c)
+            c = min(free, key=far, default=None)
+            if c is None or max(abs(c[0] - c0[0]), abs(c[1] - c0[1])) > BEAT_NEAR or abs(f.h[c] - y) > BEAT_UP or \
+                    c == cells[-1]:
+                continue
+            walk = f.path(cells[-1], c)
+            if walk is None:
+                continue
+            # (as straight as it can: only the corners it can't cut)
+            k = 0
+            while k < len(walk) - 1:
+                n = max((j for j in range(k + 1, len(walk)) if self.straight(f, walk[k], walk[j])), default=k + 1)
+                k = n
+                cells.append(walk[k])
+        for p, q in zip(cells, cells[1:]):
+            f.flat |= {c for c in self.between(p, q) if c in f.h}
+        round_ = len(cells) > 3 and self.straight(f, cells[-1], cells[0])
+        if round_ and cells[-1] == cells[0]:
+            cells.pop()
+        if len(cells) < 2 or len(cells) - 1 > PATH_POINTS:
+            return {"yaw": int(a["yaw"] or 0), "idle": "stand"}
+        return dict({"yaw": int(a["yaw"] or 0), "idle": "patrol", "path": cells[1:]}, **({"round": True} if round_ else {}))
+
+    @staticmethod
+    def between(a, b):
+        """The cells the straight walk from one cell's middle to another's goes over"""
+        n = 4 * max(abs(b[0] - a[0]), abs(b[1] - a[1]))
+        return {(math.floor(a[0] + 0.5 + (b[0] - a[0]) * k / n), math.floor(a[1] + 0.5 + (b[1] - a[1]) * k / n))
+                for k in range(n + 1)} if n else {a}
+
+    def straight(self, f, a, b):
+        """Whether a creature walks straight from one cell to another: floor all the way, with no more than a step"""
+        n = 4 * max(abs(b[0] - a[0]), abs(b[1] - a[1]))
+        way = [a]
+        for k in range(1, n + 1):
+            c = (math.floor(a[0] + 0.5 + (b[0] - a[0]) * k / n), math.floor(a[1] + 0.5 + (b[1] - a[1]) * k / n))
+            if c != way[-1]:
+                way.append(c)
+        return all(c in f.h and c not in f.water and c not in f.solid and c not in f.pit and c not in f.pads
+                   for c in way) and all(abs(f.h[p] - f.h[q]) <= HOP for p, q in zip(way, way[1:]))
+
+    def wall(self, f, a, near=99):
+        """(the free cell beside a wall that's nearest a thing's place, the yaw of what hangs on it, how high the wall
+        is there or None): the wall it's on in the game first. None with none within `near` cells"""
+        c0 = self.d.shifted(f, cell_of(a["pos"][0], a["pos"][2]))
+        best = None
+        for c in f.seen:
+            if c in f.water or c in f.used or c in f.flat or c in f.pads:
+                continue
+            for dx, dz in SIDES:
+                n = (c[0] + dx, c[1] + dz)
+                if n not in f.h or f.h[n] - f.h[c] >= 2 * CELL and n not in f.pit:
+                    far = max(abs(c[0] - c0[0]), abs(c[1] - c0[1]))
+                    yaw = {(1, 0): 270, (-1, 0): 90, (0, 1): 180, (0, -1): 0}[(dx, dz)]
+                    turned = abs((yaw - int(a["yaw"] or 0) + 180) % 360 - 180)
+                    cost = far * 40 + abs(f.h[c] - a["pos"][1]) * 0.3 + turned * 0.3
+                    if far <= near and (best is None or (cost, c, yaw) < best[:3]):
+                        best = (cost, c, yaw, f.h[n] - f.h[c] if n in f.h else None)
+        return best and best[1:]
+
+    def on_wall(self, f, a, name):
+        """A creature that clings to a wall, low enough for a sword"""
+        wall = self.wall(f, a)
+        if wall is None:
+            return
+        cell, yaw, _ = wall
+        f.enemies += 1
+        up = max(0, min(CLING_UP, int(a["pos"][1] - f.h[cell]) - CLING_UP))
+        self.put(f, cell, {"kind": "creature", "creature": name, "on": "wall", "yaw": yaw, "raise": up})
+
+    def do_en_talk_gibud(self, f, a, p):
+        """A Gibdo that stands before a door for what it wants: beaten, it opens it"""
+        cell = self.spot(f, a, solid=False, reach=10)
+        if cell is None:
+            return
+        flag = self.d.switch((p >> 4) & 0x7F)
+        f.sets.add(flag)
+        f.enemies += 1
+        self.put(f, cell, {"kind": "creature", "creature": "gibdo_guard", "yaw": int(a["yaw"] or 0), "flag": {"switch": flag}})
 
 
 def boss_of(key, cards):
@@ -1789,23 +2526,25 @@ def boss_of(key, cards):
     return out
 
 
-def CRYSTAL_SCALE(rt):
-    """The crystal's size: about 50 tall, whatever its model's own units"""
-    m = rt.model(SWITCH_MODEL)
-    tall = (m["box"][4] - m["box"][1]) * m["scale"]
-    return round(max(0.02, min(10.0, 50.0 / tall)), 2) if tall > 0 else 1.0
-
-
 # ---------------------------------------------------------------------------------------------------------------------
 # Played on paper
 
 
 class Solver:
-    """The scene as a player goes through it: what's reached with the small keys used on a set of doors, and what must
-    be opened so that it can always be finished"""
+    """A scene, or scenes joined by their own ways, as a player goes through them: what's reached with the small keys
+    used on a set of doors, and what must be opened so that it can always be finished. A flag and a key are their own
+    scene's: (its number, the flag)"""
 
-    def __init__(self, dungeon, notes):
-        self.d, self.notes = dungeon, notes
+    def __init__(self, dungeons, notes):
+        self.ds, self.notes = dungeons, notes
+        self.floors = [f for d in dungeons for f in d.floors]
+        self.ways = [w for d in dungeons for w in d.ways]
+        self.links = list(dict.fromkeys(link for d in dungeons for link in d.links))
+        self.entry = dungeons[0].entry
+
+    @staticmethod
+    def own(f, flags):
+        return {(f.home.number, flag) for flag in flags}
 
     def beatable(self, f):
         """Whether a room has something to beat, all of it with a sword"""
@@ -1813,40 +2552,43 @@ class Solver:
         return bool(foes) or "boss" in f.kinds
 
     def explore(self, opened):
-        """(rooms reached, flags set, small keys found, whether the boss key is, the key doors reached unopened)"""
-        d = self.d
-        rooms, flags = {d.entry}, set()
+        """(rooms reached, flags set, {a scene's number: the small keys found there}, the scenes whose boss key is, the
+        key doors reached unopened)"""
+        rooms, flags = {self.entry}, set()
         while True:
             before = (len(rooms), len(flags))
-            keys, boss = 0, False
+            keys, boss = {d.number: 0 for d in self.ds}, set()
             for f in rooms:
-                flags |= f.sets
+                flags |= self.own(f, f.sets)
                 if self.beatable(f):
-                    flags |= set(f.cleared)
-                flags |= set(f.enter)
+                    flags |= self.own(f, f.cleared)
+                flags |= self.own(f, f.enter)
                 for _, t in f.puts:
                     if t["kind"] == "chest" and self.there(f, t, flags):
-                        keys += t["item"] == "GI_KEY_SMALL"
-                        boss = boss or t["item"] == "GI_KEY_BOSS"
+                        keys[f.home.number] += t["item"] == "GI_KEY_SMALL"
+                        if t["item"] == "GI_KEY_BOSS":
+                            boss.add(f.home.number)
+            for d in self.ds:
+                flags |= {(d.number, flag) for four, flag in d.chains if all((d.number, n) in flags for n in four)}
             locked = []
-            for w in d.ways:
+            for w in self.ways:
                 a, b = w.floors
                 if (a in rooms) == (b in rooms):
                     continue
-                lock = w.lock
+                lock, n = w.lock, a.home.number
                 if w.kind == "boss":
-                    ok = b in rooms and boss
+                    ok = b in rooms and n in boss
                 elif isinstance(lock, dict) and "key" in lock:
-                    ok = lock["key"] in opened
+                    ok = (n, lock["key"]) in opened
                     if not ok:
                         locked.append(w)
                 elif isinstance(lock, dict):
-                    ok = lock["switch"] in flags or a in rooms
+                    ok = (n, lock["switch"]) in flags or a in rooms
                 else:
                     ok = lock != "clear" or a in rooms or self.beatable(b)
                 if ok:
                     rooms |= {a, b}
-            for link in d.links:
+            for link in self.links:
                 a, b = link.ends[0][0], link.ends[1][0]
                 if a in rooms or b in rooms:
                     rooms |= {a, b}
@@ -1857,20 +2599,23 @@ class Solver:
         appear = t.get("appear")
         if appear is None:
             return True
-        return self.beatable(f) if appear == "cleared" else appear["switch"] in flags
+        return self.beatable(f) if appear == "cleared" else (f.home.number, appear["switch"]) in flags
 
     def run(self, goals):
         """Locks opened until every order of the small keys goes on, and everything's reached: first what waits for a
         switch nothing here sets (the game's by a thing of its own: it waits for the room's creatures instead, where
         it has some), then whatever still shuts Link out"""
-        d = self.d
-        set_ = {flag for f in d.floors for flag in f.sets | set(f.enter) | (set(f.cleared) if self.beatable(f) else set())}
-        for f in d.floors:
+        set_ = {flag for f in self.floors
+                for flag in self.own(f, f.sets | set(f.enter) | (set(f.cleared) if self.beatable(f) else set()))}
+        set_ |= {(d.number, flag) for d in self.ds for _, flag in d.chains}
+        for f in self.floors:
             for _, t in f.puts:
-                if t["kind"] == "chest" and isinstance(t.get("appear"), dict) and t["appear"]["switch"] not in set_:
+                if t["kind"] == "chest" and isinstance(t.get("appear"), dict) and \
+                        (f.home.number, t["appear"]["switch"]) not in set_:
                     self.instead(t, "appear", f, f"A chest of {f.name}")
-        for w in d.ways:
-            if w.kind != "boss" and isinstance(w.lock, dict) and w.lock.get("switch", next(iter(set_), None)) not in set_:
+        for w in self.ways:
+            if w.kind != "boss" and isinstance(w.lock, dict) and "switch" in w.lock and \
+                    (w.floors[0].home.number, w.lock["switch"]) not in set_:
                 lock = {"lock": w.lock}
                 self.instead(lock, "lock", w.floors[1], f"The door between {w.floors[0].name} and {w.floors[1].name}")
                 w.lock = lock.get("lock")
@@ -1880,9 +2625,10 @@ class Solver:
                 stuck.lock = None
                 self.notes.append(f"The door between {stuck.floors[0].name} and {stuck.floors[1].name} isn't locked")
                 continue
-            keys = {w.lock["key"] for w in d.ways if w.kind != "boss" and isinstance(w.lock, dict) and "key" in w.lock}
+            keys = {(w.floors[0].home.number, w.lock["key"]) for w in self.ways
+                    if w.kind != "boss" and isinstance(w.lock, dict) and "key" in w.lock}
             rooms, flags, _, boss, _ = self.explore(keys)
-            shut = [w for w in d.ways if (w.floors[0] in rooms) != (w.floors[1] in rooms)]
+            shut = [w for w in self.ways if (w.floors[0] in rooms) != (w.floors[1] in rooms)]
             barred = next((w for w in shut if w.kind != "boss"), None)
             if barred is not None:
                 barred.lock = None
@@ -1896,17 +2642,17 @@ class Solver:
                 continue
             if not shut:
                 break
-            far = self.ways_from_entry()
-            f = max(rooms - set(goals), key=lambda f: (len(f.seen) >= 2 * SMALL, far.get(f, 0), f.name))
+            far, home = self.ways_from_entry(), shut[0].floors[0].home
+            f = max((f for f in rooms - set(goals) if f.home is home),
+                    key=lambda f: (len(f.seen) >= 2 * SMALL, far.get(f, 0), f.name))
             self.notes.append(f"The boss key is in {f.name}")
             self.key(f, "GI_KEY_BOSS")
         return self
 
     def ways_from_entry(self):
         """{Floor: how many doors and stairs it is from where Link comes in}"""
-        d = self.d
-        pairs = [w.floors for w in d.ways if w.kind != "boss"] + [[e[0] for e in link.ends] for link in d.links]
-        far, todo = {d.entry: 0}, [d.entry]
+        pairs = [w.floors for w in self.ways if w.kind != "boss"] + [[e[0] for e in link.ends] for link in self.links]
+        far, todo = {self.entry: 0}, [self.entry]
         while todo:
             f = todo.pop(0)
             for a, b in pairs:
@@ -1929,7 +2675,7 @@ class Solver:
         cell = next((c for c in sorted(f.seen, key=lambda c: -sum(n in f.seen for n in near(c)))
                      if c not in f.used and c not in f.flat and c not in f.water), None)
         need(cell is not None, "no room for the boss key", code="temple-key")
-        used = {t["flag"] for g in self.d.floors for _, t in g.puts if t["kind"] == "chest"}
+        used = {t["flag"] for g in f.home.floors for _, t in g.puts if t["kind"] == "chest"}
         f.used.add(cell)
         f.puts.append((cell, {"kind": "chest", "yaw": 0, "item": item, "size": "big",
                               "flag": next(n for n in range(32) if n not in used)}))
@@ -1944,10 +2690,12 @@ class Solver:
                 continue
             seen.add(opened)
             _, _, keys, _, locked = self.explore(opened)
-            if locked and keys <= len(opened):
+            spare = {n for n, found in keys.items() if found > sum(1 for m, _ in opened if m == n)}
+            on = [w for w in locked if w.floors[0].home.number in spare]
+            if locked and not on:
                 return locked[0]
-            for w in locked:
-                todo.append(opened | {w.lock["key"]})
+            for w in on:
+                todo.append(opened | {(w.floors[0].home.number, w.lock["key"])})
         return None
 
 
@@ -1962,22 +2710,36 @@ class Builder:
     def project(self):
         rt, plan = self.rt, self.plan
         title = name_of(rt, plan)
-        lair = plan["lair"]
-        boss_title = scene_name(rt, plan, lair).split("'s ")[0]
+        lair = plan.get("lair")
         out = {"format": "maker-2", "name": title,
                "about": f"{title}, read from your own copy of the game and built again of the maker's own parts: every "
                         "wall, chest and creature can be changed. Its doors, keys and switches are the game's; where "
                         "the game asks for a form or an item to get somewhere, there are slopes and stairs",
-               "text": {"boss_title": {"text": boss_title, "box": "title"}},
-               "flags": ["boss_beaten", "boss_heart"],
-               "cards": {},
-               "start": {"scene": "temple", "spawn": 0}, "scenes": []}
-        parts = []
-        for n, scene in enumerate(plan["scenes"]):
-            d = Dungeon(self.S, rt, scene, plan, n, self.notes)
-            last = n == len(plan["scenes"]) - 1
-            if last:
+               "text": {}, "flags": [], "cards": {},
+               # Its own game begins in it; and its clock is its game's: Ocarina of Time's stands still in a dungeon
+               "start": {"scene": "temple", "spawn": 0}, "begin": "dungeon",
+               "clock": "still" if plan.get("game") == "oot" else "runs", "scenes": []}
+        if lair:
+            boss = plan.get("boss_title") or scene_name(rt, plan, lair).split("'s ")[0]
+            out["text"]["boss_title"] = {"text": boss, "box": "title"}
+            out["flags"] += ["boss_beaten", "boss_heart"]
+        parts = [Dungeon(self.S, rt, scene, plan, n, self.notes) for n, scene in enumerate(plan["scenes"])]
+        gates = self.gates(parts)
+        for d in parts:
+            if d.finer:
+                self.ways_out(d, parts)
+            d.make_floors({r for gate in gates for e, r, _ in gate if e is d} | {r for r, _ in d.outs})
+        for gate in gates:
+            link = Link(*([d.floor_near(r, pos), (cell_of(pos[0], pos[2]), snap(pos[1]))] for d, r, pos in gate))
+            for d in dict.fromkeys(d for d, _, _ in gate):
+                d.links.append(link)
+        if gates:
+            self.whole(parts)
+        for n, d in enumerate(parts):
+            d.build()
+            if lair and n == plan.get("lair_in", len(parts) - 1):
                 self.lair(d, lair, out["cards"])
+        for n, d in enumerate(parts):
             d.reach()
             d.halls()
             f = Furnish(d, rt, self.notes)
@@ -1989,22 +2751,147 @@ class Builder:
                 floor.puts.append((cell, dict(boss_of(key, out["cards"]), music=mini,
                                               reward={"flag": flag})))
             self.locks(d)
-            Solver(d, self.notes).run([d.lair] if last else [])
+            if plan.get("prize") and not n:
+                self.prize(d)
+            for room, rooms in plan.get("after", {}).items() if not n else ():
+                self.after(d, room, rooms)
+        for ds in [parts] if plan.get("joined") else [[d] for d in parts]:
+            Solver(ds, self.notes).run([d.lair for d in ds if d.lair])
+        for d in parts:
             self.sticks(d)
-            parts.append(d)
-        papers = Papers(self.S, plan.get("game", "mm"), plan.get("papers", plan["scenes"][0]))
+        papers = Papers(self.S, plan.get("game", "mm"), plan.get("papers", parts[0].scene))
+        writers = [Writer(d, plan, n, parts, papers) for n, d in enumerate(parts)]
+        for w in writers:
+            w.number()
         for n, d in enumerate(parts):
             title_key = "title" if n == 0 else f"title_{n + 1}"
-            name = scene_name(rt, plan, d.scene)
+            name = title if n == 0 else scene_name(rt, plan, d.scene)
             if len(name) > TITLE_WIDE:
                 name = "\n".join(name.rsplit(" ", 1))
             out["text"][title_key] = {"text": name}
-            out["scenes"].append(Writer(d, plan, n, title_key, parts, papers).scene())
+            out["scenes"].append(writers[n].scene(title_key))
         out["places"] = [dict(TOWN_DOOR, to={"scene": "temple", "spawn": 0})]
         return out, list(dict.fromkeys(self.notes))
 
+    def gates(self, parts):
+        """[((a Dungeon, room, pos), (a Dungeon, room, pos))]: the loading zones that join a temple's own scenes (a plan
+        with "joined"), each a pair of stairs. A zone that leads near one that leads back near it is the same gate, each
+        end where Link comes out there; one that puts him back in the room he left (a pit, a guard's catch) is none. A
+        plan's "ways" are gates too, for scenes the game goes to by a talk: {scene: (another, an actor's name, which of
+        them)}: from beside that one, to where Link comes into the scene"""
+        if not self.plan.get("joined"):
+            return []
+        home = {scene: d for d in parts for scene in d.scenes}
+        found = [((d, room, pos), (home[to],) + home[to].arrival(to, n)) for d in parts
+                 for (to, n), room, pos in d.zones() if to in home]
+
+        def by(a, b):
+            return a[0] is b[0] and max(abs(a[2][0] - b[2][0]), abs(a[2][2] - b[2][2])) <= SAME_GATE
+
+        out, done = [], []
+        for k, (a, b) in enumerate(found):
+            if k in done or a[:2] == b[:2]:
+                continue
+            back = next((j for j, (c, e) in enumerate(found) if j > k and by(c, b) and by(e, a)), None)
+            if back is not None:
+                done.append(back)
+                a = found[back][1]
+            out.append((a, b))
+        for scene, (at, name, k) in self.plan.get("ways", {}).items():
+            out.append(((home[at],) + home[at].actor(at, name, k), (home[scene],) + home[scene].arrival(scene, 0)))
+        for gate in out:
+            for d, room, pos in gate:
+                d.gate(room, pos)
+        return out
+
+    def whole(self, parts):
+        """Every floor of a temple whose scenes are joined is come to from where Link first does: where no way of the
+        game's leads onto one (he jumps down to it there, or swings up), a stair from the nearest of its room's that is,
+        the furthest in of those as near: no short way in"""
+        ways = [link.floors() for d in parts for link in d.links]
+        for d in parts:
+            ways += [[d.floor_near(r, pos) for r in rooms] for rooms, pos, *_ in d.doors]
+            ways += [[d.floor_near(a, pa), d.floor_near(b, pb)] for a, pa, b, pb in d.stairs]
+        entry = parts[0].floor_near(parts[0].entry_room(), parts[0].entry_pos())
+        while True:
+            seen = joined([entry], ways)
+            stairs = []
+            for f in (f for d in parts for f in d.floors if f not in seen and f.h):
+                for g in f.home.of[f.room.index]:
+                    if g in seen and g.h:
+                        far, link = closest(g, f)
+                        stairs.append(((far // STOREY, -seen[g], far, len(stairs)), f.home, link))
+            if not stairs:
+                break
+            _, d, link = min(stairs, key=lambda p: p[0])
+            d.links.append(link)
+            ways.append(link.floors())
+        for d in parts:  # (nothing leads to the rest in the game either)
+            d.links = [link for link in d.links if link.ends[0][0] in seen]
+
+    def all_beaten(self, d, rooms, f):
+        """The switch flag set, by events in floor f, once each of a scene's `rooms` (floors) has been cleared"""
+        flags = []
+        for g in rooms:
+            flags.append(d.free_flag())
+            g.cleared.append(flags[-1])
+            cell = next(c for c in g.seen if c not in g.used and c not in g.water)
+            g.puts.append((cell, {"kind": "event", "when": {"cleared": True}, "then": {"set": {"switch": flags[-1]}}}))
+        spot = next(c for c in f.seen if c not in f.used and c not in f.water)
+        while len(flags) > 1:
+            four, rest = flags[:4], flags[4:]
+            flag = d.free_flag()
+            d.chains.append((set(four), flag))
+            f.puts.append((spot, {"kind": "event", "when": {"flags": [{"switch": n} for n in four]},
+                                  "then": {"set": {"switch": flag}}}))
+            flags = rest + [flag]
+        return flags[0]
+
+    def after(self, d, room, rooms):
+        """A chest the game shows once other rooms are done with (a plan's "after": {its room: theirs}, by number): once
+        those are cleared"""
+        f = next(f for f in d.of[room] if any(t["kind"] == "chest" for _, t in f.puts))
+        chest = next(t for _, t in f.puts if t["kind"] == "chest" and isinstance(t.get("appear"), dict))
+        chest["appear"] = {"switch": self.all_beaten(d, [d.of[r][0] for r in rooms], f)}
+
+    def prize(self, d):
+        """What a house gives for all of its creatures beaten (a plan's "prize": the item in a chest by the way in)"""
+        f = d.entry
+        flag = self.all_beaten(d, [g for g in d.floors if g.seen and any(t["kind"] in FOES for _, t in g.puts)], f)
+        free = [c for c in f.seen if c not in f.used and c not in f.flat and c not in f.water and f.whole_without(c)]
+        need(free, "no room for this place's prize", code="temple-prize")
+        cell = min(sorted(free), key=lambda c: abs(abs(c[0] - d.entry_cell[0]) + abs(c[1] - d.entry_cell[1]) - 4))
+        used = {t["flag"] for g in d.floors for _, t in g.puts if t["kind"] == "chest"}
+        f.used.add(cell)
+        f.solid.add(cell)
+        f.puts.append((cell, {"kind": "chest", "yaw": 0, "item": self.plan["prize"], "size": "big",
+                              "appear": {"switch": flag}, "flag": next(n for n in range(32) if n not in used)}))
+
+    def ways_out(self, d, parts):
+        """A scene's other ways out of the dungeon (d.outs: (room, pos)): its loading zones that lead to none of the
+        dungeon's own scenes, away from where Link comes in and from each other"""
+        home = {scene for e in parts for scene in e.scenes} | {self.plan.get("lair")}
+        seen = [] if d.number else [(d.entry_room(), d.entry_pos())]
+        for (to, _), room, pos in d.zones():
+            if to not in home and all(max(abs(pos[0] - at[0]), abs(pos[2] - at[2])) >= FAR_OUT * CELL or
+                                      abs(pos[1] - at[1]) >= STOREY for _, at in seen):
+                seen.append((room, pos))
+                d.gate(room, pos)
+                d.outs.append((room, pos))
+
+    def way_to(self, d, scene):
+        """(room, pos) of the way to the boss's scene that has no boss door: a loading zone, or beside someone the game
+        has Link talk to (a plan's "lair_by")"""
+        if "lair_by" in self.plan:
+            return d.actor(*self.plan["lair_by"])
+        for (to, _), room, pos in d.zones():
+            if to == scene and room in d.of:
+                return room, pos
+        return next(((r.index, r.read["way_on"]) for r in d.rooms if r.index in d.of and r.read.get("way_on")), None)
+
     def lair(self, d, scene, cards):
         """The boss's arena, from its own scene, past the boss door's little room: a stair leads to it"""
+        d.unstand()
         room = max((Room(len(d.rooms), r) for r in read_rooms(self.S, self.rt, self.plan, scene)),
                    key=lambda r: len(r.heights))
         # (an arena bigger than a room can be, or a sea with a rock in it: its middle, at the height most of it has)
@@ -2014,14 +2901,14 @@ class Builder:
         cells = {c: level for c, y in near_.items() if abs(y - level) <= 2 * HOP}
         if len(cells) * 2 < len(disc):
             cells = {c: level for c in disc}
-        f = Floor(room, cells, "lair")
+        f = Floor(room, cells, "lair", d)
         boss = next((w for w in d.ways if w.kind == "boss"), None)
         if boss is not None:
             ante, step, out, y = boss.floors[0], boss.step(0), boss.step(1), boss.y
         else:  # (no boss door: the lair is past the loading zone of the game's own way to it)
-            at = next((r.read["way_on"] for r in d.rooms if r.index in d.of and r.read.get("way_on")), None)
-            need(at is not None, "this temple has no way to its boss", code="temple-boss")
-            ante = d.floor_near(next(r.index for r in d.rooms if r.index in d.of and r.read.get("way_on")), at)
+            way = self.way_to(d, scene)
+            need(way is not None, "this temple has no way to its boss", code="temple-boss")
+            ante, at = d.floor_near(*way), way[1]
             step, y = d.shifted(ante, cell_of(at[0], at[2])), snap(at[1])
         edge, down = -min(c[0] for c in cells), d.south - min(c[1] for c in cells)
         f.h = {(i + edge, j + down): y for (i, j), y in f.h.items()}
@@ -2059,6 +2946,11 @@ class Builder:
         f.puts.append((d.boss_cell, dict(
             boss_of(self.plan["boss"], cards), title="boss_title", music=self.plan.get("boss_music", "NA_BGM_BOSS"),
             reward={"flag": "boss_beaten", "heart": "boss_heart", "warp": "back"})))
+        for k, name in enumerate(self.plan.get("with", ())):  # (who fights beside him)
+            c = min(sorted(c for c in cells if c not in f.used),
+                    key=lambda c: abs(c[0] - d.boss_cell[0] - (3, -3)[k % 2]) + abs(c[1] - d.boss_cell[1] - 1))
+            f.used.add(c)
+            f.puts.append((c, {"kind": "creature", "creature": name}))
 
     def locks(self, d):
         """The locks the maker's doors have: a door the game opens only from one side opens for good once Link has been
@@ -2081,6 +2973,8 @@ class Builder:
                 elif t["kind"] == "creature" and "blade" not in (FIGHTERS[t["creature"]].get("tough") or {}).get(
                         "hurts", ("blade",)):
                     t["tough"] = {}
+                if t["kind"] == "creature" and (FIGHTERS[t["creature"]].get("creature") or {}).get("catches"):
+                    t["catches"] = False  # (a guard to be beaten fights)
             if f.seen and "boss" not in f.kinds and not any(t["kind"] in FOES for _, t in f.puts):
                 # (the game's own come from something of its own)
                 free = [c for c in f.seen if c not in f.used and c not in f.flat and c not in f.water]
@@ -2107,25 +3001,35 @@ class Builder:
 class Writer:
     """A scene of the project's, as its file has it"""
 
-    def __init__(self, d, plan, number, title, parts, papers):
-        self.d, self.plan, self.number, self.title, self.parts, self.papers = d, plan, number, title, parts, papers
+    def __init__(self, d, plan, number, parts, papers):
+        self.d, self.plan, self.place, self.parts, self.papers = d, plan, number, parts, papers
 
-    def scene(self):
+    def number(self):
+        """Its spawns: where Link first comes in, then each of its stairs' ends"""
         d = self.d
-        spawns = [{"room": d.entry.name, "cell": None, "at": d.entry_cell, "yaw": 0, "mode": "walk"}]
+        self.spawns = spawns = [{"room": d.entry.name, "cell": None, "at": d.entry_cell, "yaw": 0, "mode": "walk"}]
         for link in d.links:
             for k in (0, 1):
                 f, pad, out = link.ends[k][0], link.pad[k], link.out[k]
+                if f.home is not d:
+                    continue
                 link.spawn[k] = len(spawns)
                 yaw = {(1, 0): 90, (-1, 0): 270, (0, 1): 0, (0, -1): 180}[(out[0] - pad[0], out[1] - pad[1])]
                 spawns.append({"room": f.name, "cell": None, "at": out, "yaw": yaw, "mode": "stand"})
         need(len(spawns) <= SPAWNS_MAX, f"this temple comes to {len(spawns)} stairs' ends, past {SPAWNS_MAX}",
              code="temple-spawns")
+
+    def scene(self, title):
+        d, spawns = self.d, self.spawns
         self.exits = {}  # {Floor: {cell: where it leads}}
         for link in d.links:
             for k in (0, 1):
-                f = link.ends[k][0]
-                self.exits.setdefault(f, {})[link.pad[k]] = {"scene": d.name, "spawn": link.spawn[1 - k]}
+                f, to = link.ends[k][0], link.ends[1 - k][0].home
+                if f.home is d:
+                    self.exits.setdefault(f, {})[link.pad[k]] = {"scene": to.name, "spawn": link.spawn[1 - k]}
+        for f, pad in filter(None, d.outs):
+            if f in d.floors:
+                self.exits.setdefault(f, {})[pad] = "back"
         self.way_out(spawns[0])
         rooms, origin = [], {}
         for f in d.floors:
@@ -2143,14 +3047,18 @@ class Writer:
                 door["lock"] = w.lock
             doors.append(door)
         music = self.plan["music"]
-        return {"name": d.name, "title": self.title, "kind": "dungeon",
-                "music": music[min(self.number, len(music) - 1)], "rooms": rooms, "doors": doors, "spawns": spawns}
+        return {"name": d.name, "title": title, "kind": "dungeon",
+                "music": music[min(self.place, len(music) - 1)], "rooms": rooms, "doors": doors, "spawns": spawns}
 
     def way_out(self, spawn):
-        """The way back out beside where Link comes in, and, in the last room of a temple of two halves, the way on"""
+        """The way back out beside where Link comes in, and, in the last room of a temple of two halves, the way on. A
+        scene joined to the first by its own ways has neither"""
         d = self.d
         f, at = d.entry, d.entry_cell
         yaw = d.entry_yaw
+        if self.place and self.plan.get("joined"):
+            spawn["yaw"] = int(round(yaw / 90.0)) % 4 * 90
+            return
         behind = {0: (0, -1), 90: (-1, 0), 180: (0, 1), 270: (1, 0)}[int(round(yaw / 90.0)) % 4 * 90]
         sides = sorted(SIDES, key=lambda s: -(s[0] * behind[0] + s[1] * behind[1]))
         taken = f.used | f.flat | set(f.pads)
@@ -2171,16 +3079,16 @@ class Writer:
         f.fixed.add(pad)
         f.solid.add(pad)
         spawn["yaw"] = {(1, 0): 270, (-1, 0): 90, (0, 1): 180, (0, -1): 0}[way]
-        to = "back" if self.number == 0 else {"scene": self.parts[0].name, "spawn": 0}
+        to = "back" if self.place == 0 else {"scene": self.parts[0].name, "spawn": 0}
         self.exits.setdefault(f, {})[pad] = to
-        if self.number + 1 < len(self.parts):
+        if self.place + 1 < len(self.parts) and not self.plan.get("joined"):
             goal = self.last_room()
             cells = [c for c in goal.seen if c not in goal.used and c not in goal.flat and c not in goal.water and
                      all(n in goal.seen for n in near(c)) and goal.whole_without(c)]
             cells = cells or [c for c in goal.seen if c not in goal.used and c not in goal.flat]
             cell = max(sorted(cells), key=lambda c: abs(c[0] - goal.start[0]) + abs(c[1] - goal.start[1]))
             goal.flat.add(cell)
-            self.exits.setdefault(goal, {})[cell] = {"scene": self.parts[self.number + 1].name, "spawn": 0}
+            self.exits.setdefault(goal, {})[cell] = {"scene": self.parts[self.place + 1].name, "spawn": 0}
 
     def last_room(self):
         """The room the game goes on from, or the one with the temple's big item in it: where its first half ends"""
@@ -2195,7 +3103,7 @@ class Writer:
     def papered(self, f):
         """The game's own floor, wall and ceiling where this floor of its room is (None where it has none a look can
         have), and {cell: its floor's, where it isn't the most of them}"""
-        cells = {(c[0] - f.shift[0], c[1] - f.shift[1]): c for c in f.h}
+        cells = {(c[0] - f.shift[0] - f.room.far, c[1] - f.shift[1]): c for c in f.h}
         near_, low, high = {n for c in cells for n in [c] + near(c)}, f.low() - 40, self.height(f) + 40
         floors, most = {}, {"floor": {}, "wall": {}, "ceiling": {}}
         for id, use in self.papers.of(f.room.read["files"]):
@@ -2275,6 +3183,9 @@ class Writer:
         if f.puts:
             room["put"] = [dict({"kind": t["kind"], "cell": [c[0] - x0, c[1] - z0]},
                                 **{k: v for k, v in t.items() if k != "kind"}) for c, t in f.puts]
+            for t in room["put"]:
+                if "path" in t:
+                    t["path"] = [[i - x0, j - z0] for i, j in t["path"]]
         return room
 
     def height(self, f):

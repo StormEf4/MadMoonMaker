@@ -4,6 +4,7 @@ rooms, so that temple.py builds them again the same way (maker/README.md, "The g
 
   rooms(scene)            how many rooms one of DUNGEONS' scenes has
   name(scene)             its name for a maker
+  leads(S, scene)         where its loading zones lead among them, and arrivals(S, scene) where Link comes in: gameroom's
   room(S, rt, scene, i)   one of its rooms, as gameroom.room answers it, in Majora's Mask's words: the two games keep a
                           scene's files alike (its header, collision, doors, actors), but number their actors, items and
                           flags their own ways, so each door, chest, switch and creature is given here as the actor of
@@ -16,6 +17,7 @@ as it's read, and its name. No picture, model or sound of Ocarina of Time's is u
 maker's own looks and Majora's Mask's things, and builds with that ROM alone.
 """
 
+import math
 import struct
 
 from . import gameroom, oot
@@ -42,7 +44,22 @@ DUNGEONS = {
     "spirit_temple_boss": (1388, 4, "Twinrova"),
     "shadow_temple_boss": (1369, 2, "Bongo Bongo"),
     "ganondorf_boss": (1386, 1, "Ganondorf"),
+    "bottom_of_the_well": (1447, 7, "Bottom of the Well"),
+    "ice_cavern": (1312, 12, "Ice Cavern"),
+    "gerudo_training": (1248, 11, "Gerudo Training Ground"),
+    "gerudos_fortress": (1063, 2, "Gerudo's Fortress"),
+    "thieves_hideout": (1440, 6, "Thieves' Hideout"),
+    "royal_tomb": (1459, 3, "Royal Family's Tomb"),
+    "dampes_grave": (1401, 7, "Dampe's Grave"),
+    "tower_outside": (1397, 1, "Ganon's Tower, falling"),
+    "tower_falling": (1481, 5, "Inside the falling tower"),
+    "castle_falling": (1493, 2, "Inside the falling castle"),
+    "ganon_boss": (1487, 1, "Ganon"),
 }
+# The scenes that others lead into, by that game's number of them
+NUMBERS = {0x0C: "thieves_hideout", 0x0E: "tower_falling", 0x0F: "castle_falling", 0x1A: "tower_outside",
+           0x4F: "ganon_boss", 0x5D: "gerudos_fortress"}
+CODE, CODE_AT, ENTRANCES = 27, 0x800110A0, 0x800F9C90  # Its code file's row, where it's in memory, its entrance table
 
 MORE_NEAR = 400  # A floor no room draws is the nearest one's within this
 NO_FLAG, NO_FLAG_MM = 0x3F, 0x7F  # A switch flag that's none: Ocarina's have 6 bits, Majora's Mask's 7
@@ -88,11 +105,13 @@ CREATURES = {
     0x192: ("mad_scrub", "hides"), 0x1AF: ("wolfos", "normal"), 0x1B0: ("stalchild", "normal"),
     0x1C0: ("guay", "normal"),
     0x0D: ("poe", None), 0x1C: ("leever", None), 0x4B: ("club_moblin", None), 0x115: ("skull_kid", None),
-    0x18C: ("stinger", None), 0x197: ("gerudo_thief", None), 0xF6: ("anubis", None),
+    0x18C: ("stinger", None), 0x197: ("gerudo_thief", None), 0xF6: ("anubis", None), 0x186: ("gerudo_guard", None),
+    0x95: ("oot_gold_skulltula", None),
     0x33: "dark_link", 0x99: "flare_dancer", 0xC6: "big_octo", 0xA4: "dead_hand",
 }
 KEESE = {0: "fire", 1: "fire", 2: "normal", 3: "perched", 4: "ice"}
 SISTERS = ("green", "red", "blue", "purple")
+GUARD, GUARD_SPEED = 0x186, 2.0  # En_Ge2, and how fast it walks its beat (z_en_ge2.c)
 
 _CACHE = {"rom": None, "scenes": {}, "rooms": {}}
 
@@ -138,8 +157,40 @@ def _scene(read, rom, scene):
             d["yaw"] = _yaw(struct.unpack_from(">H", data, head[gameroom.CMD_TRANSI_ACTOR_LIST][1] + 16 * k + 12)[0])
         col = gameroom._collision(data, head)
         _CACHE["scenes"][scene] = {"collision": col, "spawns": spawns, "doors": doors,
+                                   "zones": gameroom.zones(data, head, col),
+                                   "arrivals": gameroom.arrive(data, head, spawns, n),
+                                   "paths": gameroom.walks(data, head),
                                    "more": _more(col, [read(row + 1 + k) for k in range(n)]) if n > 1 else {}}
     return _CACHE["scenes"][scene]
+
+
+def _kept(S, scene):
+    read = oot.files(S)
+    rom = S.oot if hasattr(S, "oot") else S["oot"]
+    if _CACHE["rom"] is not rom:
+        _CACHE.update(rom=rom, scenes={}, rooms={})
+    return read, _scene(read, rom, scene)
+
+
+def leads(S, scene):
+    """{a loading zone's number: (the scene of NUMBERS' it leads to, which of its entrances)}: the exit list's number is
+    a row of the entrance table (a scene, one of its entrances, how it fades)"""
+    read, sc = _kept(S, scene)
+    out = {}
+    for n, value in sc["zones"].items():
+        at = ENTRANCES - CODE_AT + 4 * value
+        code = read(CODE)
+        if at + 2 <= len(code) and code[at] in NUMBERS:
+            out[n] = (NUMBERS[code[at]], code[at + 1])
+    return out
+
+
+def arrivals(S, scene):
+    return _kept(S, scene)[1]["arrivals"]
+
+
+def paths(S, scene):
+    return _kept(S, scene)[1]["paths"]
 
 
 def _more(col, files):
@@ -184,6 +235,9 @@ def _room(read, rom, rt, scene, i):
             id, x, y, z, _rx, ry, rz, params = struct.unpack_from(">H3h4H", data, off + 16 * k)
             got = _actor(rt, id & 0x1FFF, params, rz)
             if got:
+                if "walks" in got:
+                    far, yaw = got.pop("walks"), math.radians(_yaw(ry))
+                    got["beat"] = [[x + far * math.sin(yaw), y, z + far * math.cos(yaw)]] if far else []
                 actors.append(dict({"id": None, "pos": [x, y, z], "rot": [0, 0, 0], "yaw": _yaw(ry)}, **got))
     return dict({"scene": scene, "room": i, "name": title, "rooms": n, "id": None}, **shape, spawns=spawns,
                 actors=actors, doors=doors, way_on=_way_on(shape, spawns))
@@ -262,4 +316,6 @@ def _actor(rt, id, p, rz):
         enemy, variant = "gibdo", None
     elif id == 0x1AF:
         variant = "white" if p & 0xFF else "normal"
+    elif id == GUARD:  # (to and fro ahead of where it is, its params' high byte in tenths of the frames it goes)
+        return {"actor": None, "params": p, "stand": got, "walks": 0 if p & 0xFF else (p >> 8) * 10 * GUARD_SPEED}
     return {"actor": None, "params": p, "stand": (enemy, variant)}

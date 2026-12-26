@@ -81,13 +81,16 @@ might come next (and *Go on with the tour*, if you stopped it part way).
 | --- | --- |
 | New | A blank dungeon, an example, or the tour. The project you had is put away: its note says what opened, and its button (**Back to** and its name) brings your project back, in the room you were in. |
 | Open..., Save, Save as... | Your project as a file. |
+| Save as a ROM | The whole game with your dungeon in it, for an N64 emulator: see [Testing your dungeon](testing.md#a-rom-for-your-emulator). |
 | Examples | Start from one of the ready-made projects. |
+| The games' dungeons | Every dungeon of both games, to play and to change: see [The games' dungeons](index.md#the-games-dungeons). |
 | Take the tour | The seven steps of [Your first dungeon](first-dungeon.md), with the maker showing you. If you stopped the tour part way, *Go on with the tour* picks it up where you were. |
-| Your project | Its name, what it's about, and where Link starts, with *Show me*. |
-| Your copy of the game | Choose it (and Ocarina of Time's, if you have it), see that it's ready, or make your browser forget it. |
+| Your project | Its name, what it's about, where Link starts (with *Show me*), how its game begins, and whether time goes by in your dungeon or stands still. |
+| Your copies of the games | Choose them, see that they're ready, or make your browser forget one. |
+| Controls | The keys and the game pad for Play: see [The controls](testing.md#the-controls). |
 | Advanced mode | Every setting of everything, for experts (below). |
 | Light or dark | The maker's colours: light, dark, or as your computer is set. |
-| The menus' look | Once you've chosen your copy of the game, the maker's windows, buttons, letters, icons and sounds are the game's own, read from your copy. Choose Majora's, Ocarina's (if you have a copy of that too) or Plain, the maker's own. |
+| The menus' look | With your copy of the game, the maker's windows, buttons, letters, icons and sounds are the game's own, read from your copy. Choose Majora's, Ocarina's (if you have a copy of that too) or Plain, the maker's own. |
 | Sound | The maker's little sounds, on or off. |
 
 ## Help

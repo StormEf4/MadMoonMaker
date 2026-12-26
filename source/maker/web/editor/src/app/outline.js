@@ -287,12 +287,12 @@ export function adderFor(ptr) {
   return m ? () => addRoom(+m[1]) : null;
 }
 
-// A blank project: one scene of one room, and its start there
+// A blank project: one scene of one room, its start there, and its own game beginning at it (app/begins.js)
 export function blankProject() {
   return { format: "maker-2", name: "A new project", about: "",
            text: { scene1_title: "A New Place" },
            scenes: [{ name: "scene1", title: "scene1_title", kind: "dungeon", music: FIRST_STYLE.music,
                       rooms: [newRoom([], "room1")],
                       spawns: [{ room: "room1", cell: [1, 1], yaw: 0 }] }],
-           start: { scene: "scene1", spawn: 0 } };
+           start: { scene: "scene1", spawn: 0 }, begin: "dungeon" };
 }

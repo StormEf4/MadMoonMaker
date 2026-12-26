@@ -8,6 +8,7 @@ import { NumberInput } from "../forms/index.js";
 import { sfx } from "../ui/sfx.js";
 import { Art } from "../ui/art.js";
 import { PICKUPS } from "../people/words.js";
+import { wallsBy } from "../rooms/spots.js";
 import { chooseModel } from "./picker.js";
 import { canMove, firstMove, fittingSize, modelArt, modelOf, movesOf, usualSolid } from "./catalog.js";
 
@@ -153,11 +154,24 @@ const HITS = [
   { id: "break", art: "hit:break", label: "It breaks", tip: "It smashes, and can leave something behind" }];
 // What it can leave as it breaks: a pickup, but the two there's only one of
 export const LEAVES = [["nothing", "Nothing"], ...PICKUPS.filter(([k]) => k !== "heart_piece" && k !== "small_key")];
-const Fold = ({ title, name, children }) => html`<details class="md-fold" data-fold=${name}><summary>${title}</summary>
-  ${children}</details>`;
+const Fold = ({ title, name, open = false, children }) => html`<details class="md-fold" data-fold=${name} open=${open}>
+  <summary>${title}</summary>${children}</details>`;
 
-// A model's own rows of its bubble; the rows any thing has (how it moves, touching it, when it's there) are given
-export function ModelBody({ ptr, t, Row, Choice, set, moves, touch, there }) {
+const HEIGHTS = [[0, "On the floor"], [60, "Up a little"], [140, "Up high"]];
+// How high it is over the floor, or hung on the wall by its cell where it has one
+function HeightPick({ ptr, t, set }) {
+  const room = store.get(ptr.split("/").slice(0, 5).join("/")), walls = wallsBy(room, t.cell);
+  const now = t.on === "wall" ? "wall" : t.raise || 0;
+  const options = walls.length || now === "wall" ? [...HEIGHTS, ["wall", "On the wall"]] : HEIGHTS;
+  return html`<div class="wb-words" role="radiogroup" aria-label="how high it is">${options.map(([n, w]) => html`<button
+    type="button" key=${n} role="radio" aria-checked=${now === n} class=${"wb-word" + (now === n ? " on" : "")}
+    data-high=${n} onClick=${() => now !== n && set(n === "wall" ? { on: n, raise: undefined, yaw: walls[0][2] } :
+      { on: undefined, raise: n || undefined }, "raise it")}>${w}</button>`)}</div>`;
+}
+
+// A model's own rows of its bubble; the rows any thing has (how it moves, touching it, what happens to it as it's set
+// off) are given
+export function ModelBody({ ptr, t, Row, Choice, set, moves, touch, happens }) {
   const m = modelOf(t.model);
   return html`
     <${ModelPick} ptr=${ptr} t=${t} />
@@ -167,7 +181,7 @@ export function ModelBody({ ptr, t, Row, Choice, set, moves, touch, there }) {
       onPick=${(v) => set({ solid: v === "none" ? undefined : v }, "change whether it's solid")} /><//>
     ${touch}
     ${m ? html`<${Fold} title="How it looks" name="looks"><${Looks} ptr=${ptr} t=${t} m=${m} /><//>` : null}
-    <${Fold} title="More it can do" name="more">
+    <${Fold} title="More it can do" name="more" open=${t.need !== undefined || t.moves_on !== undefined}>
       <${Row} label="Hitting it"><${Choice} label="what hitting it does" value=${t.hit === "flag" ? "none" : t.hit ||
         "none"} options=${HITS} onPick=${(v) => set({ hit: v === "none" ? undefined : v, ...(v === "none" ?
         { hits: undefined, drop: undefined } : {}) }, "change what hitting it does")} />
@@ -179,11 +193,8 @@ export function ModelBody({ ptr, t, Row, Choice, set, moves, touch, there }) {
             type="button" key=${n} role="radio" aria-checked=${(t.hits || 1) === n} class=${"wb-word" + ((t.hits || 1) ===
             n ? " on" : "")} onClick=${() => set({ hits: n === 1 ? undefined : n }, "change how tough it is")}>${n === 1 ?
             "One hit" : n + " hits"}</button>`)}</div>` : null}<//>
-      <${Row} label="How high"><div class="wb-words" role="radiogroup" aria-label="how high it is">${[[0, "On the floor"],
-        [60, "Up a little"], [140, "Up high"]].map(([n, w]) => html`<button type="button" key=${n} role="radio"
-        aria-checked=${(t.raise || 0) === n} class=${"wb-word" + ((t.raise || 0) === n ? " on" : "")}
-        onClick=${() => set({ raise: n || undefined }, "raise it")}>${w}</button>`)}</div><//>
-      ${there}
+      <${Row} label="How high"><${HeightPick} ptr=${ptr} t=${t} set=${set} /><//>
+      ${happens}
     <//>`;
 }
 

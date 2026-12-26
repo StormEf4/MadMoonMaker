@@ -27,6 +27,7 @@ import { FLOOR_STEPS, STEP, STEPS_MAX, Stroke, dirArrow, groundTool, groundWords
 import { artOf, fitsMove, wordsOf } from "./easy-parts.js";
 import { Palette, remember, showCategory } from "./palette-view.js";
 import { GRID_MAX, LOOK_DEFAULTS, gridOf, heightIn, heightRange, resized, spawnHere } from "./model.js";
+import { carried, turnedTo } from "./movers.js";
 import { pretty, sceneTitle } from "../easy/words.js";
 import { lists } from "../manifest.js";
 
@@ -424,7 +425,8 @@ function EasyRoom({ ptr, si, ri }) {
   };
   const part = armed && armed.type === "part" ? palettePart(armed.id) : null;
   const placing = useMemo(() => (part ? { art: part.art, label: part.label,
-    fits: (at) => (part.fits ? part.fits(ctxAt(at)) : null) } : null), [part, room, spawns]);
+    fits: (at) => (part.fits ? part.fits(ctxAt(at)) : null),
+    spot: (at) => (part.spot ? part.spot(ctxAt(at)) : null) } : null), [part, room, spawns]);
   const tile = armed ? (armed.type === "tool" ? groundTool(armed.id) : part) : null;
   useEffect(() => {  // (a part another lane took away, a room with no ground: put it down)
     if (armed && (!tile || (armed.type === "tool" && !grid && armed.id !== "eraser"))) setArmed0(null);
@@ -467,7 +469,6 @@ function EasyRoom({ ptr, si, ri }) {
     }
     return out;
   };
-  A.floorY = (cell) => (cell ? heightIn(gridOf(A.room).cells, A.room.legend || {}, cell[0], cell[1]) : null);
   // Where a part can be moved: where it could be put (a drag shows why not as it goes; a nudge says it)
   A.moveWhy = (p, cell) => {
     const v = store.get(p);
@@ -483,13 +484,7 @@ function EasyRoom({ ptr, si, ri }) {
       sfx("hint");
       return;
     }
-    let next = null;
-    if (m.cell && Array.isArray(v.cell)) next = { ...v, cell: m.cell };
-    else if (Array.isArray(v.pos)) {
-      const a = A.floorY(m.from), b = A.floorY(m.cell);
-      next = { ...v, pos: [v.pos[0] + m.dx, v.pos[1] + (a !== null && b !== null ? b - a : 0), v.pos[2] + m.dz] };
-    } else if (Array.isArray(v.at)) next = { ...v, at: [v.at[0] + m.dx, v.at[1] + m.dz] };
-    else if (m.cell) next = { ...v, cell: m.cell };
+    const next = carried(A.room, v, m);
     if (!next) return;
     store.batch("move " + wordsOf(v, typeOf(p)).toLowerCase(), () => store.set(p, next));
     sfx("place");
@@ -623,8 +618,7 @@ function EasyRoom({ ptr, si, ri }) {
     const p = currentSelection();
     if (!A.deletable(p)) return false;
     const v = store.get(p);
-    store.batch("turn it", () => store.set(join(p, "yaw"), (((typeof v.yaw === "number" ? v.yaw : 0) + deg) % 360 +
-      360) % 360));
+    store.batch("turn it", () => store.set(p, turnedTo(A.room, v, deg)));
     sfx("pick");
     return true;
   };

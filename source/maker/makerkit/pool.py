@@ -24,6 +24,7 @@ class Pool:
         self.text_count = 0
         self.start = 0
         self.test_start = 0  # A test build's start (the header's testStart): never in a shared build
+        self.begin = 0       # How a new file begins (the header's begin): MOD_MAKER_BEGIN_*
 
     def add(self, blob, align=16):
         """`blob` put at the end of the pool: its offset"""
@@ -53,7 +54,8 @@ class Pool:
         for n in range(rt.value("MOD_MAKER_SCENE_SLOTS")):
             vroms, title, draw = self.scenes.get(n, ((0, 0), 0, 0))
             head += struct.pack(">IIHB5x", vroms[0], vroms[1], title, draw)
-        head += struct.pack(">IIHHHBB", self.text[0], self.text[1], self.text_count, self.start, self.test_start, 0, 0)
+        head += struct.pack(">IIHHHBB", self.text[0], self.text[1], self.text_count, self.start, self.test_start, 0,
+                            self.begin)
         for t in range(rt.value("MOD_MAKER_TABLES")):
             at, count, size = self.tables.get(t, (0, 0, 0))
             head += struct.pack(">IHH", at, count, size)

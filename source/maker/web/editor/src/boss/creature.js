@@ -12,8 +12,10 @@ import { freshName, renameRef } from "../refs.js";
 import { registerInspector, registerView } from "../views.js";
 import { registerCategory, registerPart, registerParts } from "../rooms/palette.js";
 import { fitsThing } from "../rooms/easy-parts.js";
+import { pathFor } from "../rooms/paths.js";
 import { sfx } from "../ui/sfx.js";
 import { Art } from "../ui/art.js";
+import { toast } from "../ui/index.js";
 import { modelOf } from "../models/catalog.js";
 import { Looks } from "../models/settings.js";
 import { EzButton, EzHead, EzSection, Tiles, Toggle, WordSlider, arr, backToRoom, capital, obj, slug }
@@ -32,7 +34,8 @@ const TOUGHNESS = [["weak", 2, "Weak", "A slash or two"], ["normal", 4, "Normal"
   ["tough", 10, "Tough", "A real fight"], ["mighty", 25, "Mighty", "Nearly a boss"]];
 const SIZES = [["small", 0.6, "Small"], ["normal", 1, "Normal"], ["big", 1.5, "Big"], ["huge", 2.5, "Huge"]];
 const IDLES = [["stand", "Stands still", "It waits where it is"], ["wander", "Wanders", "It walks about near its place"],
-  ["buried", "Hides underground", "It comes up when Link is near"]];
+  ["buried", "Hides underground", "It comes up when Link is near"],
+  ["patrol", "Walks a beat", "It goes from stop to stop along a path you draw in its room"]];
 export const MOVES = [["chase", "Comes after Link", "Straight at Link"], ["circle", "Circles Link", "It keeps moving to his side"],
   ["keep", "Keeps its distance", "It stays back to shoot"], ["flee", "Runs away", "It keeps away from him"],
   ["stay", "Stays put", "It turns to him, and never leaves its place"]];
@@ -82,13 +85,26 @@ export function CreatureView({ ptr, inspector = false }) {
       });
     }
   };
+  // What it does before it sees Link: a beat needs its stops, in the room it's in
+  const setIdle = (id) => {
+    const { path, round, ...rest } = obj(store.get(ptr));
+    if (id !== "patrol") return store.set(ptr, { ...rest, idle: id }, "change what it does");
+    const stops = path || pathFor(get(project, ptr.split("/").slice(0, 5).join("/")), { ...rest, idle: id });
+    if (!stops) return toast("It has nowhere to walk from there: put it where there's more floor", { kind: "bad" });
+    return store.set(ptr, { ...rest, idle: id, path: stops }, "have it walk a beat");
+  };
   const keep = () => {
     const name = freshName("creature", stem);
-    const { kind, pos, cell, yaw, name: called, flag: gone, ...rest } = obj(store.get(ptr));
+    const { name: called, ...rest } = obj(store.get(ptr)), next = { kind: rest.kind, creature: name };
+    // (what's about its place stays with it, its beat too)
+    const its = ["kind", "pos", "cell", "yaw", "on", "raise", "flag", "path", "round"];
+    if (rest.idle === "patrol") its.push("idle");
+    for (const k of its) {
+      if (rest[k] !== undefined) next[k] = next[k] || rest[k];
+      delete rest[k];
+    }
     store.batch("keep it as a creature of your own", () => {
       store.set("/creatures", { ...obj(store.get("/creatures")), [name]: rest });
-      const next = { kind, creature: name };
-      for (const [k, x] of Object.entries({ pos, cell, yaw, flag: gone })) if (x !== undefined) next[k] = x;
       store.set(ptr, next);
     });
     sfx("place");
@@ -96,7 +112,7 @@ export function CreatureView({ ptr, inspector = false }) {
   };
   const base = typeof v.creature === "string" && obj(project.creatures)[v.creature] ? v.creature : null;
   const say = `${capital(plural(n("health"), "sword slash", "sword slashes"))} to beat. ${
-    arr(c.cards).length ? `It has ${plural(arr(c.cards).length, "attack")}.` : "It only bumps into Link."}`;
+    c.catches ? "A guard: it sends Link back when it sees him." : arr(c.cards).length ? `It has ${plural(arr(c.cards).length, "attack")}.` : "It only bumps into Link."}`;
   if (inspector) {
     return html`<div class="ch ch-creature narrow"><${EzHead} art=${lookArt(c.look)} name=${creatureName(v)} say=${say} />
       <div class="ch-row"><${EzButton} name="open-creature" onClick=${() => navigate(ptr)}>Open its page<//></div>
@@ -134,22 +150,27 @@ export function CreatureView({ ptr, inspector = false }) {
       <${ToughPick} tough=${c.tough} onChange=${(t, label) => set("tough", t, label)} />
     <//>
     <${EzSection} title="Before it sees Link" name="idle">
-      <${Tiles} label="Before it sees Link" value=${c.idle || "stand"} options=${IDLES.map(([id, label, tip]) => ({ id, label,
-        tip, art: "idle:" + id }))} onPick=${(id) => set("idle", id, "change what it does")} />
+      <${Tiles} label="Before it sees Link" value=${c.idle || "stand"} options=${IDLES.filter(([id]) => !own || id !==
+        "patrol").map(([id, label, tip]) => ({ id, label, tip, art: "idle:" + id }))} onPick=${setIdle} />
+      ${c.idle === "patrol" ? html`<p class="ch-help">Draw its beat in its room: choose it there and drag its numbered
+        stops.</p>` : null}
       <${WordSlider} name="notice" label="How far off it sees Link" value=${n("notice")} min=${lim("notice")[1]}
         max=${1200} step=${10} ends=${["Near", "Far"]} words=${(x) => SIGHT(x, lim("notice")[1], 1200)}
         onChange=${(x) => set("notice", x, "change how far it sees")} />
     <//>
     <${EzSection} title="Once it has" name="move">
-      <${Tiles} label="Once it has" value=${c.move || "chase"} options=${MOVES.map(([id, label, tip]) => ({ id, label, tip,
-        art: "move:" + id }))} onPick=${(id) => set("move", id, "change how it goes")} />
+      <div class="ch-row"><${Toggle} name="catches" art="use:return" label="It catches him: he's back where he came in"
+        on=${!!c.catches} tip="A guard: it doesn't fight. Seen by it, Link is back where he came into the dungeon"
+        onChange=${(on) => set("catches", on, "change what it does as it sees Link")} /></div>
+      ${c.catches ? null : html`<${Tiles} label="Once it has" value=${c.move || "chase"} options=${MOVES.map(([id, label,
+        tip]) => ({ id, label, tip, art: "move:" + id }))} onPick=${(id) => set("move", id, "change how it goes")} />`}
       <${WordSlider} name="speed" label="How fast" value=${n("speed")} min=${lim("speed")[1]} max=${lim("speed")[2]} step=${0.5}
         ends=${["Slow", "Fast"]} words=${(x) => SPEED(x, lim("speed")[1], lim("speed")[2])}
         onChange=${(x) => set("speed", x, "change how fast it is")} />
       <div class="ch-row"><${Toggle} name="hops" art="move:hops" label="It goes in hops" on=${!!c.hops}
         onChange=${(on) => set("hops", on, "change how it goes")} /></div>
     <//>
-    <${EzSection} title="Its attacks" name="attacks" help="It uses one now and then, whichever suits how far off Link is. Click one to change it.">
+    ${c.catches ? null : html`<${EzSection} title="Its attacks" name="attacks" help="It uses one now and then, whichever suits how far off Link is. Click one to change it.">
       <${AttackCards} ...${cards} />
       ${arr(c.cards).length ? html`<${WordSlider} name="pause" label="How long between them" value=${n("pause")}
         min=${lim("pause")[1]} max=${lim("pause")[2]} step=${5} ends=${["Short", "Long"]}
@@ -157,7 +178,7 @@ export function CreatureView({ ptr, inspector = false }) {
       <${WordSlider} name="touch" label="Bumping into it" value=${n("touch")} min=${0} max=${lim("touch")[2]} step=${4}
         ends=${["Harmless", "Fierce"]} words=${(x) => (x ? `takes ${hearts(x)}` : "Harmless")}
         onChange=${(x) => set("touch", x, "change what bumping into it does")} />
-    <//>
+    <//>`}
     <${EzSection} title="When it's beaten" name="beaten">
       <${Tiles} label="It leaves" value=${c.drop || "a_bit_of_everything"} options=${DROPS.map(([id, label, art]) => ({ id, label,
         art }))} onPick=${(id) => set("drop", id, "change what it leaves")} />
@@ -214,3 +235,14 @@ onManifest(() => creatures().forEach(([key, f], i) => registerPart({
   tip: `${f.name}: open it to change its attacks, how tough it is, even its body`, fits: fitsThing, place: put(key, "a " +
     f.name),
 })));
+// A guard: it walks a beat (where there's floor for one) and sends Link back
+const GUARD = "deku_guard";
+onManifest(() => fighter(GUARD) && registerPart({
+  id: "guard", category: "creatures", label: "Guard", art: "fighter:" + GUARD, order: 10, fits: fitsThing,
+  tip: "It walks a beat, and when it sees Link he's back where he came in. Drag its numbered stops to draw its beat",
+  place: (ctx) => store.batch("put a guard", () => {
+    const v = { kind: "creature", creature: GUARD, catches: true, ...spotOf(ctx) };
+    const path = pathFor(ctx.room, { ...v, idle: "patrol" });
+    return putInRoom(ctx.ptr, path ? { ...v, idle: "patrol", path } : v);
+  }),
+}));

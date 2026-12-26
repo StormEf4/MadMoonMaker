@@ -16,7 +16,9 @@
 #include "mod_flags.h"
 #include "mod_hooks.h"
 #include "mod_scene.h"
+#include "mod_link.h"
 #include "mod_font_slots.h"
+#include "sys_flashrom.h"
 
 DECLARE_ROM_SEGMENT(mod_maker_pool)
 DECLARE_ROM_SEGMENT(message_data_static)
@@ -24,6 +26,10 @@ DECLARE_ROM_SEGMENT(message_data_static)
 // The file table's row a VROM is in (src/boot/z_std_dma.c's, not in z64dma.h): a project's scene file is checked
 // against it before the scene table is pointed there
 DmaEntry* DmaMgr_FindDmaEntry(uintptr_t vrom);
+
+// The cycle's scene flags put in the save, and the save, its checksum made, in the flash's buffer twice: what the Song of
+// Time keeps (src/code/z_sram_NES.c's, not in a header)
+void func_80145698(SramContext* sramCtx);
 
 // The audio's tables made, and a font's row made from its table's (src/audio/lib/load.c's, not in a header)
 extern s32 gAudioCtxInitialized;
@@ -47,6 +53,22 @@ ModMakerCast gModMakerCast[MOD_MAKER_CAST];
 static u8 sTestStarted;
 static u8 sSongsRead; // The project's own songs given their places
 static u32 sLiveFrame;
+
+// The game about to begin again: a file opened, or a cycle (the Song of Time's, or after the moon fell); and the moon
+// fallen in a test build, whose file is made anew then
+#define MAKER_GOING_ON 0
+#define MAKER_FILE_OPENED 1 // The next scene entered is the file's first (or the first since the moon fell)
+#define MAKER_NEW_CYCLE 2   // The Song of Time's: the game begins it in South Clock Town
+static u8 sBeginning;
+static u8 sTestMoonFell;
+
+// The progress of a file that begins in the project (the header's MOD_MAKER_BEGIN_HERE), kept as Link goes on: the
+// frames he has been free for and those since it was kept last, what was kept (ModMaker_Progress), and a write to the
+// flash going on
+static u8 sKeeping;
+static u8 sFreeFrames;
+static u16 sKeptFrames;
+static u32 sKept;
 
 static u64 sBounce[(MAKER_BOUNCE + 0x10) / sizeof(u64)];
 
@@ -307,6 +329,152 @@ static void ModMaker_ReadHeader(void) {
 }
 
 /**
+ * What Link has past the game's opening, for a file that never plays it: Tatl, and the marks the game's own debug file
+ * has for it (Sram_InitDebugSave: her second cycle's lines, South Clock Town entered, the clock tower's door)
+ */
+static void ModMaker_PastOpening(void) {
+    gSaveContext.save.hasTatl = true;
+    SET_WEEKEVENTREG(WEEKEVENTREG_15_20);
+    SET_WEEKEVENTREG(WEEKEVENTREG_31_04);
+    SET_WEEKEVENTREG(WEEKEVENTREG_59_04);
+    gSaveContext.save.saveInfo.permanentSceneFlags[SCENE_INSIDETOWER].switch0 |= 1;
+}
+
+/**
+ * A new file made (the file select's, before it's written; a test build's too): where the project's game begins past
+ * the opening, what Link has by then. In Clock Town he has been through the first cycle, so the file opens at the first
+ * day's dawn there (Sram_OpenSave), with the ocarina, its two songs and the Deku Mask
+ */
+void ModMaker_OnNewFile(void) {
+    if (!gModMaker.on || (gModMaker.header.begin == MOD_MAKER_BEGIN_GAME)) {
+        return;
+    }
+    ModMaker_PastOpening();
+    if (gModMaker.header.begin == MOD_MAKER_BEGIN_TOWN) {
+        gSaveContext.save.isFirstCycle = true;
+        INV_CONTENT(ITEM_OCARINA_OF_TIME) = ITEM_OCARINA_OF_TIME;
+        INV_CONTENT(ITEM_MASK_DEKU) = ITEM_MASK_DEKU;
+        BUTTON_ITEM_EQUIP(0, EQUIP_SLOT_C_LEFT) = ITEM_OCARINA_OF_TIME;
+        C_SLOT_EQUIP(0, EQUIP_SLOT_C_LEFT) = SLOT_OCARINA;
+        SET_QUEST_ITEM(QUEST_SONG_TIME);
+        SET_QUEST_ITEM(QUEST_SONG_HEALING);
+    }
+}
+
+void ModMaker_OnFileLoad(void) {
+    sBeginning = MAKER_FILE_OPENED;
+}
+
+// (also as a file's opened, before the row above)
+void ModMaker_OnCycleReset(void) {
+    sBeginning = MAKER_NEW_CYCLE;
+}
+
+/**
+ * The moon fallen: the game reads the file back from the flash (Sram_ResetSaveFromMoonCrash, in its last cutscene of
+ * it), so the scene entered next is the file's first again (in the game's own: the clock tower, the mask salesman
+ * waiting). A test build's is no file's (ModMaker_TestFile: its pages would be read past the table's end), so the first
+ * file's pages are read and a new save put in their place; the test starts again (ModMaker_OnSceneEnter)
+ */
+void ModMaker_OnMoonCrashBefore(void) {
+    if (gSaveContext.fileNum == 0xFF) {
+        gSaveContext.fileNum = 0;
+        sTestMoonFell = true;
+    }
+}
+
+void ModMaker_OnMoonCrashAfter(void) {
+    s32 cutsceneIndex = gSaveContext.save.cutsceneIndex;
+
+    sBeginning = MAKER_FILE_OPENED;
+    if (sTestMoonFell) {
+        Sram_InitNewSave();
+        gSaveContext.save.cutsceneIndex = cutsceneIndex;
+        gSaveContext.fileNum = 0xFF;
+    }
+}
+
+// The first day's morning (not 6:00 itself, where the clock's actor swaps night for day at once)
+static void ModMaker_FirstMorning(void) {
+    gSaveContext.save.day = 1;
+    gSaveContext.save.eventDayCount = 1;
+    gSaveContext.save.time = CLOCK_TIME(8, 0);
+    gSaveContext.save.isNight = false;
+}
+
+// Where a project's first door in Termina is put (the editor's), and how far in front of a door Link comes out of it
+#define MAKER_TOWN_DOOR_X -398
+#define MAKER_TOWN_DOOR_Z -521
+#define MAKER_TOWN_DOOR_YAW 157
+#define MAKER_WAY_OUT 30.0f
+
+/**
+ * The way back out (an exit 0xFFFF) of a game that starts in the project, where Link came in by no door of the game's:
+ * marked as one of the project's own doors marks it (ModPlace_MarkWayBack), at its first with a way back, or in South
+ * Clock Town with none
+ */
+static void ModMaker_MarkWayOut(void) {
+    static const u8 sNoEntrances[] = { // The rows the game's table of entrances leaves empty (nothing to read a scene from)
+        ENTR_SCENE_UNSET_08, ENTR_SCENE_UNSET_09, ENTR_SCENE_UNSET_0B, ENTR_SCENE_UNSET_0C,
+        ENTR_SCENE_UNSET_0D, ENTR_SCENE_UNSET_0F, ENTR_SCENE_UNSET_2E, ENTR_SCENE_UNSET_37,
+    };
+    RespawnData* out = &gSaveContext.respawn[RESPAWN_MODE_UNK_3];
+    ModMakerPlaceRec rec;
+    s32 i;
+    s32 none;
+
+    for (i = 0; i < ModMaker_Count(MOD_MAKER_TABLE_PLACES); i++) {
+        if (ModMaker_Record(MOD_MAKER_TABLE_PLACES, i, &rec, sizeof(rec)) && (rec.what == MODPLACE_DOOR) &&
+            (rec.flags & MODPLACE_WAY_BACK)) {
+            break;
+        }
+    }
+    if (i == ModMaker_Count(MOD_MAKER_TABLE_PLACES)) {
+        rec.sceneId = SCENE_CLOCKTOWER;
+        rec.room = 0;
+        rec.pos.x = MAKER_TOWN_DOOR_X;
+        rec.pos.y = 0;
+        rec.pos.z = MAKER_TOWN_DOOR_Z;
+        rec.rot.y = MAKER_TOWN_DOOR_YAW;
+    }
+    bzero(out, sizeof(RespawnData));
+    for (i = 0, none = 0; i < ENTR_SCENE_MAX; i++) {
+        if ((none < ARRAY_COUNT(sNoEntrances)) && (i == sNoEntrances[none])) {
+            none++;
+        } else if (Entrance_GetSceneIdAbsolute(i << 9) == rec.sceneId) { // (ENTRANCE's own: its scene, and spawn 0)
+            out->entrance = i << 9;
+            break;
+        }
+    }
+    out->roomIndex = (rec.room < 0) ? 0 : rec.room;
+    out->yaw = DEG_TO_BINANG(rec.rot.y);
+    out->pos.x = rec.pos.x + Math_SinS(out->yaw) * MAKER_WAY_OUT;
+    out->pos.y = rec.pos.y;
+    out->pos.z = rec.pos.z + Math_CosS(out->yaw) * MAKER_WAY_OUT;
+    out->playerParams = PLAYER_PARAMS(0xFF, PLAYER_START_MODE_E);
+}
+
+/**
+ * A file that begins in the project, opened or at a new cycle: at the project's start (a test build's: the test's)
+ * instead of where the game sends it (its opening, South Clock Town), on the first day's morning, with three hearts at
+ * least. An owl's save goes back to its statue as ever
+ */
+static void ModMaker_BeginHere(void) {
+    if ((gModMaker.header.begin != MOD_MAKER_BEGIN_HERE) || (gModMaker.header.start == 0) ||
+        gSaveContext.save.isOwlSave) {
+        return;
+    }
+    ModMaker_FirstMorning();
+    gSaveContext.save.playerForm = PLAYER_FORM_HUMAN;
+    if (gSaveContext.save.saveInfo.playerData.health < 0x30) {
+        gSaveContext.save.saveInfo.playerData.health = 0x30;
+    }
+    sKept = 0;
+    ModMaker_MarkWayOut();
+    ModScene_EnterInstead(sTestStarted ? gModMaker.header.testStart : gModMaker.header.start);
+}
+
+/**
  * A test build's new file, made in RAM as the game makes one and opens it (never written to the flash): the game's
  * new save (Sram_InitNewSave: human Link, three hearts, the Kokiri Sword on B and the Kokiri Sword and Hero's Shield
  * as his gear), the mod's rows for a new file (Sram_InitSave's), its name and mark as the file select writes them, the
@@ -330,13 +498,10 @@ static void ModMaker_TestFile(void) {
     }
     ModHooks_OnFileLoad();
     ModHooks_OnSaveRead();
+    ModMaker_PastOpening();
     gSaveContext.save.saveInfo.playerData.magicLevel = 0;
     gSaveContext.save.playerForm = PLAYER_FORM_HUMAN;
-    // The first day's morning (not 6:00 itself, where the clock's actor swaps night for day at once)
-    gSaveContext.save.day = 1;
-    gSaveContext.save.eventDayCount = 1;
-    gSaveContext.save.time = CLOCK_TIME(8, 0);
-    gSaveContext.save.isNight = false;
+    ModMaker_FirstMorning();
     gSaveContext.fileNum = 0xFF;
     gSaveContext.flashSaveAvailable = false;
     // FileSelect_LoadGame's, but for the timers (all off) and the forced sequence (none): as SaveContext_Init left them
@@ -372,20 +537,111 @@ static void ModMaker_TestFile(void) {
 /**
  * A scene about to be entered, before its file is read: the pool's header read at the first (the title demo's), and in
  * a test build (the header's testStart) that first scene is the test's start instead, with a new file made in RAM
- * (ModMaker_TestFile): once after power-on or a reset (a reset clears this module's state with the code segment's)
+ * (ModMaker_TestFile): once after power-on or a reset (a reset clears this module's state with the code segment's), and
+ * again after the moon fell in it. In a game that begins in the project, the first scene of a file opened, or of a new
+ * cycle, is the project's start instead (ModMaker_BeginHere)
  */
 void ModMaker_OnSceneEnter(void) {
     if (!gModMaker.read) {
         ModMaker_ReadHeader();
     }
+    if (sKeeping) { // (ModMaker_KeepProgress waits for it as a scene change begins: only a way out it doesn't see)
+        SysFlashrom_AwaitResult();
+        sKeeping = false;
+    }
     ModMaker_ReadSongs();
-    if (!gModMaker.on || sTestStarted || (gModMaker.header.testStart == 0) ||
-        (gSaveContext.gameMode != GAMEMODE_TITLE_SCREEN)) {
+    if (!gModMaker.on) {
         return;
     }
-    sTestStarted = true;
-    ModMaker_TestFile();
-    ModScene_EnterInstead(gModMaker.header.testStart);
+    if ((gModMaker.header.testStart != 0) &&
+        (sTestStarted ? sTestMoonFell : (gSaveContext.gameMode == GAMEMODE_TITLE_SCREEN))) {
+        sTestStarted = true;
+        sTestMoonFell = false;
+        ModMaker_TestFile();
+        ModMaker_MarkWayOut();
+        sBeginning = MAKER_GOING_ON;
+        ModScene_EnterInstead(gModMaker.header.testStart);
+        return;
+    }
+    if ((gSaveContext.gameMode == GAMEMODE_NORMAL) &&
+        ((sBeginning == MAKER_FILE_OPENED) ||
+         ((sBeginning == MAKER_NEW_CYCLE) && (gSaveContext.save.entrance == ENTRANCE(SOUTH_CLOCK_TOWN, 0))))) {
+        sBeginning = MAKER_GOING_ON;
+        ModMaker_BeginHere();
+    }
+}
+
+// What Link must be for his progress to be kept: free, with nothing being given to him (a chest's flag is set before its
+// thing is his), for so many frames; and the frames from one time to the next
+#define MAKER_KEEP_NEEDS                                                                                          \
+    (MOD_LINK_NO_CUTSCENE | MOD_LINK_NOT_IN_CS_MODE | MOD_LINK_NO_TEXT_BOX | MOD_LINK_NOT_TALKING | MOD_LINK_ALIVE | \
+     MOD_LINK_HAS_CONTROLS | MOD_LINK_NO_TRANSITION | MOD_LINK_NOT_GRABBED)
+#define MAKER_KEEP_FREE 20
+#define MAKER_KEEP_EVERY 100
+
+/**
+ * What there is to keep, as one number: the scene's flags and what's in the file but Link's health, magic, rupees and
+ * arrows (a shot is no progress)
+ */
+static u32 ModMaker_Progress(PlayState* play) {
+    ActorContextSceneFlags* flags = &play->actorCtx.sceneFlags;
+    SaveInfo* info = &gSaveContext.save.saveInfo;
+    u32 sum = play->sceneId;
+
+    sum = (sum * 31) + flags->chest;
+    sum = (sum * 31) + flags->switches[0];
+    sum = (sum * 31) + flags->switches[1];
+    sum = (sum * 31) + flags->collectible[0];
+    sum = (sum * 31) + flags->clearedRoom;
+    sum = (sum * 31) + info->inventory.questItems;
+    sum = (sum * 31) + info->inventory.upgrades;
+    sum = (sum * 31) + info->playerData.healthCapacity;
+    sum = (sum * 31) + Sram_CalcChecksum(info->inventory.items, sizeof(info->inventory.items));
+    sum = (sum * 31) + Sram_CalcChecksum(info->inventory.dungeonKeys, sizeof(info->inventory.dungeonKeys));
+    return (sum * 31) + Sram_CalcChecksum(&info->modSave, sizeof(info->modSave));
+}
+
+/**
+ * A file that begins in the project has its progress kept as Link goes on: in the project's scenes, soon after something
+ * is done or found. It's written as the game's new cycle's save is (the file, and its copy), while the game goes on; a
+ * scene change waits for it, the buffer it's written from being the scene's. The file opens at the project's start again
+ * (ModMaker_BeginHere)
+ */
+static void ModMaker_KeepProgress(PlayState* play) {
+    s32 file = gSaveContext.fileNum;
+    u32 now;
+
+    if (sKeeping) {
+        // (IsBusy, by its name in the game's code, says it's done)
+        if ((SysFlashrom_IsBusy() != 0) || (play->transitionTrigger != TRANS_TRIGGER_OFF)) {
+            SysFlashrom_AwaitResult();
+            sKeeping = false;
+        }
+        return;
+    }
+    if (sKeptFrames < MAKER_KEEP_EVERY) {
+        sKeptFrames++;
+    }
+    if ((gModMaker.header.begin != MOD_MAKER_BEGIN_HERE) || (file > 1) || !gSaveContext.flashSaveAvailable ||
+        (gModMaker.live.makerScene == MOD_MAKER_LIVE_GAME_SCENE) || !ModLink_CanAct(play, MAKER_KEEP_NEEDS)) {
+        sFreeFrames = 0;
+        return;
+    }
+    if ((++sFreeFrames < MAKER_KEEP_FREE) || (sKeptFrames < MAKER_KEEP_EVERY)) {
+        return;
+    }
+    sFreeFrames = 0;
+    now = ModMaker_Progress(play);
+    if (now == sKept) {
+        return;
+    }
+    sKept = now;
+    sKeptFrames = 0;
+    gSaveContext.save.isOwlSave = false; // (an owl's save once opened still says it's one)
+    Play_SaveCycleSceneFlags(play);
+    func_80145698(&play->sramCtx);
+    SysFlashrom_WriteAsync(play->sramCtx.saveBuf, gFlashSaveStartPages[file * 2], gFlashSpecialSaveNumPages[file * 2]);
+    sKeeping = true;
 }
 
 /**
@@ -422,6 +678,7 @@ static void ModMaker_Live(PlayState* play) {
 
 void ModMaker_Post(PlayState* play, Player* player) {
     ModMaker_Live(play);
+    ModMaker_KeepProgress(play);
 }
 
 void ModMaker_DrawHud(PlayState* play) {

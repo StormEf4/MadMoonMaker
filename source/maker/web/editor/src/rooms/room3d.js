@@ -104,6 +104,30 @@ export function moved(item, n) {
 
 const yawOf = (deg) => (deg || 0) * Math.PI / 180;  // (the game's yaw 0 faces +z, 90 +x: three's rotation.y)
 
+// The same of one that goes along a path (a marker's "path": the points from its own place, itself the first): there and
+// back, or round and round. A guard on its beat turns the way it walks (z_en_maker_creature.c), at half its speed
+const LOOK = 40;  // (frames it looks about at each point: CREATURE_LOOK_FRAMES)
+export function along(m, n) {
+  const item = m.item, walks = item.kind === "creature", p = m.path;
+  const speed = walks ? (m.speed || 5) / 2 : Math.abs(item.speed ?? 40) / 10;
+  if (!p || p.length < 2 || !(speed > 0) || (item.moves === "starts" && item.moves_on !== undefined)) return null;
+  const stops = item.round ? [...p, p[0]] : [...p, ...p.slice(0, -1).reverse()];
+  const legs = stops.slice(1).map((b, k) => {
+    const a = stops[k], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], far = Math.hypot(...d);
+    return { a, d, frames: Math.max(1, Math.ceil(far / speed)), yaw: Math.atan2(d[0], d[2]) };
+  });
+  const wait = walks ? LOOK : 0;
+  let t = n % legs.reduce((s, l) => s + l.frames + wait, 0);
+  for (const { a, d, frames, yaw } of legs) {
+    if (t < frames + wait) {
+      const k = Math.min(1, t / frames);
+      return [a.map((v, i) => v + d[i] * k), walks ? { to: yaw } : 0, 0];
+    }
+    t -= frames + wait;
+  }
+  return null;
+}
+
 // The view: made once a mount, shown each preview
 function createView(box, answer) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -171,11 +195,11 @@ function createView(box, answer) {
     }
     for (const m of movers) {
       if (m.spin) m.body.rotation.y = frames * m.spin * Math.PI / 180;
-      const to = m.item && moved(m.item, frames);
+      const to = m.path ? along(m, frames) : m.item && moved(m.item, frames);
       if (!to) continue;
       m.node.position.set(m.pos[0] + to[0][0], m.pos[1] + to[0][1], m.pos[2] + to[0][2]);
       if (shifts.has(m.node)) m.node.position.add(shifts.get(m.node));
-      m.node.rotation.y = m.yaw + to[1];
+      m.node.rotation.y = to[1] && typeof to[1] === "object" ? to[1].to : m.yaw + to[1];
       m.body.rotation.z = m.roll + to[2];
       if (m.shadow) m.shadow.position.y = m.shadow.userData.floor - to[0][1];
     }
@@ -500,9 +524,12 @@ function createView(box, answer) {
       }
     });
     node.userData.moves = body.userData.moves;
-    const item = m.type === "thing" && m.item && m.item.kind === "thing" && moved(m.item, 0) ? m.item : null;
+    const goes = m.type === "thing" && m.item && (m.item.kind === "thing" ? m.item.motion === "path" : stand.walks);
+    const path = goes && Array.isArray(m.path) ? m.path : null;
+    const item = path || (m.type === "thing" && m.item && m.item.kind === "thing" && moved(m.item, 0)) ? m.item : null;
     if (stand.spin || item) {
-      movers.push({ node, body, item, shadow, spin: stand.spin, pos: m.pos, yaw: yawOf(m.yaw), roll: body.rotation.z });
+      movers.push({ node, body, item, path, speed: stand.speed, shadow, spin: stand.spin, pos: m.pos, yaw: yawOf(m.yaw),
+                    roll: body.rotation.z });
     }
     loop();
     if (selectedMark === node.userData.marker) mark();

@@ -11,17 +11,20 @@ import { schemaFiles } from "../forms/schema.js";
 import { store } from "../store.js";
 import { itemArt } from "../items/pics.js";
 import { modelArt, modelName } from "../models/catalog.js";
+import { freeNumber, sceneUses } from "../people/flags.js";
 import { ENEMIES } from "../people/words.js";
 import { registerCategory, registerPart } from "./palette.js";
 import { PIECE_KINDS, brushParts, cellMiddle, gridOf, isCell, letterAt, newThing, spawnHere } from "./model.js";
+import { isGate, isPlatform, newGate, newPlatform } from "./movers.js";
+import { carriesOver, isGrid, isHung, nearestWall, standsAt, wallsBy } from "./spots.js";
 
 export const CATEGORIES = [
   { id: "ground", label: "Ground", order: 10, tip: "Floors at a height, pits, water, stairs, slopes and walls" },
   { id: "scenery", label: "Scenery", order: 20, tip: "Ruins, statues, trees, fountains, furniture" },
   { id: "things", label: "Things", order: 30, tip: "Chests, pots, crates, signs, pickups and crystals" },
   { id: "enemies", label: "Enemies", order: 40, tip: "Creatures that fight Link" },
-  { id: "puzzles", label: "Puzzles", order: 50, tip: "Switches, torches, push blocks and rules: the parts you " +
-    "connect to what they open" },
+  { id: "puzzles", label: "Puzzles", order: 50, tip: "Switches, torches, push blocks, gates, moving platforms and " +
+    "rules: the parts you connect to what they open" },
   { id: "doors", label: "Doors", order: 60, tip: "Doors, bars and where Link starts" },
   { id: "people", label: "People", order: 70, tip: "People to talk to" },
   { id: "boss", label: "Boss", order: 80, tip: "The dungeon's boss" },
@@ -33,7 +36,7 @@ export const CATEGORIES = [
 for (const c of CATEGORIES) registerCategory({ ...c, art: `cat:${c.id}` });
 
 // The things and the puzzles, each in the palette's order: [kind, name, tip]. A part is in one category only: the
-// switch, the torch and the push block are puzzles, the parts a maker connects to what they open or change
+// switches, the torch, the push block, the gate and the moving platform are puzzles, the parts a maker connects
 export const THING_PARTS = [
   ["chest", "Chest", "Holds a treasure: Link opens it"],
   ["pot", "Pot", "Link lifts it and throws it; it breaks"],
@@ -48,6 +51,12 @@ export const PUZZLE_PARTS = [
     "lighting it opens"],
   ["block", "Push block", "A heavy block Link pushes along the floor. It's a puzzle: a switch can make it appear or " +
     "go away"],
+];
+// The switches that aren't a floor's: struck, or shot
+const STRUCK = [
+  ["crystal", "Crystal switch", "A crystal Link strikes with anything he has: his sword, an arrow, a bomb. Connect it " +
+    "to what it opens"],
+  ["eye", "Eye switch", "An eye on the wall that shuts when an arrow hits it. Connect it to what it opens"],
 ];
 
 // The enemies the format offers (puzzles.schema.json's), each its name and what it does
@@ -90,18 +99,17 @@ function enemyKinds() {
 // ---------------------------------------------------------------------------------------------------------------------
 // Where a part can go
 
-const isGrid = (room) => Array.isArray(room.cells) || !Array.isArray(room.box);
 const sameCell = (a, b) => Array.isArray(a) && Array.isArray(b) && a[0] === b[0] && a[1] === b[1];
 const SNAP = 10;
 const snap = (v) => Math.round(v / SNAP) * SNAP;
 
 // Whether something already stands on a cell (a thing, a piece, a start point), besides ctx.self (the part moved there,
-// the start point put again)
+// the start point put again); what hangs on a wall is in nobody's way
 function taken(ctx) {
   const { room, cell, project, si, ri, self } = ctx;
   const g = gridOf(room);
   const on = (v) => {
-    if (!v || typeof v !== "object" || v === self) return false;
+    if (!v || typeof v !== "object" || v === self || isHung(v)) return false;
     if (Array.isArray(v.cell)) return sameCell(v.cell, cell);
     const p = Array.isArray(v.pos) ? [v.pos[0], v.pos[2]] : Array.isArray(v.at) ? v.at : null;
     return !!p && Math.floor((p[0] - g.at[0]) / g.cell) === cell[0] && Math.floor((p[1] - g.at[1]) / g.cell) === cell[1];
@@ -111,8 +119,8 @@ function taken(ctx) {
     spawns.some((s) => spawnHere(s, room, ri) && on(s));
 }
 
-// A spot on a floor, inside the room (null: it is; else why not)
-export function onFloor(ctx) {
+// A spot on a floor, inside the room (null: it is; else why not); over a pit too for what goes over one (`pits`)
+export function onFloor(ctx, pits = false) {
   const { room, cell, at } = ctx;
   if (!isGrid(room)) {
     const b = room.box;
@@ -123,13 +131,26 @@ export function onFloor(ctx) {
   const ch = letterAt(gridOf(room).cells, cell[0], cell[1]);
   if (!isCell(ch)) return "That's solid wall: put it on a floor";
   const v = (room.legend || {})[ch];
-  if (v !== undefined && brushParts(v).kind === "pit") return "That's a pit: put it on a floor";
+  if (!pits && v !== undefined && brushParts(v).kind === "pit") return "That's a pit: put it on a floor";
   return null;
 }
 
 // A thing's spot: on a floor, inside the room, with nothing else there (null: it fits; else why not)
 export function fitsThing(ctx) {
   return onFloor(ctx) || (isGrid(ctx.room) && taken(ctx) ? "Something's already there" : null);
+}
+
+// A moving platform's: over a floor or a pit
+const fitsRide = (ctx) => onFloor(ctx, true) || (isGrid(ctx.room) && taken(ctx) ? "Something's already there" : null);
+
+// A hung thing's: over a floor, beside a wall, nothing else hung on it there (`up`, how high it hangs)
+export function fitsWall(ctx, up = 60) {
+  const why = onFloor(ctx);
+  if (why) return why;
+  const wall = isGrid(ctx.room) && nearestWall(ctx.room, ctx.cell, ctx.at, up);
+  if (!wall) return "It hangs on a wall: put it beside one";
+  const there = (v) => isHung(v) && sameCell(v.cell, ctx.cell) && standsAt(ctx.room, v).yaw === wall[2];
+  return (ctx.room.put || []).some(there) ? "Something already hangs there" : null;
 }
 
 // Scenery stands on flat, dry floor
@@ -156,7 +177,11 @@ export function fitsStart(ctx) {
 
 // Where a part already put can be moved: the same as putting it there ("piece", "spawn" or "thing"; ctx.self, the part)
 export function fitsMove(ctx, type) {
-  return (type === "piece" ? fitsPiece : type === "spawn" ? fitsStart : fitsThing)(ctx);
+  if (type === "thing" && isHung(ctx.self)) {
+    return onFloor(ctx) || (wallsBy(ctx.room, ctx.cell).length ? null : "It hangs on a wall: put it beside one");
+  }
+  return (type === "piece" ? fitsPiece : type === "spawn" ? fitsStart : carriesOver(ctx.self) ? fitsRide :
+    fitsThing)(ctx);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -169,14 +194,15 @@ function append(listPtr, value, label) {
   return join(listPtr, store.get(listPtr).length - 1);
 }
 
-// A thing of a kind put where the maker clicked: by its cell in a room on a grid, by its spot in a box room
+// A thing of a kind put where the maker clicked: by its cell in a room on a grid, by its spot in a box room (`extra`,
+// what else is set on it: an object, or a function of ctx that answers one)
 export function putThing(kind, name, extra = null) {
   return (ctx) => {
     const { ptr, si, room, cell, at } = ctx;
     const g = isGrid(room) ? gridOf(room) : null;
     const where = g ? { cell, middle: cellMiddle(g, cell[0], cell[1]) } : { pos: [snap(at[0]), ctx.y, snap(at[1])] };
     const n = newThing(kind, store.project, si, where, g ? g.cell : 100);
-    if (extra) Object.assign(n.thing, extra);
+    if (extra) Object.assign(n.thing, typeof extra === "function" ? extra(ctx) : extra);
     return store.batch("put a " + name.toLowerCase(), () => {
       if (n.text) store.set("/text", { ...(store.get("/text") || {}), ...n.text });
       for (const f of n.flags) append("/flags", f);
@@ -203,6 +229,34 @@ PUZZLE_PARTS.forEach(([kind, label, tip], i) => registerPart({
   id: kind, category: "puzzles", label, art: kind, tip, order: 10 + 10 * i,
   place: putThing(kind, label), fits: fitsThing,
 }));
+
+const inSquares = (project, room) => !!room && isGrid(room);  // (a wall to hang on, a way to shut: a room of squares')
+const wallAt = (ctx) => (ctx.cell && isGrid(ctx.room) ? nearestWall(ctx.room, ctx.cell, ctx.at) : null);
+STRUCK.forEach(([type, label, tip], i) => registerPart({
+  id: "switch:" + type, category: "puzzles", label, art: "switch:" + type, tip, order: 12 + 2 * i,
+  ...(type === "crystal" ? { place: putThing("switch", label, { type }), fits: fitsThing } : {
+    place: putThing("switch", label, (ctx) => ({ type, on: "wall", yaw: (wallAt(ctx) || [0, 0, 0])[2] })),
+    fits: fitsWall, shown: inSquares, spot(ctx) {  // (on the wall the pointer's nearest)
+      const wall = wallAt(ctx), at = wall && standsAt(ctx.room, { on: "wall", cell: ctx.cell, yaw: wall[2] });
+      return at && [at.x, at.z];
+    } }),
+}));
+
+// A gate waits on a flag of its own that nothing sets until it's connected: shut till then
+registerPart({
+  id: "gate", category: "puzzles", label: "Gate", art: "gate", order: 40, fits: fitsThing, shown: inSquares,
+  tip: "Shuts the way it's put in, wall to wall. Connect a switch, a torch or a beaten room to open it",
+  place: (ctx) => store.batch("put a gate", () => {
+    const roofed = ctx.room.ceiling === undefined ? !store.project.scenes[ctx.si].outdoor : !!ctx.room.ceiling;
+    const flag = freeNumber(sceneUses(store.project, ctx.si), "s", 1, 126) || 126;
+    return append(join(ctx.ptr, "put"), { ...newGate(ctx.room, ctx, roofed), moves_on: { switch: flag } });
+  }),
+});
+registerPart({
+  id: "platform", category: "puzzles", label: "Moving platform", art: "platform", order: 50, fits: fitsRide,
+  tip: "Carries Link along its path: over a pit, or up to a ledge. Drag the path's points where it should go",
+  place: (ctx) => store.batch("put a moving platform", () => append(join(ctx.ptr, "put"), newPlatform(ctx.room, ctx))),
+});
 
 Object.entries(ENEMY_PARTS).forEach(([kind, [label, tip]], i) => registerPart({
   id: "enemy:" + kind, category: "enemies", label, art: "enemy:" + kind, tip, order: 10 + 10 * i,
@@ -233,7 +287,7 @@ export function artOf(v, type) {
   const tries = kind === "enemy" ? [`enemy:${v.enemy}`] : kind === "person" ? [`look:${v.look || "man"}`, "person"] :
     kind === "item" ? [itemArt(store.project, v.item), "item"] :
       kind === "chest" && v.size === "ornate" ? ["chest:ornate", kind] :
-        kind === "switch" && v.big ? ["switch:big", kind] : [kind];
+        kind === "switch" && (v.big || v.type) ? [`switch:${v.type || "big"}`, kind] : [kind];
   return tries.find((n) => hasArt(n)) || OTHER_ART[kind] || "cat:things";
 }
 
@@ -246,7 +300,11 @@ export function wordsOf(v, type) {
   if (type === "piece") return (SCENERY_PARTS[v.piece] || ["Scenery"])[0];
   if (type === "way") return "A door";
   const kind = v.kind;
+  if (isGate(v)) return "Gate";
+  if (isPlatform(v)) return "Moving platform";
   if (kind === "thing" && v.model) return modelName(v.model);
+  const struck = kind === "switch" && STRUCK.find(([type]) => type === v.type);
+  if (struck) return struck[1];
   if (kind === "enemy") return (ENEMY_PARTS[v.enemy] || ["An enemy"])[0];
   if (kind === "creature") return creatureName(v);
   const t = [...THING_PARTS, ...PUZZLE_PARTS].find(([k]) => k === kind);

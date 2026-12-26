@@ -1,10 +1,14 @@
 // Simple mode's words (EASY.md, "The words"): what the frame calls each thing of the project, never its id. A name the
 // maker gave (a room's, a dungeon's title, an item's) is shown as a name: "room2" as "Room 2", "old_hall" as "Old hall".
+import { creatureName } from "../boss/fighters.js";
+import { modelName } from "../models/catalog.js";
+import { SWITCH_WORDS } from "../people/words.js";
+import { isGate, isPlatform } from "../rooms/movers.js";
+
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const arr = (v) => (Array.isArray(v) ? v : []);
 
 // A name made readable: underscores and dashes as spaces, a number set apart, the first letter capital
-import { creatureName } from "../boss/fighters.js";
 export function pretty(s) {
   const t = String(s == null ? "" : s).replace(/[_-]+/g, " ").replace(/([a-zA-Z])(\d)/g, "$1 $2")
     .replace(/\s+/g, " ").trim();
@@ -45,7 +49,7 @@ export const KIND_ART = { dungeon: "ui:kind-dungeon", house: "ui:kind-house", to
 export const an = (w) => (/^[aeiou]/i.test(w) ? "an " : "a ") + w;
 
 const THING = {
-  pot: "pot", crate: "crate", chest: "chest", pickup: "pickup", switch: "floor switch", torch: "torch",
+  pot: "pot", crate: "crate", chest: "chest", pickup: "pickup", torch: "torch",
   block: "push block", enemy: "enemy", creature: "creature", person: "person", sign: "signpost", thing: "crystal", event: "rule",
   item: "item", boss: "boss", actor: "part",
 };
@@ -67,6 +71,10 @@ export function thingWords(t, project) {
     if (it && it.name) return "the " + it.name;
   }
   if (o.kind === "chest" && o.size === "big") return "the big chest";
+  if (o.kind === "switch") return "the " + (SWITCH_WORDS[o.type] || SWITCH_WORDS.floor);
+  if (o.kind === "thing" && o.model) {
+    return "the " + (isGate(o) ? "gate" : isPlatform(o) ? "platform" : modelName(o.model).toLowerCase());
+  }
   return "the " + (THING[o.kind] || "part");
 }
 

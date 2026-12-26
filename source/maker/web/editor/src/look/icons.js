@@ -8,6 +8,7 @@ const A = [100, 200, 255], B = [100, 255, 120], C = [255, 240, 0], RED = [255, 7
   OC = [255, 200, 40];
 const both = (name, more) => [more ? [name, more] : name, more ? [name, more] : name];
 const item = (mm, oot) => [mm && mm + "_icon", oot && "ItemIcon" + oot];
+const theirs = (mm, oot) => [[mm, { oot }], oot];
 const GREY = [150, 150, 150];
 // A few pictures in a row (or one over another): the game's own C button arrows for how a thing moves
 const row = (...of) => both("", { row: of }), col = (...of) => both("", { col: of });
@@ -48,6 +49,7 @@ export const ICONS = {
   "ui:game-file": item("room_key", "ClaimCheck"),
   "ui:play-copy": item("mirror_shield", "ShieldMirror"),
   "ui:start": ["link_human_face_icon", "ItemIconTunicKokiri"],
+  "ui:clock-runs": both("timer_clock_icon"), "ui:clock-still": both("timer_clock_icon", { tint: [120, 130, 150] }),
   "ui:tour": item("tingle_map", "ZeldasLetter"),
   "ui:point": both("message_arrow", { tint: "ink" }),
   "ui:show-me": item("lens_of_truth", "LensOfTruth"),
@@ -67,20 +69,39 @@ export const ICONS = {
   "tour:chest": ["boss_key_icon", "QuestIconDungeonBossKey"], "tour:lock": ["small_key_icon", "QuestIconSmallKey"],
   "tour:enemy": item("kokiri_sword", "SwordKokiri"), "tour:done": item("moons_tear", "NayrusLove"),
 
-  // The temples: what's won in each
+  // The games' dungeons: what's won in each, or what it's known by (Ocarina of Time's own, once there's a copy of that)
   "temple:woodfall": ["odolwas_remains_icon", "QuestIconMedallionForest"],
   "temple:snowhead": ["gohts_remains_icon", "QuestIconMedallionLight"],
   "temple:greatbay": ["gyorgs_remains_icon", "QuestIconMedallionWater"],
   "temple:stonetower": ["twinmolds_remains_icon", "QuestIconMedallionSpirit"],
-  "temple:dekutree": ["deku_mask_icon", "QuestIconKokiriEmerald"],
-  "temple:dodongos": ["goron_mask_icon", "QuestIconGoronRuby"],
-  "temple:jabujabu": ["zora_mask_icon", "QuestIconZoraSapphire"],
-  "temple:forest": ["bow_icon", "QuestIconMedallionForest"],
-  "temple:fire": ["fire_arrow_icon", "QuestIconMedallionFire"],
-  "temple:water": ["hookshot_icon", "QuestIconMedallionWater"],
-  "temple:shadow": ["lens_of_truth_icon", "QuestIconMedallionShadow"],
-  "temple:spirit": ["mirror_shield_icon", "QuestIconMedallionSpirit"],
-  "temple:ganons": ["light_arrow_icon", "QuestIconMedallionLight"],
+  "temple:dekutree": theirs("deku_mask_icon", "QuestIconKokiriEmerald"),
+  "temple:dodongos": theirs("goron_mask_icon", "QuestIconGoronRuby"),
+  "temple:jabujabu": theirs("zora_mask_icon", "QuestIconZoraSapphire"),
+  "temple:forest": theirs("bow_icon", "QuestIconMedallionForest"),
+  "temple:fire": theirs("fire_arrow_icon", "QuestIconMedallionFire"),
+  "temple:water": theirs("hookshot_icon", "QuestIconMedallionWater"),
+  "temple:shadow": theirs("lens_of_truth_icon", "QuestIconMedallionShadow"),
+  "temple:spirit": theirs("mirror_shield_icon", "QuestIconMedallionSpirit"),
+  "temple:ganons": theirs("light_arrow_icon", "QuestIconMedallionLight"),
+  "temple:opening": ["deku_mask_icon", "ItemIconMaskSkull"],
+  "temple:dekupalace": item("magic_beans", "MagicBean"),
+  "temple:dekushrine": item("mask_of_scents", "DekuNut"),
+  "temple:swampspiders": ["gold_skulltula_icon", "QuestIconGoldSkulltula"],
+  "temple:pirates": item("hookshot", "Hookshot"),
+  "temple:oceanspiders": item("adults_wallet", "GiantsWallet"),
+  "temple:graveyard": item("captains_hat", "MaskSpooky"),
+  "temple:well": item("gibdo_mask", "BottleEmpty"),
+  "temple:ikanacastle": item("mirror_shield", "ShieldMirror"),
+  "temple:secretshrine": ["piece_of_heart_icon", "QuestIconHeartPiece"],
+  "temple:sakons": item("pendant_of_memories", "ClaimCheck"),
+  "temple:moon": item("fierce_deity_mask", "MaskTruth"),
+  "temple:royaltomb": theirs("letter_to_kafei_icon", "ItemIconZeldasLetter"),
+  "temple:bottomwell": theirs("lens_of_truth_icon", "ItemIconLensOfTruth"),
+  "temple:dampesgrave": theirs("bottled_poe_icon", "ItemIconHookshot"),
+  "temple:icecavern": theirs("ice_arrow_icon", "ItemIconBottleBlueFire"),
+  "temple:hideout": theirs("room_key_icon", "QuestIconGerudosCard"),
+  "temple:gerudotraining": theirs("quiver_30_icon", "ItemIconArrowIce"),
+  "temple:escape": theirs("great_fairys_sword_icon", "ItemIconSwordMaster"),
 
   // The palette's own
   "tool:eraser": item("bomb", "Bomb"),
@@ -180,7 +201,7 @@ export const ICONS = {
 
   // The palette's kinds and a map's
   "cat:creatures": item("odolwas_remains", "MaskSkull"), room: ["dungeon_map_icon", "QuestIconDungeonMap"],
-  area: ["compass_icon", "QuestIconDungeonCompass"],
+  area: ["compass_icon", "QuestIconDungeonCompass"], "area:foes": both("map_boss_icon", { tint: [255, 90, 60] }),
   "kind:dungeon": ["boss_key_icon", "QuestIconDungeonBossKey"], "kind:indoors": item("room_key", "Chicken"),
   "kind:normal": [["three_day_clock_sun_hour", { tint: [255, 255, 155] }], "QuestIconMedallionLight"],
   "door:hall": both("message_arrow", { tint: C, turn: -90 }),
@@ -208,11 +229,16 @@ export const ICONS = {
   "motion:slide": row(LEFT, RIGHT), "motion:spin": [["timer_clock_icon", {}], ["timer_clock_icon", {}]],
   "motion:rock": row(LEFT, DOWN, RIGHT), "motion:float": item("bottled_fairy", "BottleFairy"),
   "motion:circle": [["magic_arrow_equip_effect", { tint: C }], ["MagicArrowEquipEffect", { tint: OC }]],
-  "motion:face": item("lens_of_truth", "LensOfTruth"),
+  "motion:face": item("lens_of_truth", "LensOfTruth"), "motion:path": row(FOE, RIGHT, FOE),
+  "path:back": row(LEFT, RIGHT),
+  "path:round": [["magic_arrow_equip_effect", { tint: C }], ["MagicArrowEquipEffect", { tint: OC }]],
+  "gate:up": both(...UP), "gate:down": both(...DOWN), "gate:aside": both(...LEFT),
+  "gate:away": item("stone_mask", "MaskSpooky"),
   "move:chase": row(FOE, RIGHT), "move:flee": row(LEFT, FOE), "move:keep": row(LEFT, FOE, RIGHT),
   "move:stay": both(...FOE),
   "move:hops": col(UP, FOE), "move:circle": item("mask_of_truth", "Boomerang"),
   "idle:stand": both(...FOE), "idle:wander": row(LEFT, FOE, RIGHT), "idle:buried": col(FOE, DOWN),
+  "idle:patrol": row(FOE, RIGHT, FOE),
   "solid:box": both("ground_floor", { slab: true }), "solid:none": item("stone_mask", "MaskSpooky"),
   "solid:round": item("powder_keg", "GoronsBracelet"),
   "touch:hurt": both("heart_half", HEARTS), "hit:break": item("bomb", "Bomb"),

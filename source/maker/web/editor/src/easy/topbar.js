@@ -70,24 +70,29 @@ function MainMenu() {
       <${Art} name="ui:menu" size=${26} /></button>
     ${open ? html`<div class="ez-pop ez-menu-list" role="menu" aria-label="the menu" ref=${list} onKeyDown=${menuKeys}>
       ${item("new", "ui:new", "New", "A blank dungeon, the tour or an example", () => openDialog("welcome",
-        { step: rom.state === "ok" ? 2 : 1, title: "Make something new" }))}
+        { title: "Make something new" }))}
       ${item("open", "ui:open", "Open...", "A project you saved", () => replaceWith(() => openAFile()))}
       ${item("save", "ui:save", "Save", "Your project, to a file", () => save(), `${KEY}S`)}
       ${item("save-as", "ui:save-as", "Save as...", "Under another name", () => save({ as: true }),
         MAC ? "⇧⌘S" : "Ctrl+Shift+S")}
+      ${item("rom", "ui:play-copy", "Save as a ROM", "The whole game with your dungeon in it, for an N64 emulator",
+        () => openDialog("build"))}
       <hr />
       ${item("examples", "ui:examples", "Examples", "Start from a ready-made dungeon", () => openDialog("welcome",
-        { step: 2, title: "Start from an example", lead: "examples" }))}
+        { title: "Start from an example", lead: "examples" }))}
+      ${item("dungeons", "temple:dekutree", "The games' dungeons", "Every one, to play and to change", () =>
+        openDialog("welcome", { title: "The games' dungeons", lead: "dungeons" }))}
       ${kept.status === "stopped" ? item("tour", "ui:tour", "Go on with the tour", `It stopped at step ${kept.step + 1} ` +
         `of ${STEPS.length}`, () => resumeTour()) : item("tour", "ui:tour", kept.status === "finished" ?
         "Take the tour again" : "Take the tour", "Make a little dungeon in seven steps", () => startTour())}
       <hr />
-      ${item("settings", "ui:settings", "Your project", "Its name, what it's about, where Link starts",
+      ${item("settings", "ui:settings", "Your project", "Its name, where Link starts, how it begins",
         () => openDialog("settings"))}
       ${item("copy", "ui:disc", "Your copies of the games", rom.state === "ok" ? "Majora's Mask" + (oot.state === "ok" ?
         " and Ocarina of Time, ready" : ", ready") : rom.state === "checking" ? "Checking it..." : "Not chosen yet",
         () => openDialog("rom"), null,
         html`<span class=${"ez-mi-dot " + copy} aria-hidden="true" />`)}
+      ${item("controls", "play:pad", "Controls", "The keys and the game pad for Play", () => openDialog("controls"))}
       <hr />
       ${item("advanced", "ui:advanced", "Advanced mode", "Every field, for experts", () => {
         sfx("open");
@@ -211,7 +216,7 @@ export function EasyTopBar() {
         <${Art} name="ui:help" size=${26} /><span>Help</span></button>
       <${EasyPlayButton} />
       <button type="button" id="ez-build-btn" class="ez-tb ez-build" disabled=${rom.building}
-        onClick=${() => openDialog("build")} ...${tipProps("Make your game file, to play and to share")}>
+        onClick=${() => openDialog("build")} ...${tipProps("Make your game: a ROM to play, or a file to share")}>
         <${Art} name="ui:build" size=${26} /><span>${rom.building ? "Building..." : "Build"}</span></button>
     </div>
   </header>`;

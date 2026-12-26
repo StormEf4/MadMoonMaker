@@ -7,8 +7,9 @@
 import { join } from "../lib/pointer.js";
 import { store } from "../store.js";
 import { freeNumber, sceneUses } from "../people/flags.js";
-import { artOf, fitsPiece, fitsThing, wordsOf } from "./easy-parts.js";
+import { artOf, fitsMove, wordsOf } from "./easy-parts.js";
 import { gridOf } from "./model.js";
+import { laidDown, takenUp } from "./movers.js";
 import { registerParts } from "./palette.js";
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -21,7 +22,7 @@ const OWN_FLAGS = { chest: ["flag", "c", 0, 31], switch: ["flag", "s", 1, 126], 
 // (the keys whose value is one of the project's messages, by its name: people.schema.json's)
 const MESSAGES = new Set(["say", "ask", "text", "welcome", "thanks", "no_money", "no_room", "sold_out"]);
 
-let held = null;  // {type, value, text: {a message's name: it}, words, art}
+let held = null;  // {type, value, up (what it takes from where it stood), text: {a message's name: it}, words, art}
 
 const typeOf = (ptr) => (/\/pieces\/\d+$/.test(ptr) ? "piece" : /\/put\/\d+$/.test(ptr) ? "thing" : null);
 
@@ -48,20 +49,16 @@ export function takeCopy(ptr) {
     if (m !== undefined) text[name] = clone(m);
   });
   delete value.name;  // (a cutscene's name for the first one)
-  held = { type, value, text, words: wordsOf(value, type), art: artOf(value, type) };
+  const up = takenUp(store.get(ptr.split("/").slice(0, 5).join("/")), value);
+  held = { type, value, up, text, words: wordsOf(value, type), art: artOf(value, type) };
   return true;
 }
 export const heldCopy = () => held;
 
-const isGrid = (room) => Array.isArray(room.cells) || !Array.isArray(room.box);
-
 // The copy put where the maker clicked, one step of the undo
 function put(ctx) {
-  const { ptr, si, room, cell, at, y } = ctx;
-  const value = clone(held.value), text = {};
-  for (const k of ["cell", "pos", "at"]) delete value[k];
-  if (isGrid(room)) value.cell = cell;
-  else value.pos = [Math.round(at[0] / 10) * 10, y, Math.round(at[1] / 10) * 10];
+  const { ptr, si, room } = ctx;
+  const value = laidDown(room, clone(held.value), ctx, held.up), text = {};
   const names = new Set(Object.keys(obj(store.project.text))), made = new Map();
   eachMessage(value, (o, k, name) => {
     if (!(name in held.text)) return;
@@ -93,6 +90,6 @@ function put(ctx) {
 registerParts("copy", (id) => (id !== "copy" || !held ? null : {
   id, category: "", label: held.words.replace(/^(An?|The) /, "") + ", a copy", art: held.art, keeps: true,
   says: "Click the room for each copy", place: put,
-  fits: (ctx) => (held.type !== "piece" ? fitsThing(ctx) : gridOf(ctx.room).cells.length ? fitsPiece(ctx) :
-    "Scenery goes in rooms made of squares"),
+  fits: (ctx) => (held.type === "piece" && !gridOf(ctx.room).cells.length ? "Scenery goes in rooms made of squares" :
+    fitsMove({ ...ctx, self: held.value }, held.type)),
 }));

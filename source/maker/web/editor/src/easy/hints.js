@@ -76,6 +76,7 @@ export function subjectOf(path, p) {
   if (/^\/places\//.test(path)) return { kind: "place", what: "a door in Termina" };
   if (/^\/flags/.test(path)) return { kind: "flag", what: "a connection" };
   if (/^\/start/.test(path)) return { kind: "start", what: "where Link starts" };
+  if (/^\/(begin|clock)/.test(path)) return { kind: "begin", what: "how your game begins" };
   if (/^\/items$/.test(path)) return { kind: "items", what: "your items" };
   return { kind: "project", what: "your project" };
 }
@@ -175,6 +176,15 @@ const TABLE = {
   // Parts put in a room, and scenery
   "cell-no-floor": (d, s) => `${cap(s.what)} is on a spot with no floor (a pit, a wall or outside the room). Move it ` +
     "onto the floor.",
+  "wall-none": (d, s) => `${cap(s.what)} hangs on a wall, and there's none behind it. Turn it, or move it beside a wall.`,
+  "wall-cell": (d, s) => `${cap(s.what)} hangs on a wall. Put it on a square beside one.`,
+  "path-form": (d, s) => `${cap(s.what)} has a path that goes nowhere. Give it a stop to go to.`,
+  "moves-flag": (d, s) => `${cap(s.what)} is set to move, and nothing sets it off. Connect it to a switch.`,
+  "moves-still": (d, s) => `${cap(s.what)} is set to start moving, and it has no way of moving. Choose one.`,
+  "moves-path": (d, s) => `${cap(s.what)} goes along a path: as it's set off it only starts, or goes away.`,
+  "model-needed": (d, s) => `${cap(s.what)} needs a model of the game's to do that. Choose what it looks like.`,
+  "switch-hold": (d, s) => `${cap(s.what)} can't pop back up: only a switch on the floor can. Choose how it works again.`,
+  "switch-big": (d, s) => `${cap(s.what)} can't be big: only a switch on the floor can.`,
   "pos-outside": (d, s) => s.kind === "spawn" ? `${cap(s.what)} is outside the room's floor, or too near a wall. ` +
     "Move it in." : `${cap(s.what)} is outside the room's floor. Move it in.`,
   "piece-floor": (d, s) => `${cap(s.what)} needs flat, dry floor under it. Move it.`,
@@ -186,6 +196,9 @@ const TABLE = {
     `${s.what} has more start points than the game takes.`,
   "entrance-spawn": (d, s) => s.kind === "start" ? "Where Link starts is gone. Choose it again in your project's " +
     "settings." : `${cap(s.what)} leads to a start point that's gone. Choose it again.`,
+  begin: () => "How your game begins isn't one of the ways it can. Choose it again in your project's settings.",
+  "begin-scene": () => "Your game begins in your dungeon, and there's no room in it yet. Add one.",
+  clock: () => "How time goes isn't one of the ways it can. Choose it again in your project's settings.",
   "scene-unknown": (d, s) => s.kind === "start" ? "Link starts in a dungeon that's gone. Choose where he starts in " +
     "your project's settings." : `${cap(s.what)} leads to a dungeon that's gone. Choose it again.`,
   "gi-unknown": (d, s) => `${cap(s.what)} holds something it can't. Choose what it holds again.`,
@@ -298,7 +311,7 @@ export function cleanMessage(msg) {
 export function hintGo(path, p) {
   path = path || "";
   let m;
-  if (/^\/(start|name|about)(\/|$)/.test(path) || path === "") return { settings: true };
+  if (/^\/(start|name|about|begin|clock)(\/|$)/.test(path) || path === "") return { settings: true };
   if ((m = /^(\/scenes\/\d+\/rooms\/\d+)(\/|$)/.exec(path))) return { ptr: m[1], focus: path };
   if ((m = /^\/scenes\/(\d+)\/spawns\/(\d+)/.exec(path))) {
     const sp = obj(get(p, `/scenes/${m[1]}/spawns/${m[2]}`));

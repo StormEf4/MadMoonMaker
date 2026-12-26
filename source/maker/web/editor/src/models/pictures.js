@@ -8,6 +8,7 @@ import { Art, SvgArt, artSource, artSvg, registerArtSource } from "../ui/art.js"
 import { onRom, rom, useRom } from "../app/rom.js";
 import { useLook } from "../look/look.js";
 import { modelOf, readArt, readable } from "./catalog.js";
+import { firstPicture, keepFirst } from "./first.js";
 import { iconOf } from "./icons.js";
 import { ENEMY_MODELS, PEOPLE, fighterParts, one, placed } from "./stand.js";
 import { load, loadPiece } from "./shelf.js";
@@ -125,6 +126,7 @@ function ask(name, wanted, done) {
     if (!node) return;
     if (!drawn.has(name)) {
       drawn.set(name, draw(node, it, over));
+      keepFirst(name, drawn.get(name));
       while (drawn.size > KEPT) drawn.delete(drawn.keys().next().value);
     }
     done(drawn.get(name));
@@ -158,16 +160,17 @@ function ModelArt({ name, size = 40, title, class: cls = "" }) {
     };
   }, [name, state]);
   const own = useRef(null);
+  const shown = canvas || firstPicture(name);
   useEffect(() => {
-    if (!canvas || !own.current) return;
+    if (!shown || !own.current) return;
     const ctx = own.current.getContext("2d");
-    ctx.drawImage(canvas, 0, 0);
-  }, [canvas]);
+    ctx.drawImage(shown, 0, 0);
+  }, [shown]);
   const label = title ? { role: "img", "aria-label": title, title } : { "aria-hidden": "true" };
   return html`<span ref=${box} class=${"art md-art " + cls} style=${{ width: `${size}px`, height: `${size}px` }}
-    data-art=${name} data-drawn=${canvas ? "model" : "drawing"} data-soon=${state && !canvas ? "" : null} ...${label}>${canvas ? html`<canvas ref=${own}
-    width=${canvas.width} height=${canvas.height} />` : html`<${Stand} name=${name}
-    size=${size} />`}</span>`;
+    data-art=${name} data-drawn=${shown ? "model" : "drawing"} data-soon=${state && !shown ? "" : null}
+    ...${label}>${shown ? html`<canvas ref=${own} width=${shown.width} height=${shown.height} />` :
+      html`<${Stand} name=${name} size=${size} />`}</span>`;
 }
 
 // What stands for a picture until it's drawn, or while its game's copy isn't here: another of the editor's drawings, or

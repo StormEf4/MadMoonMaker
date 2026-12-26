@@ -9,7 +9,7 @@
 "use strict";
 const path = require("path");
 
-module.exports = async ({ browser, simpleUrl, rom, work }) => {
+module.exports = async ({ browser, openUrl, rom, work }) => {
   const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   const problems = [];
@@ -56,17 +56,18 @@ module.exports = async ({ browser, simpleUrl, rom, work }) => {
     return c.result && c.project === window.editor.store.project && !c.running && !c.waiting;
   }, "the check", 120000);
   try {
-    await page.goto(simpleUrl);
+    await page.goto(openUrl);
     await waitFor(() => window.editor && (window.editor.ready || window.editor.error), "the editor's start", 30000);
     await waitFor(() => window.editor.status.state !== "loading", "makerkit's load", 180000);
 
-    // The welcome: the copy of the game, then step 2, whose first choice is the tour
-    await page.waitForSelector("#ez-welcome #ez-choose-copy", { timeout: 10000 });
-    await page.setInputFiles("#rom-file", rom);
+    // The opening: the copy of the game; then the welcome, whose first choice is the tour
+    await page.waitForSelector("#opening", { timeout: 10000 });
+    await page.setInputFiles("#op-file", rom);
     await waitFor(() => window.editor.rom.state === "ok", "the copy of the game", 120000);
+    await page.click("#op-start");
     await page.waitForSelector("#ez-welcome #ez-take-tour", { timeout: 10000 });
     if (!await ed(() => document.querySelector("#ez-welcome .ez-chooser button") ===
-                        document.querySelector("#ez-take-tour"))) throw new Error("the tour isn't step 2's first choice");
+                        document.querySelector("#ez-take-tour"))) throw new Error("the tour isn't the first choice");
     const t0 = Date.now();
     await click("#ez-take-tour");
     await card("look", "the tour's first card");

@@ -16,8 +16,9 @@ def commands(kit):
 # body and Epona's skin drawn, and the crystal in place of one of Ocarina's that isn't filled in) and its motions, set
 # about 10% above that. Looked at: loaded once however many things stand in a room, and the smoke test's rooms of
 # models leave the actors' heap over 1,500 KB
-BUDGET = ("    \"ovl_En_Maker_Thing\": 12672,           # 11600 (11.3 KB): the general thing, any of the game's models\n"
-          "                                            # with it; set by the maker's things part\n")
+BUDGET = ("    \"ovl_En_Maker_Thing\": 14336,           # 13136 (12.8 KB): the general thing, any of the game's models,\n"
+          "                                            # with what it does, its way along a path and what moves on a flag;\n"
+          "                                            # set by the maker's things part\n")
 
 
 def edits(kit):
@@ -30,4 +31,9 @@ MANIFEST = [(k, k) for k in (
     "ACTOR_EN_MAKER_THING", "sizeof(ModMakerThingRec)", "offsetof(EnMakerThing, rec)", "offsetof(EnMakerThing, hidden)",
     "offsetof(EnMakerThing, touches)", "offsetof(EnMakerThing, struck)", "offsetof(EnMakerThing, solidOn)",
     "offsetof(EnMakerThing, model.ready)", "offsetof(EnMakerThing, model.skin.skelAnime.curFrame)",
+    "offsetof(EnMakerThing, gone)", "offsetof(EnMakerThing, point)", "EN_MAKER_THING_MOTION_MAX",
+    "EN_MAKER_THING_ON_MAX",
     "sizeof(ModMakerModelRec)", "MOD_MAKER_TABLE_MODELS", "MAKER_MODEL_LISTS_MAX", "MAKER_MODEL_SEGMENTS")]
+
+# Its play test (maker/projects/moves.json): what moves, with the switches and rules that move it
+ROUTE_PARTS = ["maker_moves.py"]

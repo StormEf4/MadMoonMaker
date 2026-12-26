@@ -136,8 +136,10 @@ async function main() {
   const base = `http://127.0.0.1:${port}/dist/editor/`;
   // (its own steps, and the parts' tests as they were written, in advanced mode; simpleUrl is the maker's simple mode,
   // EASY.md)
-  const url = base + "index.html?pyodide=/pyodide/&pickers=0&mode=advanced";
-  const simpleUrl = base + "index.html?pyodide=/pyodide/&pickers=0&mode=simple";
+  // (the opening left out of both; `openUrl` is simple mode with it, as a maker meets it: tests/opening.js)
+  const url = base + "index.html?pyodide=/pyodide/&pickers=0&opening=0&mode=advanced";
+  const simpleUrl = base + "index.html?pyodide=/pyodide/&pickers=0&opening=0&mode=simple";
+  const openUrl = base + "index.html?pyodide=/pyodide/&pickers=0&mode=simple";
   try {
     const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -419,7 +421,7 @@ async function main() {
       t = Date.now();
       try {
         if (!page.url().includes("mode=advanced")) await open();  // (a test of simple mode left the page there)
-        await require(path.join(dir, f))({ page, base, url, simpleUrl, browser, context, work,
+        await require(path.join(dir, f))({ page, base, url, simpleUrl, openUrl, browser, context, work,
                                            rom: path.resolve(args.rom), out, dist, editor: ed, waitFor });
         lines.push(`  tests/${f}: passed in ${((Date.now() - t) / 1000).toFixed(2)} s`);
       } catch (e) {
