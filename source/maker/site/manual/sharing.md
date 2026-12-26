@@ -45,7 +45,7 @@ The [player's page](site:play/) is for someone you've given a dungeon to. It's o
 1. **Choose your copy of the game.** The page checks it's the US N64 version, and it never leaves your computer.
 2. **Choose the game file** you were given (the `.bps` file), or drop it on the page.
 3. **Choose your copy of Ocarina of Time**, only if the dungeon has something of that game's: the page says so. You can
-   play without it, with something in place of each.
+   play without it, with something in place of each thing, but not its creatures and bosses.
 4. **Play here**, to play the dungeon right in the page; or **Save as a ROM**, a `.z64` file of the game
    with the dungeon in it, for your own emulator.
 

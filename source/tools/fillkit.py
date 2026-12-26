@@ -422,11 +422,44 @@ def xform_sm64_anim_rows(data, params):
     return bytes(out)
 
 
+EDIT_LOW, EDIT_JUMP, EDIT_HIGH, EDIT_SKIP = 0, 1, 2, 3  # An edit_words edit's top two bits
+EDITS_A_WORD = 3  # The most of a piece's words its edits may change: one in this many
+
+
+def xform_edit_words(data, params):
+    """edit_words EDIT...: a run of a game's own code and its tables with some of the numbers in it made others (where a
+    field of a structure is, the function a call goes to), the rest as it is. Each EDIT is of the word SKIP words past
+    the last one's (the first, from the run's start; 0: the same word again), by its top two bits:
+        0  SKIP (14 bits) HALF (16)   its low half made HALF
+        1  SKIP (4 bits) TO (26)      its low 26 bits made TO: where a jump goes
+        2  SKIP (14 bits) HALF (16)   its high half made HALF
+        3  SKIP (30 bits)             nothing: a skip too far for the next one's own
+    A piece's edits are at most a third of its words (check_piece): numbers for the game's own code, never code."""
+    if len(data) % 4:
+        raise FillError("edit_words takes whole words")
+    words = list(struct.unpack(">%dI" % (len(data) // 4), data))
+    at = 0
+    for edit in params:
+        kind = edit >> 30
+        at += edit & 0x3FFFFFFF if kind == EDIT_SKIP else edit >> 26 & 0xF if kind == EDIT_JUMP else edit >> 16 & 0x3FFF
+        if kind == EDIT_SKIP:
+            continue
+        if at >= len(words):
+            raise FillError("edit_words: an edit past its run")
+        if kind == EDIT_LOW:
+            words[at] = words[at] & 0xFFFF0000 | edit & 0xFFFF
+        elif kind == EDIT_HIGH:
+            words[at] = words[at] & 0xFFFF | (edit & 0xFFFF) << 16
+        else:
+            words[at] = words[at] & 0xFC000000 | edit & 0x03FFFFFF
+    return struct.pack(">%dI" % len(words), *words)
+
+
 # name -> (function, its param count or None, keeps_words): keeps_words, the same length out as in with every word a
 # relocation lands on unchanged, so the run may hold pointer words (build_piece checks each)
 TRANSFORMS = {"vtx_taper": (xform_vtx_taper, 6, False), "f3d_to_f3dex2": (xform_f3d_to_f3dex2, 1, True),
               "geo_joints": (xform_geo_joints, None, False),
-              "sm64_anim_rows": (xform_sm64_anim_rows, 1, False)}
+              "sm64_anim_rows": (xform_sm64_anim_rows, 1, False), "edit_words": (xform_edit_words, None, False)}
 
 
 def keeps_words(name):
@@ -971,6 +1004,10 @@ def check_piece(piece, sources, pieces=None):
                 raise FillError("%s: put32's place must be a word" % where)
             puts.append((to, to + 4 * (len(args) - 1), where))
             put_bytes += 4 * (len(args) - 1)
+    edited = [op for op in piece.ops if op[0] == "xform" and op[1] == "edit_words"]
+    edits = sum(e >> 30 != EDIT_SKIP for op in edited for e in op[7:])
+    if edits * EDITS_A_WORD > sum(op[4] // 4 for op in edited):
+        raise FillError("%s: its edit_words change %d words, over a third of the words they read" % (piece.name, edits))
     budget = min(size // 16, PUT32_MAX_BYTES)
     if put_bytes > budget:
         raise FillError("%s: its put32s write %d bytes, over their budget of %d (a sixteenth of the piece, at most "

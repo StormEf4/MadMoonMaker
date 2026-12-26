@@ -853,6 +853,8 @@ static UNUSED void ModBossReward_Warp(ModBossReward* reward, PlayState* play, Ac
     reward->warpEntrance = entrance;
     reward->warpRoom = boss->room;
     reward->warpOut = WARP_WAITING;
+    // Awake while the warp holds Link (the game freezes its bosses then), or it can't say where that leads
+    boss->flags |= ACTOR_FLAG_FREEZE_EXCEPTION;
     ModObject_Request(play, OBJECT_WARP1);
 }
 
@@ -914,6 +916,9 @@ static UNUSED s32 ModBossReward_Update(ModBossReward* reward, PlayState* play, A
                 result |= MODBOSS_REWARD_WARPING;
                 if (reward->warpEntrance != 0) {
                     ModScene_Redirect(play, reward->warpEntrance, TRANS_TYPE_FADE_WHITE, TRANS_TYPE_FADE_WHITE);
+                } else if ((reward->warpExit == MODBOSS_WARP_BACK) && (gSaveContext.respawnFlag == -1)) {
+                    // The game's way back is a void out's, which costs a heart as he lands: the same spot, for nothing
+                    gSaveContext.respawnFlag = RESPAWN_MODE_TOP + 1;
                 }
             }
         } else if (!ModLink_CanAct(play, MOD_LINK_NOT_EPONA | MOD_LINK_NOT_DRIVING)) {

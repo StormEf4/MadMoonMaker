@@ -32,10 +32,9 @@ How a scene is built again (Dungeon):
 7. What else the game has there, its grass, its flames, its traps, its lifts, goes back in last, nearest its own places
    and out of the way of all that (temple_props.py).
 
-A boss of Majora's Mask, and a small one, is the game's own (fights.py): the big ones in the game's own rooms, as big as
-they are there and in their own scenes (lairs.py), the small ones where they are in the temple. One of Ocarina of Time's
-is one of the maker's own (fighters.py), in an arena made after its room. And Link has what he'd have by then
-(temple_links.py).
+A boss is the game's own, and a small one (fights.py): the big ones in the game's own rooms, as big as they are there
+and in their own scenes (lairs.py), the small ones where they are in the temple. Only Dark Link and the Big Octo of
+Ocarina of Time are the maker's own (fighters.py). And Link has what he'd have by then (temple_links.py).
 """
 
 import hashlib
@@ -47,6 +46,7 @@ from . import fights, game_textures, gameroom, lairs, moved, ootroom, skins, tem
 from .base import need
 from .fighters import FIGHTERS
 from .lattice import CELL, HOP, SIDES, STEP, around, between, cell_of, near, snap
+from .oot_actors import SWIMS, WAITS_FOR
 from .parts import puzzles
 from .rooms import PATH_POINTS, SPAWN_MODES, WALK_IN, WALK_RISE
 from .runtime import Runtime
@@ -97,8 +97,7 @@ SAME_GATE = 500     # Two loading zones are one gate, seen from its two sides, i
 
 # The temples: their scenes in the order they're played, the song (of Ocarina's: its own, oot_songs.py), the looks its
 # rooms are given (texkit's textures, the maker's own; of Ocarina's: its own, oot_textures.py), its boss's scene (its
-# "lair") and its boss: a fight of the game's own (fights.py's "fight"), or one of fighters.py's ("boss", and its song),
-# whose arena is the last scene's last room. Names, never numbers read from the ROM
+# "lair") and its boss: a fight of the game's own (fights.py's "fight"). Names, never numbers read from the ROM
 TEMPLES = {
     "woodfall": {
         "papers": "woodfall_temple", "scenes": ["SCENE_MITURIN"], "lair": "SCENE_MITURIN_BS", "music": ["NA_BGM_WOODFALL_TEMPLE"],
@@ -127,55 +126,55 @@ TEMPLES = {
         "music": ["oot:deku_tree"],
         "looks": [("oot:deku_tree/floor_2", "oot:deku_tree/wall_2", "oot:deku_tree/ceiling_5"),
                   ("oot:deku_tree/floor_1", "oot:deku_tree/wall_11", "oot:deku_tree/ceiling_3")],
-        "boss_music": "oot:boss", "boss": "gohma"},
+        "fight": "oot_gohma"},
     "dodongos": {
         "game": "oot", "scenes": ["dodongos_cavern"], "blocks": True, "lair": "dodongos_cavern_boss",
         "music": ["oot:dodongos_cavern"],
         "looks": [("oot:dodongos_cavern/floor_3", "oot:dodongos_cavern/wall_2", "oot:dodongos_cavern/ceiling_1"),
                   ("oot:dodongos_cavern/floor_9", "oot:dodongos_cavern/wall_5", "oot:dodongos_cavern/ceiling_2")],
-        "boss_music": "oot:dinosaur_boss", "boss": "king_dodongo"},
+        "fight": "oot_king_dodongo"},
     "jabujabu": {
         "game": "oot", "scenes": ["jabu_jabu"], "blocks": True, "lair": "jabu_jabu_boss",
         "music": ["oot:jabu_jabu"],
         "looks": [("oot:jabu_jabu/floor_3", "oot:jabu_jabu/wall_2", "oot:jabu_jabu/ceiling_2"),
                   ("oot:jabu_jabu/floor_5", "oot:jabu_jabu/wall_5", "oot:jabu_jabu/ceiling_2")],
-        "boss_music": "oot:boss", "boss": "barinade"},
+        "fight": "oot_barinade"},
     "forest": {
         "game": "oot", "scenes": ["forest_temple"], "blocks": True, "lair": "forest_temple_boss",
         "music": ["oot:forest_temple"],
         "looks": [("oot:forest_temple/floor_1", "oot:forest_temple/wall_2", (42, 44, 36)),
                   ("oot:forest_temple/floor_6", "oot:forest_temple/wall_3", (40, 40, 34))],
-        "boss_music": "oot:boss", "boss": "phantom_ganon"},
+        "fight": "oot_phantom_ganon"},
     "fire": {
         "game": "oot", "scenes": ["fire_temple"], "blocks": True, "lair": "fire_temple_boss",
         "music": ["oot:fire_temple"],
         "looks": [("oot:fire_temple/floor_3", "oot:fire_temple/wall_3", (62, 32, 26)),
                   ("oot:fire_temple/floor_2", "oot:fire_temple/wall_1", (58, 30, 24))],
-        "boss_music": "oot:dinosaur_boss", "boss": "volvagia"},
+        "fight": "oot_volvagia"},
     "water": {
         "game": "oot", "scenes": ["water_temple"], "blocks": True, "lair": "water_temple_boss",
         "music": ["oot:water_temple"],
         "looks": [("oot:water_temple/floor_1", "oot:water_temple/wall_2", (36, 50, 68)),
                   ("oot:water_temple/floor_2", "oot:water_temple/wall_13", (34, 48, 66))],
-        "boss_music": "oot:boss", "boss": "morpha"},
+        "fight": "oot_morpha"},
     "shadow": {
         "game": "oot", "scenes": ["shadow_temple"], "blocks": True, "lair": "shadow_temple_boss",
         "music": ["oot:shadow_temple"],
         "looks": [("oot:shadow_temple/floor_1", "oot:shadow_temple/wall_3", (34, 30, 34)),
                   ("oot:shadow_temple/floor_1", "oot:shadow_temple/wall_2", (32, 28, 32))],
-        "boss_music": "oot:boss", "boss": "bongo_bongo"},
+        "fight": "oot_bongo_bongo"},
     "spirit": {
         "game": "oot", "scenes": ["spirit_temple"], "blocks": True, "lair": "spirit_temple_boss",
         "music": ["oot:spirit_temple"],
         "looks": [("oot:spirit_temple/floor_3", "oot:spirit_temple/wall_1", (66, 52, 36)),
                   ("oot:spirit_temple/floor_1", "oot:spirit_temple/wall_3", (62, 48, 34))],
-        "boss_music": "oot:boss", "boss": "twinrova"},
+        "fight": "oot_twinrova"},
     "ganons": {
         "game": "oot", "scenes": ["ganons_castle", "ganons_tower"], "blocks": True, "lair": "ganondorf_boss",
         "music": ["oot:ganons_castle"],
         "looks": [("oot:ganons_castle/floor_2", "oot:ganons_castle/wall_5", (40, 36, 48)),
                   ("oot:ganons_castle/floor_5", "oot:ganons_castle/wall_4", (38, 34, 46))],
-        "boss_music": "oot:ganondorf", "boss": "ganondorf"},
+        "fight": "oot_ganondorf"},
     # Majora's Mask's smaller ones, in the order the game has them
     "opening": {
         "small": True, "name": "The Way to Clock Town", "scenes": ["SCENE_OPENINGDAN"], "blocks": True,
@@ -281,7 +280,7 @@ TEMPLES = {
         "papers": ("castle_falling", "ganons_castle"), "music": ["oot:escape"],
         "looks": [("oot:castle_falling/floor_1", "oot:castle_falling/wall_3", (44, 36, 38)),
                   ("oot:ganons_castle/floor_2", "oot:ganons_castle/wall_1", (40, 34, 38))],
-        "lair": "ganon_boss", "boss_music": "oot:ganon", "boss": "ganon"},
+        "lair": "ganon_boss", "fight": "oot_ganon"},
 }
 
 # What stands for a creature of the game's the maker hasn't got: (one of puzzles.ENEMIES, a variant), (one of fighters.py's
@@ -300,13 +299,19 @@ SMALL_FIGHTS = {row["actor"]: name for name, row in fights.FIGHTS.items() if row
 BEATS = {"ACTOR_EN_GE2": (10, 0x3F), "ACTOR_EN_LOOK_NUTS": (7, 0x1F)}
 BEAT_NEAR, BEAT_UP = 3, 100  # A beat's point is the free cell nearest it, at most this many cells off, and this high
 ALONE = ("big_poe",)  # Creatures that are one to a room (the game's others of it there are its fires, to choose from)
-ON_WALLS = ("gold_skulltula", "oot_gold_skulltula")  # Creatures that cling to a wall: beside one, their backs to it
+# Creatures that cling to a wall: beside one, their backs to it
+ON_WALLS = ("gold_skulltula", "oot_gold_skulltula", "oot_skullwalltula")
 # The creatures that live in water, and those a sword can't beat (or that come back): never what a lock waits for
-SWIMMERS = ("skullfish", "desbreko", "lily_pad")
+SWIMMERS = ("skullfish", "desbreko", "lily_pad", *SWIMS)
 NEVER_BEATEN = ("beamos", "death_armos", "armos", "wallmaster", "lily_pad", "dexihand", "skullfish", "desbreko",
-                "octorok", "shellblade", "bubble", "freezard", "floormaster", "poe", "like_like", "hiploop", "nejiron")
+                "octorok", "shellblade", "bubble", "freezard", "floormaster", "poe", "like_like", "hiploop", "nejiron",
+                "oot_beamos", "oot_dead_hands_hand", "oot_electric_tentacle", "oot_flobbery", "oot_octorok",
+                "oot_shell_blade", "oot_skullwalltula", "oot_tailpasaran", "oot_tentacle", "oot_wallmaster",
+                "oot_water_stinger")
 FOES = ("enemy", "creature")
-FOE = ("stalchild", "normal")  # What stands for those in a room that must be cleared
+# What stands for those in a room that must be cleared, in each game's dungeons; and what one there is, in plain sight
+FOE = {"mm": ("stalchild", "normal"), "oot": ("oot_stalchild", "small")}
+SEEN = {("oot_armos", "statue"): "normal"}
 CALM = 5            # No creature stands within this many cells of a stair's end: one blow there, and Link's back on its pad
 ENEMIES_A_ROOM, KINDS_A_ROOM, POTS_A_ROOM = 6, 4, 6
 # What a chest of the temple's own things (its map, its compass, a stray fairy: tied to the game's own temples) holds
@@ -364,7 +369,7 @@ def own_room(S, fight):
     behind yet, and where Link comes in), "name": the boss's}"""
     plan = next((t for t in TEMPLES.values() if t.get("fight") == fight), None)
     need(plan is not None, f"no boss of the game's called {fight!r} has a room of its own", code="temple-unknown")
-    papers = Papers(S, "mm", plan["papers"])
+    papers = Papers(S, plan.get("game", "mm"), plan.get("papers", scenes_of(plan)[0]))
     return {"scene": boss_scene(S, gameroom._runtime(S), plan, papers), "name": fights.FIGHTS[fight]["name"]}
 
 
@@ -1365,7 +1370,7 @@ class Dungeon:
         self.flags = {}  # {a switch flag of the game's past SWITCH_KEPT: one that's kept}
         self.events = []
         self.ways, self.links = [], []
-        self.lair, self.on = None, None  # Its boss's arena, and (floor, cell) of the pad to one in a scene of its own
+        self.on = None  # (floor, cell) of the pad to its boss's room, in a scene of its own
         self.read_ways()
 
     def build(self):
@@ -2437,8 +2442,8 @@ class Furnish:
         name, variant = got
         wet = name in SWIMMERS
         kinds = {t[t["kind"]] for _, t in f.puts if t["kind"] in FOES}
-        if f.enemies >= ENEMIES_A_ROOM or (name not in kinds and len(kinds) >= KINDS_A_ROOM) or \
-                (name in ALONE and name in kinds):
+        if (f.enemies >= ENEMIES_A_ROOM and name not in WAITS_FOR) or \
+                (name not in kinds and len(kinds) >= KINDS_A_ROOM) or (name in ALONE and name in kinds):
             return
         if name in ON_WALLS:
             return self.on_wall(f, a, name)
@@ -2450,6 +2455,9 @@ class Furnish:
             {"kind": "enemy", "enemy": name, "variant": variant}
         if actor in BEATS or "beat" in a:
             put.update(self.beat(f, a, cell))
+        elif a.get("flies", 99) < len(f.room.read["paths"]):  # (round and round the way that game has it go)
+            way = self.beat(f, dict(a, beat=f.room.read["paths"][a["flies"]]), cell)
+            put.update({k: v for k, v in way.items() if k == "path"})
         elif name == "deku_guard":  # (those by the door to the throne, who only bar the way)
             put.update({"yaw": int(a["yaw"] or 0), "idle": "stand", "catches": False})
         self.put(f, cell, put)
@@ -2547,7 +2555,8 @@ class Furnish:
         cell, yaw, _ = wall
         f.enemies += 1
         up = max(0, min(CLING_UP, int(a["pos"][1] - f.h[cell]) - CLING_UP))
-        self.put(f, cell, {"kind": "creature", "creature": name, "on": "wall", "yaw": yaw, "raise": up})
+        kind = "enemy" if name in puzzles.ENEMIES else "creature"
+        self.put(f, cell, {"kind": kind, kind: name, "on": "wall", "yaw": yaw, "raise": up})
 
     def do_en_talk_gibud(self, f, a, p):
         """A Gibdo that stands before a door for what it wants: beaten, it opens it"""
@@ -2794,8 +2803,6 @@ class Builder:
             out["link"] = link
         if lair:
             out["flags"] += ["boss_beaten", "boss_heart"]
-            if "boss" in plan:
-                out["text"]["boss_title"] = {"text": scene_name(rt, plan, lair).split("'s ")[0], "box": "title"}
         parts = [Dungeon(self.S, rt, scene, plan, n, self.notes) for n, scene in enumerate(plan["scenes"])]
         gates = self.gates(parts)
         for d in parts:
@@ -2811,7 +2818,7 @@ class Builder:
         for n, d in enumerate(parts):
             d.build()
             if lair and n == plan.get("lair_in", len(parts) - 1):
-                self.lair(d, lair, out["cards"])
+                self.to_lair(d, lair)
         left = []
         for n, d in enumerate(parts):
             d.reach()
@@ -2830,7 +2837,7 @@ class Builder:
             for room, rooms in plan.get("after", {}).items() if not n else ():
                 self.after(d, room, rooms)
         for ds in [parts] if plan.get("joined") else [[d] for d in parts]:
-            Solver(ds, self.notes).run([d.lair or d.on[0] for d in ds if d.lair or d.on])
+            Solver(ds, self.notes).run([d.on[0] for d in ds if d.on])
         for d in parts:
             self.sticks(d)
         papers = Papers(self.S, plan.get("game", "mm"), plan.get("papers", parts[0].scene))
@@ -3016,46 +3023,12 @@ class Builder:
         else:
             scenes.append(lair)
 
-    def lair(self, d, scene, cards):
-        """The boss's arena, from its own scene, past the boss door's little room: a stair leads to it (a pad with no
-        way back, to one of the game's own: own_lair)"""
+    def to_lair(self, d, scene):
+        """The way to the boss's room, one of the game's own (own_lair): a pad past the boss door, with no way back"""
         d.unstand()
         ante, step, y, boss = self.before(d, scene)
-        if "fight" in self.plan:
-            d.on = ante, d.pad(ante, *self.way_in(d, ante, step, y, boss), None)[0]
-            self.reached(d, ante)
-            return
-        room = max((Room(len(d.rooms), r) for r in read_rooms(self.S, self.rt, self.plan, scene)),
-                   key=lambda r: len(r.heights))
-        # (an arena bigger than a room can be, or a sea with a rock in it: its middle, at the height most of it has)
-        disc = {(i, j) for i in range(-10, 10) for j in range(-10, 10) if (i + 0.5) ** 2 + (j + 0.5) ** 2 <= 101}
-        near_ = {c: y for c, ys in room.heights.items() if c in disc for y in ys[:1]}
-        level = max(sorted(set(near_.values())), key=list(near_.values()).count) if near_ else 0
-        cells = {c: level for c, y in near_.items() if abs(y - level) <= 2 * HOP}
-        if len(cells) * 2 < len(disc):
-            cells = {c: level for c in disc}
-        f = Floor(room, cells, "lair", d)
-        edge, down = -min(c[0] for c in cells), d.south - min(c[1] for c in cells)
-        f.h = {(i + edge, j + down): y for (i, j), y in f.h.items()}
-        f.shift = (edge, down)
-        south = max(c[1] for c in f.h)
-        mid = [c for c in f.h if c[1] == south]
-        pad = min(mid, key=lambda c: abs(c[0] - edge))
-        link = Link([ante, (step, y)], [f, (pad, level)])
-        d.floors.append(f)
-        d.of[room.index] = [f]
-        d.lair = f
-        link.ends[0][1] = self.way_in(d, ante, step, y, boss)
-        d.links.append(link)
-        d.stair(link)
-        for floor in (ante, f):
-            self.reached(d, floor)
-        cells = [c for c in f.h if c not in f.fixed]
-        cell = min(sorted(cells), key=lambda c: abs(c[0] - edge) + abs(c[1] - (south - 14)))
-        f.used.add(cell)
-        f.kinds.add("boss")
-        f.puts.append((cell, dict(boss_of(self.plan["boss"], cards), title="boss_title", music=self.plan["boss_music"],
-                                  reward={"flag": "boss_beaten", "heart": "boss_heart", "warp": "back"})))
+        d.on = ante, d.pad(ante, *self.way_in(d, ante, step, y, boss), None)[0]
+        self.reached(d, ante)
 
     @staticmethod
     def reached(d, f):
@@ -3078,10 +3051,14 @@ class Builder:
         waits = {w.floors[1] for w in d.ways if w.lock == "clear"}
         waits |= {f for f in d.floors if f.cleared or
                   any(t["kind"] == "chest" and t.get("appear") == "cleared" for _, t in f.puts)}
+        foe = dict(zip(("enemy", "variant"), FOE[self.plan.get("game", "mm")]))
         for f in waits:
+            hands = {WAITS_FOR.get(t.get("enemy")) for _, t in f.puts}  # (gone with the one they're of)
             for _, t in f.puts:
-                if t["kind"] == "enemy" and t["enemy"] in NEVER_BEATEN:
-                    t.update(enemy=FOE[0], variant=FOE[1])
+                if t["kind"] == "enemy" and t["enemy"] in NEVER_BEATEN and t["enemy"] not in hands:
+                    t.update(foe)
+                elif t["kind"] == "enemy":
+                    t["variant"] = SEEN.get((t["enemy"], t["variant"]), t["variant"])
                 elif t["kind"] == "creature" and "blade" not in (FIGHTERS[t["creature"]].get("tough") or {}).get(
                         "hurts", ("blade",)):
                     t["tough"] = {}
@@ -3093,7 +3070,7 @@ class Builder:
                 free.sort(key=lambda c: (-min(abs(c[0] - e[0]) + abs(c[1] - e[1]) for e in f.ends or [f.start]), c))
                 for c in free[:3:2]:
                     f.used.add(c)
-                    f.puts.append((c, {"kind": "enemy", "enemy": FOE[0], "variant": FOE[1]}))
+                    f.puts.append((c, {"kind": "enemy", **foe}))
 
     def sticks(self, d):
         """A torch that opens something can always be lit: fire in its room, and a stick to carry it"""

@@ -460,6 +460,21 @@ added; in the people sample a person's look changed, a stretch of their hours dr
 changed, a talk's line written in place (its preview there), a question added with a third choice and a line in its
 way, a flag branch added, a line moved and one taken out; each edited project checks with no error and builds.
 
+## The enemies
+
+Both games' (maker/README.md, "Puzzles and dungeons" and "Ocarina of Time's creatures"): the palette's Enemies has Majora's
+Mask's and, under a heading of their own, Ocarina of Time's, each drawn as its actor draws it. `src/people/enemies.js` is
+the list of them all, by makerkit's names: each one's name, what it's like in a line, its kinds, and which live in water
+or cling to a wall; `src/models/stand.js` and `ocarina.js` which model each kind is, at what size, height and pose.
+`src/people/foes.js` makes one enemy into another (`enemyAs`), with what the new one can't be without: a white or a big
+green Bubble gets a path to fly along, a Skullwalltula a wall, and either loses it as something else. In a bubble and in
+the inspector whose enemies to choose from is chosen first.
+
+The test, `tests/ocarina-creatures.js`, by the mouse: the two headings; one put on the floor, one in a pool and nowhere
+else, one on the wall the pointer's nearest; an enemy changed for the other game's; a Bubble's path, its stops dragged
+and one added, there only while it's a kind that flies along one. `tests/test_game_models.py` holds the list and its
+models against makerkit's.
+
 ## The game's models
 
 `src/models/`: any of the game's models as a thing or a person's look (maker/README.md, "The game's models"), chosen by
@@ -623,8 +638,9 @@ by makerkit's check), mended, and renamed with the talks that say it. Each edite
 
 ## The game's own fights
 
-Majora's Mask's own bosses in a room (maker/README.md, "The game's own fights"): a `{"kind": "boss", "fight":
-"odolwa"}` is the game's, and there's nothing of its body, its attacks or its health to choose. What there is, the
+The games' own bosses in a room (maker/README.md, "The game's own fights"): a `{"kind": "boss", "fight": "odolwa"}` is
+Majora's Mask's, an `"oot_gohma"` Ocarina of Time's (under a heading of their own in the palette), and there's nothing
+of its body, its attacks or its health to choose. What there is, the
 manifest says (`fighters.json`'s `fights`, makerkit's `fights.table()`): its name and words, its picture and size, what
 Link needs and what helps, its kinds, whether it has stands and may send Link away. All of it is in `src/boss/`:
 
@@ -636,7 +652,7 @@ Link needs and what helps, its kinds, whether it has stands and may send Link aw
   his reward in it; a way out to it where he stood (the nearest square that can have one: `wayFrom`); and what waited for
   the room he left cut, when nobody's left in it to beat. Its toast's Undo goes back to him;
 - `fight-page.js`, its page: `FightSimple` in simple mode, `FightEditor` in advanced (its inspector and its view, with
-  `WhoseFight`, the list that chooses between the game's twelve and one of the maker's own). What the check says of its
+  `WhoseFight`, the list that chooses between the games' own and one of the maker's). What the check says of its
   room in plain words, and **Bring in its own room**; which of its kinds; its stands; a switch for each thing Link needs
   or that helps, which has him begin with it (`src/app/link.js`), saying where he'd have it from now; where he's sent;
 - `ends.js`, what the fight refuses and what it leaves, the same for a boss of the maker's own;

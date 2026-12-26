@@ -257,6 +257,9 @@ def main():
     if runtime != values["MOD_MAKER_RUNTIME_ID"]:
         sys.exit(f"manifest: the ROM is runtime 0x{runtime:08X}, the copy's headers 0x{values['MOD_MAKER_RUNTIME_ID']:08X}")
     actors = {name: i for name, (i, _, _) in scenekit.actors(decomp).items()}
+    # (a project's creatures of Ocarina of Time's, empty rows past the kit's: parts/ocarina.py)
+    actors.update({f"ACTOR_MAKER_OCARINA_{n}": values["ACTOR_MAKER_OCARINA_0"] + n
+                   for n in range(values["MOD_MAKER_OCARINA_SLOTS"])})
     objects = scenekit.objects(decomp, mod=True)
     # (a project's own, empty lines past the kit's: parts/core.py)
     objects.update({f"OBJECT_MAKER_{n}": values["OBJECT_MAKER_0"] + n for n in range(values["MOD_MAKER_OBJECTS"])})
@@ -272,7 +275,8 @@ def main():
     sequences = {name: i for i, name in scenekit.sequence_names(decomp).items()}
     # The scenes' binary backend's names, each number the headers' as IDO reads them (a macro is the headers' text)
     scene_names = scenekit.scene_names(decomp)
-    scene_names.update({k: v for k, v in objects.items() if k.startswith("OBJECT_MAKER_")})
+    scene_names.update({k: v for names in (actors, objects) for k, v in names.items()
+                        if k.startswith(("OBJECT_MAKER_", "ACTOR_MAKER_OCARINA_"))})
     numbers = [(name, name) for name, v in scene_names.items() if isinstance(v, int)]
     read = probe(scratch, numbers, includes + [h for h in SCENE_NAME_INCLUDES if h not in includes])
     wrong = [f"{name} ({scene_names[name]}, IDO's {read[name]})" for name, _ in numbers

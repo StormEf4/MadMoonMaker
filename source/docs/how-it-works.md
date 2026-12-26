@@ -1654,7 +1654,8 @@ player's own ROM. A build without those ROMs makes the same ROM and the same `.b
 - A piece reshaped as it's filled: its description's `xforms` (a run of the object it keeps, a transform of fillkit's
   `TRANSFORMS` and the mod's own numbers for it) become the program's `xform` ops, which the patcher runs on that run
   as it copies (`vtx_taper`: a blade's vertices below a height made narrower toward the tip, the awakened Master
-  Sword's). Each transform is pure and integer-only, refuses a run it can't read whole, and is tested by hand-worked
+  Sword's; `edit_words`: a run of a game's own code with some of the numbers in it made others, at most a third of its
+  words, which only the Zelda maker uses). Each transform is pure and integer-only, refuses a run it can't read whole, and is tested by hand-worked
   cases (`tools/test_fill.py`); a run holding a pointer is refused when it's packed, unless its transform keeps its
   words (fillkit's `keeps_words`: the same length, and every word a relocation lands on left as it was, which the
   patcher checks before it relocates). A reshaped twin of another piece says so (`SAME_ROOTS_AS`), and its roots and

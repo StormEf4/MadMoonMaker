@@ -80,7 +80,7 @@ class List(unittest.TestCase):
             for segment, row in (m.get("with") or {}).items():
                 self.assertTrue(7 < int(segment) < 14 and 0 < row < oot.FILES, m["id"])
             if "moves" in m:
-                self.assertTrue(0 < len(m["moves"][3]) <= 8, m["id"])  # (the runtime's MAKER_MODEL_MOVES)
+                self.assertTrue(0 < len(m["moves"][3]) <= 14, m["id"])  # (the runtime's MAKER_MODEL_MOVES)
 
     def test_eyes_and_mouths_begin_as_themselves(self):
         for id, usual in (("zl2/gZelda2Skel", ["Eye open", "Eye open", "Mouth serious"]), ("md/gMidoSkel", ["Eye open"]),

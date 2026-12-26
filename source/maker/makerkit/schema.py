@@ -233,6 +233,7 @@ BRUSH = one_of(
         "look": ref("#/$defs/look", "Its floor's look"),
         "wall": ref("#/$defs/look", "The look of its sides: its cliffs, and the room's walls beside it"),
         "surface": enum("Its floor underfoot (ice: Link slides; hot: it burns)", rooms.SURFACES),
+        "climb": boolean("Its sides can be climbed, as vines or a ladder"),
         "exit": entrance("Stepping on it, Link leaves by this")}))
 PIECE_COMMON = {
     "piece": enum("What it is", rooms.PIECE_SIZES), "cell": CELL,
@@ -429,10 +430,13 @@ PUZZLES = {"description": "The puzzles part (makerkit/parts/puzzles.py)", "$defs
                      "medium"),
         "gone_on": switch("Gone once this switch flag is set"),
         "appears_on": switch("There only once this switch flag is set")}),
-    "enemy": put_kind("An enemy of the game's by name", {
+    "enemy": put_kind("An enemy of the games' by name (\"oot_\"...: Ocarina of Time's, by that game's own code)", {
         "enemy": enum("Which", puzzles.ENEMIES),
         "variant": enum("Its kind (its first by default)",
-                        sorted({v for _, _, vs in puzzles.ENEMIES.values() for v in vs}))}, ["enemy"]),
+                        sorted({v for _, _, vs in puzzles.ENEMIES.values() for v in vs})),
+        "path": array("Where one that goes along a path goes, round and round, point after point (Ocarina of Time's White "
+                      "Bubble and big Green one): each a cell of its room, [column, row], or a spot, [x, y, z]",
+                      array("A cell or a spot", number("A number"), 2, 3), 1, rooms.PATH_POINTS)}, ["enemy"]),
     "pickup": put_kind("A pickup on the floor (En_Item00)", {
         "item": enum("What it is", puzzles.PICKUPS, "rupee_green"),
         "flag": one_of("Its collectible flag (1 to 127)", integer("1 to 127", 1, 0x7F),

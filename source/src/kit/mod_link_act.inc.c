@@ -38,6 +38,24 @@ static UNUSED s32 ModBoss_PlayerActEx(PlayState* play, void* anim, f32 speed, f3
 }
 
 /**
+ * Link in a cutscene action of the game's own, `csAction` (PLAYER_CSACTION_*: a hold that isn't the kit's), plays `anim`
+ * once at `speed` in the place of that action's own animation, and stays on its last frame: asked every frame. False,
+ * and nothing played, outside that action and in its first frame, which starts its own
+ */
+static UNUSED s32 ModBoss_PlayerActInstead(PlayState* play, s32 csAction, void* anim, f32 speed) {
+    Player* player = GET_PLAYER(play);
+
+    if ((player->csAction != csAction) || (player->prevCsAction != csAction)) {
+        return false;
+    }
+    if (player->skelAnime.animation != anim) {
+        PlayerAnimation_Change(play, &player->skelAnime, anim, speed, 0.0f, Animation_GetLastFrame(anim), ANIMMODE_ONCE,
+                               -6.0f);
+    }
+    return true;
+}
+
+/**
  * Link, held, plays `anim` at `speed` (ANIMMODE_* `mode`, the game's -5 blend) now if the hold has taken him, or once
  * it has: kept in `wait`, played by ModBoss_PlayerActWaiting (mod_boss_link.h, ModLinkActWait)
  */

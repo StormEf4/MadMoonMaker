@@ -115,6 +115,24 @@ def _samples(font, instruments, drums, effects):
     return sorted({s for s in (struct.unpack_from(">I", font, t)[0] for t in tuned) if s})
 
 
+def _font_of(code, number):
+    """The font one of the game's sequences plays on"""
+    table = FONTS_OF - CODE_AT
+    return code[table + struct.unpack_from(">H", code, table + 2 * number)[0] + 1]
+
+
+def room_for(rom, names, more, songs_max, fonts_max):
+    """`names`, and as many of the songs `more` as a project has room for with them (a boss's own code asks for them:
+    Majora's Mask's of the same kind play instead of the rest)"""
+    code, out = oot.files({"oot": rom})(CODE), list(names)
+    for name in more:
+        with_it = out + [name]
+        if name not in out and len(with_it) <= songs_max and \
+                len({_font_of(code, song_of(n)[0]) for n in with_it}) <= fonts_max:
+            out = with_it
+    return out
+
+
 def _up(n):
     return n + (-n % 16)
 
@@ -145,8 +163,7 @@ class Made:
         for name in names:
             number = song_of(name)[0]
             place, size, *_ = seqs[number]
-            table = FONTS_OF - CODE_AT
-            font = code[table + struct.unpack_from(">H", code, table + 2 * number)[0] + 1]
+            font = _font_of(code, number)
             if font not in used:
                 used.append(font)
             placed.append((copy(SEQS, place, size), size, font))

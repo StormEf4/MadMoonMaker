@@ -48,7 +48,7 @@ APP_CALLS = ("scenes", "room")
 # The header commands read here (z64scene.h, SceneCommandTypeID), each 8 bytes: its code, a byte, and a word
 CMD_SPAWN_LIST, CMD_ACTOR_LIST, CMD_COL_HEADER, CMD_ROOM_LIST, CMD_ENTRANCE_LIST = 0x00, 0x01, 0x03, 0x04, 0x06
 CMD_ROOM_SHAPE, CMD_TRANSI_ACTOR_LIST, CMD_EXIT_LIST, CMD_END = 0x0A, 0x0E, 0x13, 0x14
-CMD_PATH_LIST = 0x0D
+CMD_PATH_LIST, CMD_LIGHTS = 0x0D, 0x0F
 COMMANDS_MAX = 64
 SCENE_SEGMENT, ROOM_SEGMENT = 2, 3
 ROM_Z64 = b"\x80\x37\x12\x40"

@@ -51,9 +51,11 @@ A brush (a legend entry): a number (a floor at that height), "pit", or
   "look": LOOK, "wall": LOOK           its floor's look, and its sides' (its cliffs and the room's walls beside it);
   "surface": S                         its floor underfoot: stone (the default; wood for planks, grass for grass),
                                        wood, plank, grass, dirt, sand, snow, ice (Link slides) or hot (it burns);
+  "climb": true                        its sides (its cliffs) can be climbed, as vines or a ladder, whatever their look;
   "exit": TO                           an exit pad: stepping on it, Link leaves by TO.
 Where two cells' heights differ (and no ramp joins them), the higher one's side is a cliff down to the lower: Link
-climbs one up to about his height, and a higher one is a wall to him. Round the room's outline, walls up to its top.
+climbs one up to about his height, and a higher one is a wall to him (but one to climb). Round the room's outline, walls
+up to its top.
 
 A look: [r, g, b] (a plain colour), a texture's name (texkit's: rock, strata, roots, sinew, bone, mire, masonry, glyphs,
 tiles, planks, grass, bricks, cobbles, hexes, mosaic, knots, plates, scales, crystal, bark, ivy, weave, sand, snow),
@@ -276,16 +278,17 @@ def _xz(v, what, key=None):
 
 class Cell:
     """A cell of a room: its kind ("floor", "slope", "stairs", "pit"), its heights (world y), its looks, its water's
-    level, its exit and its floor's surface"""
+    level, its exit, its floor's surface and whether its sides are climbed"""
 
     def __init__(self, kind, y=0.0, rise=None, floor=None, wall=None, water=None, exit=None, surface="stone",
-                 brush=None):
+                 brush=None, climb=False):
         self.kind, self.y, self.rise = kind, y, rise  # rise: (axis, sign, t0, t1, y0, y1) for a ramp's run
         self.floor, self.wall, self.water, self.exit, self.surface = floor, wall, water, exit, surface
-        self.brush = brush
+        self.brush, self.climb = brush, climb
 
     def copy(self):
-        c = Cell(self.kind, self.y, self.rise, self.floor, self.wall, self.water, self.exit, self.surface, self.brush)
+        c = Cell(self.kind, self.y, self.rise, self.floor, self.wall, self.water, self.exit, self.surface, self.brush,
+                 self.climb)
         return c
 
     def height(self, x, z):
@@ -459,7 +462,7 @@ class GridRoom:
         elif b == "pit":
             b = {"pit": True}
         need(isinstance(b, dict), f"{where}: a brush is a height, \"pit\" or {{...}}", key, "brush-form")
-        known = {"floor", "pit", "slope", "stairs", "from", "to", "water", "look", "wall", "surface", "exit"}
+        known = {"floor", "pit", "slope", "stairs", "from", "to", "water", "look", "wall", "surface", "exit", "climb"}
         need(set(b) <= known, f"{where}: a brush has no {(sorted(set(b) - known) or [''])[0]!r} ({', '.join(sorted(known))})",
              key, "brush-form")
         floor = look_of(b.get("look"), self.looks["floor"], f"{where}'s look", key + ["look"])
@@ -469,11 +472,13 @@ class GridRoom:
         water = b.get("water")
         if water is not None:
             water = self.y + _num(water, f"{where}'s water", key=key + ["water"])
-        exit_ = b.get("exit")
+        exit_, climb = b.get("exit"), b.get("climb", False)
+        need(isinstance(climb, bool), f"{where}: its climb is true or false", key + ["climb"])
         ramp = "slope" if "slope" in b else "stairs" if "stairs" in b else None
         if b.get("pit"):
             need(ramp is None and "floor" not in b, f"{where}: a pit has no floor, ramp or stairs", key, "brush-form")
             need(water is None and exit_ is None, f"{where}: a pit has no water or exit", key, "brush-form")
+            need(not climb, f"{where}: a pit has no sides to climb", key, "brush-form")
             return Cell("pit", 0.0, floor=Look(None, PIT_COLOUR), wall=wall, surface="void", brush=ch)
         if ramp:
             d = b[ramp]
@@ -505,9 +510,9 @@ class GridRoom:
                  f"{where}: its {ramp} rises {abs(y1 - y0):g} over {t1 - t0:g}: too steep to walk up (at most "
                  f"{SLOPE_MAX:g} up for 1 along: draw it longer)", key, "too-steep")
             # (y0 at its low end, y1 at its high end: "from" is the end it rises from)
-            return Cell(ramp, y0, (axis, sign, t0, t1, y0, y1), floor, wall, water, exit_, surface, ch)
+            return Cell(ramp, y0, (axis, sign, t0, t1, y0, y1), floor, wall, water, exit_, surface, ch, climb)
         y = self.y + _num(b.get("floor", 0), f"{where}'s floor", key=key + ["floor"])
-        return Cell("floor", y, None, floor, wall, water, exit_, surface, ch)
+        return Cell("floor", y, None, floor, wall, water, exit_, surface, ch, climb)
 
     # ------------------------------------------------------------------------------------- asked by the parts
 
@@ -1258,7 +1263,7 @@ class Translation:
             for piece in self.holed(r, rec):
                 axis, at, u0, u1, b0, b1, t0, t1, facing, look, kind = piece
                 for face in _vertical(axis, at, u0, u1, b0, b1, t0, t1, facing):
-                    f.add(face, look, "stone")
+                    f.add(face, look, "climbable" if kind == "climb" else "stone")
         # The walls a fight of the game's own has round it (fights.py's "walls"), from the lowest floor to the top
         for (x0, z0), (x1, z1), (nx, nz) in (w for row in self.fights_of(r) for w in row.get("walls", ())):
             low = r.lowest()
@@ -1273,6 +1278,8 @@ class Translation:
                       ceiling, "stone")
         # Water: its boxes and its surface
         water = []
+        # A fight's own pool (fights.py's "pool"): one water, its scene's first, whose surface its boss draws and drains
+        pool, levels = next((row["pool"] for row in self.fights_of(r) if "pool" in row), None), []
         for i0, j0, i1, j1, level in _rects(g, lambda c, i, j: c.water):
             x0, x1, z0, z1 = g.xs[i0], g.xs[i1 + 1], g.zs[j0], g.zs[j1 + 1]
             for ii in range(i0, i1 + 1):
@@ -1281,9 +1288,16 @@ class Translation:
                     deep = level - max(c.height(x, z) for x in g.xs[ii:ii + 2] for z in g.zs[jj:jj + 2])
                     need(deep > 0, f"{r.where}, cell {r.cell_name(ii, jj)}: its water's surface ({level - r.y:g}) is "
                                    "under its floor", ["legend", c.brush, "water"], "water-under")
+            if pool and pool[0] <= x0 and x1 <= pool[2] and pool[1] <= z0 and z1 <= pool[3]:
+                levels.append(level)
+                continue
             surface = _face([(x0, level, z0), (x1, level, z0), (x1, level, z1), (x0, level, z1)], (0, 1, 0))
             f.add(surface, scenekit.Scroll("water", WATER, (2, 3), 160), None)
             water.append(scenekit.Water(round(level), (round(x0), round(z0)), (round(x1), round(z1)), r.index))
+        if pool:
+            need(levels, f"{r.where}: the boss who fights in it lives in the water of its pool: give it some", "cells",
+                 "fight-pool")
+            self.water.append(scenekit.Water(round(levels[0]), pool[:2], pool[2:], r.index))
         wet = {k for k, c in g.cells.items() if c.water is not None}
         bodies = []
         for start in sorted(wet):
@@ -1374,7 +1388,7 @@ class Translation:
         # The higher side's face, facing the lower (either way where they cross)
         for hi, lo, c_hi, facing in (((a0, a1), (bb0, bb1), ca, 1), ((bb0, bb1), (a0, a1), cb, -1)):
             if hi[0] > lo[0] + EPS or hi[1] > lo[1] + EPS:
-                kind = "cliff"
+                kind = "climb" if c_hi.climb else "cliff"
                 records.append((axis, at, u0, u1, lo[0], lo[1], hi[0], hi[1], facing, c_hi.wall, kind))
 
     def merged(self, records):
@@ -1573,7 +1587,7 @@ class Translation:
             if not self.walks_in(s, faces[s.room][1]):
                 s.mode = SPAWN_MODES["stand"]
         rooms = []
-        for r in self.rooms:
+        for r in self.rooms:  # (a fight's pool is in it already, first)
             model, collision, water = faces[r.index]
             self.water += water
             r.model, r.collision = model, collision

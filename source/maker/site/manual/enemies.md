@@ -1,8 +1,9 @@
 # Enemies
 
 **Enemies** in the palette are the creatures that fight back. Choose one, click the floor where it waits, and it's
-there. There are 45, from bats and jellies to knights and creatures of the water, each shown as the game draws it.
-Hover over a tile in the palette for what each one does.
+there. There are 94, from bats and jellies to knights and creatures of the water, each shown as its game draws it: 45 of
+Majora's Mask's, and 49 of Ocarina of Time's under a heading of their own (those need your copy of that game). All of
+them do just what they do in their game. Hover over a tile in the palette for what each one does.
 
 ![A bat that swoops](art:enemy:keese) ![A jelly that oozes after you](art:enemy:chuchu)
 ![A biting plant](art:enemy:deku_baba) ![A small biting plant](art:enemy:mini_baba)
@@ -11,8 +12,11 @@ Hover over a tile in the palette for what each one does.
 - The fliers (the bat and the crow) come at Link through the air; the plants stay rooted where you put them and bite
   when he comes near; the jelly creeps after him; the spider hangs on its thread.
 - Swimmers need water: put them in a pool. See [Rooms and the ground](rooms.md).
-- Click an enemy you've put: its bubble says **which** enemy it is, and which **kind** of it where there's more than
-  one (change either there), and **how many**: add a copy beside it, or take one away.
+- A **Skullwalltula** goes on a wall: point at one. A white or a big green **Bubble** flies along a path: drag its
+  numbered stops, as a guard's below.
+- A **Dead Hand** stays in the ground until one of its **hands** has hold of Link: put a few round it.
+- Click an enemy you've put: its bubble says **which** enemy it is, of either game, and which **kind** of it where
+  there's more than one (change either there), and **how many**: add a copy beside it, or take one away.
 
 ## Fighters: enemies you can change
 
@@ -27,7 +31,8 @@ each with its attacks ready. (Ocarina of Time's need your copy of that game.) Cl
 - what it leaves **when it's beaten**.
 
 **Keep it as my own** puts it in the palette with a name, and changing it there changes every one of them. They're the
-maker's own fights with the games' bodies, so one may not fight just as you remember.
+maker's own fights with the games' bodies, so one may not fight just as you remember: for that, take the one in
+**Enemies**.
 
 ### A guard
 

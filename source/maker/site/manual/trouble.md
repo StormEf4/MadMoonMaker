@@ -49,9 +49,9 @@ in the menu's **Your copies of the games** (or press **Use them** there, if your
 
 ## There are violet crystals in the dungeon
 
-Each stands where someone or something of Ocarina of Time's would be (and its walls and songs have others in their place).
-Choose your copy of that game on the player's page
-(or in the maker) and make the game again. See [Models](models.md#ocarina-of-times-too).
+Each stands where someone or something of Ocarina of Time's would be (its walls and songs have others in their place, and
+its creatures and bosses aren't there at all). Choose your copy of that game on the player's page (or in the maker) and
+make the game again. See [Models](models.md#ocarina-of-times-too).
 
 ## The maker says "Getting ready" or "Not ready"
 

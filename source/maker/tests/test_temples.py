@@ -62,17 +62,19 @@ AGAIN = {
     "spirit": {"boulder": 3, "blade_trap": 5}, "shadow": {"blade_trap": 6}, "gerudotraining": {"hookshot_target": 8},
     "dekutree": {"web": 3, "spiked_log": 1}, "bottomwell": {"brown_boulder": 3}, "forest": {"glow": 5},
     "ganons": {"glow": 12, "blade_trap": 4}, "escape": {"rock": 25, "falling_rocks": 8}, "hideout": {"flag": 1}}
-# Whom each is fought with: a fight of the game's own (fights.py), or a boss of the maker's by his look (Ocarina's)
+# Whom each is fought with: a fight of the game's own (fights.py), but for those of Ocarina's who are the maker's (MADE)
+MADE = {"dark_link", "big_octo"}
 BOSSES = {
     "woodfall": ["gekko", "odolwa"], "snowhead": ["wizrobe", "wizrobe", "goht"], "greatbay": ["gekko_jelly", "wart", "gyorg"],
     "stonetower": ["wizrobe", "gomess", "twinmold"], "pirates": ["pirate"] * 3, "ikanacastle": ["wizrobe", "igos"],
-    "secretshrine": ["wizrobe", "wart"], "moon": ["majora"], "dekutree": ["gohma"], "dodongos": ["king_dodongo"],
-    "jabujabu": ["barinade"], "forest": ["phantom_ganon"], "fire": ["flare_dancer", "flare_dancer", "volvagia"],
-    "water": ["morpha"], "shadow": ["dead_hand", "bongo_bongo"], "spirit": ["twinrova"], "ganons": ["ganondorf"],
-    "bottomwell": ["dead_hand"], "escape": ["ganon"]}
+    "secretshrine": ["wizrobe", "wart"], "moon": ["majora"], "dekutree": ["oot_gohma"], "dodongos": ["oot_king_dodongo"],
+    "jabujabu": ["oot_barinade"], "forest": ["oot_phantom_ganon"], "fire": ["oot_volvagia"], "water": ["oot_morpha"],
+    "shadow": ["oot_bongo_bongo"], "spirit": ["oot_twinrova"], "ganons": ["oot_ganondorf"], "escape": ["oot_ganon"]}
 # How much of a big boss's own floor his room has again (Twinmold's desert ends where its dunes are too steep), and how
-# much of that is as high as the game's, but for a step (Goht's ring is banked at its edge)
-FLOORS = {"twinmold": (0.6, 0.85), "goht": (0.98, 0.85)}
+# much of that is as high as the game's, but for a step (Goht's ring is banked at its edge; a few rooms of Ocarina's have
+# a passage at their door too narrow for a room of the maker's, and stones no wider than its cells)
+FLOORS = {"twinmold": (0.6, 0.85), "goht": (0.98, 0.85), "oot_gohma": (0.97, 1), "oot_barinade": (0.98, 0.97),
+          "oot_phantom_ganon": (0.92, 0.93), "oot_morpha": (1, 0.92), "oot_twinrova": (1, 0.96), "oot_ganon": (0.98, 1)}
 
 
 def floor(rows, heights, start=(0, 0)):
@@ -288,7 +290,8 @@ class Walk:
                 if ch != "." and isinstance(r["legend"][ch], dict) and "exit" in r["legend"][ch]}
 
     def step(self, name, a, b):
-        """Whether Link gets from cell a to b, next to it: up a step, down any drop, into water, out where it's low"""
+        """Whether Link gets from cell a to b, next to it: up a step or a side that's climbed, down any drop, into water,
+        out where it's low"""
         g = self.grids[name]
         ca, cb = g.cells[a], g.cells.get(b)
         if cb is None or cb.kind == "pit":
@@ -298,7 +301,7 @@ class Walk:
         z = (max(az0, bz0) + min(az1, bz1)) / 2
         ya = ca.water if ca.water is not None else ca.height(x, z)
         yb = cb.water if cb.water is not None else cb.height(x, z)
-        return yb - ya <= (OUT_OF_WATER if ca.water is not None and cb.water is None else HOP)
+        return cb.climb or yb - ya <= (OUT_OF_WATER if ca.water is not None and cb.water is None else HOP)
 
     def reach(self, name, start, back=False, shut=(), rings=True):
         """The cells Link gets to from one (`back`: gets to it from; `shut`: past none of these; `rings`: the rings of
@@ -432,8 +435,8 @@ class Temples(unittest.TestCase):
         out = set()
         for c in starts:
             out |= w.reach(r, c, back=True)
-        for c in exits:
-            out |= w.reach(r, c, back=True)
+        for c in list(exits) + [w.cell(r, p) for p in puts if p["kind"] == "boss" and "warp" in p.get("reward", {})]:
+            out |= w.reach(r, c, back=True)  # (a big boss's blue warp is a way out of his room)
         trap = sorted(all_ - out - set(exits))
         self.assertEqual(trap, [], f"{a['id']} {scene['name']} {r}: no way back out")
         self.assertTrue(lands <= all_)
@@ -527,8 +530,7 @@ class Temples(unittest.TestCase):
                    for p in r.get("put", []) if p["kind"] == "boss"]
             with self.subTest(temple=id):
                 self.assertEqual(sorted(got), sorted(BOSSES.get(id, [])))
-                if self.GAME == "mm":
-                    self.assertTrue(all(name in fights.FIGHTS for name in got))
+                self.assertLessEqual({name for name in got if name not in fights.FIGHTS}, MADE)
 
     def test_a_big_bosss_room_is_the_games_own(self):
         """Its floor again at the game's own place, and as high, wherever the game has one"""
@@ -540,8 +542,9 @@ class Temples(unittest.TestCase):
             scene, room = next((s, r) for s in a["project"]["scenes"] for r in s["rooms"] if r["name"] == "lair")
             boss = next(p for p in room["put"] if p["kind"] == "boss")
             east, south = boss["pos"][0] - row["at"][0], boss["pos"][2] - row["at"][2]
-            read = next(r for r in T.read_rooms(self.S, self.rt, plan, plan["lair"])
-                        if any(a["actor"] == row["actor"] for a in r["actors"]))
+            reads = T.read_rooms(self.S, self.rt, plan, plan["lair"])
+            read = reads[-1] if self.GAME == "oot" else \
+                next(r for r in reads if any(a["actor"] == row["actor"] for a in r["actors"]))
             ground = lairs.Ground(read, row)
             grid, step = Walk(scene).grids["lair"], 100
             spots = range(-9000, 9001, step)
@@ -572,7 +575,8 @@ class Temples(unittest.TestCase):
                 self.assertEqual(room["cells"], there["cells"])
                 put["reward"] = {"flag": "beaten", "warp": "back"}
                 c = makerkit.check({"format": a["project"]["format"], "name": "Any", "flags": ["beaten"],
-                                    "start": {"scene": "lair", "spawn": 0}, "scenes": [got["scene"]]}, self.rt)
+                                    "start": {"scene": "lair", "spawn": 0}, "scenes": [got["scene"]]}, self.rt,
+                                   oot=Path(self.OOT).read_bytes() if self.OOT else None)
                 self.assertEqual([d["message"] for d in c["diagnostics"] if d["level"] != "info" and
                                   d["code"] not in NEAR], [])
         with self.assertRaises(makerkit.MakerError):

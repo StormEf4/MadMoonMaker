@@ -10,22 +10,28 @@ round one.
            "small" (a small boss),
            "look": the body of fighters.py's it's drawn as in the editor, "size" how big: its actor's own scale over
            that model's in the list (1 unsaid),
-           "actor": its actor, "params": that actor's own, "objects": what its room loads for it, the first its own,
+           "actor": its actor, or "ocarina": Ocarina of Time's (oot_actors.py), by its own code from the maker's ROM of
+           it, "params": that actor's own (`params`), "objects": what its room loads for it, the first its own,
            "cs": its cutscene entry's differences from scenekit.Cutscene's, or a chain of them,
-           "scene": the game's scene it's fought in, whose rules and lights are its room's while it lasts,
+           "scene": the game's scene it's fought in, whose rules and lights are its room's while it lasts (Ocarina's:
+           ootroom.py's name of it),
            "seen": the game's flags for its cutscenes seen (a rematch goes straight to the fight),
            "end": how its fight ends (ENDS), "there": whether it's there as Link comes to the door,
            "giant": whether Link may be a giant at its end,
-           "helpers": what it's fought with: (actor, params, place, turn, object),
+           "helpers": what it's fought with: (actor, params, place, turn, object); Ocarina's own by its name there,
+           with its object unsaid; "after": the same, what's in its room once it's beaten and Link comes back to it,
+           "songs": what of Ocarina's music its code plays (oot_songs.py),
            "own_lights": which of its scene's lights are its room's own instead (a dungeon's: a small boss's room had
            only its dungeon's),
            "sky": whether its fight has the sky and the storm of its scene, which a project's scene must have for them,
+           "open": whether its room has no ceiling, in a dark of its own,
            "variants": its kinds, where the game has more than one: {its name: (what the editor calls it, the "params"
            or the turn about z, "turn", the game tells it by)}, the first the one it is unasked,
            "loses": whether it sends Link away when it beats him (to an exit of its scene), instead of a game over,
            "reach": how far round it its fight goes at least, "tall": how high its room is at least,
            "at": (x, y, z, the floor there, the way it faces): the one place its fight works at (its cameras, its
            attacks and what it calls are at places of its own room's: `Fixed fights` below), none: anywhere,
+           "middle": (x, z): what its "reach" is round, when that isn't where it stands,
            "heart", "warp": where its heart container and its blue warp are at that place,
            "shape": what its room must be there ([(x, z, its floor from, to, or "water")], and what to say),
            "walls": walls its room gets there, from its floor to its top ((x0, z0), (x1, z1), the way it faces: Goht
@@ -33,6 +39,15 @@ round one.
            "desert": its room's floor is dunes, too wide for a room of the maker's: (the steps its heights are to, how
            high it goes before the room ends, how high what stands in the middle is), and "ground": what draws it, the
            room of the game's having none of its own: (its object, its display lists),
+           "climbs": (x, z, how far round it): what stands there has sides Link climbs, as in the game: back up from
+           under a floor that falls, out of lava, out of a pool,
+           "below": how high its room's floors go (a gallery of the game's over its pit isn't in it), "hot": its floors as
+           low as this are lava,
+           "hole": (how far round it, how high): the ground where its room has none, under a floor it brings in itself,
+           "pool": (x0, z0, x1, z1): where its pool's water is, which its boss draws, moves and drains (its scene's
+           first water, and none once it's beaten),
+           "steps": floors it hasn't in the game, (x, how high, z) each: Link gets out of Morpha's pool by them, whose rim
+           only a grown-up reaches,
            "mini": (scale, y): its room is there again, that much smaller and that far up, where the game fights a part
            of it (Link a giant in Twinmold's desert is Link his own size in a desert a tenth as wide),
            "needs": what Link can't beat it without: each a list of what would do (parts/link.py's names,
@@ -64,6 +79,11 @@ def _corners(line, out):
             walls.append((a, b, (nx / size, nz / size)))
     return walls
 
+
+# The tiles of Ganondorf's floor, as his room has them round its pillar (they fall as he strikes it), and what draws them
+TILES = [("Bg_Ganon_Otyuka", 0x23, (0, -1000, 0), (0, 0, 0))]
+TILES += [("Bg_Ganon_Otyuka", 0, (x, 0, z), (0, 0, 0)) for x in range(-420, 421, 120) for z in range(-420, 421, 120)
+          if 60 < max(abs(x), abs(z)) and min(abs(x), abs(z)) < 300]
 
 FIGHTS = {
     "odolwa": {
@@ -175,12 +195,96 @@ FIGHTS = {
         "variants": {"orange": ("In orange", {"turn": 0}), "lavender": ("In lavender", {"turn": 1}),
                      "green": ("In green", {"turn": 2})},
         "reach": 210, "tall": 250},
+    # Ocarina of Time's
+    "oot_gohma": {
+        "name": "Gohma", "group": "boss", "look": "gohma",
+        "about": "The parasitic armored arachnid of the Great Deku Tree: she hangs from her ceiling and lays eggs. Shoot "
+                 "her eye while it's red, then strike it.",
+        "ocarina": "Boss_Goma", "scene": "deku_tree_boss", "songs": ["boss"], "end": "warp", "there": True,
+        "reach": 450, "tall": 400, "at": (-160, -280, -371, -640, 0), "heart": (141, -640, -84), "warp": (0, -640, 0),
+        "helps": ["bow"]},
+    "oot_king_dodongo": {
+        "name": "King Dodongo", "group": "boss", "look": "king_dodongo",
+        "about": "The infernal dinosaur of Dodongo's Cavern: he rolls round his pit of lava. Throw a bomb into his mouth "
+                 "as he breathes in.",
+        "ocarina": "Boss_Dodongo", "scene": "dodongos_cavern_boss", "songs": ["dinosaur_boss"], "end": "warp",
+        "after": [("Bg_Breakwall", 0x6000, (-890, -1523, -3304), (0, 0, 0))],  # (the lava, hard: as he's beaten he does)
+        "there": True, "reach": 500, "tall": 500, "at": (-1386, -1504, -3339, -1504, 0), "middle": (-890, -3304),
+        "below": -800, "hot": -1515,
+        "heart": (-690, -1524, -3304), "warp": (-890, -1524, -3304), "needs": [["bombs"]]},
+    "oot_barinade": {
+        "name": "Barinade", "group": "boss", "look": "barinade",
+        "about": "The bio-electric anemone in Jabu-Jabu's Belly: cut it loose from the ceiling, then stun it through its "
+                 "ring of jellyfish.",
+        "ocarina": "Boss_Va", "scene": "jabu_jabu_boss", "songs": ["boss"], "end": "warp", "there": True,
+        "reach": 500, "tall": 400, "at": (10, 0, -220, 0, 0), "heart": (170, 0, -220), "warp": (10, 0, -220),
+        "needs": [["zora_mask"]]},
+    "oot_phantom_ganon": {
+        "name": "Phantom Ganon", "group": "boss", "look": "phantom_ganon",
+        "about": "The evil spirit from beyond, on his horse, in the paintings of the Forest Temple: shoot him as he rides "
+                 "out of one, then strike his balls of light back at him.",
+        "ocarina": "Boss_Ganondrof", "scene": "forest_temple_boss", "songs": ["boss"], "end": "warp", "there": True,
+        "reach": 400, "tall": 700, "at": (15, 606, -3321, -33, 0), "heart": (214, -33, -3315), "warp": (14, -33, -3315),
+        "needs": [["bow"], ["hookshot", "bow"]]},
+    "oot_volvagia": {
+        "name": "Volvagia", "group": "boss", "look": "volvagia",
+        "about": "The subterranean lava dragon of the Fire Temple: he comes up from the holes of his island. Strike his "
+                 "head as it's out, as a Goron.",
+        "ocarina": "Boss_Fd", "scene": "fire_temple_boss", "songs": ["dinosaur_boss"], "end": "warp", "there": True,
+        "reach": 400, "tall": 900, "at": (-2, 90, 11, 90, 0), "hot": -90, "climbs": (0, 0, 480), "heart": (0, 100, 200),
+        "warp": (0, 100, 0),
+        "needs": [["goron_mask"]]},
+    "oot_morpha": {
+        "name": "Morpha", "group": "boss", "look": "morpha",
+        "about": "The giant aquatic amoeba of the Water Temple: its core swims in arms of water. Pull it out with the "
+                 "Hookshot, and strike it.",
+        "ocarina": "Boss_Mo", "scene": "water_temple_boss", "songs": ["boss"], "end": "warp", "there": True,
+        "reach": 600, "tall": 600, "at": (20, -280, 14, -280, 0), "pool": (-680, -680, 680, 680),
+        "steps": [(480, -48, 0), (-480, -48, 0), (0, -48, 480), (0, -48, -480)], "climbs": (0, 0, 280),
+        "heart": (-200, -280, 0),
+        "warp": (0, -280, 0),
+        "needs": [["hookshot"]]},
+    "oot_twinrova": {
+        "name": "Twinrova", "group": "boss", "look": "twinrova",
+        "about": "The sorceress sisters of the Spirit Temple, one of fire and one of ice: turn each one's magic on the "
+                 "other with the Mirror Shield.",
+        "ocarina": "Boss_Tw", "scene": "spirit_temple_boss", "songs": ["boss", "kotake_koume"], "end": "warp",
+        "there": True, "reach": 600, "tall": 800, "at": (-10, 529, 0, 240, 315), "climbs": (0, 0, 370),
+        "heart": (-600, 230, 0), "warp": (600, 230, 0), "needs": [["mirror_shield"]]},
+    "oot_bongo_bongo": {
+        "name": "Bongo Bongo", "group": "boss", "look": "bongo_bongo",
+        "about": "The phantom shadow beast of the Shadow Temple, over a drum as wide as his room: shoot his hands, then "
+                 "his eye, which only the Lens of Truth shows.",
+        "ocarina": "Boss_Sst", "scene": "shadow_temple_boss", "songs": ["boss"], "end": "warp", "there": True,
+        "reach": 500, "tall": 700, "at": (-50, 1358, 7, -100, 0), "below": 1000, "hole": (700, -100),
+        "heart": (-50, 0, -200), "warp": (-50, 0, 0),
+        "helps": ["bow", "lens"]},
+    "oot_ganondorf": {
+        "name": "Ganondorf", "group": "boss", "look": "ganondorf",
+        "about": "The Great King of Evil, at the top of his tower: strike his ball of light back at him, then stun him "
+                 "with a light arrow, over tiles that fall.",
+        "ocarina": "Boss_Ganon", "scene": "ganondorf_boss", "songs": ["ganondorf"], "end": "leave", "there": True,
+        "helpers": TILES, "after": TILES, "climbs": (0, 0, 120),
+        "reach": 480, "tall": 480, "at": (-5, 0, 2, 0, 0), "heart": (0, 0, 120), "warp": (0, 0, 0),
+        "needs": [["bow", "light"], ["light_arrow", "light"]]},
+    "oot_ganon": {
+        "name": "Ganon", "group": "boss", "look": "ganon",
+        "about": "The last of the King of Evil, by night in the ruins of his castle: stun him with a light arrow, and "
+                 "strike his tail.",
+        "ocarina": "Boss_Ganon2", "scene": "ganon_boss", "songs": ["ganon"], "end": "leave", "there": True, "open": True,
+        "reach": 1000, "tall": 900, "at": (-263, 1086, -216, 1086, 0), "heart": (-280, 1086, 0),
+        "warp": (-280, 1086, -220), "helps": ["bow", "light_arrow"]},
 }
 
 
 def fixed(fight):
     """Whether a fight (its row) works at one place only"""
     return "at" in fight
+
+
+def params(fight):
+    """A fight's actor's params: none said, 0 (Ocarina's: -1, as every room of that game's says its boss)"""
+    return fight.get("params", 0 if "actor" in fight else 0xFFFF)
 
 
 def chain(fight):

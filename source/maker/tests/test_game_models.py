@@ -2,10 +2,10 @@
 The game's models as things and people (maker/README.md, "The game's models"; makerkit/parts/models.py, models.py,
 gfxread.py). With the runtime's manifest (MAKER_RUNTIME, or maker/out/runtime.json): every model has what the picker
 shows and what the runtime needs, a room's things and people can be any of them with every setting, and what's wrong is
-said by its key; the editor's own tables (the enemies' words and models, src/people/words.js and src/models/stand.js)
-name what makerkit and the manifest have. With your ROM too (MAKER_ROM: Majora's Mask US 1.0): one model in eight, and
-every one the editor's tables name, read as the editor draws it: triangles, textures of their size, inside its box; and
-every one there is, with Ocarina of Time's too (MOD_OOT_ROM), has each picture its lists read given to it.
+said by its key; the editor's own tables (the enemies' words and models, src/people/enemies.js, src/models/stand.js and
+ocarina.js) name what makerkit and the manifest have. With your ROM too (MAKER_ROM: Majora's Mask US 1.0): one model in
+eight, and every one the editor's tables name, read as the editor draws it: triangles, textures of their size, inside its
+box; and every one there is, with Ocarina of Time's too (MOD_OOT_ROM), has each picture its lists read given to it.
 
     python3 -m unittest discover -s maker/tests      (from the kit's root; standard library only)
 """
@@ -21,11 +21,12 @@ from types import SimpleNamespace
 MAKER = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(MAKER))
 
-from makerkit import gfxread, models, oot, preview  # noqa: E402
+from makerkit import gfxread, models, oot, oot_actors, preview  # noqa: E402
 from makerkit.parts import models as packed  # noqa: E402
 from makerkit.parts.puzzles import ENEMIES  # noqa: E402
 from makerkit.project import check  # noqa: E402
 from makerkit.runtime import Runtime  # noqa: E402
+from makerkit.temple import ON_WALLS  # noqa: E402
 
 MANIFEST = Path(os.environ.get("MAKER_RUNTIME", MAKER / "out" / "runtime.json"))
 EDITOR = MAKER / "web/editor/src"
@@ -101,11 +102,19 @@ class Models(unittest.TestCase):
             self.assertTrue(got and got[0][0].endswith("/" + key), (bad, got))
 
     def test_the_editors_enemies(self):
-        words = (EDITOR / "people/words.js").read_text()
-        words = words[words.index("export const ENEMIES = {"):words.index("export const enemyWords")]
+        text = (EDITOR / "people/enemies.js").read_text()
+        words = text[text.index("export const ENEMIES = {"):text.index("export const ON_WALL")]
         said = {k: re.findall(r'\["(\w+)", "', v) for k, v in re.findall(r"\n  (\w+): \{ name(.*?)\]\] \}", words, re.S)}
         self.assertEqual(said, {k: list(e[2]) for k, e in ENEMIES.items()})
-        stand = js_table("models/stand.js", "ENEMY_MODELS")
+        # Those that live in water, cling to a wall or go along a path, as makerkit has them
+        lives = {w: {k for k, v in re.findall(r"\n  (\w+): \{ name(.*?)\]\] \}", words, re.S) if f"{w}: true" in v}
+                 for w in ("water", "wall")}
+        self.assertLessEqual(set(oot_actors.SWIMS), lives["water"])
+        self.assertEqual(lives["wall"], {k for k in ON_WALLS if k in ENEMIES})
+        along = re.search(r"const ALONG = \{(.*?)\};", text)[1]
+        self.assertEqual({(k, v) for k, vs in re.findall(r"(\w+): \[(.*?)\]", along) for v in re.findall(r'"(\w+)"', vs)},
+                         set(oot_actors.PATHS))
+        stand = {**js_table("models/stand.js", "ENEMY_MODELS"), **js_table("models/ocarina.js", "OCARINA")}
         self.assertEqual(set(stand), set(ENEMIES))
 
     def test_the_editors_models_are_the_runtimes(self):

@@ -3,6 +3,7 @@
 // rectangle, a fill, a row or a column added or taken away at an edge, everything placed by cell kept where it is),
 // and the defaults of a piece, a thing and a spawn dropped on a cell. makerkit/rooms.py's notes are the vocabulary.
 import { modelName } from "../models/catalog.js";
+import { enemyWords } from "../people/enemies.js";
 
 
 export const DIRS = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };  // [column, row] steps toward where it rises
@@ -498,7 +499,7 @@ export function thingWords(t) {
   const bits = [typeof t.name === "string" && t.name ? `${t.name} (${words(kind)})` : words(kind)];
   if (kind === "chest" && t.item) bits.push(String(t.item).replace(/^GI_/, "").toLowerCase().replace(/_/g, " "));
   if ((kind === "pickup" || kind === "item") && t.item !== undefined) bits.push(words(t.item));
-  if (kind === "enemy" && t.enemy) bits.push(words(t.enemy));
+  if (kind === "enemy" && t.enemy) bits.push(enemyWords(t));
   if (kind === "creature" && typeof t.creature === "string") bits.push(words(t.creature));
   if (kind === "switch" && t.flag !== undefined) bits.push("switch flag " + t.flag);
   if (kind === "thing" && t.model) bits.push(modelName(t.model));

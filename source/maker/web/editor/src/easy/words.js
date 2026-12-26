@@ -2,6 +2,7 @@
 // maker gave (a room's, a dungeon's title, an item's) is shown as a name: "room2" as "Room 2", "old_hall" as "Old hall".
 import { creatureName, gameFight } from "../boss/fighters.js";
 import { modelName } from "../models/catalog.js";
+import { ENEMIES } from "../people/enemies.js";
 import { SWITCH_WORDS } from "../people/words.js";
 import { propNoun } from "../props/words.js";
 import { isGate, isPlatform } from "../rooms/movers.js";
@@ -72,7 +73,8 @@ export function thingWords(t, project) {
   if (o.kind === "creature") return "the " + creatureName(o);
   if (o.kind === "boss" && gameFight(o)) return bossName(gameFight(o));
   if (o.kind === "prop") return "the " + propNoun(o);
-  if (o.kind === "enemy" && typeof o.enemy === "string") return "the " + pretty(o.enemy).toLowerCase();
+  if (o.kind === "enemy" && typeof o.enemy === "string")
+    return "the " + (ENEMIES[o.enemy] ? ENEMIES[o.enemy].name : pretty(o.enemy));
   if (o.kind === "item") {
     const it = arr(project && project.items).find((x) => x && (x.id === o.item || x.name === o.item));
     if (it && it.name) return "the " + it.name;

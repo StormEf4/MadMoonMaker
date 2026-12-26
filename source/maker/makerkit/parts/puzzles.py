@@ -54,7 +54,10 @@ manifest, read from the game's own headers; "flag" a switch flag of the scene, a
                                                                                        in any form, a medium or large
                                                                                        one only with a Zora's or a
                                                                                        Goron's strength
-  {"kind": "enemy", "enemy": "keese", "variant": "normal"}                             an enemy (ENEMIES below)
+  {"kind": "enemy", "enemy": "keese", "variant": "normal"}                             an enemy (ENEMIES below); one of
+                                                                                       Ocarina's that flies along a path
+                                                                                       (oot_actors.PATHS) has a "path"
+                                                                                       (rooms.py), round and round
   {"kind": "pickup", "item": "rupee_red", "flag": n}                                   a pickup (En_Item00) on the floor
 Small keys and the boss key, the game's own, only in a room of the project's scenes: a chest's "GI_KEY_SMALL" or
 "GI_KEY_BOSS" ("size": "ornate", the game's boss key chest, if it likes), a pickup's "small_key" (its "flag" keeps it
@@ -70,9 +73,11 @@ the game's En_Box can't hold one (its item is a get-item of the game's in 7 bits
 get-item row for a mod item). Every other key is En_Box's, read the same, with the same rules.
 """
 
+import math
 import struct
 
 from ..base import MakerError, at, guard, need, warn
+from .. import oot_actors
 from . import items as items_part
 
 FRAMES_A_SECOND = 20  # The game's update rate (R_UPDATE_RATE 3: 60 / 3)
@@ -150,6 +155,8 @@ ENEMIES = {
     "desbreko": ("ACTOR_EN_PR", "OBJECT_PR", {"normal": 0x0F00}),
     "dexihand": ("ACTOR_EN_WDHAND", "OBJECT_WDHAND", {"normal": 0x1932}),
     "lily_pad": ("ACTOR_EN_RAF", "OBJECT_RAF", {"normal": 0x0F7F}),
+    # Ocarina of Time's own, by that game's code (oot_actors.py: its actor there, its object the project's)
+    **{name: (actor, None, variants) for name, (actor, variants) in oot_actors.ENEMIES.items()},
 }
 
 # Obj_Switch (z_obj_switch.h): params (flag << 8) | (subtype << 4) | type. (Its crystal that can be locked on is never
@@ -182,6 +189,7 @@ def prepare(ctx):
         ctx.kinds[kind] = put
     ctx.puzzles_enemies = {}  # (scene, room index) -> enemies put there (for an event's "cleared")
     ctx.puzzles_cleared = []  # (scene, room index, where, its path) of each event or chest asking for a room's clear
+    ctx.puzzles_waiting = []  # (scene, room index, where, its path, who it waits for: oot_actors.WAITS_FOR)
 
 
 def finish(ctx):
@@ -190,6 +198,11 @@ def finish(ctx):
             with at(path=path):
                 warn(f"{where}: it waits for room {room} of scene {scene!r} to be cleared, and no enemy is put there "
                      "(the game clears a room as its last enemy is beaten: with none, never)", code="clear-no-enemy")
+    for scene, room, where, path, other in ctx.puzzles_waiting:
+        if other not in ctx.puzzles_enemies[scene, room]:
+            with at(path=path):
+                warn(f"{where}: it stays in the ground until a hand of its ({other!r}) has hold of Link, and there's none "
+                     f"in room {room} of scene {scene!r}", code="no-hands")
 
 
 # ------------------------------------------------------------------------------------------------------------- helpers
@@ -527,6 +540,52 @@ def put_block(ctx, item, where):
     return ctx.runtime.actor("ACTOR_OBJ_OSHIHIKI"), params, ctx.runtime.object("GAMEPLAY_DANGEON_KEEP")
 
 
+def begins(room, item, name, variant):
+    """How far over its spot one of Ocarina's begins: as high as that game has it, where it's put on the floor"""
+    x, y, z = item["pos"]
+    floor = None if room is None else room.floor_at(x, z)
+    if floor is None or abs(y - floor) >= 1:
+        return 0
+    under = oot_actors.HANGS.get(name, oot_actors.HANGS.get((name, variant)))
+    over = min(room.top - floor, oot_actors.UNDER_THE_SKY) if not room.ceiling else room.top - floor
+    if under is not None:
+        return max(1, over - under)
+    return min(oot_actors.UP.get(name, oot_actors.UP.get((name, variant), 0)), max(0, over - 40))
+
+
+def rise(room, item):
+    """The same for a picture of its room (preview.py): an enemy put there, whichever it is"""
+    name = item.get("enemy")
+    return begins(room, item, name, item.get("variant")) if isinstance(name, str) and name in oot_actors.ENEMIES else 0
+
+
+TO_AND_FRO = 240  # How far one that flies along a path, and was given none, goes the way it looks (less at a wall)
+
+
+def flight(ctx, item, name, variant, where):
+    """The params' bits of the path one goes along"""
+    way = oot_actors.PATHS.get((name, variant))
+    if way is None:
+        need(item.get("path") is None, f"{where}: this enemy doesn't go along a path", "path", "no-path")
+        return 0
+    need(ctx.room is not None, f"{where}: one that goes along a path is put only in a room of the project's own scenes",
+         "path", "maker-scene-only")
+    points, (at_, most, up) = item.get("path"), way
+    (x, y, z), yaw = item["pos"], item.get("yaw", 0)
+    if points is None:
+        spots = [(round(x + far * math.sin(math.radians(yaw + turn))), round(z + far * math.cos(math.radians(yaw + turn))))
+                 for turn in (0, 180, 90, 270) for far in (TO_AND_FRO, TO_AND_FRO // 2)]
+        to = next((s for s in spots if ctx.room.floor_at(*s) is not None), spots[0])
+        points = [(round(x), round(y), round(z)), (to[0], round(y), to[1])]
+    else:
+        floor = ctx.room.floor_at(x, z)
+        points = [points[0]] + [(a, b + (0 if floor is None else round(y - floor)), c) for a, b, c in points[1:]]
+    n = ctx.scene.path_number([(a, b + up, c) for a, b, c in points], where)
+    need(n <= most, f"{where}: its path is number {n} of the scene's, and it knows only the first {most + 1}: put it "
+                    "before the scene's other things that go along one", "path", "too-many-paths")
+    return n << at_
+
+
 def put_enemy(ctx, item, where):
     rt = ctx.runtime
     name = item.get("enemy")
@@ -535,6 +594,21 @@ def put_enemy(ctx, item, where):
     variant = choice(item, "variant", variants, next(iter(variants)), where)
     if ctx.room is not None:
         ctx.puzzles_enemies.setdefault((ctx.scene.name, ctx.room.index), []).append(name)
+    if obj is None:  # (one of Ocarina of Time's own, by its own code)
+        actor, (obj, *more) = ctx.objects.creature(actor, f"{where}'s enemy", "enemy")
+        if name in oot_actors.SWIMS and ctx.room is not None:
+            x, y, z = item["pos"]
+            cell = ctx.room.grid.cells.get(ctx.room.grid.find(x, z))
+            if cell is None or cell.water is None or cell.water <= y:
+                warn(f"{where}: it lives in water, and there's none where it is: it's gone as Link comes in", "pos",
+                     "no-water")
+        if name in oot_actors.WAITS_FOR and ctx.room is not None:
+            ctx.puzzles_waiting.append((ctx.scene.name, ctx.room.index, where, _path(), oot_actors.WAITS_FOR[name]))
+        entry = {"objects": more, "up": begins(ctx.room, item, name, variant)}
+        if name in oot_actors.WAITS:
+            entry["plain"] = {"z": oot_actors.WAITS[name]}
+        return rt.actor(actor), variants[variant] | flight(ctx, item, name, variant, where), rt.object(obj), entry
+    need(item.get("path") is None, f"{where}: this enemy doesn't go along a path", "path", "no-path")
     return rt.actor(actor), value(ctx, variants[variant], where), rt.object(obj)
 
 

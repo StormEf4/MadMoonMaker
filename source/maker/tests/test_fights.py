@@ -2,7 +2,8 @@
 The game's own fights (maker/README.md, "The boss"; makerkit/fights.py, moved.py, parts/boss.py's put_fight): each of
 the list is the game's by the runtime's names, and written into a room of a project; a fight of a set place has its
 scene written moved over, everything in it with it; and what a check says of a room, a scene and a Link that don't suit
-one. With a runtime's manifest (MAKER_RUNTIME, or maker/out/runtime.json). How each is fought is played: maker/test.sh.
+one. With a runtime's manifest (MAKER_RUNTIME, or maker/out/runtime.json), and with your Ocarina ROM (MOD_OOT_ROM: US
+1.0) that game's own bosses too. How each is fought is played: maker/test.sh.
 
     python3 -m unittest discover -s maker/tests      (from the kit's root; standard library only)
 """
@@ -20,10 +21,14 @@ MAKER = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(MAKER))
 
 import makerkit  # noqa: E402
-from makerkit import fighters, fights, moved, rooms, schema  # noqa: E402
+from makerkit import fighters, fights, moved, oot_actors, ootroom, rooms, schema  # noqa: E402
 from makerkit.parts import boss, link  # noqa: E402
 
+OOT = Path(os.environ.get("MOD_OOT_ROM") or "-")
+OOT = OOT.read_bytes() if OOT.exists() else None
 FIGHTS = fights.FIGHTS
+OURS = {name: row for name, row in FIGHTS.items() if "actor" in row}  # (Majora's Mask's)
+WITH = FIGHTS if OOT else OURS  # (what can be written here)
 
 
 def runtime():
@@ -54,11 +59,16 @@ def project(*scenes, **more):
 
 
 def room_of(name):
-    """A plain room big enough for a fight, it in the middle"""
+    """A plain room big enough for a fight, it in the middle (of a pool, when it lives in one)"""
     row = FIGHTS[name]
     cell = 100 if row["reach"] < 2000 else 400
     side = 2 * math.ceil(row["reach"] * (1.1 if cell == 100 else 1.3) / cell) + 1
-    return arena(side=side, cell=cell, height=row["tall"] + 50, put=[fight(name, (side // 2, side // 2))])
+    room = arena(side=side, cell=cell, height=row["tall"] + 50, put=[fight(name, (side // 2, side // 2))])
+    if "pool" in row:
+        wet = range(side // 2 - 2, side // 2 + 3)
+        room["legend"]["p"] = {"floor": -100, "water": -10}
+        room["cells"] = ["".join("p" if x in wet and z in wet else "a" for x in range(side)) for z in range(side)]
+    return room
 
 
 class OnItsOwn(unittest.TestCase):
@@ -66,7 +76,8 @@ class OnItsOwn(unittest.TestCase):
 
     def test_a_row_says_all_it_must(self):
         for name, row in FIGHTS.items():
-            for key in ("name", "about", "group", "look", "actor", "objects", "end", "reach", "tall"):
+            for key in ("name", "about", "group", "look", "end", "reach", "tall",
+                        *(("actor", "objects") if name in OURS else ("ocarina", "scene", "songs", "at"))):
                 self.assertIn(key, row, name)
             self.assertIn(row["look"], fighters.FIGHTERS, name)
             self.assertIn(row["group"], fights.GROUPS, name)
@@ -76,6 +87,15 @@ class OnItsOwn(unittest.TestCase):
             would_do = set(link.THING) | {"mirror_shield", "fire", "ice", "light"}
             self.assertLessEqual({n for some in row.get("needs", ()) for n in some}, would_do, name)
             self.assertLessEqual(set(row.get("helps", ())), set(link.THING), name)
+
+    def test_ocarinas_are_in_its_lists(self):
+        for name, row in FIGHTS.items():
+            if name in OURS:
+                continue
+            self.assertTrue(name.startswith("oot_"), name)
+            for actor in (row["ocarina"], *(h[0] for key in ("helpers", "after") for h in row.get(key, ()))):
+                self.assertIn(actor, oot_actors.catalog()["actors"], name)
+            self.assertIn(row["scene"], ootroom.DUNGEONS, name)
 
     def test_a_ring_of_walls_goes_all_the_way_round(self):
         # (each wall ends where another begins, but for the four straight sides, and each faces the ring)
@@ -135,7 +155,7 @@ class Written(unittest.TestCase):
         self.rt = runtime()
 
     def check(self, p):
-        got = makerkit.check(p, self.rt)
+        got = makerkit.check(p, self.rt, oot=OOT)
         said = [(d["level"], d["code"], d["path"]) for d in got["diagnostics"] if not d["code"].startswith("meter")]
         return got["context"], said
 
@@ -150,7 +170,7 @@ class Written(unittest.TestCase):
         return out
 
     def test_each_is_the_runtimes(self):
-        for name, row in FIGHTS.items():
+        for name, row in OURS.items():
             self.rt.actor(row["actor"])
             for o in row["objects"]:
                 self.rt.object(o)
@@ -164,16 +184,17 @@ class Written(unittest.TestCase):
                 self.assertIn("scene", row, name)
 
     def test_each_is_written_where_the_game_has_it(self):
-        for name, row in FIGHTS.items():
+        for name, row in WITH.items():
             p = project([room_of(name)])
             self.assertEqual(schema.validate(p), [], name)
             ctx, said = self.check(p)
             self.assertEqual([s for s in said if s[0] == "error"], [], name)
             rec = self.record(ctx)
-            self.assertEqual(rec["actor"], self.rt.actor(row["actor"]), name)
+            self.assertEqual(rec["actor"], self.rt.actor(row.get("actor", "ACTOR_MAKER_OCARINA_0")), name)
             if "variants" not in row:
-                self.assertEqual(rec["params"], row.get("params", 0), name)
-            self.assertEqual(rec["helpers"], len(row.get("helpers", ())) + (4 if "stands" in row else 0), name)
+                self.assertEqual(rec["params"], fights.params(row), name)
+            things = {(h[0], h[2]) for key in ("helpers", "after") for h in row.get(key, ())}
+            self.assertEqual(rec["helpers"], len(things) + (4 if "stands" in row else 0), name)
             keeper, = [place for place in ctx.scenes["s0"].rooms[0].places if place.actor == "ACTOR_BOSS_MAKER_GAME"]
             self.assertEqual(len(keeper.cs), len(fights.chain(row)), name)
             if fights.fixed(row):
@@ -258,6 +279,9 @@ class Written(unittest.TestCase):
         self.assertEqual(codes(project([dict(room_of("odolwa"), height=400)])), {"fight-low"})
         self.assertEqual(codes(project([arena(put=[fight("odolwa")])])), {"fight-narrow"})
         self.assertEqual(codes(project([room_of("gyorg")])), {"fight-shape"})
+        if OOT:
+            dry = dict(room_of("oot_morpha"), cells=["a" * 15] * 15)
+            self.assertIn("fight-pool", codes(project([dry])))
         self.assertEqual(codes(project([room_of("twinmold")])), {"fight-sky"})
         self.assertEqual(codes(project({"rooms": [room_of("twinmold")], "kind": "normal", "outdoor": True})), set())
 

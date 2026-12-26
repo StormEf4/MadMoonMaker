@@ -1279,7 +1279,7 @@ def switch_callers(decomp):
     by_dir = {f"ovl_{name}": actor for actor, (_, name, _) in actors(decomp).items()}
     out = set()
     for c in sorted((Path(decomp) / "src/overlays/actors").glob("*/z_*.c")):
-        if c.parent.name in by_dir and re.search(r"Flags_(?:Get|Set|Unset)Switch\b", c.read_text()):
+        if c.parent.name in by_dir and re.search(r"\bFlags_(?:Get|Set|Unset)Switch\b", c.read_text()):
             out.add(by_dir[c.parent.name])
     return out
 

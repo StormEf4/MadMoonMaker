@@ -75,7 +75,7 @@ class Meter:
     def __init__(self, ctx):
         self.ctx = ctx
         m = ctx.runtime.m
-        self.sizes = m.get("actor_sizes")
+        self.sizes = m.get("actor_sizes") and {**m["actor_sizes"], **ctx.objects.actor_sizes()}
         self.objects = {**(m.get("object_sizes") or {}), **ctx.objects.sizes()}
         self.mem = m.get("memory")
         self.v = ctx.runtime.values

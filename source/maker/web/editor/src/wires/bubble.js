@@ -19,7 +19,9 @@ import { toast } from "../ui/index.js";
 import { inspectorFor } from "../views.js";
 import { FormContext } from "../forms/index.js";
 import { formContext } from "../app/formview.js";
-import { DROPS, ENEMIES, PICKUPS, gameItems, giWords, textOf, wordsOf } from "../people/words.js";
+import { ENEMIES, ENEMY_GAMES, goesAlong, ofOcarina } from "../people/enemies.js";
+import { enemyAs } from "../people/foes.js";
+import { DROPS, PICKUPS, gameItems, giWords, textOf, wordsOf } from "../people/words.js";
 import * as act from "../map/actions.js";
 import { COMMON_CHEST, FEW_CHEST, itemArt } from "./art.js";
 import { modelArt } from "../models/catalog.js";
@@ -34,7 +36,7 @@ import { hasPath, isGrid, nearestWall, pathOf, pointAt } from "../rooms/spots.js
 import { arr, causeWords, causesFor, doorName, keyOf, linkWords, obj, partName, ruleWords, whereWords } from "./model.js";
 import { connect, cut, cutWait, deletePart, freeSwitch, spotIn } from "./connect.js";
 import { FightBody } from "./fight-body.js";
-import { GateBody, HappensRow, MotionRow, PathRow, PlatformBody } from "./mover-body.js";
+import { GateBody, HappensRow, MotionRow, PathRow, PlatformBody, Words } from "./mover-body.js";
 import { wires } from "./state.js";
 import { clearSpot, roomBox } from "./overlay.js";
 
@@ -295,8 +297,15 @@ function SwitchBody({ m, si, ri, ptr, t, end }) {
 }
 
 function EnemyBody({ m, si, ri, ptr, t }) {
-  const set = setter(ptr);
-  const e = ENEMIES[t.enemy] || null;
+  const e = ENEMIES[t.enemy] || null, own = ofOcarina(t.enemy) ? "oot" : "mm";
+  const [game, setGame] = useState(own);  // (whose are shown to choose from)
+  useLayoutEffect(() => setGame(own), [ptr, own]);
+  const change = (enemy, variant, label) => {
+    const next = enemyAs(store.get(`/scenes/${si}/rooms/${ri}`), store.get(ptr), enemy, variant);
+    if (typeof next === "string") return toast(next, { kind: "bad" });
+    store.set(ptr, next, label);
+    return sfx("pick");
+  };
   const list = arr(obj(arr(m.scene.rooms)[ri]).put).map((x, k) => ({ x, k })).filter(({ x }) => x && x.kind ===
     "enemy" && x.enemy === t.enemy);
   const roomPtr = `/scenes/${si}/rooms/${ri}`;
@@ -305,6 +314,7 @@ function EnemyBody({ m, si, ri, ptr, t }) {
     const v = { ...t };
     delete v.cell;
     delete v.pos;
+    delete v.path;
     const near = m.ends.get(ptr) && m.ends.get(ptr).spot;
     const p = m.plans[ri];
     if (p && p.boxed && near) {
@@ -322,16 +332,18 @@ function EnemyBody({ m, si, ri, ptr, t }) {
   };
   return html`
     <${Row} label="Which">
+      <${Words} label="whose enemies" options=${ENEMY_GAMES} value=${game} onPick=${setGame} />
       <div class="wb-many"><${Choice} label="which enemy" cols=${4} size=${40} value=${t.enemy} options=${
-        Object.entries(ENEMIES).map(
+        Object.entries(ENEMIES).filter(([id]) => ofOcarina(id) === (game === "oot")).map(
         ([id, x]) => ({ id, art: "enemy:" + id, label: x.name, tip: `${x.name}: ${x.about}` }))}
-        onPick=${(v) => set({ enemy: v, variant: undefined }, "make it a " + ENEMIES[v].name)} /></div>
+        onPick=${(v) => change(v, undefined, "make it a " + ENEMIES[v].name)} /></div>
       <div class="wb-holds"><b>${e ? e.name : "An enemy"}</b></div>
       ${e && e.variants.length > 1 ? html`<div class="wb-words">${e.variants.map(([id, w, about]) => html`<button
         type="button" key=${id} class=${"wb-word" + ((t.variant || e.variants[0][0]) === id ? " on" : "")}
-        title=${about} onClick=${() => set({ variant: id === e.variants[0][0] ? undefined : id },
-        "make it " + w.toLowerCase())}>${w}</button>`)}</div>` : null}
+        title=${about} onClick=${() => change(t.enemy, id, "make it " + w.toLowerCase())}>${w}</button>`)}</div>` : null}
     <//>
+    ${goesAlong(t) && hasPath(t) ? html`<${PathRow} si=${si} ri=${ri} ptr=${ptr} t=${t} set=${setter(ptr)} Row=${Row}
+      Choice=${Choice} flies />` : null}
     <${Row} label="How many here">
       <div class="wb-count"><button type="button" class="wb-btn" disabled=${list.length <= 1} onClick=${fewer}
         title="Take one away" aria-label="one fewer">−</button><b data-count>${list.length}</b><button type="button"

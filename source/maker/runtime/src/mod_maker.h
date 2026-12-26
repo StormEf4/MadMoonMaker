@@ -59,7 +59,8 @@ struct ModBossFlag;
 // each scene. They're rows of zeros after the table's end (src/dmadata/dmadata.c's padding, made longer by the core
 // part, maker/runtime/parts/core.py), never read while they're empty: DmaMgr reads the table up to its first row
 // whose vromEnd is 0. makerkit writes a project's rows there, from the end's row on, and the end after them
-#define MOD_MAKER_FILE_ROWS (MOD_MAKER_SCENES * (1 + MOD_MAKER_ROOMS) + MOD_MAKER_OBJECTS + 1) // (1: its songs')
+#define MOD_MAKER_FILE_ROWS (MOD_MAKER_SCENES * (1 + MOD_MAKER_ROOMS) + MOD_MAKER_OBJECTS + 2)
+// (2: its songs', and its creatures of Ocarina's)
 // The objects of a project's own (OBJECT_MAKER_0 on, lines of the game's object table after the kit's, empty in the
 // runtime): each one of Ocarina of Time's models, a file the shared game has as zeros (a hole) and the player's own
 // Ocarina ROM fills (the kit's fill, tools/fillkit.py). ModMaker_ReadHeader gives a line its file only once its hole is
@@ -113,6 +114,7 @@ typedef enum ModMakerTableId {
     /* 20 */ MOD_MAKER_TABLE_FIGHTS,    // The game's own fights (Boss_Maker_Game)
     /* 21 */ MOD_MAKER_TABLE_HELPERS,   // What each is fought with: actors of the game's beside its boss
     /* 22 */ MOD_MAKER_TABLE_START,     // What Link begins with (ModMakerStartRec): one record, or none
+    /* 23 */ MOD_MAKER_TABLE_OCARINA,   // Ocarina of Time's creatures by their own code (mod_maker_ocarina.h)
     /* 32 */ MOD_MAKER_TABLE_MAX = MOD_MAKER_TABLES
 } ModMakerTableId;
 
@@ -158,7 +160,7 @@ typedef struct ModMakerSongRec {
     /* 0x2A */ u16 fontSfx;
     /* 0x2C */ u16 instead;    // NA_BGM_*: the game's song it is until its file is filled
     /* 0x2E */ u8 font;        // Which of the maker's fonts it plays on (0 to MOD_MAKER_FONTS - 1)
-    /* 0x2F */ u8 pad;
+    /* 0x2F */ u8 ocarinas;    // Its own number in Ocarina of Time (its NA_BGM_*): what that game's bosses ask it by
 } ModMakerSongRec; // size = 0x30
 
 #define MOD_MAKER_SCENE_ON 0x3F // The last switch flag that's the cycle's: what ModMakerScene's `on` may be

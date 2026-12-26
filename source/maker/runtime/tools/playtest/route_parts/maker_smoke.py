@@ -12,7 +12,8 @@ Each room is a step of its own, in the plan's order, named "smoke: SCENE/ROOM". 
   - the frames go on: the live block counts SMOKE_RUN_FRAMES more with the game running (a crash or a hang stops them,
     and the harness's own watchdog says which);
   - Link stands on a floor, near the spawn he came in at, and hasn't fallen out of the room on the way there (the game
-    puts one who does back at his spawn, where he stands as if nothing had been);
+    puts one who does back at his spawn, where he stands as if nothing had been); where one of the games' own bosses
+    waits he may stand anywhere, for its opening puts him where it's staged;
   - the actors' heap keeps the kit's margin (tools/mod_memory.py's MARGIN: its largest free block, the play test's
     memory numbers), looked at each SMOKE_LOOK_EVERY frames there.
 and notes its line in words ("smoke"), which maker/smoke.sh prints.
@@ -141,6 +142,8 @@ def smoke_room_step(entry, first):
         g = r.g
         project, manifest, makerkit, ctx = maker_setup(r)
         scene = ctx.scenes[entry["scene"]]
+        staged = any(t.get("kind") == "boss" and t.get("fight") for s in project["scenes"] if s["name"] == entry["scene"]
+                     for t in s["rooms"][entry["room_index"]].get("put", []))
         room, (sx, sy, sz), yaw = maker_spawn(scene, entry["spawn"])
         if room != entry["room_index"]:
             raise Fail("harness", f"the plan's spawn {entry['spawn']} for {label} stands in room {room}, not "
@@ -202,7 +205,7 @@ def smoke_room_step(entry, first):
         if fell:
             problems.append(f"Link fell out of the room as he came in by spawn {entry['spawn']} (at {fell[0]}), and the "
                             "game put him back")
-        if math.hypot(lx - sx, lz - sz) > MAKER_SPAWN_NEAR:
+        if not staged and math.hypot(lx - sx, lz - sz) > MAKER_SPAWN_NEAR:
             problems.append(f"Link is at ({lx:.0f}, {ly:.0f}, {lz:.0f}), {math.hypot(lx - sx, lz - sz):.0f} from the "
                             f"spawn he came in at ({sx}, {sy}, {sz})")
         if least < mod_memory.MARGIN:

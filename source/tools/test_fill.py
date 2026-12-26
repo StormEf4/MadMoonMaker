@@ -881,6 +881,40 @@ def test_sm64_anim_rows():
     refuses(lambda: rows(bytes(0x10)), ["shorter than an animation's header"], "sm64_anim_rows: a run too short")
 
 
+def test_edit_words(case):
+    """edit_words on six words of a made-up code: each kind of edit, a skip of nought and one past its own bits, and what
+    a piece's check refuses"""
+    word = 0x8C820144, 0x0C0101A4, 0x3C048000, 0x24840040, 0x03E00008, 0x00000000
+    data = struct.pack(">6I", *word)
+    low = lambda n, half: n << 16 | half  # noqa: E731
+    jump = lambda n, to: 1 << 30 | n << 26 | to  # noqa: E731
+    high = lambda n, half: 2 << 30 | n << 16 | half  # noqa: E731
+    skip = lambda n: 3 << 30 | n  # noqa: E731
+    run = lambda *edits: struct.unpack(">6I", fk.xform_edit_words(data, edits))  # noqa: E731
+    check(run() == word, "edit_words: no edits, the run as it is")
+    check(run(low(0, 0x13C), jump(1, 0x23456), high(1, 0x3C05), low(0, 0x8012), low(1, 0xFFF0)) ==
+          (0x8C82013C, 0x0C023456, 0x3C058012, 0x2484FFF0) + word[4:],
+          "edit_words: a low half, a jump, a high half and the same word's low, each past the last one's")
+    check(run(skip(4), low(0, 9), jump(1, 0x3FFFFFF)) == word[:4] + (0x03E00009, 0x03FFFFFF),
+          "edit_words: a skip, and a jump's bits only (its word's top six its own)")
+    refuses(lambda: run(low(6, 1)), ["an edit past its run"], "edit_words: an edit past the run")
+    refuses(lambda: fk.xform_edit_words(data[:-1], ()), ["whole words"], "edit_words: a run that isn't words")
+    smap = {"oot:y": fk.Source("oot:y", "oot", "file", 0x20000, 0, "raw", 0x300, "0" * 40)}
+
+    def piece(*edits):
+        return fk.Piece("t", 0x60, ops=[("xform", "edit_words", "oot:y", 0, 0x60, 0, 0x60) + edits])
+
+    out = fk.build_piece(piece(low(1, 0x1234), high(22, 0x5678)), smap, case.files)
+    check(out == case.oot_y[:6] + b"\x12\x34" + case.oot_y[8:0x5C] + b"\x56\x78" + case.oot_y[0x5E:0x60],
+          "edit_words in a piece's program")
+    fk.check_piece(piece(*[low(1, 0)] * 8), smap)
+    refuses(lambda: fk.check_piece(piece(*[low(1, 0)] * 9), smap), ["change 9 words, over a third"],
+            "edit_words: more edits than a third of the words")
+    refuses(lambda: fk.build_piece(fk.Piece("t", 0x60, ops=[("xform", "edit_words", "oot:y", 0, 0x60, 0, 0x5C),
+                                                            ("zero", 0x5C, 4)]), smap, case.files), ["didn't give"],
+            "edit_words: another length out than in")
+
+
 def test_fill(case):
     rom = bytearray(case.hollow)
     states = fk.table_summary(rom)
@@ -1296,6 +1330,7 @@ def main():
     interp_refusals(case)
     test_sm64_transforms()
     test_sm64_anim_rows()
+    test_edit_words(case)
     test_fill(case)
     test_sources(case)
     test_player(case)

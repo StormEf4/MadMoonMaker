@@ -274,38 +274,57 @@ def put_fight(ctx, item, where):
     kinds = row.get("variants") or {None: ("", {})}
     kind = item.get("variant", next(iter(kinds)))
     need(kind in kinds, f"{where}: {row['name']} is one of {', '.join(k or '' for k in kinds)}, not {kind!r}", "variant")
-    params, turn_z = kinds[kind][1].get("params", row.get("params", 0)), kinds[kind][1].get("turn", 0)
+    its_kind = kinds[kind][1]
+    params, turn_z = its_kind.get("params", fights.params(row)), its_kind.get("turn", 0)
     if row.get("loses"):  # (its params' last six bits: which of the scene's exits it sends Link to)
         lost = item.get("lost", {"scene": ctx.scene.name, "spawn": 0})
         params |= ctx.scene.exit_number(lost, f"{where}, where Link is sent if he loses", "lost") - 1
-    helpers = [(rt.actor(actor), its, spot, turn) for actor, its, spot, turn, _ in row.get("helpers", ())]
+    boss, its_objects = (row["actor"], row["objects"]) if "actor" in row else ocarinas(ctx, row, where)
+    # What it's fought with, and what's there once it's beaten
+    fought, after = (row.get(k, []) for k in ("helpers", "after"))
+    things = fought + [h for h in after if h not in fought]
+    names = {h[0]: h[0] if h[0].startswith("ACTOR_") else ctx.objects.creature(h[0], where, "fight")[0] for h in things}
+    during, beaten_too = rt.value("BOSS_MAKER_GAME_HELPER_FIGHT"), rt.value("BOSS_MAKER_GAME_HELPER_BEATEN")
+    helpers = [(rt.actor(names[h[0]]), *h[1:4], (during if h in fought else 0) | (beaten_too if h in after else 0))
+               for h in things]
     # (what puts a heart container and a blue warp out at its end can only with their objects in the room)
-    objects = row["objects"] + (REWARD_OBJECTS if row["end"] == "warp" else []) + \
-        [o for *_, o in row.get("helpers", ()) if o]
+    objects = its_objects + (REWARD_OBJECTS if row["end"] == "warp" else []) + \
+        [h[4] for h in things if len(h) > 4]
     if "stands" in row:
-        helpers += [(rt.actor(row["stands"]), 0, spot, (0, 0, 0)) for spot in stands_of(item, room, pos, where)]
+        helpers += [(rt.actor(row["stands"]), 0, spot, (0, 0, 0), during) for spot in stands_of(item, room, pos, where)]
     first = 0
-    for k, (actor, its, spot, turn) in enumerate(helpers):
+    for k, (actor, its, spot, turn, when) in enumerate(helpers):
         n = ctx.record("MOD_MAKER_TABLE_HELPERS", struct.pack(
-            ">hH3h3h", actor, its & 0xFFFF, *(int(round(v)) for v in spot), *(binary(d) for d in turn)))
+            ">hH3h3hBx", actor, its & 0xFFFF, *(int(round(v)) for v in spot), *(binary(d) for d in turn), when))
         first = first if k else n
     flags = (rt.value("BOSS_MAKER_GAME_THERE") if row.get("there") else 0) | \
-        (rt.value("BOSS_MAKER_GAME_GIANT") if row.get("giant") else 0)
+        (rt.value("BOSS_MAKER_GAME_GIANT") if row.get("giant") else 0) | \
+        (rt.value("BOSS_MAKER_GAME_POOL") if "pool" in row else 0)
     seen = [rt.value(f) for f in row.get("seen", ())]
     own = row.get("own_lights", [])
     lights = 0xFFFFFFFF if own is True else sum(1 << n for n in own)
-    rec = struct.pack(">hHBBBBhBBHH", rt.actor(row["actor"]), params, rt.value(fights.ENDS[row["end"]]), flags,
-                      *(seen + [0, 0])[:2], rt.scene_id(row["scene"]) if "scene" in row else 0, 1 if warp else 0,
-                      len(helpers), first, warp_to)
+    scene, lit = (rt.scene_id(row["scene"]) if "scene" in row else 0, 0) if "actor" in row else \
+        (0, ctx.objects.lights(row["scene"]))
+    rec = struct.pack(">hHBBBBhBBHH", rt.actor(boss), params, rt.value(fights.ENDS[row["end"]]), flags,
+                      *(seen + [0, 0])[:2], scene, 1 if warp else 0, len(helpers), first, warp_to)
     rec += beaten + heart + struct.pack(">II3h3hhH", refused, lights, *(int(round(v)) for v in heart_pos),
-                                        *(int(round(v)) for v in warp_pos), turn_z, 0)
+                                        *(int(round(v)) for v in warp_pos), turn_z, lit)
     index = ctx.record("MOD_MAKER_TABLE_FIGHTS", rec)
-    for actor in [row["actor"]] + [a for a, *_ in row.get("helpers", ())]:  # (the meter's: the keeper brings them in)
+    for actor in [boss] + [names[h[0]] for h in things]:  # (the meter's: the keeper brings them in)
         ctx.at_run_time(actor)
     if "stands" in row:
         ctx.at_run_time(row["stands"], len(helpers))
     entry["objects"] = [o for k, o in enumerate(objects) if o not in objects[:k]]
     return rt.actor("ACTOR_BOSS_MAKER_GAME"), index, None, entry
+
+
+def ocarinas(ctx, row, where):
+    """(the actor's name, its objects) of one of Ocarina of Time's bosses, put into the project with all it brings in: its
+    code, what it's fought with, and its music"""
+    got = ctx.objects.creature(row["ocarina"], where, "fight")
+    for song in row.get("songs", ()):
+        ctx.objects.song_too(song)
+    return got
 
 
 REWARD_OBJECTS = ["OBJECT_WARP1", "OBJECT_GI_HEARTS"]
@@ -402,10 +421,12 @@ def room_for(ctx, item, row, pos, where):
         warn(f"{where}: {name}'s fight goes {row['tall']} high, and this room is {room.h:g}: it may go through the "
              "ceiling", "fight", "fight-low")
     reach = 0 if item.get("stands") is not None else row["reach"]  # (stands of the project's own say where he goes)
+    mx, mz = (x + row["middle"][0] - row["at"][0], z + row["middle"][1] - row["at"][2]) if "middle" in row else (x, z)
     short = [side for side, (sx, sz) in zip(SIDES, ROUND_IT)
-             if not room.inside(x + sx * reach * 0.95, z + sz * reach * 0.95)]
+             if not room.inside(mx + sx * reach * 0.95, mz + sz * reach * 0.95)]
     if short:
-        warn(f"{where}: {name}'s fight goes {reach} out from where it stands, and there's no floor that far to its "
+        out = f"{reach} out from {f'({mx:g}, {mz:g})' if 'middle' in row else 'where it stands'}"
+        warn(f"{where}: {name}'s fight goes {out}, and there's no floor that far to its "
              f"{' or its '.join(short[:3])}: a bigger room suits it", "fight", "fight-narrow")
     spots, text = row.get("shape", ((), ""))
     for sx, sz, *what in spots:

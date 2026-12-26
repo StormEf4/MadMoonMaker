@@ -25,15 +25,22 @@
 #define BOSS_MAKER_GAME_THERE 1 // It's there as Link comes to the door (one that waits for him by itself); else it comes
                                 // once he's well inside, or at once where the scene begins in its room
 #define BOSS_MAKER_GAME_GIANT 2 // Its fight may leave Link a giant (the Giant's Mask): he's himself again before the end
+#define BOSS_MAKER_GAME_POOL 4  // The scene's first water is its own pool, which it drains as it's beaten: dry from then on
 
-// Its helpers, spawned just before it: rows of MOD_MAKER_TABLE_HELPERS, one after another
-#define BOSS_MAKER_GAME_HELPERS 8
+// Its helpers: rows of MOD_MAKER_TABLE_HELPERS, one after another (Ganondorf's are the most: the tiles of his floor)
+#define BOSS_MAKER_GAME_HELPERS 48
+
+// When one is there (ModMakerHelperRec.when)
+#define BOSS_MAKER_GAME_HELPER_FIGHT 1  // Spawned just before its boss
+#define BOSS_MAKER_GAME_HELPER_BEATEN 2 // As Link comes back to its room, once it's beaten: what's its room's own by then
+                                        // (the tiles again, the hard lid over King Dodongo's lava)
 typedef struct ModMakerHelperRec {
     /* 0x00 */ s16 actorId;
     /* 0x02 */ s16 params;
     /* 0x04 */ Vec3s pos;
     /* 0x0A */ Vec3s rot;
-} ModMakerHelperRec; // size = 0x10
+    /* 0x10 */ u8 when; // BOSS_MAKER_GAME_HELPER_FIGHT, _BEATEN
+} ModMakerHelperRec; // size = 0x12
 
 // The lights of the game's scene it's fought in, at most (its scene's own list, read from its file)
 #define BOSS_MAKER_GAME_LIGHTS 32
@@ -42,7 +49,7 @@ typedef struct ModMakerGameFightRec {
     /* 0x00 */ s16 actorId;       // The game's boss: ACTOR_*
     /* 0x02 */ s16 params;        // Its own
     /* 0x04 */ u8 end;            // BOSS_MAKER_GAME_END_*
-    /* 0x05 */ u8 flags;          // BOSS_MAKER_GAME_THERE, _GIANT
+    /* 0x05 */ u8 flags;          // BOSS_MAKER_GAME_THERE, _GIANT, _POOL
     /* 0x06 */ u8 intro[2];       // The game's flags for its cutscenes seen (EVENTINF_*, 0: none): a rematch goes
                                   // straight to the fight, as in the game
     /* 0x08 */ s16 scene;         // The game's scene it's fought in: its rules (what the Giant's Mask, the Fierce
@@ -59,7 +66,8 @@ typedef struct ModMakerGameFightRec {
     /* 0x26 */ Vec3s warpPos;     // where its fight's end doesn't put them out itself
     /* 0x2C */ s16 rotZ;       // Its turn about z as it's brought in, by which the game tells some of theirs which they
                                   // are (its three pirates)
-    /* 0x2E */ u16 reserved;
+    /* 0x2E */ u16 ocarinaLights;  // Ocarina of Time's scene's it's fought in, whose lights they are instead: a number from
+                                  // 1 on (ModMakerOcarinaLights), 0: none
 } ModMakerGameFightRec; // size = 0x30
 
 // Where it is in its story (BossMakerGame.state: what the play test reads)

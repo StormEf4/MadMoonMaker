@@ -462,7 +462,7 @@ def maker_items_strike(r, ref, btn, enemy, near, label):
     v = maker_setup(r)[1]
     want = v["actors"][enemy]
     seen = {"strikes": 0, "id": -1}
-    for attempt in range(6):
+    for attempt in range(12):  # (a chuchu hops out of the way of some)
         maker_items_topup(r)
         foes = maker_items_enemies(r, enemy)
         if not foes:
@@ -492,7 +492,8 @@ def maker_items_strike(r, ref, btn, enemy, near, label):
                     raise Fail("place", f"{label}: the shot's blow landed on 0x{seen['id'] & 0xFFFF:04X}, not the {enemy}")
                 return
             yield
-    raise Fail("place", f"{label}: six presses and no blow of the {ref}'s landed on a {enemy} (strikes {seen['strikes']})")
+    raise Fail("place", f"{label}: twelve presses and no blow of the {ref}'s landed on a {enemy} "
+                        f"(strikes {seen['strikes']})")
 
 
 def step_maker_items_view(r):

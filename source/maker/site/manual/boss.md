@@ -1,15 +1,15 @@
 # The boss
 
 Every good dungeon ends with a boss. **Boss** in the palette puts one in the room you're in, one boss to a room. There
-are two kinds: Majora's Mask's own bosses, who fight just as they do in the game, and bosses of your own, with any body
-you like and the attacks you give them.
+are two kinds: the games' own bosses, who fight just as they do in Majora's Mask or Ocarina of Time, and bosses of your
+own, with any body you like and the attacks you give them.
 
 ![The boss](art:cat:boss)
 
 ## As in the game
 
-*The game's big bosses* and *Its small bosses* in the palette are the real thing: their own bodies, entrances, title,
-music, health and tricks. All you choose is where they are, what Link has, and what they leave.
+*The game's big bosses*, *Its small bosses* and *Ocarina of Time's* in the palette are the real thing: their own bodies,
+entrances, title, music, health and tricks. All you choose is where they are, what Link has, and what they leave.
 
 | Boss | How Link wins |
 | --- | --- |
@@ -26,6 +26,23 @@ music, health and tricks. All you choose is where they are, what Link has, and w
 | Wart | Shoot its bubbles off it, then its eye. |
 | Pirate leader | A duel. If she wins, Link is thrown out, and it isn't a game over. |
 
+And Ocarina of Time's ten, with your copy of that game:
+
+| Boss | How Link wins |
+| --- | --- |
+| Gohma | Shoot her eye while it's red, then strike it. |
+| King Dodongo | A **bomb** in his mouth as he breathes in. |
+| Barinade | Cut it loose and stun it with a Zora's **fins**. |
+| Phantom Ganon | Shoot him as he rides out of a painting with the **bow**, then strike his light back at him. |
+| Volvagia | Strike his head as it comes up, as a **Goron**. |
+| Morpha | Pull its core out of the water with the **Hookshot**. |
+| Twinrova | Turn each sister's magic on the other with the **Mirror Shield**. |
+| Bongo Bongo | Shoot his hands, then his eye. The Lens of Truth shows him. |
+| Ganondorf | Strike his light back, then a **light arrow**. |
+| Ganon | Stun him with a light arrow, and strike his tail. |
+
+Link hasn't Ocarina's slingshot, boomerang or hammer here: what does their work is what he has in Majora's Mask.
+
 Click one to see what it needs, and **Open** for its page:
 
 - **Its room.** A big boss is best in the room the game made for him. **Bring in its own room** builds it for you from
@@ -33,7 +50,7 @@ Click one to see what it needs, and **Open** for its page:
   furnish it, change it. (It counts as one of your project's four dungeons.) Changed your mind? **Undo** takes it all
   back.
 - **What Link needs to win**, and **what helps**: each thing with a switch for whether Link begins with it. What he
-  doesn't begin with, put in a chest on the way. The bosses in bold above can't be beaten without theirs, and the maker
+  doesn't begin with, put in a chest on the way. What's in bold above a boss can't be beaten without, and the maker
   tells you if nothing in your dungeon gives it.
 - **Where it comes up**: a Wizrobe has four to seven stands, numbered in the room. Drag each where you like.
 - **Which one**: a Wizrobe of ice or fire; a pirate leader in orange, lavender or green.
@@ -51,7 +68,7 @@ game**, on that page, goes back.
 copy of that game), a plain flame, or any other character or creature of theirs. **Its size** makes a small one huge.
 
 A ready-made boss brings a fight, its health, its stages and its attacks, which you can take or leave. It's the maker's
-fight with that body. Ocarina of Time's bosses fight this way for now.
+fight with that body, not the one you remember: that one is under *As in the game*.
 
 ## How hard it is
 

@@ -198,8 +198,8 @@ function Steps() {
   const ocarinaWords = o.state === "ok" ? `${o.name}: Ocarina of Time US 1.0${o.kept ? ", kept in this browser from " +
     "before" : ", kept in this browser for next time"}.` : o.state === "checking" ? "Checking it..." :
     o.state === "bad" ? `${o.name}: ${o.error}.` : "This dungeon has things from Ocarina of Time in it. " +
-    "Choose your own copy of that game too (the US version, 1.0) to see and hear them. No copy? Play all the same: " +
-    "something stands in for each.";
+    "Choose your own copy of that game too (the US version, 1.0) to have them all. No copy? Play all the same: " +
+    "something stands in for each of its things, and its creatures and bosses stay away.";
   const copyWords = c.state === "ok" ? `${c.name}: Majora's Mask US 1.0${c.kept ? ", kept in this browser from before" :
     ", kept in this browser for next time"}.` : c.state === "checking" ? "Checking it..." : c.state === "bad" ?
     `${c.name}: ${c.error}.` : "Your own Majora's Mask, the US version for the N64 (a .z64, .v64 or .n64 file). It " +
@@ -337,7 +337,7 @@ function Page() {
     </header>
     <main class="pp-main">${s.playing ? html`<${Game} />` : html`<${Steps} />`}</main>
     <footer class="pp-foot">MadMoonMaker is a fan-made tool, not Nintendo's. A dungeon needs your own copy of
-      Majora's Mask, the US version for the N64${s.table ? ", and yours of Ocarina of Time to look its best" : ""}: every
+      Majora's Mask, the US version for the N64${s.table ? ", and yours of Ocarina of Time to have it whole" : ""}: every
       byte of it stays in this browser.</footer>
   </div>`;
 }

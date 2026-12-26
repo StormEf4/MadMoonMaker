@@ -293,7 +293,7 @@ class Space:
         self.hung, self.walls = set(), set()  # Cells with something over them, and (cell, yaw) with something on the wall
         self.tracks = set()                   # Cells something goes along
         self.count, self.objects, self.polygons = Counter(), {}, 0
-        self.fight = f is self.d.lair or "boss" in f.kinds
+        self.fight = "boss" in f.kinds
 
     # ------------------------------------------------------------------------------------- asked by all of them
 

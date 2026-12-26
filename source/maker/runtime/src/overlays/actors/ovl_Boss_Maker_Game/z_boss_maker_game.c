@@ -21,6 +21,7 @@
 #include "mod_boss.h"
 #include "mod_actor.h"
 #include "mod_scene.h"
+#include "mod_maker_ocarina.h"
 #include "overlays/actors/ovl_Door_Warp1/z_door_warp1.h"
 // The room kit (CLAUDE.md, "Code and memory"): its room, seal, clear and rewards
 #include "kit/mod_boss_room.inc.c"
@@ -69,7 +70,7 @@ ActorProfile Boss_Maker_Game_Profile = {
 
 // The records' sizes, as makerkit writes them (maker/makerkit/parts/boss.py)
 typedef char sBossMakerGameRecSize[(sizeof(ModMakerGameFightRec) == 0x30) ? 1 : -1];
-typedef char sBossMakerGameHelperSize[(sizeof(ModMakerHelperRec) == 0x10) ? 1 : -1];
+typedef char sBossMakerGameHelperSize[(sizeof(ModMakerHelperRec) == 0x12) ? 1 : -1];
 typedef char sBossMakerGameLightSize[(sizeof(EnvLightSettings) == 0x16) ? 1 : -1];
 
 static u8 sFlamePrim[3] = { 255, 220, 160 };
@@ -79,8 +80,9 @@ static u8 sFlameEnv[3] = { 200, 40, 0 };
 // Its room's lights
 
 /**
- * The lights of the game's scene it's fought in, from the scene's own file in the ROM, into `lights`: how many (0: none
- * of the game's, or no memory to read it for the moment)
+ * The lights of the game's scene it's fought in, from the scene's own file in the ROM (Ocarina of Time's: from the
+ * project's file of what's that game's), into `lights`: how many (0: none of the game's, or no memory to read it for
+ * the moment)
  */
 static s32 BossMakerGame_ReadLights(BossMakerGame* this) {
     RomFile* file;
@@ -91,6 +93,16 @@ static s32 BossMakerGame_ReadLights(BossMakerGame* this) {
     s32 count = 0;
     s32 i;
 
+    if ((this->rec.ocarinaLights != 0) && (gModMakerOcarina.data != 0)) {
+        off = gModMakerOcarina.data + sizeof(ModMakerOcarinaData) +
+              (this->rec.ocarinaLights - 1) * sizeof(ModMakerOcarinaLights);
+        DmaMgr_RequestSync(&count, off, sizeof(count));
+        count = CLAMP(count, 0, MIN(MOD_MAKER_OCARINA_LIGHTS, BOSS_MAKER_GAME_LIGHTS));
+        if (count != 0) {
+            DmaMgr_RequestSync(this->lights, off + sizeof(count), count * sizeof(EnvLightSettings));
+        }
+        return count;
+    }
     if ((this->rec.scene <= 0) || (this->rec.scene >= SCENE_MAX)) {
         return 0;
     }
@@ -193,6 +205,26 @@ static void BossMakerGame_LightsOut(BossMakerGame* this, PlayState* play) {
 
 // ---------------------------------------------------------------------------------------------------------------------
 
+// What it fights with, or what's there once it's beaten (`when`): actors of the game's, in its room
+static void BossMakerGame_Helpers(BossMakerGame* this, PlayState* play, s32 when) {
+    ModMakerHelperRec helper;
+    Actor* actor;
+    Vec3f pos;
+    s32 i;
+
+    for (i = 0; i < this->rec.helperCount; i++) {
+        if (ModMaker_Record(MOD_MAKER_TABLE_HELPERS, this->rec.firstHelper + i, &helper, sizeof(ModMakerHelperRec)) &&
+            (helper.when & when) && (helper.actorId > 0) && (helper.actorId < ACTOR_ID_MAX)) {
+            Math_Vec3s_ToVec3f(&pos, &helper.pos);
+            actor = Actor_Spawn(&play->actorCtx, play, helper.actorId, pos.x, pos.y, pos.z, helper.rot.x, helper.rot.y,
+                                helper.rot.z, helper.params);
+            if (actor != NULL) {
+                actor->room = this->actor.room;
+            }
+        }
+    }
+}
+
 void BossMakerGame_Init(Actor* thisx, PlayState* play) {
     BossMakerGame* this = THIS;
     ModMakerGameFightRec* rec = &this->rec;
@@ -220,6 +252,10 @@ void BossMakerGame_Init(Actor* thisx, PlayState* play) {
         ModMaker_PlayAs(rec->scene);
     }
     if (beaten) {
+        BossMakerGame_Helpers(this, play, BOSS_MAKER_GAME_HELPER_BEATEN);
+        if ((rec->flags & BOSS_MAKER_GAME_POOL) && (play->colCtx.colHeader->numWaterBoxes != 0)) {
+            play->colCtx.colHeader->waterBoxes[0].minPos.y = BGCHECK_Y_MIN;
+        }
         this->actionFunc = BossMakerGame_Reward;
         this->state = BOSS_MAKER_GAME_STATE_REWARD;
         return;
@@ -268,10 +304,7 @@ static s32 BossMakerGame_ObjectsIn(PlayState* play) {
  */
 static s32 BossMakerGame_BringIn(BossMakerGame* this, PlayState* play) {
     ModMakerGameFightRec* rec = &this->rec;
-    ModMakerHelperRec helper;
     Actor* actor;
-    Vec3f pos;
-    s32 i;
 
     // The game refuses an enemy in a room cleared this cycle, and this one isn't, whatever else was beaten in it
     if ((this->actor.room >= 0) && (this->actor.room < 32)) {
@@ -279,17 +312,7 @@ static s32 BossMakerGame_BringIn(BossMakerGame* this, PlayState* play) {
         Flags_UnsetClearTemp(play, this->actor.room);
     }
     if (this->timer == 1) {
-        for (i = 0; i < rec->helperCount; i++) {
-            if (ModMaker_Record(MOD_MAKER_TABLE_HELPERS, rec->firstHelper + i, &helper, sizeof(ModMakerHelperRec)) &&
-                (helper.actorId > 0) && (helper.actorId < ACTOR_ID_MAX)) {
-                Math_Vec3s_ToVec3f(&pos, &helper.pos);
-                actor = Actor_Spawn(&play->actorCtx, play, helper.actorId, pos.x, pos.y, pos.z, helper.rot.x,
-                                    helper.rot.y, helper.rot.z, helper.params);
-                if (actor != NULL) {
-                    actor->room = this->actor.room;
-                }
-            }
-        }
+        BossMakerGame_Helpers(this, play, BOSS_MAKER_GAME_HELPER_FIGHT);
     }
     actor = Actor_SpawnAsChildAndCutscene(&play->actorCtx, play, rec->actorId, this->actor.home.pos.x,
                                           this->actor.home.pos.y, this->actor.home.pos.z, this->actor.home.rot.x,
@@ -340,7 +363,8 @@ static void BossMakerGame_Finish(BossMakerGame* this, PlayState* play);
  * inside when its cutscene begins at once (and the doors shut behind him first), or at once where the scene begins here
  */
 void BossMakerGame_Wait(BossMakerGame* this, PlayState* play) {
-    if (!BossMakerGame_ObjectsIn(play)) {
+    // (an object of Ocarina of Time's never is without that ROM: its boss can't come either, and it's given up on below)
+    if (!BossMakerGame_ObjectsIn(play) && (++this->timer < BOSS_MAKER_GAME_GIVE_UP)) {
         return;
     }
     if (!(this->rec.flags & BOSS_MAKER_GAME_THERE) && !this->begins && !ModBoss_IsFightBoss(&this->actor) &&
@@ -428,6 +452,12 @@ static s32 BossMakerGame_Ended(BossMakerGame* this, PlayState* play) {
  */
 static void BossMakerGame_StayHere(BossMakerGame* this, PlayState* play) {
     Vec3f pos = this->fight.continuePos;
+    Actor* boss = ModActor_Find(play, this->rec.actorId, -1);
+
+    // (nor does it send him again, each frame to the last, as Ganon does)
+    if (boss != NULL) {
+        boss->update = Actor_Noop;
+    }
 
     if (!this->room.sealed) {
         pos = this->actor.home.pos;

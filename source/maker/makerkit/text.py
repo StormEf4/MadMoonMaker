@@ -10,7 +10,8 @@ A message in a project is its text with a few marks in braces, and its box:
 - {two-choice} or {three-choice} before the choices' lines (the box's last two or three);
 - {fade:N} closes the box itself after N frames, {delay:N} waits, {quick} and {/quick} print at once,
   {break-delayed:N} a new box after N frames;
-- {sfx:N} plays a sound (its number), {shift:N} moves the pen N pixels;
+- {sfx:N} plays a sound (its number), {shift:N} moves the pen N pixels (as many of the
+  game's spaces as come nearest: 6 pixels each);
 - box: "plain" (the game's usual), "tatl" (Tatl's), "sign" (a signpost's wooden box, at the bottom as the game's signs are), "top" or "bottom" (plain, at
   the top or the bottom of the screen), "title" (a scene's title card, which a scene's title gets by itself);
 - next: another message's name, shown after this one (none: the talk ends).
@@ -197,7 +198,7 @@ def encode(message, bank, name, lines=None):
         elif key in CTRL_ARG1:
             need(_number(arg) and int(arg) <= 0xFF, f"message {name!r}: {{{tok}}} needs a number up to 255", "text",
                  "text-mark")
-            out += bytes([CTRL_ARG1[key], int(arg)])
+            out += bytes([CTRL_ARG1[key], round(int(arg) / SPACE_PX)])  # (the game's is a number of spaces)
             pen(int(arg), m)
         else:
             raise MakerError(f"message {name!r}: {{{tok}}} isn't a mark makerkit knows", "text", "text-mark")

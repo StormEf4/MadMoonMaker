@@ -144,8 +144,10 @@ static s32 ModMakerModel_Init(ModMakerModel* model, PlayState* play, s32 index) 
     if (model->rec.moves != 0) {
         model->moves = ZeldaArena_Malloc(sizeof(ModMakerModelMoves));
         if ((model->moves != NULL) &&
-            (!ModMaker_Read(model->moves, model->rec.moves, sizeof(ModMakerModelMoves)) ||
-             (model->moves->count > MAKER_MODEL_MOVES))) {
+            (!ModMaker_Read(model->moves, model->rec.moves, offsetof(ModMakerModelMoves, at)) ||
+             (model->moves->count > MAKER_MODEL_MOVES) ||
+             !ModMaker_Read(model->moves->at, model->rec.moves + offsetof(ModMakerModelMoves, at),
+                            model->moves->count * sizeof(model->moves->at[0])))) {
             model->moves->count = 0;
         }
     }

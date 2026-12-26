@@ -286,6 +286,17 @@ const TABLE = {
   "fight-shape": (d, s) => `${cap(s.part || s.what)}'s fight is made for a room of its own: ${
     (/its own shape: (.+?)\. This one/.exec(d.message) || [])[1] || "this one is another shape"}. Bring that room in.`,
 
+  "fight-pool": (d, s) => `${cap(s.part || "Morpha")} lives in the water of its pool, and ${s.room} has none. Give it a ` +
+    "pool, or bring in its own room.",
+
+  // Ocarina of Time's creatures
+  "no-water": (d, s) => `${cap(s.what)} lives in water, and there's none there. Put it on a pool.`,
+  "no-hands": (d, s) => `${cap(s.what)} stays in the ground until one of its hands has hold of Link. Put a few of its ` +
+    "hands round it.",
+  "no-path": (d, s) => `${cap(s.what)} doesn't go along a path. Choose its kind again.`,
+  "too-many-paths": (d, s) => `${cap(s.what)} can't follow its path: too many other things in ${s.scene} go along one. ` +
+    "Take some of theirs away.",
+
   // What Link begins with
   "link-form": () => "What Link begins with can't be read. Choose it again.",
   "link-unknown": (d) => `Link begins with something there isn't${quoted(d.message).length ? ` (${
@@ -315,8 +326,9 @@ const TABLE = {
   "oot-none": () => "Some of what you used is from Ocarina of Time. Choose your copy of that game too, and it goes into " +
     "your dungeon.",
   "oot-many": (d) => (/song/.test(d.message) ? "Your project uses more of Ocarina of Time's songs than it can hold. " +
-    "Use some of them again instead." : "Your project uses more of Ocarina of Time's models than it can hold: 48 " +
-    "different ones. Use some of them again instead."),
+    "Use some of them again instead." : /creatures/.test(d.message) ? "Your project uses more of Ocarina of Time's " +
+    "creatures than it can hold. Use some of them again instead." : "Your project uses more of Ocarina of Time's models " +
+    "than it can hold: 48 different ones. Use some of them again instead."),
   "too-many-scenes": () => "Your project has more dungeons than the game can hold.",
   "unknown-key": (d, s) => `${cap(s.what)} has a setting the editor doesn't know: it's left out of your game.`,
   "runtime-old": (d, s) => `${cap(s.what)} needs a newer MadMoonMaker than this one.`,

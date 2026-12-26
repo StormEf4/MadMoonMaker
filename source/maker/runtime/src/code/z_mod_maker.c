@@ -9,6 +9,7 @@
 
 #include "global.h"
 #include "mod_maker.h"
+#include "mod_maker_ocarina.h"
 #include "mod_maker_id.h"
 #include "mod_maker_flag_rows.h"
 #include "mod_place.h"
@@ -238,6 +239,8 @@ void ModMaker_IntroOf(PlayState* play, s32 fight, const u8* flags) {
                 CLEAR_EVENTINF(flags[i]);
             }
         }
+        // (and Ocarina of Time's marks of its bosses met)
+        bzero(gModMakerOcarinaSave.eventChkInf, sizeof(gModMakerOcarinaSave.eventChkInf));
     }
 }
 
@@ -362,6 +365,7 @@ static void ModMaker_ReadHeader(void) {
         entry->drawConfig = scene->drawConfig;
     }
     ModMaker_ReadObjects();
+    ModMakerOcarina_Read();
 }
 
 /**

@@ -22,7 +22,7 @@ import struct
 import sys
 from pathlib import Path
 
-from . import game_textures, mm, oot, oot_icons, oot_songs
+from . import game_textures, mm, oot, oot_actors, oot_icons, oot_songs
 from .base import MakerError, error, need, warn
 
 SEGMENT = 6  # An object's own
@@ -36,6 +36,7 @@ CALL = 0xDE  # A list's command that calls another (gSPDisplayList)
 ANIMATION_HEADER, SKIN_LIMB, SKIN_DATA, SKIN_MODIF = 0x10, 0x10, 0xC, 0x10
 SKIN_VERTEX, SKIN_TRANSFORM = 0xA, 0xA
 TEXTURE_MAX = 0x1000  # As much as the console's texture memory holds
+HOST = "ACTOR_EN_MAKER_OCARINA"  # What runs beside Ocarina's creatures wherever one is (the runtime's)
 KEPT = 64  # Pieces kept packed, the last used: the project is checked on every change
 _PIECES = {"rom": None, "kept": {}}
 
@@ -335,6 +336,9 @@ class Objects:
         self.textures = []  # [Texture], each of a scene's
         self.unread = 0  # How many more are Majora's Mask's, with no ROM of it to read them from
         self.songs = []  # The ids of its songs of Ocarina's (oot_songs.py), NA_BGM_MAKER_SONG_0's the first
+        self.actors = []  # Its creatures of Ocarina's by their own code (oot_actors.py), in ACTOR_MAKER_OCARINA_0's order
+        self.wishes = []  # Songs of Ocarina's its bosses' own code asks for (song_too)
+        self.lit = []  # The scenes of Ocarina's whose lights a boss of that game's has, ModMakerOcarinaLights' order
         self.icons = []  # Its item icons of Ocarina's, by number (oot_icons.py), in the order they're asked for
         self.icons_file = None  # The file of their holes: [vromStart, vromEnd]
         self.holes = []   # [(its file's vromStart, its place there, its Piece or Texture, its mark's place in the pool,
@@ -355,6 +359,40 @@ class Objects:
             made = piece(self.rom, id, *self.used.get(id, ((None,), ())))
             got = self.pieces[id] = (f"OBJECT_MAKER_{len(self.pieces)}", made)
         return got
+
+    def whole(self, name, where):
+        """The object's name of one of Ocarina's own objects as it is (oot_actors.Whole): a creature's"""
+        got = self.pieces.get(name)
+        if got is None:
+            most = self.ctx.runtime.value("MOD_MAKER_OBJECTS")
+            need(len(self.pieces) < most, f"{where}: a project has at most {most} different models of Ocarina of Time's",
+                 code="oot-many")
+            got = self.pieces[name] = (f"OBJECT_MAKER_{len(self.pieces)}",
+                                       oot_actors.Whole(self.rom, self.ctx.runtime, name, _kit()[0]))
+        return got[0]
+
+    def creature(self, name, where, key=None):
+        """One of Ocarina's own creatures (oot_actors.py) put into the project with all it brings in: (its actor's name,
+        [the objects its room loads for it, its own first])"""
+        rt = self.ctx.runtime
+        oot_actors.numbers_checked(rt, where)
+        need(self.rom is not None, f"{where}: it's from Ocarina of Time: choose your ROM of it too, and it goes in the "
+                                   "game", key, "oot-none")
+        actors, objects = oot_actors.needed(name)
+        more, most = [a for a in actors if a not in self.actors], rt.value("MOD_MAKER_OCARINA_SLOTS") - 1
+        need(len(self.actors) + len(more) <= most, f"{where}: a project has at most {most} different creatures of Ocarina "
+                                                   "of Time's (some are two: what they throw is one too)", key, "oot-many")
+        self.actors += more
+        for a in more:
+            for said, message in oot_actors.texts(a).items():
+                if said not in self.ctx.text.messages:
+                    self.ctx.text.add(said, message)
+        here = self.ctx.run_time.get((self.ctx.scene.name, self.ctx.room.index), ()) if self.ctx.room else ()
+        if (HOST, 1) not in here:
+            self.ctx.at_run_time(HOST)
+        for a in actors[1:]:
+            self.ctx.at_run_time(f"ACTOR_MAKER_OCARINA_{self.actors.index(a)}")
+        return f"ACTOR_MAKER_OCARINA_{self.actors.index(name)}", [self.whole(o, where) for o in objects]
 
     def texture(self, what, start, at, where):
         """A room's texture of a game's (scenekit's Filled, rooms.py's), its hole `at` in its scene's file, which begins
@@ -387,6 +425,18 @@ class Objects:
             self.songs.append(name)
         return rt.value("NA_BGM_MAKER_SONG_0") + self.songs.index(name)
 
+    def song_too(self, name):
+        """One of Ocarina's songs a boss's own code asks for by its number there: it goes in where there's still room for
+        it once all the project names are in"""
+        self.wishes.append("oot:" + name)
+
+    def lights(self, scene):
+        """The number (from 1 on) of the lights of one of Ocarina's scenes in the project's file of what's that game's
+        (ModMakerOcarinaLights), for a boss of its own fought in it"""
+        if scene not in self.lit:
+            self.lit.append(scene)
+        return self.lit.index(scene) + 1
+
     def icon(self, ref, where):
         """Where in the ROM one of Ocarina's item icons goes (its vrom address), or None with a word about it: with no
         ROM of it an item keeps the stand-in"""
@@ -409,26 +459,37 @@ class Objects:
         """{an object's name: its bytes}, for the meter"""
         return {name: made.size for name, made in self.pieces.values()}
 
+    def actor_sizes(self):
+        """{an actor's name: (its code's bytes, each one's)} of Ocarina's creatures in it, for the meter"""
+        listed = oot_actors.catalog()["actors"] if self.actors else {}
+        return {f"ACTOR_MAKER_OCARINA_{k}": (listed[a]["size"] + listed[a]["bss"], listed[a]["instance"])
+                for k, a in enumerate(self.actors)}
+
     def finish(self):
         """The models' holes (a file of zeros each) and the fill table put into the project, and the runtime's table of
         the objects: once every thing, person and room is written"""
-        if not self.pieces and not self.textures and not self.songs and not self.icons:
+        if not self.pieces and not self.textures and not self.songs and not self.icons and not self.actors:
             return
         fillkit, _ = _kit()
-        ctx = self.ctx
+        ctx, rt = self.ctx, self.ctx.runtime
         if self.pieces:
             ctx.declare("MOD_MAKER_TABLE_OBJECTS", "ModMakerObjectRec")
         sources, pieces, files = {}, [], []
         for n, (name, made) in enumerate(self.pieces.values()):
-            program = made.packed.program
             start, end = ctx.files.add(bytes(made.size), f"{made.name}'s place", hole=True)
+            files.append((start, end))
+            if isinstance(made, oot_actors.Whole):
+                self.read_whole(made, sources, fillkit)
+                pieces.append(fillkit.Piece(made.name, made.size, hashlib.sha1(made.image).hexdigest(), made.ops, id=n,
+                                            hole_vrom=start))
+                continue
+            program = made.packed.program
             for f in program.files:
                 row = made.rows[f.name]
                 sources.setdefault(f.name, fillkit.Source(f.name, "oot", "file", oot.vrom(self.rom, row), codec="yaz0",
                                                           size=f.size, sha1=f.sha1))
             pieces.append(fillkit.Piece(made.name, made.size, program.sha1, program.ops, id=n,
                                         segments=1 << SEGMENT | sum(1 << s for s in DRAWN), hole_vrom=start))
-            files.append((start, end))
         for n, made in enumerate(self.textures, len(files)):
             for row, name in made.sources.items():
                 data = made.files[row]
@@ -438,6 +499,9 @@ class Objects:
             pieces.append(fillkit.Piece(f"{made.name}_{n}", made.size, hashlib.sha1(made.image).hexdigest(), made.ops,
                                         id=n, hole_vrom=made.start, hole_offset=made.at))
         songs = None
+        if self.wishes:
+            self.songs[:] = oot_songs.room_for(self.rom, self.songs, self.wishes, ctx.runtime.value("MOD_MAKER_SONGS"),
+                                               ctx.runtime.value("MOD_MAKER_FONTS"))
         if self.songs:
             songs = oot_songs.Made(self.rom, self.songs)
             most = ctx.runtime.value("MOD_MAKER_FONTS")
@@ -449,16 +513,28 @@ class Objects:
                 sources.setdefault(name, fillkit.Source(name, "oot", "file", oot.vrom(self.rom, row), codec="raw",
                                                         size=len(data), sha1=hashlib.sha1(data).hexdigest()))
             songs_file = ctx.files.add(bytes(songs.size), "Ocarina of Time's songs' place", hole=True)
+            songs_at = len(pieces)
             pieces.append(fillkit.Piece("songs", songs.size, hashlib.sha1(songs.image).hexdigest(), songs.ops,
-                                        id=len(pieces), hole_vrom=songs_file[0]))
+                                        id=songs_at, hole_vrom=songs_file[0]))
         icons = None
         if self.icons:
             icons = Icons(self.rom, self.icons, self.icons_file)
             sources[icons.source] = fillkit.Source(icons.source, "oot", "file", oot.vrom(self.rom, oot_icons.ROW),
                                                    codec="raw", size=len(icons.data),
                                                    sha1=hashlib.sha1(icons.data).hexdigest())
+            icons_at = len(pieces)
             pieces.append(fillkit.Piece("icons", icons.size, hashlib.sha1(icons.image).hexdigest(), icons.ops,
-                                        id=len(pieces), hole_vrom=self.icons_file[0]))
+                                        id=icons_at, hole_vrom=self.icons_file[0]))
+        creatures = None
+        if self.actors:
+            numbers = oot_actors.numbers(rt, self.actors, {o: self.pieces[o][0] for a in self.actors
+                                                           for o in oot_actors.needed(a)[1]}, ctx.text.id)
+            creatures = oot_actors.made(self.rom, rt, self.actors, numbers, self.lit, fillkit)
+            self.read_whole(creatures, sources, fillkit)
+            creatures_file = ctx.files.add(bytes(creatures.size), "Ocarina of Time's creatures' place", hole=True)
+            creatures_at = len(pieces)
+            pieces.append(fillkit.Piece("creatures", creatures.size, hashlib.sha1(creatures.image).hexdigest(),
+                                        creatures.ops, id=creatures_at, hole_vrom=creatures_file[0]))
         for p in pieces:
             fillkit.check_piece(p, sources)
         table = fillkit.encode_table(fillkit.Table(list(sources.values()), pieces))
@@ -470,22 +546,34 @@ class Objects:
         for n, made in enumerate(self.textures, len(files)):
             self.holes.append((made.start, made.at, made, marks + 4 * n, fillkit.MARK_BASE + n))
         if songs:
-            n = len(pieces) - (2 if icons else 1)
-            mark = (marks + 4 * n, fillkit.MARK_BASE + n)
+            mark = (marks + 4 * songs_at, fillkit.MARK_BASE + songs_at)
             self.holes.append((songs_file[0], 0, songs, *mark))
             ctx.declare("MOD_MAKER_TABLE_SONGS", "ModMakerSongRec")
             for name, (seq, size, font, font_size, counts, effects, on) in zip(self.songs, songs.songs):
-                instead = ctx.sequence("NA_BGM_" + oot_songs.song_of(name)[3], name)
+                number, _title, _group, like = oot_songs.song_of(name)
+                instead = ctx.sequence("NA_BGM_" + like, name)
                 ctx.record("MOD_MAKER_TABLE_SONGS", struct.pack(
                     ">10I3H2B", *songs_file, *mark, seq, size, font, font_size, songs.bank, songs.bank_size, counts,
-                    effects, instead, on, 0))
+                    effects, instead, on, number))
         if icons:
-            n = len(pieces) - 1
-            self.holes.append((self.icons_file[0], 0, icons, marks + 4 * n, fillkit.MARK_BASE + n))
+            self.holes.append((self.icons_file[0], 0, icons, marks + 4 * icons_at, fillkit.MARK_BASE + icons_at))
+        if creatures:
+            mark = (marks + 4 * creatures_at, fillkit.MARK_BASE + creatures_at)
+            self.holes.append((creatures_file[0], 0, creatures, *mark))
+            ctx.declare("MOD_MAKER_TABLE_OCARINA", "ModMakerOcarinaRec")
+            for a in self.actors:
+                ctx.record("MOD_MAKER_TABLE_OCARINA", creatures.record(a, creatures_file[0], *mark))
+
+    def read_whole(self, made, sources, fillkit):
+        """The files of Ocarina's a creature's piece (oot_actors.py) is made from, in the fill table"""
+        for row, data in made.rows.items():
+            sources.setdefault(f"file_{row}", fillkit.Source(
+                f"file_{row}", "oot", "file", oot.vrom(self.rom, row), codec="yaz0", size=len(data),
+                sha1=hashlib.sha1(data).hexdigest()))
 
     def needs(self):
         """The games besides Majora's Mask whoever plays it needs for all of it"""
-        ocarinas = self.pieces or self.songs or self.icons or any(t.game == "oot" for t in self.textures)
+        ocarinas = self.pieces or self.songs or self.icons or self.actors or any(t.game == "oot" for t in self.textures)
         return ["oot"] if ocarinas else []
 
     def filled_in(self, pool):

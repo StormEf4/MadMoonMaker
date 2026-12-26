@@ -17,6 +17,7 @@ from collections import Counter
 
 from . import fights, skins, temple_props
 from .base import need
+from .rooms import SLOPE_MAX
 
 SIDES = (60, 80, 100, 120, 150, 200, 250, 300, 400)  # A cell's side
 CELLS_MAX = 64      # A room's cells a side (rooms.GRID_MAX)
@@ -24,6 +25,7 @@ HEIGHT_MAX = 2000   # A room's walls (rooms.py's most)
 OPEN = 1500         # Walls round what has no ceiling, over its floor
 ROOM_UP = 300       # A ceiling is at least this far over the floor its boss stands on
 ACROSS = 180        # An end of its floor is as wide as this, at least: a doorway's isn't
+POINT = 20          # ... and its narrowing to a point is followed this far at a time
 AT = (0.01, 0.5, 0.99)  # Where in a cell its floor is looked for, each way
 STEEP = 0.7         # A floor this steep is the foot of a wall: its cells are as high as the floor beside them
 LEVEL = 2           # A floor that rises less than this over a cell is level
@@ -70,7 +72,8 @@ class Ground:
         self.x, _, self.z, self.under = row["at"][:4]
         roofs = [f for f, kind in zip(faces, read["kinds"]) if kind == 2]
         self.top = self.ceiling(roofs)
-        self.faces = [f for f, kind in zip(faces, read["kinds"]) if kind == 0 and min(p[1] for p in f) < self.top]
+        most = min(self.top, row.get("below", self.top))
+        self.faces = [f for f, kind in zip(faces, read["kinds"]) if kind == 0 and min(p[1] for p in f) < most]
         self.cells = {}  # {(column, row): its height, or (the way it rises, from, to)}
         if "desert" in row:
             self.cell, self.at, self.size = self.desert(*row["desert"])
@@ -105,8 +108,7 @@ class Ground:
                             spans.append((min(cut), max(cut)))
                 return max((b for _, b in spans), default=0) - min((a for a, _ in spans), default=0)
 
-            low = next(a for a in lines if width(a + 1) >= ACROSS)
-            ends.append((low, next(a for a in reversed(lines) if width(a - 1) >= ACROSS)))
+            ends.append(tuple(self.end(lines[::way], way, width) for way in (1, -1)))
         long = max(b - a for a, b in ends)
         # (the first that goes into it whole, or fits it at all; one too long for any: its middle)
         fits = [s for s in SIDES if math.ceil((long - 1) / s) <= CELLS_MAX] or [SIDES[-1]]
@@ -117,6 +119,19 @@ class Ground:
             at.append(a if n * side >= b - a - 1 else round((a + b) / 2 / side) * side - n * side // 2)
             size.append(n)
         return side, tuple(at), tuple(size)
+
+    @staticmethod
+    def end(lines, way, width):
+        """Where a floor ends one way: the first of its corners' lines it's wide enough at, or, when it narrows to a point
+        from there, as far toward that as it still is"""
+        k = next(k for k, a in enumerate(lines) if width(a + way) >= ACROSS)
+        end = lines[k]
+        if k:
+            out = next((d for d in range(POINT, abs(end - lines[k - 1]), POINT) if width(end - way * d) < ACROSS), None)
+            out = abs(end - lines[k - 1]) if out is None else out - POINT
+            if out > SIDES[0]:
+                end -= way * out
+        return end
 
     def desert(self, step, to, middle):
         """Dunes on the widest cells: as high as they are at the cells' corners, to the nearest step, and level or
@@ -171,7 +186,8 @@ class Ground:
             if len(gentle) == n * n:
                 for axis in (0, 1):
                     lines = [[gentle[(k, m) if axis == 0 else (m, k)] for m in range(n)] for k in range(n)]
-                    if abs(lines[2][1] - lines[0][1]) >= LEVEL and all(max(line) - min(line) < LEVEL for line in lines):
+                    if LEVEL <= abs(lines[2][1] - lines[0][1]) <= SLOPE_MAX * cell and \
+                            all(max(line) - min(line) < LEVEL for line in lines):
                         rises[axis][c] = (lines[0][1], lines[2][1])
         for axis in (0, 1):
             self.ramp(axis, rises[axis], foot)
@@ -188,6 +204,13 @@ class Ground:
                 break
             self.cells.update(low)
             foot = [c for c in foot if c not in low]
+        if "hole" in self.row:  # (what stands over it has a floor of its own: the ground under that)
+            wide, y = self.row["hole"]
+            for c in ((i, j) for j in range(self.size[1]) for i in range(self.size[0]) if (i, j) not in self.cells):
+                if math.dist(self.middle(c), (self.x, self.z)) < wide:
+                    self.cells[c] = y
+        for x, y, z in self.row.get("steps", ()):
+            self.cells[self.cell_at(x, z)] = y
         here = self.cell_at(self.x, self.z)
         need(here in self.cells, f"{self.row['name']}'s place has no floor in this ROM's room", code="temple-boss")
         self.cells[here] = self.under
@@ -348,16 +371,23 @@ def arrives(ground, spawns):
 
 def lair(reads, fight, papers, looks, drops):
     row = fights.FIGHTS[fight]
-    read = next(r for r in reads if any(a["actor"] == row["actor"] for a in r["actors"]))
+    # (every one of Ocarina's is in the last of its scene's)
+    read = next(r for r in reads if any(a["actor"] == row["actor"] for a in r["actors"])) if "actor" in row else reads[-1]
     ground = Ground(read, row)
     base = ground.low()
     own, others = papered(ground, papers)
     keys, legend, plan = {}, {}, {}
+    steps = {ground.cell_at(x, z) for x, _, z in row.get("steps", ())}
     for c in sorted(ground.cells, key=lambda c: (c[1], c[0])):
         y, water = ground.cells[c], ground.water(c)
         brush = {"slope": y[0], "from": y[1] - base, "to": y[2] - base} if isinstance(y, tuple) else {"floor": y - base}
         if water is not None:
             brush["water"] = water - base
+        if "hot" in row and not isinstance(y, tuple) and y <= row["hot"]:
+            brush["surface"] = "hot"
+        if c in steps or \
+                "climbs" in row and max(abs(a - b) for a, b in zip(ground.middle(c), row["climbs"])) < row["climbs"][2]:
+            brush["climb"] = True
         if c in others:
             brush["look"] = others[c]
         key = repr(brush)
@@ -371,7 +401,7 @@ def lair(reads, fight, papers, looks, drops):
     look = {part: {"texture": own[part]} if own[part] else plain for part, plain in zip(("floor", "wall", "ceiling"), looks)}
     room = {"name": "lair", "at": list(ground.at), "cell": ground.cell, "floor": base, "height": ground.top - base,
             "cells": ["".join(plan.get((i, j), ".") for i in range(wide)) for j in range(deep)], "legend": legend,
-            "look": look}
+            "look": look, **({"ceiling": False} if row.get("open") else {})}
     x, _, z, under, _ = row["at"]
     room["put"] = [{"kind": "boss", "fight": fight, "pos": [x, under, z]}] + things(ground, drops)
     x, z, yaw = arrives(ground, [s for r in reads for s in r["spawns"]])

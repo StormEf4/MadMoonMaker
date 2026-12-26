@@ -814,31 +814,32 @@ own instead:
 - a map, a compass and stray fairies are rupees, for they belong to the game's own temples;
 - Stone Tower is two dungeons, the second the temple turned over, with a pad from the light arrows' room to it.
 
-**Majora's Mask's bosses are the game's own fights** ("The game's own fights"), the small ones where they are in the
-temple. A big one is in its own room of the game's, at the end of the way that leads there, in a scene of its own
+**Their bosses are the games' own fights** ("The game's own fights"), the small ones where they are in the temple. A big
+one is in its own room of the game's, at the end of the way that leads there, in a scene of its own
 (`makerkit/lairs.py`): at the game's own size and place, its floor's heights and slopes, its water, its walls and
 floors papered as the game's are, its pots and its flowers, on cells as small as let it fit in one room, so that every
-cell of it can be painted over. `kit.call("temple.own_room", fight)` is that room alone, for any project
+cell of it can be painted over; what Link climbs there he climbs here (the island in Volvagia's lava, the sides of
+Ganondorf's pillar). `kit.call("temple.own_room", fight)` is that room alone, for any project
 (`{"scene", "name"}`). Link begins each dungeon with what he has by then in the game's usual order,
 and never what the dungeon itself gives (`makerkit/temple_links.py`; "What Link begins with").
 
 Ocarina of Time's come by the same road: `makerkit/ootroom.py` reads a room of it (through `oot.py`) as `gameroom.py`
 reads one of Majora's Mask's, its doors, chests, switches and creatures given as the ones of Majora's Mask they're like,
 and `temple.py` does the rest. They look and sound like that game: its own walls and floors ("Ocarina of Time's floors
-and walls"), its songs, and its bosses and creatures' bodies in the maker's fights. So a game made from one needs both
-ROMs to be seen whole, and plays with the maker's stand-ins for whoever has only Majora's Mask's. Picking one in the
-welcome asks for both copies. Besides the above, in them:
+and walls"), its songs, and its bosses and creatures, by their own code ("Ocarina of Time's creatures"). So a game made
+from one needs both ROMs to be played whole. Picking one in the welcome asks for both copies. Besides the above, in them:
 
 - an item Majora's Mask hasn't got is the one that does most like it (`ootroom.ITEMS`: the slingshot is the bow, the
   boomerang and the longshot the hookshot, the hammer and the gauntlets the Goron mask, the iron boots the Zora mask,
-  the hover boots the bunny hood), and a creature is Majora's Mask's own of its kind or, where it has none, a creature
-  of the maker's with that game's body (`ootroom.CREATURES`: a Stalfos, a Lizalfos, a Biri);
+  the hover boots the bunny hood);
+- a creature is that game's own (`ootroom.CREATURES`), but for the two whose code asks too much of that game's Link and
+  rooms: Dark Link and the Big Octo are the maker's fights with their bodies ("Bodies and attack cards"), and a Gerudo
+  who guards is the maker's guard;
 - silver rupees are rupees to pick up, and what they opened is a switch in their room;
 - what waited for a thing of that dungeon's own (its water's level, its statues, a song) waits for the room's creatures
   instead, or for nothing; the Water Temple's water stays where it is;
 - the Forest Temple's boss key, which that game puts nowhere a room lists, is in its farthest room;
-- the bosses and the small bosses are the ready-made ones with their own bodies, in fights of the maker's (`TEMPLES`'
-  `boss`; "Bodies and attack cards"), Ganondorf at the top of Ganon's Castle.
+- Ganondorf is at the top of Ganon's Castle, and Ganon at the end of the escape from it.
 
 **What else the games have in them** is put back last (`makerkit/temple_props.py`): lifts, boats, lily pads, boulders,
 traps, flames, webs, ice, barrels, grass, trees, animals, drips and sounds, each a thing like any other of "The game's own
@@ -1099,6 +1100,45 @@ colour it's as its game has it; a colour tints it.
   `--oot`).
 - **The temples** (`makerkit/temple.py`) have their rooms' own: each room is given the walls and floors most of it is
   drawn with in its game.
+
+### Ocarina of Time's creatures
+
+A room's enemy or boss may be one of Ocarina of Time's by that game's own code: `{"kind": "enemy", "enemy":
+"oot_stalfos", "variant": "normal", "cell": [4, 4]}`, forty-nine of them beside Majora's Mask's forty-five, and its ten
+bosses ("The game's own fights"). Each does what it does there: how it sees Link, what it does then, what hurts it and
+what it drops. An actor's code is an overlay, a file of the ROM; both games come of one engine, so Majora's Mask can run
+one of Ocarina's as an actor of its own once the numbers in it that differ are its own: where a field of a structure is,
+the function a call goes to, an actor's or an object's number.
+
+- **The list** is `makerkit/oot_actors.json`: for each of 82 overlays (a boss brings its pieces and what it throws), the
+  places in its code that hold such a number and, by name, what goes there. Places, numbers and names only, nothing of the
+  ROM's. `maker/oot/make_actors.py` writes it by hand from the public decomp: it compiles a creature's source once more
+  against headers with Majora's Mask's structures and constants (`oot/actor_shim.py`; which, `oot/actor_names.py`) and
+  refuses whatever comes out different from the ROM's in anything but numbers. It's committed, so no build needs the
+  decomp. **Run it again** when a structure it names moves in the runtime, or a line is added to
+  `mod_maker_ocarina_calls.def` (its notes say how).
+- **In makerkit** (`oot_actors.py`): which one an enemy's name and variant are (`ENEMIES`), what it brings in besides
+  itself (`needed`), and what a room has to say to it: one that lives in water (`SWIMS`, else the warning `no-water`),
+  that goes along a path of the project's (`PATHS`: two of the Bubbles), that hangs on a wall (`temple.ON_WALLS`), that
+  waits for another (`WAITS_FOR`: the Dead Hand stays in the ground till a hand of its has hold of Link: `no-hands`). What
+  its bosses and Navi say there are words of the maker's (`TEXTS`), in the project's texts.
+- **In a build**, the project's creatures are one file of zeros, a hole, and each object of theirs another. The kit's fill
+  table says how whoever has both games makes them from their own Ocarina ROM: a copy of the file with those numbers
+  changed (`tools/fillkit.py`'s `edit_words`, which never changes more than a third of a piece's words). So what's shared
+  has nothing of that game, as with its models. A project may have 40 of its actors, pieces and all (`oot-many`).
+- **In the game** (`runtime/parts/ocarina.py`), `z_mod_maker_ocarina.c` gives each its row of the actor table
+  (`ACTOR_MAKER_OCARINA_0` on) once its hole is marked filled. Before the first of them in a scene comes their host
+  (`En_Maker_Ocarina`), an overlay in memory only where one of them is: the functions of Ocarina's that Majora's Mask
+  hasn't, or does otherwise, written anew (`z_en_maker_ocarina_calls.inc.c`), and how a blow of Link's lands on one of
+  them, by that game's rules (its damage table is read from the player's ROM). A weapon of Majora's Mask's counts as
+  the one it's most like there. For someone without an Ocarina ROM there's no such creature: a room that waits for them
+  to be beaten is cleared at once, and a boss's reward is there without its fight.
+
+Not in the list: Dark Link and the Big Octo (their code is their rooms' too), Hintnuts and Shopnuts, and the Gold
+Skulltulas, which are the maker's own creature with that body.
+
+`tests/test_fights.py`, `test_temples.py` and `test_game_models.py` have each where it's put, and every one was played in
+the emulator: met, struck and beaten.
 
 ### Ocarina of Time's music
 
@@ -1458,10 +1498,10 @@ kit has none: a mod that adds one is held to "Time stop wins against all").
 
 ### The game's own fights
 
-A boss may be one of the game's, fought as the game has it: its own actor, with its logic, its cutscenes, its title,
+A boss may be one of the games', fought as its game has it: its own actor, with its logic, its cutscenes, its title,
 its music and its health. In a room, `{"kind": "boss", "fight": "odolwa", "cell": [6, 6], "reward": {...}}`: only where
-it is, what its fight refuses and its reward are the project's. There are twelve (`makerkit/fights.py`, a line each,
-which says what each key of a line is):
+it is, what its fight refuses and its reward are the project's. There are twenty-two (`makerkit/fights.py`, a line each,
+which says what each key of a line is). Majora's Mask's twelve:
 
 - the big ones: Odolwa, Goht, Gyorg, Twinmold, Majora (his three forms, one after another) and Igos du Ikana with his
   two knights;
@@ -1469,8 +1509,11 @@ which says what each key of a line is):
   project says: `"stands"`), Gomess, Wart and the pirate leader (one of three by her colours, `"variant"`; one who beats
   Link throws him out, where `"lost"` says).
 
+And Ocarina of Time's ten, each by its own code ("Ocarina of Time's creatures"), for a maker with that ROM too: Gohma
+(`"oot_gohma"`), King Dodongo, Barinade, Phantom Ganon, Volvagia, Morpha, Twinrova, Bongo Bongo, Ganondorf and Ganon.
+
 Dinolfos, Iron Knuckles, Big Poes, Garo Masters, Eyegores and Takkuri are the game's own too, as enemies
-("Puzzles and dungeons").
+("Puzzles and dungeons"), and so are Ocarina's Stalfos, Lizalfos, Dead Hand, Flare Dancer and the rest of its small ones.
 
 **What it needs is asked for, or said.** A room has one of these and no other boss (`fight-alone`). makerkit puts what
 it loads and what it's fought with (its helpers: Igos's light, the Wizrobe's stands) in its room's lists, and says
@@ -1503,7 +1546,7 @@ into the fight; the Wizrobe beaten, his flag set, the hall cleared and its shutt
 lair's lights and his entrance, a game over and straight back in (Link came in where the fight begins, so there's
 nothing to choose), his defeat, the heart container taken, and the blue warp to where the project says. The other fights
 were each played in the emulator from the entrance to the reward, in their own dungeon (Majora's three forms, Goht round his
-ring, Gyorg under water, Twinmold with the Giant's Mask).
+ring, Gyorg under water, Twinmold with the Giant's Mask), and Ocarina's ten from their entrances to their rewards.
 
 In the editor each has a tile, a page and its own room at a click (`web/editor/README.md`, "The game's own fights").
 

@@ -18,7 +18,8 @@ both games' can stand in one room. A project can hold 48 different ones of Ocari
 
 Someone you share the dungeon with needs their own copy of Ocarina of Time to see them. The
 [player's page](sharing.md#the-players-page) asks for it. Without it the dungeon still plays from start to end, with a
-violet crystal wherever one of Ocarina's would stand.
+violet crystal wherever one of Ocarina's would stand, and without its creatures and bosses: a room of theirs is open as
+if they were beaten, and what a boss leaves is there.
 
 ## Finding one
 

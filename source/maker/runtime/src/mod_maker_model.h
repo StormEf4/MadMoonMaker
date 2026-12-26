@@ -83,9 +83,9 @@ typedef struct ModMakerModelRec {
     /* 0xA5 */ u8 pad[3];
 } ModMakerModelRec; // size = 0xA8
 
-// The matrices its lists read of a segment where they aren't all its own place (Zelda's hair, a hood's ears): each a
-// place and a turn from where the list began
-#define MAKER_MODEL_MOVES 8 // At most
+// The matrices its lists read of a segment where they aren't all its own place (Zelda's hair, a hood's ears, a
+// tentacle's lengths): each a place and a turn from where the list began
+#define MAKER_MODEL_MOVES 14 // At most
 
 typedef struct ModMakerModelMoves {
     /* 0x0 */ u8 count;
@@ -93,7 +93,7 @@ typedef struct ModMakerModelMoves {
     /* 0x2 */ u8 over; // Each is laid over the last (the list multiplies by it), else it takes its place
     /* 0x3 */ u8 pad;
     /* 0x4 */ s16 at[MAKER_MODEL_MOVES][6]; // x, y, z, then binary angles about x, y and z, turned about y, x, then z
-} ModMakerModelMoves; // size = 0x64
+} ModMakerModelMoves; // size = 0xAC
 
 typedef struct ModMakerModel {
     /* 0x00 */ ModMakerModelRec rec;

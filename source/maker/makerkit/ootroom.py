@@ -23,7 +23,7 @@ maker's own looks and Majora's Mask's things, and builds with that ROM alone.
 import math
 import struct
 
-from . import gameroom, oot
+from . import gameroom, oot, oot_actors
 from .base import need
 
 # Each scene: its file's row of the ROM's file table (its rooms' are the rows after it), its rooms, its name
@@ -92,7 +92,7 @@ BLADE_FAR, BLADE_ON = 40, 1200    # En_Trap: a step of how far it goes, and how 
 # Its chests' items (GetItemID there) by Majora's Mask's names; one it hasn't got by one that does what it did there
 ITEMS = {
     0x01: "GI_BOMBS_5", 0x02: "GI_DEKU_NUTS_5", 0x03: "GI_BOMBCHUS_10", 0x04: "GI_QUIVER_30", 0x05: "GI_QUIVER_30",
-    0x06: "GI_HOOKSHOT", 0x07: "GI_DEKU_STICKS_1", 0x08: "GI_HOOKSHOT", 0x09: "GI_HOOKSHOT", 0x0A: "GI_LENS_OF_TRUTH",
+    0x06: "GI_MASK_ZORA", 0x07: "GI_DEKU_STICKS_1", 0x08: "GI_HOOKSHOT", 0x09: "GI_HOOKSHOT", 0x0A: "GI_LENS_OF_TRUTH",
     0x0D: "GI_MASK_GORON", 0x29: "GI_SHIELD_HERO", 0x2A: "GI_SHIELD_HERO", 0x2B: "GI_SHIELD_MIRROR",
     0x2C: "GI_MASK_GORON", 0x2D: "GI_MASK_ZORA", 0x2E: "GI_MASK_ZORA", 0x2F: "GI_MASK_BUNNY", 0x32: "GI_BOMB_BAG_20",
     0x33: "GI_BOMB_BAG_30", 0x35: "GI_MASK_GORON", 0x36: "GI_MASK_GORON", 0x3D: "GI_HEART_CONTAINER",
@@ -106,27 +106,39 @@ MAP, COMPASS = 0x41, 0x40
 MAP_MM, COMPASS_MM = 0x3E, 0x3F  # (temple.py's: its manifest leaves them out)
 OTHER_ITEM = "GI_RUPEE_RED"
 
-# Its creatures: Majora's Mask's own where it has them too (puzzles.ENEMIES and a variant), one of fighters.py's creatures
-# where it hasn't (and None), or one of its bosses for the ones fought alone; by a params' value where it matters
+# Its creatures, by its own code (oot_actors.ENEMIES): one's name, and which of its params say which of its variants (one
+# they don't name: its first). What isn't there yet has a body of the maker's (fighters.py): a guard (and None), or one
+# fought alone
 CREATURES = {
-    0x02: ("stalfos", None), 0x0E: ("octorok", "normal"), 0x11: ("wallmaster", "waits"),
-    0x12: ("dodongo", "small"), 0x13: ("keese", "normal"), 0x1B: ("tektite", "blue"), 0x1D: ("peahat", "normal"),
-    0x25: ("lizalfos", None), 0x2B: ("gohma_larva", None), 0x2F: ("baby_dodongo", None), 0x34: ("biri", None),
-    0x35: ("biri", None), 0x37: ("skulltula", "normal"), 0x38: ("torch_slug", None), 0x3A: ("stinger", None),
-    0x54: ("armos", "normal"), 0x55: ("deku_baba", "normal"), 0x60: ("mad_scrub", "hides"), 0x63: ("bari", None),
-    0x69: ("bubble", "normal"), 0x8A: ("beamos", "near"), 0x8E: ("floormaster", "normal"),
-    0x90: ("redead", "standing"), 0x91: ("poe_sister", "red"), 0x93: ("poe_sister", "red"),
-    0xC5: ("shellblade", "normal"), 0xC7: ("mini_baba", "mini"), 0xDD: ("like_like", "normal"),
-    0xDF: ("deku_baba", "big"), 0x113: ("iron_knuckle", "silver"), 0x121: ("freezard", "still"),
-    0x192: ("mad_scrub", "hides"), 0x1AF: ("wolfos", "normal"), 0x1B0: ("stalchild", "normal"),
-    0x1C0: ("guay", "normal"),
-    0x0D: ("poe", None), 0x1C: ("leever", None), 0x4B: ("club_moblin", None), 0x115: ("skull_kid", None),
-    0x18C: ("stinger", None), 0x197: ("gerudo_thief", None), 0xF6: ("anubis", None), 0x186: ("gerudo_guard", None),
-    0x95: ("oot_gold_skulltula", None),
-    0x33: "dark_link", 0x99: "flare_dancer", 0xC6: "big_octo", 0xA4: "dead_hand",
+    0x02: ("oot_stalfos", 0xFF, {3: "ceiling"}), 0x0D: ("oot_poe", 0xFF, {2: "sharp", 3: "flat"}),
+    0x0E: ("oot_octorok", 0, {}), 0x11: ("oot_wallmaster", 0, {}), 0x12: ("oot_dodongo", 0, {}),
+    0x13: ("oot_keese", 0xFFFF, {0: "fire", 1: "fire", 3: "perched", 4: "ice", 0x8003: "unseen"}),
+    0x1B: ("oot_tektite", 0xFFFF, {0xFFFE: "blue"}), 0x1C: ("oot_leever", 0xFF, {1: "big"}),
+    0x1D: ("oot_peahat", 0xFFFF, {0: "flying"}), 0x25: ("oot_lizalfos", 0, {}),
+    0x2B: ("oot_gohma_larva", 0xFF, {8: "ceiling"}), 0x2F: ("oot_baby_dodongo", 0, {}), 0x34: ("oot_biri", 0, {}),
+    0x35: ("oot_tailpasaran", 0, {}), 0x37: ("oot_skulltula", 0xFF, {1: "big", 2: "unseen"}),
+    0x38: ("oot_torch_slug", 0, {}), 0x3A: ("oot_stinger", 0xFF, {0: "four"}),
+    0x4B: ("oot_moblin", 0xFFFF, {0xFFFF: "spear"}), 0x54: ("oot_armos", 0xFFFF, {0: "statue"}),
+    0x55: ("oot_deku_baba", 0xFF, {1: "big"}), 0x60: ("oot_mad_scrub", 0, {}), 0x63: ("oot_bari", 0, {}),
+    0x69: ("oot_bubble", 0xFF, {0xFE: "red", 0xFD: "white", 0xFC: "green", 0xFB: "big_green"}),
+    0x8A: ("oot_beamos", 0xFF, {0: "large"}), 0x8E: ("oot_floormaster", 0x8000, {0x8000: "unseen"}),
+    0x90: ("oot_redead", 0xFF, {0: "walking", 2: "crying", 3: "unseen"}),
+    0x91: ("oot_poe_sister", 0x300, {0x100: "red", 0x200: "blue", 0x300: "green"}),
+    0x93: ("oot_poe_sister", 0x300, {0x100: "red", 0x200: "blue", 0x300: "green"}), 0x99: ("oot_flare_dancer", 0, {}),
+    0xA4: ("oot_dead_hand", 0, {}), 0xA5: ("oot_dead_hands_hand", 0, {}), 0xB6: ("oot_flobbery", 0, {}),
+    0xC5: ("oot_shell_blade", 0, {}), 0xC7: ("oot_withered_deku_baba", 0, {}), 0xDD: ("oot_like_like", 0, {}),
+    0xDE: ("oot_tentacle", 0xFF, {1: "green", 2: "blue"}), 0xDF: ("oot_electric_tentacle", 0, {}),
+    0xEC: ("oot_spike", 0, {}), 0xF6: ("oot_anubis", 0, {}),
+    0x113: ("oot_iron_knuckle", 0xFF, {2: "black", 3: "white"}), 0x115: ("oot_skull_kid", 0, {}),
+    0x121: ("oot_freezard", 0xFFFF, {0xFFFF: "rises"}), 0x18C: ("oot_water_stinger", 0, {}),
+    0x192: ("oot_mad_scrub", 0, {}), 0x197: ("oot_gerudo_thief", 0, {}), 0x1AF: ("oot_wolfos", 0xFF, {1: "white"}),
+    0x1B0: ("oot_stalchild", 0xFF, {5: "big"}), 0x1C0: ("oot_guay", 0, {}),
+    0x186: ("gerudo_guard", None), 0x95: ("oot_gold_skulltula", None), 0x33: "dark_link", 0xC6: "big_octo",
 }
-KEESE = {0: "fire", 1: "fire", 2: "normal", 3: "perched", 4: "ice"}
-SISTERS = ("green", "red", "blue", "purple")
+# Those of another name by their params: (their actor, its params' low byte)
+OTHERS = {(0x25, 0xFE): "oot_dinolfos", (0x90, 0xFE): "oot_gibdo", (0x90, 0xFD): "oot_gibdo"}
+WALLTULA = 0x95                   # En_Sw: a gold one's params have GOLD, the rest are plain
+GOLD = 0x8000
 GUARD, GUARD_SPEED = 0x186, 2.0  # En_Ge2, and how fast it walks its beat (z_en_ge2.c)
 
 _CACHE = {"rom": None, "scenes": {}, "rooms": {}}
@@ -364,21 +376,16 @@ def _actor(rt, id, p, rz):
         return None
     if isinstance(got, str):
         return {"actor": None, "params": p, "small_boss": got}
-    enemy, variant = got
-    if id == 0x13:
-        variant = KEESE.get(p & 0x7FFF, "normal")
-    elif id == 0x1B:
-        variant = "red" if p == 0xFFFF else "blue"
-    elif id == 0x55:
-        variant = "big" if p == 1 else "normal"
-    elif id in (0x91, 0x93):
-        variant = SISTERS[(p >> 8) & 3]
-    elif id == 0x25 and p & 0xFF == 0xFE:
-        enemy = "oot_dinolfos"
-    elif id == 0x90 and p & 0xFF in (0xFD, 0xFE):
-        enemy, variant = "gibdo", None
-    elif id == 0x1AF:
-        variant = "white" if p & 0xFF else "normal"
-    elif id == GUARD:  # (to and fro ahead of where it is, its params' high byte in tenths of the frames it goes)
+    if id == WALLTULA and not p & GOLD:
+        return {"actor": None, "params": p, "stand": ("oot_skullwalltula", "normal")}
+    if id == GUARD:  # (to and fro ahead of where it is, its params' high byte in tenths of the frames it goes)
         return {"actor": None, "params": p, "stand": got, "walks": 0 if p & 0xFF else (p >> 8) * 10 * GUARD_SPEED}
-    return {"actor": None, "params": p, "stand": (enemy, variant)}
+    if len(got) == 2:
+        return {"actor": None, "params": p, "stand": got}
+    enemy, mask, by = got
+    enemy = OTHERS.get((id, p & 0xFF), enemy)
+    variant = by.get(p & mask, next(iter(oot_actors.ENEMIES[enemy][1])))
+    out = {"actor": None, "params": p, "stand": (enemy, variant)}
+    if (enemy, variant) in oot_actors.PATHS:
+        out["flies"] = p >> oot_actors.PATHS[enemy, variant][0]  # (the number of the scene's path it goes along)
+    return out

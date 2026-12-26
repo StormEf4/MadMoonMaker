@@ -65,9 +65,10 @@ export function GateBody({ m, si, ri, ptr, t, end, Row, Choice, Links }) {
     <${LooksFold} ptr=${ptr} t=${t} />`;
 }
 
-// How it goes along its path: back and forth or round, how fast, and one more stop
+// How it goes along its path: back and forth or round, how fast, and one more stop. (One that walks has its own speed; one
+// that flies along it has too, and goes round and round it)
 const SPEEDS = [[20, "Slow"], [40, "Normal"], [80, "Fast"]];
-export function PathRow({ si, ri, ptr, t, set, Row, Choice, walks = false }) {
+export function PathRow({ si, ri, ptr, t, set, Row, Choice, walks = false, flies = false }) {
   const more = () => {
     const path = longer(roomOf({ si, ri }), store.get(ptr));
     if (path) set({ path }, "add a stop to its path");
@@ -75,11 +76,11 @@ export function PathRow({ si, ri, ptr, t, set, Row, Choice, walks = false }) {
   };
   const speed = t.speed ?? 40;
   return html`<${Row} label=${walks ? "Its beat" : "Its path"}>
-    <${Choice} label="how it goes along it" value=${t.round ? "round" : "back"} options=${[
+    ${flies ? null : html`<${Choice} label="how it goes along it" value=${t.round ? "round" : "back"} options=${[
       { id: "back", art: "path:back", label: "There and back" },
       { id: "round", art: "path:round", label: "Round", tip: "From its last stop on to where it began, round and round" }]}
-      onPick=${(v) => set({ round: v === "round" ? true : undefined }, "change how it goes")} />
-    ${walks ? null : html`<${Words} label="how fast it goes" value=${speed} options=${SPEEDS} onPick=${(v) => set({
+      onPick=${(v) => set({ round: v === "round" ? true : undefined }, "change how it goes")} />`}
+    ${walks || flies ? null : html`<${Words} label="how fast it goes" value=${speed} options=${SPEEDS} onPick=${(v) => set({
       speed: v === 40 ? undefined : v }, "change how fast it goes")} />`}
     <div class="wb-holds"><span class="wb-quiet">Drag its numbered stops where it should go.</span>
       <button type="button" class="wb-more" data-stop-more title="One more stop after its last" onClick=${more}>Add a

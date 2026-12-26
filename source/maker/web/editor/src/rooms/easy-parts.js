@@ -13,7 +13,7 @@ import { store } from "../store.js";
 import { itemArt } from "../items/pics.js";
 import { modelArt, modelName } from "../models/catalog.js";
 import { freeNumber, sceneUses } from "../people/flags.js";
-import { ENEMIES } from "../people/words.js";
+import { ENEMIES, ON_WALL, ofOcarina } from "../people/enemies.js";
 import { propArt } from "../props/looks.js";
 import { GROUPS, propTitle } from "../props/words.js";
 import { registerCategory, registerPart } from "./palette.js";
@@ -193,7 +193,8 @@ export function fitsMove(ctx, type) {
     return onFloor(ctx) || (wallsBy(ctx.room, ctx.cell, hangsAt(ctx.self)).length ? null :
       "It hangs on a wall: put it beside one");
   }
-  const wet = type === "thing" && isGrid(ctx.room) && !!(rowOf(ctx.self) || {}).water;
+  const its = type === "thing" && isGrid(ctx.room) && ctx.self ? rowOf(ctx.self) || ENEMIES[ctx.self.enemy] : null;
+  const wet = !!(its && its.water);
   return (type === "piece" ? fitsPiece : type === "spawn" ? fitsStart : carriesOver(ctx.self) ? fitsRide : wet ? fitsWater :
     fitsThing)(ctx);
 }
@@ -246,14 +247,16 @@ PUZZLE_PARTS.forEach(([kind, label, tip], i) => registerPart({
 
 export const inSquares = (project, room) => !!room && isGrid(room);  // (a wall to hang on, a way to shut: a room of squares')
 const wallAt = (ctx) => (ctx.cell && isGrid(ctx.room) ? nearestWall(ctx.room, ctx.cell, ctx.at) : null);
+// (what hangs on a wall: on the one the pointer's nearest)
+const onWall = { fits: fitsWall, spot(ctx) {
+  const wall = wallAt(ctx), at = wall && standsAt(ctx.room, { on: "wall", cell: ctx.cell, yaw: wall[2] });
+  return at && [at.x, at.z];
+} };
+const hung = (ctx) => ({ on: "wall", yaw: (wallAt(ctx) || [0, 0, 0])[2] });
 STRUCK.forEach(([type, label, tip], i) => registerPart({
   id: "switch:" + type, category: "puzzles", label, art: "switch:" + type, tip, order: 12 + 2 * i,
   ...(type === "crystal" ? { place: putThing("switch", label, { type }), fits: fitsThing } : {
-    place: putThing("switch", label, (ctx) => ({ type, on: "wall", yaw: (wallAt(ctx) || [0, 0, 0])[2] })),
-    fits: fitsWall, shown: inSquares, spot(ctx) {  // (on the wall the pointer's nearest)
-      const wall = wallAt(ctx), at = wall && standsAt(ctx.room, { on: "wall", cell: ctx.cell, yaw: wall[2] });
-      return at && [at.x, at.z];
-    } }),
+    ...onWall, place: putThing("switch", label, (ctx) => ({ type, ...hung(ctx) })), shown: inSquares }),
 }));
 
 // A gate waits on a flag of its own that nothing sets until it's connected: shut till then
@@ -272,10 +275,14 @@ registerPart({
   place: (ctx) => store.batch("put a moving platform", () => append(join(ctx.ptr, "put"), newPlatform(ctx.room, ctx))),
 });
 
+// An enemy by where it lives: on a floor, in water (in a room with no squares, anywhere), or on a wall
+const foe = (kind, { name, water, wall }) => (wall ? { ...onWall, place: putThing("enemy", name, (ctx) => ({ enemy: kind,
+  ...hung(ctx), raise: ON_WALL })) } : { place: putThing("enemy", name, { enemy: kind }),
+  fits: (ctx) => (water && isGrid(ctx.room) ? fitsWater : fitsThing)(ctx) });
 Object.entries(ENEMY_PARTS).forEach(([kind, [label, tip]], i) => registerPart({
-  id: "enemy:" + kind, category: "enemies", label, art: "enemy:" + kind, tip, order: 10 + 10 * i,
-  place: putThing("enemy", label, { enemy: kind }), fits: fitsThing,
-  shown: () => (enemyKinds() || [kind]).includes(kind),
+  id: "enemy:" + kind, category: "enemies", group: ofOcarina(kind) ? "oot" : "mm", label, art: "enemy:" + kind, tip,
+  order: 10 + 10 * i, ...foe(kind, ENEMIES[kind]),
+  shown: (project, room) => (enemyKinds() || [kind]).includes(kind) && (!ENEMIES[kind].wall || inSquares(project, room)),
 }));
 
 PIECE_KINDS.forEach((kind, i) => {
@@ -299,10 +306,11 @@ export function artOf(v, type) {
   if (kind === "boss") return lookArt(bossLook(v));
   if (kind === "creature") return lookArt(creatureOf(v).look);
   if (kind === "prop") return propArt(v);
-  const tries = kind === "enemy" ? [`enemy:${v.enemy}`] : kind === "person" ? [`look:${v.look || "man"}`, "person"] :
-    kind === "item" ? [itemArt(store.project, v.item), "item"] :
-      kind === "chest" && v.size === "ornate" ? ["chest:ornate", kind] :
-        kind === "switch" && (v.big || v.type) ? [`switch:${v.type || "big"}`, kind] : [kind];
+  const tries = kind === "enemy" ? [`enemy:${v.enemy}${v.variant ? ":" + v.variant : ""}`] :
+    kind === "person" ? [`look:${v.look || "man"}`, "person"] :
+      kind === "item" ? [itemArt(store.project, v.item), "item"] :
+        kind === "chest" && v.size === "ornate" ? ["chest:ornate", kind] :
+          kind === "switch" && (v.big || v.type) ? [`switch:${v.type || "big"}`, kind] : [kind];
   return tries.find((n) => hasArt(n)) || OTHER_ART[kind] || "cat:things";
 }
 

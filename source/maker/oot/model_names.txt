@@ -165,8 +165,11 @@ bw | enemies | Torch Slug
 bwall | buildings | Wall that bombs break
 bxa | machines | Jabu-Jabu's tentacle
   tone 255 125 100 of @1D80
-  rest
-  @1D80 = Jabu-Jabu's tentacle
+  tilt 270 0 0 of @890
+  scale 0.02 of @22F0
+  @890 = Jabu-Jabu's tentacle
+  @22F0 = Jabu-Jabu's tentacle, full of lightning
+  @1D80 = Jabu-Jabu's tentacle, a piece of it
 cne | people | Young Hylian woman
   tone 160 180 255 at 8 9 10
   anims os_anime

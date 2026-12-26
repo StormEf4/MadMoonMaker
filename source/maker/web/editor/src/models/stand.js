@@ -5,6 +5,7 @@ import { manifest } from "../manifest.js";
 import { modelList, modelOf } from "./catalog.js";
 import { arr, bodyOf, bossLook, creatureOf, gameFight, obj } from "../boss/fighters.js";
 import { at, fire, one, placed, rupee as rupeeAt } from "./part.js";
+import { OCARINA } from "./ocarina.js";
 import { propPace, propParts, propShaded, propSpin } from "../props/looks.js";
 export { one, placed };
 
@@ -90,6 +91,7 @@ export const ENEMY_MODELS = {
   dexihand: { "": [one("wdhand/gDexihandBaseDL"), ...[0, 1, 2].map((i) => one("wdhand/gDexihandArmSegmentDL", null,
     [0, 3 + 23 * i, 0])), one("wdhand/gDexihandSkel", null, [0, 72, 0])] },
   lily_pad: { "": foe("raf/gCarnivorousLilyPadSkel", 1, still("Close")) },
+  ...OCARINA,
 };
 // A person's looks (the runtime's En_Maker_Person's)
 export const PEOPLE = {
@@ -168,7 +170,7 @@ export const PICKUPS = {
 };
 
 // The enemies that float where the water's top is, over wherever they're put in it (its z_en_*.c)
-const FLOATS = new Set(["lily_pad", "octorok"]);
+const FLOATS = new Set(["lily_pad", "octorok", "oot_octorok"]);
 function partsOf(v) {
   if (v.model && (v.kind === "thing" || v.kind === "person")) return [at(v.model, v.model_look)];
   switch (v.kind) {

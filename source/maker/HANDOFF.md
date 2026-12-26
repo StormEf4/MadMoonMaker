@@ -33,9 +33,11 @@ inside the maker's runtime).
 - **The game's own boss fights** (Dec 26): twelve of Majora's Mask's bosses and small bosses fought by their own actors,
   with their own logic, cutscenes, title and music (Odolwa, Goht, Gyorg, Twinmold, Majora, Igos du Ikana, both Gekkos,
   the Wizrobe, Gomess, Wart, a pirate leader), and each of its dungeons has its own back, the big ones in their own
-  rooms. In the editor each has a tile and a page, and a big one's own room comes in at a click. Ocarina of Time's are
-  still the maker's fights with that game's bodies. maker/README.md and maker/web/editor/README.md, "The game's own
-  fights"; the sample `projects/fights.json`.
+  rooms. In the editor each has a tile and a page, and a big one's own room comes in at a click. maker/README.md and
+  maker/web/editor/README.md, "The game's own fights"; the sample `projects/fights.json`.
+- **Ocarina of Time's creatures and bosses by their own code** (Dec 26): forty-nine creatures and its ten bosses, each its
+  own overlay from the player's Ocarina ROM with the numbers in it that differ made Majora's Mask's, in the palette and in
+  its sixteen dungeons. maker/README.md, "Ocarina of Time's creatures"; maker/web/editor/README.md, "The enemies".
 - **What Link begins with** (Dec 26): a project says what he has as its game begins, and each of the games' dungeons
   gives him what he'd have there. maker/README.md and maker/web/editor/README.md, "What Link begins with".
 - **The opening** (Dec 26): the maker asks for the ROMs every time it opens; its own drawings are only for Skip.
@@ -67,7 +69,8 @@ inside the maker's runtime).
 - **Version 0.1.0** (`maker/web/version.json`). A project is written for exactly one build of the runtime, whose id is
   `maker/out/runtime-id.txt` after a build.
 - **The site is live** at https://stormef4.github.io/MadMoonMaker/ (GitHub Pages, from the public repository
-  StormEf4/MadMoonMaker, branch `main`, folder `/`), the build of December 20: a newer one waits for the owner's word.
+  StormEf4/MadMoonMaker, branch `main`, folder `/`), the build of December 26 (preview 13b, with the app's .exe beside
+  it): a newer one waits for the owner's word.
   The GitHub release isn't published yet: its notes are `maker/site/RELEASE.md`, and the owner fills in the form at
   https://github.com/StormEf4/MadMoonMaker/releases/new?tag=v0.1.0 (a cloud session can't push tags or make releases).
 - **No real person has made a dungeon with it yet.** Everything is tested in headless Chromium and the desktop emulator

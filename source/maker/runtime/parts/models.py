@@ -99,6 +99,8 @@ MOVES = {
     ("zl2", "gZelda2Skel"): [12, 14, 0, [[174, -317, 0], [-236, -501, 0], [-1255, -527, 0], [40, 264, 386],
                                          [-406, 212, 470], [40, 264, -386], [-406, 212, -470]]],  # Her hair's
     ("rr", "gLikeLikeDL"): [12, 0, 0, [[0, 1000 * n, 0] for n in (1, 2, 3, 4)]],
+    ("bxa", "@890"): [12, 0, 0, [[0, 0, -2300 * n] for n in range(1, 15)]],  # A tentacle hanging (its lengths all fit),
+    ("bxa", "@22F0"): [12, 0, 0, [[0, 7000 * n, 0] for n in (1, 2, 3, 4)]],  # and one standing
     ("link_child", "gLinkChildBunnyHoodDL"): BUNNY_EARS,
     ("mask_rabit", "@610"): BUNNY_EARS,
     ("mask_bigelf", "@16F0"): [11, 0, 0, [[x - down, y, z, 0, 0, -0x8000] for x, y, z in (

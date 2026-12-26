@@ -31,7 +31,7 @@ import { cut, deletePart } from "../wires/connect.js";
 import { readScene } from "../wires/model.js";
 import { sfx } from "../ui/sfx.js";
 import { toast } from "../ui/index.js";
-import { arr, dealers, gameFight, gameFights, isFoe, obj, ownBoss } from "./fighters.js";
+import { arr, dealers, fighter, gameFight, gameFights, isFoe, isOot, obj, ownBoss } from "./fighters.js";
 import { LEAST, spread, standsOf } from "./stands.js";
 
 const PLACE = /^\/scenes\/(\d+)\/rooms\/(\d+)\/put\/(\d+)$/;
@@ -51,8 +51,8 @@ function fits(f, ctx) {
 }
 
 onManifest(() => gameFights().forEach((f, i) => registerPart({
-  id: "fight:" + f.fight, category: "boss", group: f.group, label: f.name, art: "fighter:" + f.look, order: i,
-  tip: f.about, fits: (ctx) => fits(f, ctx),
+  id: "fight:" + f.fight, category: "boss", group: isOot(fighter(f.look)) ? "oot" : f.group, label: f.name, order: i,
+  art: "fighter:" + f.look, tip: f.about, fits: (ctx) => fits(f, ctx),
   place: (ctx) => store.batch("put " + f.name, () => {
     const flag = freshName("flag", f.fight + "_beaten"), big = f.group === "boss";
     const heart = big ? freshName("flag", f.fight + "_heart") : null;
