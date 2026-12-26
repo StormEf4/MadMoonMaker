@@ -118,7 +118,7 @@ import math
 import re
 import sys
 
-from . import game_textures
+from . import fights, game_textures
 from .base import BACK, MakerError, Quiet, at, guard, need, report
 
 try:
@@ -724,6 +724,21 @@ class Faces:
         if collision and surface is not None:
             self.collision.setdefault((surface, exit_), []).append(face)
 
+    def again(self, scale, up):
+        """All its faces so far once more, `scale` times their size round the world's middle and `up` over it, their
+        textures as much smaller"""
+        def small(faces):
+            return [face for face in (_face([(x * scale, y * scale + up, z * scale) for x, y, z in f],
+                                            modelkit.face_normal_f(f)) for f in faces) if face is not None]
+        for k, faces in list(self.model.items()):
+            look = self.looks[k]
+            if isinstance(look, Look):
+                look = Look(look.texture, look.colour, max(1, round(look.size * scale)))
+                self.looks[look.key()] = look
+                self.model.setdefault(look.key(), []).extend(small(faces))
+        for k, faces in self.collision.items():
+            faces += small(faces)
+
     def parts(self):
         model = []
         for k, faces in self.model.items():
@@ -899,6 +914,15 @@ class Translation:
         self.on = 0  # (a switch flag that's set as the scene's entered, 0 for none: parts/puzzles.py's flag_from_start)
         self.col = None  # (the scene's collision, once checked: makerkit's meter reads it)
         self.music, self.cameras, self.entrances = desc.get("music", "NA_BGM_NO_MUSIC"), {}, 0
+        self.by = (0, 0, 0)  # (how far it's written moved over from where its project has it: moved.py)
+
+    def told(self, x, z):
+        """A spot as the project has it, for a problem's words"""
+        return f"({self.along(0, x):g}, {self.along(2, z):g})"
+
+    def along(self, axis, v):
+        """A place along x (axis 0) or z (2) as the project has it"""
+        return round(v - self.by[axis], 1)
 
     def room(self, name, what, key=None):
         for r in self.rooms:
@@ -1062,12 +1086,13 @@ class Translation:
         else:
             u = _num(at, f"{where}'s at", key="at")
             fits = [s for s in runs if s[2] <= u <= s[3]]
-            need(fits, f"{where}: at {u} isn't on the rooms' shared wall", "at")
+            need(fits, f"{where}: at {self.along(2 - runs[0][0], u):g} isn't on the rooms' shared wall", "at")
             run = fits[0]
         axis, plane, lo, hi, fa = run
         need(lo + wide / 2 + DOOR_MARGIN <= u <= hi - wide / 2 - DOOR_MARGIN,
-             f"{where}: its middle ({u:g}) is too near the end of the rooms' shared wall ({lo:g} to {hi:g}): a "
-             f"{wide}-wide gap needs {DOOR_MARGIN} of wall beyond it either side", "at")
+             f"{where}: its middle ({self.along(2 - axis, u):g}) is too near the end of the rooms' shared wall "
+             f"({self.along(2 - axis, lo):g} to {self.along(2 - axis, hi):g}): a {wide}-wide gap needs {DOOR_MARGIN} of "
+             "wall beyond it either side", "at")
         # The rooms' walls on its plane (a box room's side grown to it: scene.py's rooms stood WAY_WALL apart), then
         # its floor: flat and one height on both sides, DOOR_FLOOR out from its wall (a's cells on its walls' facing
         # side of the plane, b's on the other)
@@ -1172,14 +1197,15 @@ class Translation:
                            for w in self.ways):
                         continue
                     raise MakerError(f"scene {self.name!r}: rooms {a.name!r} and {b.name!r} touch along the wall at "
-                                     f"{axis} = {at:g} (room {a.name!r}'s cell {a.cell_name(*cell)}) with no way "
-                                     "there: leave a cell between them, or join them there", key, "room-touch")
+                                     f"{axis} = {self.along(ax, at):g} (room {a.name!r}'s cell {a.cell_name(*cell)}) "
+                                     "with no way there: leave a cell between them, or join them there", key,
+                                     "room-touch")
                 if a.boxed and b.boxed and abs(gap - WAY_WALL) < EPS:
                     continue
                 raise MakerError(f"scene {self.name!r}: rooms {a.name!r} and {b.name!r} stand {gap:g} apart by room "
-                                 f"{a.name!r}'s cell {a.cell_name(*cell)} ({axis} = {at:g}): 0 or under {push + 1} "
-                                 f"the game pushes Link through their walls (rooms joined by a door stand {WAY_WALL} "
-                                 "apart)", key, "room-gap")
+                                 f"{a.name!r}'s cell {a.cell_name(*cell)} ({axis} = {self.along(ax, at):g}): 0 or "
+                                 f"under {push + 1} the game pushes Link through their walls (rooms joined by a door "
+                                 f"stand {WAY_WALL} apart)", key, "room-gap")
 
     # ------------------------------------------------------------------------------------- the faces
 
@@ -1233,6 +1259,11 @@ class Translation:
                 axis, at, u0, u1, b0, b1, t0, t1, facing, look, kind = piece
                 for face in _vertical(axis, at, u0, u1, b0, b1, t0, t1, facing):
                     f.add(face, look, "stone")
+        # The walls a fight of the game's own has round it (fights.py's "walls"), from the lowest floor to the top
+        for (x0, z0), (x1, z1), (nx, nz) in (w for row in self.fights_of(r) for w in row.get("walls", ())):
+            low = r.lowest()
+            f.add(_face([(x0, low, z0), (x1, low, z1), (x1, r.top, z1), (x0, r.top, z0)], (nx, 0, nz)), r.looks["wall"],
+                  "stone")
         # The ceiling
         if r.ceiling:
             ceiling = r.looks["ceiling"]
@@ -1277,8 +1308,18 @@ class Translation:
         for k, p in enumerate(r.desc.get("pieces") or []):
             with guard("pieces", k, topic="piece"):
                 self.piece(f, r, k, p)
+        for row in self.fights_of(r):
+            if "mini" in row:  # (its room once more, small: where Link's a giant)
+                f.again(*row["mini"])
         model, collision = f.parts()
         return model, collision, water
+
+    @staticmethod
+    def fights_of(r):
+        """The fights of the game's put in room `r` (fights.py's rows): its scene stands where they're fought (moved.py)"""
+        put = r.desc.get("put")
+        names = [item.get("fight") for item in (put if isinstance(put, list) else []) if isinstance(item, dict)]
+        return [fights.FIGHTS[name] for name in names if isinstance(name, str) and name in fights.FIGHTS]
 
     def steps(self, f, g, rise, cells):
         """A flight's steps drawn over its cells (its ramp is the collision): treads and risers, about STEP_RISE each"""
@@ -1363,7 +1404,8 @@ class Translation:
                     nxt.append(p)
                     continue
                 need(abs(p[4] - p[5]) < EPS and abs(p[6] - p[7]) < EPS and p[10] == "wall",
-                     f"{r.where}: a way's doorway at {'x' if axis == 0 else 'z'} = {at:g} meets a cliff or a ramp",
+                     f"{r.where}: a way's doorway at {'x' if axis == 0 else 'z'} = {self.along(axis, at):g} meets a "
+                     "cliff or a ramp",
                      "cells" if not r.boxed else "box", "door-cliff")
                 bottom, top = p[4], p[6]
                 if p[2] < h0:
@@ -1395,7 +1437,7 @@ class Translation:
         else:
             x, z = _xz(p.get("at"), f"{where}'s at (or its cell)", "at")
             y = r.floor_at(x, z)
-            need(y is not None, f"{where}: no floor at ({x:g}, {z:g})", "at")
+            need(y is not None, f"{where}: no floor at {self.told(x, z)}", "at")
         at = r.grid.find(x, z)
         c = r.grid.cells.get(at)
         need(c is not None and c.kind == "floor" and c.water is None and c.exit is None,
@@ -1417,7 +1459,7 @@ class Translation:
         hull = modelkit.placed(hull, x, y, z, yaw)
         for face in hull:
             for px, _, pz in face:
-                need(r.inside(px, pz), f"{where}: it reaches past the room's floor at ({px:.0f}, {pz:.0f}): move it "
+                need(r.inside(px, pz), f"{where}: it reaches past the room's floor at {self.told(px, pz)}: move it "
                                        "in, or make it smaller", "cell" if "cell" in p else "at", "piece-outside")
             f.add(_face(face, modelkit.face_normal_f(face)), None, "stone")
 
@@ -1486,7 +1528,7 @@ class Translation:
 
     def thing(self, r, item, where):
         """What the put hook makes of a thing put in room r: [(actor, pos, rot, params, object)], each maybe with a
-        sixth, a dict of the Place's own ({"half_days": n, "raw": "z"})"""
+        sixth, a dict of the Place's own ({"half_days": n, "raw": "z", "cs": [scenekit.Cutscene's keywords, ...]})"""
         need(isinstance(item, dict), f"{where}: a thing is {{\"kind\", \"pos\" or \"cell\", ...}}", code="put-form")
         item = r.placed(item, where)
         for got in self.put_hook(self, r, item, where) or ():
@@ -1495,11 +1537,12 @@ class Translation:
             x, _, z = place_pos
             # (a "thing" or a "prop" may hang over a pit, by its pos: a platform that carries Link across, a crystal)
             over = item.get("kind") in ("thing", "prop")
-            need(r.inside(x, z, pits=over), f"{where}: at ({x:g}, {z:g}) it's outside room {r.name!r}'s floor", "pos",
+            need(r.inside(x, z, pits=over), f"{where}: at {self.told(x, z)} it's outside room {r.name!r}'s floor", "pos",
                  "pos-outside")
             r.places.append(scenekit.Place(actor, tuple(int(round(v)) for v in place_pos),
                                            tuple(int(round(v)) for v in rot), params,
-                                           half_days=entry.get("half_days", 0), raw=entry.get("raw", "")))
+                                           half_days=entry.get("half_days", 0), raw=entry.get("raw", ""),
+                                           cs=tuple(scenekit.Cutscene(**c) for c in entry.get("cs", ()))))
             for o in [obj] + list(entry.get("objects", [])):
                 if o and o not in r.objects:
                     r.objects.append(o)

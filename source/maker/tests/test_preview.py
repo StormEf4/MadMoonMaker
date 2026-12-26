@@ -20,7 +20,7 @@ from pathlib import Path
 MAKER = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(MAKER))
 
-from makerkit import preview, rooms  # noqa: E402
+from makerkit import moved, preview, rooms  # noqa: E402
 from makerkit import scene as scene_mod  # noqa: E402
 from makerkit.project import check as check_project  # noqa: E402
 from makerkit.runtime import Runtime  # noqa: E402
@@ -132,6 +132,12 @@ def room_file_triangles(room_file, files, names, fills=None):
                 fill, wash = next((f[2:] for f in fills or () if f[0] <= w1 < f[1]), (None, None))
                 assert fill or w1 >> 24 >= 8, f"a display list called at {w1:08X}"
     return out
+
+
+def put_back(triangles, by):
+    """A Counter of triangles where they were before their scene moved `by` (moved.py)"""
+    return Counter({(texture, tint, tuple(tuple(v - d for v, d in zip(vertex, by)) + vertex[3:] for vertex in vs)): n
+                    for (texture, tint, vs), n in triangles.items()})
 
 
 def apart(ours, theirs):
@@ -268,10 +274,12 @@ class Preview(unittest.TestCase):
                     fills = [(0x02000000 | places[hole] & 0xFFFFFF, (0x02000000 | places[hole] & 0xFFFFFF) + what.size8,
                               what.id, what.tint) for hole, what in tr.scene.filled_textures().items()]
                     a = self.answers[(name, n)]
+                    # (a scene written moved over, for a fight of a set place, is drawn where its project has it)
+                    by = ctx.moves[n].by if n in ctx.moves else moved.STILL
                     for r, room_file in zip(a["rooms"], room_files):
                         files = {2: scene_file, 3: room_file}
                         names = texture_names(files, images(room_file, files), a["textures"])
-                        theirs = room_file_triangles(room_file, files, names, fills)
+                        theirs = put_back(room_file_triangles(room_file, files, names, fills), by)
                         self.assertEqual(apart(drawn(r), theirs), ([], []),
                                          f"room {r['name']}: the preview's triangles aren't the room file's")
 

@@ -26,7 +26,7 @@ game's scenes by its ENTR_SCENE_ name without the prefix (SOUTH_CLOCK_TOWN) and 
 import importlib
 import json
 
-from . import formats, oot_songs
+from . import formats, moved, oot_songs
 from . import scene as scenes_mod
 from .base import MakerError, Report, at, checking, error, guard, need, report, warn
 from .files import FileTable
@@ -36,7 +36,8 @@ from .text import TextBank
 
 FORMAT = formats.FORMAT
 # The parts, in order (makerkit/parts/<part>.py); a part that isn't there yet is skipped
-PARTS = ["models", "things", "places", "puzzles", "props", "people", "creatures", "fight", "boss", "items", "cutscenes"]
+PARTS = ["models", "things", "places", "puzzles", "props", "people", "creatures", "fight", "boss", "items", "link",
+         "cutscenes"]
 WAY_BACK = 0xFFFF
 # How a new file of the project's game begins ("begin"): the runtime's own number for it (mod_maker.h)
 BEGINS = {"game": "MOD_MAKER_BEGIN_GAME", "dungeon": "MOD_MAKER_BEGIN_HERE", "town": "MOD_MAKER_BEGIN_TOWN"}
@@ -89,6 +90,7 @@ class Context:
         self._names = {}  # (name_of's)
         self.kinds["actor"] = put_actor
         self.time_speed = TIME_SPEED  # How fast time goes in its rooms ("clock")
+        self.moves = {}  # A scene's number -> how it's written moved over, for a fight of a set place (moved.py)
         # The project's own: its models of Ocarina of Time's (`oot`: that ROM), and its rooms' textures of either game's
         # (`plain`: the maker's own Majora's Mask)
         self.objects = Objects(self, oot, plain)
@@ -204,7 +206,7 @@ class Context:
         """Something put into a room by its kind's part (the room being written is self.room, of the scene self.scene:
         a rooms.GridRoom and its rooms.Translation): an entry of the room's actor list, as the translator's put hook
         gives it (rooms.Translation.thing): (actor, pos, rot, params, object, {"half_days": n, "raw": "z",
-        "objects": [more the room loads for it]})"""
+        "objects": [more the room loads for it], "cs": [its cutscene's entry]})"""
         need(isinstance(item, dict), f"{where}: a thing put in a room is {{\"kind\": ..., \"pos\": [x, y, z], ...}}",
              code="put-form")
         kind = item.get("kind")
@@ -223,15 +225,17 @@ class Context:
         actor, params, obj = got[:3]
         # (a fourth, a kind's say on its entry: {"plain": {"z": n}} its z rotation (or x, or y) as a plain number, for
         # an actor of the game's that reads a number there, as En_Box its switch flag; {"turn": (x, z)} how it leans, in
-        # degrees; {"up": n} how far over its spot it stands,
+        # degrees; {"yaw": deg} the way it faces, whatever its item says; {"up": n} how far over its spot it stands,
         # {"out": (x, z)} how far off it;
-        # {"objects": [names]} more the room loads for it)
+        # {"objects": [names]} more the room loads for it; {"cs": [scenekit.Cutscene's keywords, ...]} its cutscene's
+        # entry, or a chain of them)
         entry = got[3] if len(got) > 3 else {}
         if obj and obj in self.keeps():
             obj = 0
         plain, turn = entry.get("plain", {}), entry.get("turn", (0, 0))
         need(all(a in "xyz" and -180 < n <= 180 for a, n in plain.items()),
              f"internal: an entry's plain rotations are -179 to 180, not {plain}")
+        yaw = entry.get("yaw", yaw)
         rot = [plain.get(a, d) for a, d in zip("xyz", (int(round(turn[0])), int(round(yaw)), int(round(turn[1]))))]
         half_days &= self.value("HALFDAYBIT_ALL")
         if half_days == self.value("HALFDAYBIT_ALL"):
@@ -240,7 +244,8 @@ class Context:
         pos = (pos[0] + out[0], pos[1] + entry.get("up", 0), pos[2] + out[1])
         return (self.name_of("actors", self.runtime.actor(actor)), pos, tuple(rot),
                 int(params) & 0xFFFF, self.name_of("objects", obj) if obj else None,
-                {"half_days": half_days, "raw": "".join(sorted(plain)), "objects": entry.get("objects", [])})
+                {"half_days": half_days, "raw": "".join(sorted(plain)), "objects": entry.get("objects", []),
+                 "cs": entry.get("cs", [])})
 
     def name_of(self, what, number):
         """An actor's or an object's name (the kit's scenes name them: its checks read them by name), from its
@@ -342,6 +347,9 @@ def write(project, runtime, pool_vrom, test=None, oot=None, plain=None):
     ctx.test = None
     from . import schema
     schema.warn_unknown(project)
+    # (from here on, a scene with a fight of the game's that works at one place only is where that place is)
+    project, ctx.moves = moved.moved(project)
+    ctx.project = project
     titles = {s.get("title") for s in project.get("scenes") or [] if isinstance(s, dict) and
               isinstance(s.get("title"), str)}
     with guard("text", topic="text"):

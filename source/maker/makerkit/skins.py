@@ -1,11 +1,12 @@
 """
 What each of a game's rooms is papered with: a room's display lists followed as the console's microcode (F3DEX2) runs
 them, and each triangle with the texture it has on. From the maker's own ROM, of either game; the list of the games'
-floors and walls is made with it (maker/oot/make_textures.py), and a temple's rooms are given theirs back (temple.py).
+floors and walls is made with it (maker/make_textures.py), and a temple's rooms are given theirs back (temple.py).
 
   Reader({segment: (row, bytes)})   .run(an address): .uses gets a Use for each triangle with a texture that tiles
   lists(data)                       a room's display lists
   room(read, scene's row, room's row)    a room's Uses
+  thing(read, row, addresses)       those of some of an object's display lists (a floor an actor draws)
 """
 
 import collections
@@ -14,14 +15,17 @@ import struct
 
 from . import gameroom
 
-SCENE, ROOM = gameroom.SCENE_SEGMENT, gameroom.ROOM_SEGMENT
+SCENE, ROOM, OBJECT = gameroom.SCENE_SEGMENT, gameroom.ROOM_SEGMENT, 6
 FORMATS = {(0, 2): "rgba16", (2, 1): "ci8", (2, 0): "ci4", (4, 0): "i4"}  # (G_IM_FMT_, G_IM_SIZ_ of a tile)
-ZMODE, ZMODE_XLU = 0xC00, 0x800  # A render mode's kind of surface, and a see-through one's
+# A render mode's kind of surface, a see-through one's and one laid on another's, and that what's under shows through
+ZMODE, ZMODE_XLU, ZMODE_DEC, FORCE_BL = 0xC00, 0x800, 0xC00, 0x4000
 UNLIT = 0x20000  # G_LIGHTING: with it off a corner's colour is its own
+SAME = 0.5      # Two faces no further apart than this lie on each other
 # A triangle: its texture (its file's row, its place there, format, width, height, palette's (row, place) or None, which
 # ways it mirrors), how far up it faces (1 a floor, -1 a ceiling), its area, units a texel, its corners, their mean colour
-# (None where the light says it), and whether it's drawn last, over the rest (water, a cobweb)
-Use = collections.namedtuple("Use", "row at format width height palette mirror up area units corners shade over")
+# (None where the light says it), whether it's a veil over the rest (water, a cobweb, the light that plays under water),
+# and whether it's laid on another face, which it hides (a carpet, a slab with writing on)
+Use = collections.namedtuple("Use", "row at format width height palette mirror up area units corners shade over laid")
 
 
 def words(data, at):
@@ -107,9 +111,11 @@ class Reader:
             texels *= 0.5 ** (shift if shift < 11 else shift - 16)
         if twice and texels:
             shade = None if self.lit else [(a[k] + b[k] + c[k]) / 3 for k in (5, 6, 7)]
+            on = self.mode & ZMODE == ZMODE_DEC
+            over = self.over or self.mode & ZMODE == ZMODE_XLU or on and bool(self.mode & FORCE_BL)
             self.uses.append(Use(row, image & 0xFFFFFF, fmt, *self.sizes.get(0, (0, 0)), palette, [tile[4], tile[3]],
                                  normal[1] / twice, twice / 2, math.sqrt(twice / texels), (a[:3], b[:3], c[:3]), shade,
-                                 self.over or self.mode & ZMODE == ZMODE_XLU))
+                                 over, on and not over))
 
     def palette(self, n):
         """(its file's row, its place there) of the palette a tile's told to use, its nth 16 colours"""
@@ -135,6 +141,14 @@ def lists(data):
 def facing(use):
     """Which of a room's faces it's one of: "floor", "wall" or "ceiling" """
     return "floor" if use.up > 0.7 else "ceiling" if use.up < -0.7 else "wall"
+
+
+def thing(read, row, addresses):
+    """The Uses of some display lists of an object (its file's row), as an actor of its draws them"""
+    reader = Reader({OBJECT: (row, read(row))})
+    for address in addresses:
+        reader.run(address)
+    return reader.uses
 
 
 def room(read, scene_row, room_row):

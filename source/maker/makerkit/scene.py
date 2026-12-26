@@ -104,6 +104,7 @@ def write(ctx, number, desc):
     tr = rooms.Translation(desc, put, lambda to, where, key: exit_of(ctx, to, where, key), spawns)
     tr.music, tr.cameras, tr.entrances, tr.time_speed = music, CAMERAS, spawns, ctx.time_speed
     tr.files, tr.file_size, tr.door_ids = {}, None, []
+    tr.by = ctx.moves[number].by if number in ctx.moves else tr.by
     ctx.scenes_seen[number] = tr  # (the meter's, a scene with problems too)
     ctx.scene = tr
     try:

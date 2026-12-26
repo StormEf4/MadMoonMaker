@@ -46,7 +46,7 @@ for p in "${PROJECTS[@]}"; do
     route=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("playtest", ""))' "$p")
     # (A route that starts in its project, not in the game: the project's a test build into its first room)
     TEST=(); TEST_JSON=
-    if [ "$route" = maker_gear ] || [ "$route" = maker_moves ]; then TEST=(--test 0/0); TEST_JSON='{"scene": 0, "room": 0}'; fi
+    if [ "$route" = maker_gear ] || [ "$route" = maker_moves ] || [ "$route" = maker_fights ]; then TEST=(--test 0/0); TEST_JSON='{"scene": 0, "room": 0}'; fi
     echo "== $name: written into the runtime"
     (cd "$MAKER" && python3 -m makerkit fill "$OUT/runtime.z64" "$p" --runtime "$OUT/runtime.json" "${OOT[@]}" "${TEST[@]}" \
         -o "$OUT/$name.z64" --bps "$OUT/$name.bps")

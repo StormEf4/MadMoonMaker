@@ -80,6 +80,9 @@
    ],
    "default": "runs"
   },
+  "link": {
+   "$ref": "link.schema.json#/$defs/link"
+  },
   "scenes": {
    "type": "array",
    "description": "Its scenes",

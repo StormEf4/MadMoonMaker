@@ -27,6 +27,7 @@ left out):
   paints   [[segment, bits, [red, green, blue]], ...]: its colours to choose, each with the game's own first: a list
            at the segment sets the primitive's (bit 1) or the environment's (bit 2), or (segment 0) they're set before.
            One of both that the game gives two colours has the second, its shade, as a fourth value (one for a model)
+  alpha    how solid it is at first (0 to 255), one that the game draws a little see-through: left out, all solid
   tilt     [x, y, z], degrees: how it's turned to stand as it should (a mask kept as a head wears it)
   scale    the size the game draws it at
   box      its size at that size: [x0, y0, z0, x1, y1, z1]

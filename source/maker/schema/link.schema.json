@@ -1,0 +1,150 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "link.schema.json",
+ "description": "The link part (makerkit/parts/link.py)",
+ "$defs": {
+  "link": {
+   "type": "object",
+   "description": "What Link begins with, where the project's game begins in the project or in Clock Town, and in a test",
+   "properties": {
+    "hearts": {
+     "type": "integer",
+     "description": "His hearts",
+     "minimum": 1,
+     "maximum": 20,
+     "default": 3
+    },
+    "magic": {
+     "type": "integer",
+     "description": "His magic: none, a meter, or one twice as long",
+     "minimum": 0,
+     "maximum": 2,
+     "default": 0
+    },
+    "defense": {
+     "type": "boolean",
+     "description": "Each blow half as hard",
+     "default": false
+    },
+    "rupees": {
+     "type": "integer",
+     "description": "His rupees, as many as his wallet holds",
+     "minimum": 0,
+     "maximum": 500,
+     "default": 0
+    },
+    "wallet": {
+     "description": "How many rupees his wallet holds",
+     "enum": [
+      99,
+      200,
+      500
+     ],
+     "default": 99
+    },
+    "sword": {
+     "description": "His sword",
+     "enum": [
+      "kokiri",
+      "razor",
+      "gilded",
+      "none"
+     ],
+     "default": "kokiri"
+    },
+    "shield": {
+     "description": "His shield",
+     "enum": [
+      "hero",
+      "mirror",
+      "none"
+     ],
+     "default": "hero"
+    },
+    "has": {
+     "type": "array",
+     "description": "What's in his menu: the game's things by name (ocarina, bow, fire_arrow, ice_arrow, light_arrow, bombs, bombchus, sticks, nuts, beans, keg, pictograph, lens, hookshot, great_fairy_sword, deku_mask, goron_mask, zora_mask, fierce_deity_mask, giants_mask, bunny_hood, stone_mask, blast_mask, great_fairys_mask, captains_hat, garos_mask, gibdo_mask, mask_of_truth, mask_of_scents, don_geros_mask, bremen_mask, keaton_mask, romanis_mask, circus_leaders_mask, postmans_hat, couples_mask, kafeis_mask, kamaros_mask, all_night_mask), and the project's own items by id or name",
+     "items": {
+      "type": "string"
+     }
+    },
+    "arrows": {
+     "description": "How many arrows his quiver holds, full",
+     "enum": [
+      30,
+      40,
+      50
+     ],
+     "default": 30
+    },
+    "bombs": {
+     "description": "How many bombs his bag holds, full",
+     "enum": [
+      20,
+      30,
+      40
+     ],
+     "default": 20
+    },
+    "bottles": {
+     "type": "array",
+     "description": "His bottles, each with what's in it",
+     "items": {
+      "description": "",
+      "enum": [
+       "empty",
+       "red_potion",
+       "green_potion",
+       "blue_potion",
+       "fairy",
+       "milk",
+       "chateau",
+       "spring_water",
+       "hot_spring_water",
+       "fish",
+       "bugs",
+       "poe",
+       "big_poe",
+       "mushroom",
+       "deku_princess"
+      ]
+     },
+     "minItems": 0,
+     "maxItems": 6
+    },
+    "songs": {
+     "type": "array",
+     "description": "The songs he knows (the ocarina comes with them)",
+     "items": {
+      "description": "",
+      "enum": [
+       "sonata",
+       "lullaby",
+       "bossa_nova",
+       "elegy",
+       "oath",
+       "time",
+       "healing",
+       "epona",
+       "soaring",
+       "storms"
+      ]
+     }
+    },
+    "buttons": {
+     "type": "array",
+     "description": "What's on C-left, C-down and C-right: names of what he has, or null for nothing (its first three by default)",
+     "items": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "minItems": 0,
+     "maxItems": 3
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+}

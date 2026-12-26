@@ -18,6 +18,7 @@ GEAR_GUARD = "maker gear: the guard: no blow gets through, then one does"
 GEAR_WAY = "maker gear: a spot marked, and gone back to from the other room"
 GEAR_AIR = "maker gear: the masks for the air: a hover, a slow fall"
 GEAR_BUTTON = "CLEFT"
+GEAR_HELD, GEAR_STUN_FRAMES = 4, 54  # Frames the button's held, and a seed's watched for, from its press
 
 
 def gear_equip(r, ref):
@@ -35,6 +36,8 @@ def gear_put(r, x, z, yaw_to, label):
     y = g.link_pos()[1]
     g.put_link((x, 5.0, z))
     yield from r.settle(120, f"{label}: Link free")
+    # (a chuchu's blow over: he takes no press while he reels)
+    yield from r.wait(lambda: gear_guarded(r) <= 0, 120, f"{label}: Link past a blow", kind="place", seen=r.describe)
     yield from maker_items_face(r, yaw_to[0], yaw_to[1], label)
     r.note(f"{label}: Link put", f"({x}, {z}), from {round(y)} high")
 
@@ -122,13 +125,17 @@ def step_gear_stun(r):
             raise Fail("place", "no chuchu left to stun")
         x, _, z = g.pos(foes[0][0])
         yield from maker_items_face(r, x, z, GEAR_STUN)
-        yield from r.press(GEAR_BUTTON)
-        for _ in range(50):
+        # (watched from the press on: one that has hopped up to him is struck before the button's let go)
+        r.pad(GEAR_BUTTON)
+        for n in range(GEAR_STUN_FRAMES):
+            if n == GEAR_HELD:
+                r.pad()
+            yield
             for _a, strikes, struck in maker_items_shots(r):
                 if strikes and struck == v["actors"]["ACTOR_EN_SLIME"]:
+                    r.pad()
                     r.note("maker gear: the seeds", f"struck a chuchu (attempt {attempt + 1})")
                     return
-            yield
     raise Fail("place", "six presses and no seed struck a chuchu")
 
 
@@ -182,6 +189,8 @@ def step_gear_way(r):
     g = r.g
     gear_equip(r, "way")
     g.set_magic(0x30)
+    for addr, _health in maker_items_enemies(r, "ACTOR_EN_SLIME"):
+        g.set_freeze_timer(addr, 240)  # (no blow as he marks the spot)
     yield from gear_put(r, 300, 420, (300, 0), GEAR_WAY)
     yield from r.press(GEAR_BUTTON)
     yield from r.idle(20)

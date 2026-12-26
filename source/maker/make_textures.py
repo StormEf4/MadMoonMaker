@@ -14,6 +14,7 @@ A texture that's in a list keeps its name there for good (projects name it); new
 import argparse
 import collections
 import hashlib
+import itertools
 import json
 import sys
 from pathlib import Path
@@ -22,7 +23,7 @@ from types import SimpleNamespace
 MAKER = Path(__file__).resolve().parent
 sys.path[:0] = [str(MAKER), str(MAKER.parent / "tools")]
 
-from makerkit import game_textures, oot, ootroom, skins  # noqa: E402
+from makerkit import fights, game_textures, oot, ootroom, skins  # noqa: E402
 from makerkit import rom as romkit  # noqa: E402
 
 A_PLACE = 40      # As many of each place's, those that cover the most first
@@ -73,55 +74,57 @@ def middle(values):
     return sorted(values)[len(values) // 2]
 
 
-def places(game, scenes):
-    """[(a place's key, its name, [(its scene's file's row, [its rooms'])])] of a game's: `scenes`, a runtime's list of
-    Majora's Mask's"""
+def places(game, runtime):
+    """[(a place's key, its name, [(its scene's file's row, [its rooms'])], [(an object's row, its display lists that draw
+    a floor of it)])] of a game's: `runtime`, a manifest, for Majora's Mask's"""
     if game == "mm":
-        return [(key, name, [(s["file"], s["rooms"]) for s in (scenes["SCENE_" + n] for n in names.split())])
-                for key, name, names in PLACES]
+        scenes, objects = runtime["game_scenes"], runtime["models"]["files"]
+        grounds = {f["scene"]: f["ground"] for f in fights.FIGHTS.values() if "ground" in f}
+        return [(key, name, [(scenes[n]["file"], scenes[n]["rooms"]) for n in names],
+                 [(objects[grounds[n][0]], grounds[n][1]) for n in names if n in grounds])
+                for key, name, names in ((k, name, ["SCENE_" + n for n in some.split()]) for k, name, some in PLACES)]
     out = collections.OrderedDict()
     for scene, (row, rooms, _title) in ootroom.DUNGEONS.items():
         out.setdefault(BOSSES.get(scene, scene), []).append((row, [row + 1 + i for i in range(rooms)]))
-    return [(key, TITLES.get(key, ootroom.DUNGEONS[key][2]), rows) for key, rows in out.items()]
+    return [(key, TITLES.get(key, ootroom.DUNGEONS[key][2]), rows, []) for key, rows in out.items()]
 
 
-def found_in(S, game, rows):
-    """{a texture's bytes' SHA-1: [its entry, {where: area}, [units a texel]]} of a place's rooms"""
+def found_in(S, game, rows, things):
+    """{a texture's bytes' SHA-1: [its entry, {where: area}, [units a texel]]} of a place's rooms and floors"""
     read, found = game_textures.GAMES[game].files(S), collections.OrderedDict()
     seen = {}  # {(a texture's place, its size, its palette's): its SHA-1, or None where it can't be read}
-    for scene, rooms in rows:
-        for room in rooms:
-            for use in skins.room(read, scene, room):
-                if not game_textures.fits(use.format, use.width, use.height):
-                    continue
-                entry = {"row": use.row, "at": use.at, "format": use.format, "width": use.width, "height": use.height}
-                if use.palette is not None:
-                    entry["palette"] = list(use.palette)
-                if any(use.mirror):
-                    entry["mirror"] = use.mirror
-                key = repr(entry)
-                if key not in seen:
-                    raw = game_textures.raw(S, dict(entry, id=game + ":"))
-                    seen[key] = raw and hashlib.sha1(raw).hexdigest()
-                if seen[key] is None:
-                    continue
-                kept = found.setdefault(seen[key], [entry, collections.Counter(), []])
-                kept[1][skins.facing(use)] += use.area
-                kept[2].append(use.units)
+    for use in itertools.chain(*(skins.room(read, scene, room) for scene, rooms in rows for room in rooms),
+                               *(skins.thing(read, *thing) for thing in things)):
+        if not game_textures.fits(use.format, use.width, use.height):
+            continue
+        entry = {"row": use.row, "at": use.at, "format": use.format, "width": use.width, "height": use.height}
+        if use.palette is not None:
+            entry["palette"] = list(use.palette)
+        if any(use.mirror):
+            entry["mirror"] = use.mirror
+        key = repr(entry)
+        if key not in seen:
+            raw = game_textures.raw(S, dict(entry, id=game + ":"))
+            seen[key] = raw and hashlib.sha1(raw).hexdigest()
+        if seen[key] is None:
+            continue
+        kept = found.setdefault(seen[key], [entry, collections.Counter(), []])
+        kept[1][skins.facing(use)] += use.area
+        kept[2].append(use.units)
     return found
 
 
-def make(S, game, scenes):
+def make(S, game, runtime):
     path = MAKER / "makerkit" / f"{game}_textures.json"
     # (projects name them: each keeps its name for good, and the new ones come after)
     kept = json.loads(path.read_text())["list"] if path.exists() else []
     out, groups = [], []
     seen = {hashlib.sha1(game_textures.raw(S, t)).hexdigest() for t in kept}
-    for group, title, rows in places(game, scenes):
+    for group, title, rows, things in places(game, runtime):
         mine = [t for t in kept if t["group"] == group]
         numbers = collections.Counter(t["use"] for t in mine)
         out += mine
-        found = found_in(S, game, rows)
+        found = found_in(S, game, rows, things)
         for sha, (entry, where, units) in sorted(found.items(), key=lambda kv: -sum(kv[1][1].values())):
             if sha in seen or sum(where.values()) < SMALLEST or numbers.total() >= A_PLACE:
                 continue
@@ -151,9 +154,8 @@ def main():
     a = p.parse_args()
     if not a.mm and not a.oot:
         p.error("give a ROM")
-    scenes = json.loads(Path(a.runtime).read_text())["game_scenes"] if a.mm else None
     if a.mm:
-        make(SimpleNamespace(plain=romkit.plain_rom(Path(a.mm).read_bytes())), "mm", scenes)
+        make(SimpleNamespace(plain=romkit.plain_rom(Path(a.mm).read_bytes())), "mm", json.loads(Path(a.runtime).read_text()))
     if a.oot:
         make(SimpleNamespace(oot=oot.plain_rom(Path(a.oot).read_bytes())), "oot", None)
 

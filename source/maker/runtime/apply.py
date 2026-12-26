@@ -27,7 +27,7 @@ sys.path.insert(0, str(HERE / "parts"))  # (what the parts share is core.py's)
 
 # The runtime's parts, in the order they're put in: the core first (the pool, the scenes, the module every other part
 # reads its records through). A part whose file isn't there yet is skipped
-PARTS = ["core", "things", "puzzles", "people", "boss", "creatures", "items", "cutscenes", "models",
+PARTS = ["core", "things", "puzzles", "people", "boss", "fights", "creatures", "items", "link", "cutscenes", "models",
          "music"]
 
 # What the runtime's id is a hash of: everything in the copy that decides what the build is (the kit and the runtime)

@@ -5,7 +5,7 @@
  "$defs": {
   "boss": {
    "type": "object",
-   "description": "A boss fought in its room, its attacks a deck of cards",
+   "description": "A boss fought in its room: one of the project's own, its attacks a deck of cards, or one of the game's (\"fight\")",
    "properties": {
     "kind": {
      "type": "string",
@@ -47,6 +47,54 @@
      "minimum": 0,
      "maximum": 65535,
      "default": 0
+    },
+    "fight": {
+     "description": "A boss of the game's own, fought as in the game: its logic, cutscenes, title, music and health are the game's, and it has its room to itself",
+     "enum": [
+      "odolwa",
+      "goht",
+      "gyorg",
+      "twinmold",
+      "majora",
+      "igos",
+      "gekko_jelly",
+      "gekko",
+      "wizrobe",
+      "gomess",
+      "wart",
+      "pirate"
+     ]
+    },
+    "stands": {
+     "type": "array",
+     "description": "Where a Wizrobe of the game's comes up, each a cell of the room, [column, row], or a spot, [x, y, z] (four round him by default)",
+     "items": {
+      "type": "array",
+      "description": "A cell or a spot",
+      "items": {
+       "type": "number",
+       "description": "A number"
+      },
+      "minItems": 2,
+      "maxItems": 3
+     },
+     "minItems": 4,
+     "maxItems": 7
+    },
+    "variant": {
+     "description": "Which of its kinds a fight of the game's is, for one that has some (its first by default)",
+     "enum": [
+      "ice",
+      "fire",
+      "fire_quiet",
+      "orange",
+      "lavender",
+      "green"
+     ]
+    },
+    "lost": {
+     "$ref": "common.schema.json#/$defs/entrance",
+     "description": "Where a pirate leader of the game's sends Link when she beats him (the scene's first spawn by default)"
     },
     "look": {
      "$ref": "#/$defs/body",
@@ -214,7 +262,6 @@
    },
    "required": [
     "kind",
-    "phases",
     "reward"
    ],
    "additionalProperties": false

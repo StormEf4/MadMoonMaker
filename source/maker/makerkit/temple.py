@@ -31,6 +31,11 @@ How a scene is built again (Dungeon):
    any order the small keys are used; one that isn't is opened, and the notes say so. So every temple can be finished.
 7. What else the game has there, its grass, its flames, its traps, its lifts, goes back in last, nearest its own places
    and out of the way of all that (temple_props.py).
+
+A boss of Majora's Mask, and a small one, is the game's own (fights.py): the big ones in the game's own rooms, as big as
+they are there and in their own scenes (lairs.py), the small ones where they are in the temple. One of Ocarina of Time's
+is one of the maker's own (fighters.py), in an arena made after its room. And Link has what he'd have by then
+(temple_links.py).
 """
 
 import hashlib
@@ -38,7 +43,7 @@ import heapq
 import math
 import time
 
-from . import game_textures, gameroom, ootroom, skins, temple_props
+from . import fights, game_textures, gameroom, lairs, moved, ootroom, skins, temple_links, temple_props
 from .base import need
 from .fighters import FIGHTERS
 from .lattice import CELL, HOP, SIDES, STEP, around, between, cell_of, near, snap
@@ -46,7 +51,7 @@ from .parts import puzzles
 from .rooms import PATH_POINTS, SPAWN_MODES, WALK_IN, WALK_RISE
 from .runtime import Runtime
 
-APP_CALLS = ("temples", "temple")
+APP_CALLS = ("temples", "temple", "own_room")
 
 RISE = 30           # What a way cut for him rises a cell (slopes: Floor.slopes)
 BUILT, DUG = 2.2, 4.2  # What a cell raised or lowered for a way costs it (one that's walked as it is: 1), and a new one
@@ -83,36 +88,39 @@ JETTY = 5           # Cells to the nearest dry floor, past which a stair in the 
 SEA_DEEP, SEA_WIDE = 400, 1500  # A sea: water this deep, over more cells than this
 PIT_ROUND = 8       # Cells of a pit there are round the floor over it, at most
 ABYSS_ROUND = 5     # and of one that's nothing at all (a course's is long: its edge is what counts)
+ROOF_ABYSS = 540    # ... round a long course in the air: the higher, the fewer of the game's lookup boxes its floors are in
+ASIDE_LAIR = 1000   # From a scene's rooms to its boss's own room of the game's beside them
+STANDS_LEAST = 4    # A wizard's stands, at least (parts/boss.py's STANDS_MIN)
 ROOF_LOW = 75       # Over the top of a wall inside a room, to the floor of the room over it
 WALL_TOP = 300      # ... and one whose top is no further than this over it is there to look over: the rest go right up
 SAME_GATE = 500     # Two loading zones are one gate, seen from its two sides, if each leads this near to the other
 
-# The temples: their scenes in the order they're played (each its boss's scene, whose arena is the last one's lair),
-# the song (of Ocarina's: its own, oot_songs.py), the looks its rooms are given (texkit's textures, the maker's own; of
-# Ocarina's: its own, oot_textures.py), and its boss (one of fighters.py's) and that one's song. Names, never numbers
-# read from the ROM
+# The temples: their scenes in the order they're played, the song (of Ocarina's: its own, oot_songs.py), the looks its
+# rooms are given (texkit's textures, the maker's own; of Ocarina's: its own, oot_textures.py), its boss's scene (its
+# "lair") and its boss: a fight of the game's own (fights.py's "fight"), or one of fighters.py's ("boss", and its song),
+# whose arena is the last scene's last room. Names, never numbers read from the ROM
 TEMPLES = {
     "woodfall": {
         "papers": "woodfall_temple", "scenes": ["SCENE_MITURIN"], "lair": "SCENE_MITURIN_BS", "music": ["NA_BGM_WOODFALL_TEMPLE"],
         "looks": [(("planks", (132, 104, 66)), ("roots", (92, 88, 60)), (44, 46, 34)),
                   (("grass", (92, 116, 66)), ("strata", (96, 86, 62)), (40, 42, 32))],
-        "boss": "odolwa"},
+        "fight": "odolwa"},
     "snowhead": {
         "papers": "snowhead_temple", "scenes": ["SCENE_HAKUGIN"], "blocks": True, "lair": "SCENE_HAKUGIN_BS", "music": ["NA_BGM_SNOWHEAD_TEMPLE"],
         "looks": [(("masonry", (150, 164, 182)), ("masonry", (112, 128, 152)), (62, 72, 92)),
                   (("tiles", (164, 178, 196)), ("rock", (120, 136, 160)), (66, 78, 98))],
-        "boss": "goht"},
+        "fight": "goht"},
     "greatbay": {
         "papers": "great_bay_temple", "scenes": ["SCENE_SEA"], "blocks": True, "lair": "SCENE_SEA_BS", "music": ["NA_BGM_GREAT_BAY_TEMPLE"],
         "looks": [(("tiles", (104, 132, 140)), ("tiles", (76, 104, 122)), (34, 50, 62)),
                   (("masonry", (120, 128, 118)), ("strata", (84, 108, 116)), (36, 50, 58))],
-        "boss": "gyorg"},
+        "fight": "gyorg"},
     "stonetower": {
         "papers": "stone_tower_temple", "scenes": ["SCENE_INISIE_N", "SCENE_INISIE_R"], "lair": "SCENE_INISIE_BS",
         "music": ["NA_BGM_STONE_TOWER_TEMPLE", "NA_BGM_INV_STONE_TOWER_TEMPLE"],
         "looks": [(("glyphs", (150, 132, 98)), ("masonry", (124, 106, 80)), (56, 46, 36)),
                   (("masonry", (142, 124, 100)), ("strata", (116, 96, 76)), (48, 40, 34))],
-        "boss": "twinmold"},
+        "fight": "twinmold"},
     # Ocarina of Time's, by ootroom.py's names of their scenes
     "dekutree": {
         "game": "oot", "scenes": ["deku_tree"], "blocks": True, "lair": "deku_tree_boss",
@@ -218,7 +226,7 @@ TEMPLES = {
         "papers": ("ikana_castle", "ikana"), "music": ["NA_BGM_IKANA_CASTLE"],
         "looks": [("mm:ikana_castle/floor_1", "mm:ikana_castle/wall_1", "mm:ikana_castle/ceiling_1"),
                   ("mm:ikana_castle/floor_2", "mm:ikana/wall_2", (48, 42, 36))],
-        "lair": "SCENE_IKNINSIDE", "boss": "igos", "with": ("igos_servant", "igos_servant")},
+        "lair": "SCENE_IKNINSIDE", "fight": "igos"},
     "secretshrine": {
         "small": True, "scenes": ["SCENE_RANDOM"], "blocks": True, "papers": ("ikana", "woodfall_temple", "secret_shrine"),
         "after": {1: (2, 3, 4, 5)},
@@ -238,8 +246,7 @@ TEMPLES = {
                  "SCENE_LAST_ZORA": ("SCENE_SOUGEN", "ACTOR_EN_JS", 3), "SCENE_LAST_LINK": ("SCENE_SOUGEN", "ACTOR_EN_JS", 4)},
         "music": ["NA_BGM_WOODFALL_TEMPLE", "NA_BGM_SNOWHEAD_TEMPLE", "NA_BGM_GREAT_BAY_TEMPLE", "NA_BGM_CAVERN"],
         "looks": [("mm:moon/floor_1", "mm:moon/wall_5", (52, 60, 70)), ("mm:moon/floor_4", "mm:moon/wall_6", (50, 58, 60))],
-        "lair": "SCENE_LAST_BS", "lair_in": 0, "lair_by": ("SCENE_SOUGEN", "ACTOR_EN_JS", 0), "boss": "majoras_wrath",
-        "boss_title": "Majora's Wrath", "boss_music": "NA_BGM_MAJORAS_WRATH"},
+        "lair": "SCENE_LAST_BS", "lair_in": 0, "lair_by": ("SCENE_SOUGEN", "ACTOR_EN_JS", 0), "fight": "majora"},
     # ... and Ocarina of Time's
     "royaltomb": {
         "small": True, "game": "oot", "scenes": ["royal_tomb"], "blocks": True, "music": ["oot:dodongos_cavern"],
@@ -288,8 +295,7 @@ STANDINS = {
     "ACTOR_EN_RAILGIBUD": ("gibdo", "normal"), "ACTOR_EN_HINT_SKB": ("stalchild", "normal"),
     "ACTOR_EN_ENCOUNT3": ("garo", None),
 }
-SMALL_BOSSES = {"ACTOR_EN_PAMETFROG": "gekko", "ACTOR_EN_BIGSLIME": "gekko", "ACTOR_EN_WIZ": "wizrobe",
-                "ACTOR_EN_DEATH": "gomess", "ACTOR_EN_KAIZOKU": "pirate", "ACTOR_BOSS_04": "wart"}
+SMALL_FIGHTS = {row["actor"]: name for name, row in fights.FIGHTS.items() if row["group"] == "small"}
 # The game's guards that walk a beat: where each one's params have its path (its lowest bit, a mask that's all set for none)
 BEATS = {"ACTOR_EN_GE2": (10, 0x3F), "ACTOR_EN_LOOK_NUTS": (7, 0x1F)}
 BEAT_NEAR, BEAT_UP = 3, 100  # A beat's point is the free cell nearest it, at most this many cells off, and this high
@@ -350,6 +356,24 @@ def temple(S, id):
     project, notes = Builder(S, rt, id, TEMPLES[id]).project()
     return {"id": id, "name": project["name"], "project": project, "notes": notes,
             "ms": round((time.perf_counter() - t0) * 1000, 1)}
+
+
+def own_room(S, fight):
+    """The room of the game's own that one of its bosses is fought in (fights.py's "fight": the big ones, each with a
+    scene to itself), for any project: {"scene": a scene of the maker's (the boss in his place in it, leaving nothing
+    behind yet, and where Link comes in), "name": the boss's}"""
+    plan = next((t for t in TEMPLES.values() if t.get("fight") == fight), None)
+    need(plan is not None, f"no boss of the game's called {fight!r} has a room of its own", code="temple-unknown")
+    papers = Papers(S, "mm", plan["papers"])
+    return {"scene": boss_scene(S, gameroom._runtime(S), plan, papers), "name": fights.FIGHTS[fight]["name"]}
+
+
+def boss_scene(S, rt, plan, papers):
+    """A temple's boss's own room of the game's as a scene of the maker's"""
+    room, spawn = lairs.lair(read_rooms(S, rt, plan, plan["lair"]), plan["fight"], papers,
+                             [_look(v) for v in plan["looks"][0]], {n: drop for drop, n in puzzles.DROPS.items()})
+    open_ = {"kind": "normal", "outdoor": True} if fights.FIGHTS[plan["fight"]].get("sky") else {"kind": "dungeon"}
+    return dict({"name": "lair"}, **open_, rooms=[room], doors=[], spawns=[spawn])
 
 
 def scenes_of(t):
@@ -423,21 +447,32 @@ class Papers:
         return raw and hashlib.sha1(raw).digest()
 
     def of(self, files):
-        """[(a texture's id, its Use)] of a room's triangles that aren't water or a web over the rest"""
+        """[(a texture's id, its Use)] of a room's triangles that aren't water or a web over the rest, what's laid on
+        another first"""
         if files not in self.rooms:
-            out = self.rooms[files] = []
-            for use in skins.room(self.read, *files):
-                key = (use.row, use.at, use.palette)
-                if key not in self.known:
-                    entry = {"id": self.game + ":", "row": use.row, "at": use.at, "format": use.format,
-                             "width": use.width, "height": use.height}
-                    if use.palette is not None:
-                        entry["palette"] = use.palette
-                    self.known[key] = self.ids.get(self.sha(entry)) \
-                        if game_textures.fits(use.format, use.width, use.height) else None
-                if self.known[key] and not use.over:
-                    out.append((self.known[key], use))
+            uses = [use for use in skins.room(self.read, *files) if not use.over]
+            self.rooms[files] = self.named(sorted(uses, key=lambda use: not use.laid))
         return self.rooms[files]
+
+    def drawn(self, object, addresses):
+        """[(a texture's id, its Use)] of what an object of the game's draws (skins.thing)"""
+        return self.named(skins.thing(self.read, gameroom._runtime(self.S).models["files"][object], addresses))
+
+    def named(self, uses):
+        """Those of some Uses whose texture is one a look can have, with its id"""
+        out = []
+        for use in uses:
+            key = (use.row, use.at, use.palette)
+            if key not in self.known:
+                entry = {"id": self.game + ":", "row": use.row, "at": use.at, "format": use.format,
+                         "width": use.width, "height": use.height}
+                if use.palette is not None:
+                    entry["palette"] = use.palette
+                self.known[key] = self.ids.get(self.sha(entry)) \
+                    if game_textures.fits(use.format, use.width, use.height) else None
+            if self.known[key]:
+                out.append((self.known[key], use))
+        return out
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1329,7 +1364,8 @@ class Dungeon:
                                  if math.hypot(c[0] + 0.5 - far // CELL, c[1] + 0.5) <= within}
         self.flags = {}  # {a switch flag of the game's past SWITCH_KEPT: one that's kept}
         self.events = []
-        self.ways, self.links, self.lair = [], [], None
+        self.ways, self.links = [], []
+        self.lair, self.on = None, None  # Its boss's arena, and (floor, cell) of the pad to one in a scene of its own
         self.read_ways()
 
     def build(self):
@@ -2383,13 +2419,13 @@ class Furnish:
 
     def creature(self, f, a):
         actor = a["actor"]
-        small = a.get("small_boss") or SMALL_BOSSES.get(actor)
+        small = a.get("small_boss") or SMALL_FIGHTS.get(actor)
         if small:
             if "boss" not in f.kinds:
                 cell = self.spot(f, a, solid=False, reach=20)
                 if cell is not None:
                     f.kinds.add("boss")
-                    self.minis.append((f, cell, small))
+                    self.minis.append((f, cell, small if "small_boss" in a else self.fight(f, a, small, cell)))
                     f.used.add(cell)
             return
         got = a.get("stand") or STANDINS.get(actor)
@@ -2417,6 +2453,28 @@ class Furnish:
         elif name == "deku_guard":  # (those by the door to the throne, who only bar the way)
             put.update({"yaw": int(a["yaw"] or 0), "idle": "stand", "catches": False})
         self.put(f, cell, put)
+
+    def fight(self, f, a, name, cell):
+        """A small boss of the game's, fought as it is there (fights.py): at its own spot, of its own kind, with its own
+        stands, and under a ceiling as high as its fight goes"""
+        d, row = self.d, fights.FIGHTS[name]
+        (x, _, z), turn = a["pos"], a["rot"][2]
+        put = {"kind": "boss", "fight": name, "yaw": int(a["yaw"] or 0)}
+        if cell == d.shifted(f, cell_of(x, z)):
+            put["pos"] = [x + f.shift[0] * CELL, f.h[cell], z + f.shift[1] * CELL]
+        for variant, (_, by) in row.get("variants", {}).items():
+            if by.get("params", a["params"]) == a["params"] and by.get("turn", turn) == turn:
+                put["variant"] = variant
+        if "stands" in row:
+            stands = [d.shifted(f, cell_of(b["pos"][0], b["pos"][2])) for b in f.room.read["actors"]
+                      if b["actor"] == row["stands"]]
+            stands = [c for c in dict.fromkeys(stands) if c in f.h and c not in f.water]
+            if len(stands) >= STANDS_LEAST:
+                put["stands"] = stands
+        if row.get("loses"):
+            put["lost"] = {"scene": d.name, "spawn": 0}
+        f.roof = max(f.roof, row["tall"])
+        return put
 
     def beat(self, f, a, start):
         """What a guard does: its path in the game as cells of its floor from its own place on, or where it stands"""
@@ -2731,10 +2789,13 @@ class Builder:
                # Its own game begins in it; and its clock is its game's: Ocarina of Time's stands still in a dungeon
                "start": {"scene": "temple", "spawn": 0}, "begin": "dungeon",
                "clock": "still" if plan.get("game") == "oot" else "runs", "scenes": []}
+        link = temple_links.link_of(self.id)
+        if link:
+            out["link"] = link
         if lair:
-            boss = plan.get("boss_title") or scene_name(rt, plan, lair).split("'s ")[0]
-            out["text"]["boss_title"] = {"text": boss, "box": "title"}
             out["flags"] += ["boss_beaten", "boss_heart"]
+            if "boss" in plan:
+                out["text"]["boss_title"] = {"text": scene_name(rt, plan, lair).split("'s ")[0], "box": "title"}
         parts = [Dungeon(self.S, rt, scene, plan, n, self.notes) for n, scene in enumerate(plan["scenes"])]
         gates = self.gates(parts)
         for d in parts:
@@ -2758,19 +2819,18 @@ class Builder:
             f = Furnish(d, rt, self.notes)
             f.run()
             left.append(f.left)
-            mini = "oot:mini_boss" if self.plan.get("game") == "oot" else "NA_BGM_MINI_BOSS"
-            for floor, cell, key in f.minis:
+            for floor, cell, small in f.minis:
                 flag = f"beaten_{floor.name}" + (f"_{n + 1}" if n else "")
                 out["flags"].append(flag)
-                floor.puts.append((cell, dict(boss_of(key, out["cards"]), music=mini,
-                                              reward={"flag": flag})))
+                small = small if isinstance(small, dict) else dict(boss_of(small, out["cards"]), music="oot:mini_boss")
+                floor.puts.append((cell, dict(small, reward={"flag": flag})))
             self.locks(d)
             if plan.get("prize") and not n:
                 self.prize(d)
             for room, rooms in plan.get("after", {}).items() if not n else ():
                 self.after(d, room, rooms)
         for ds in [parts] if plan.get("joined") else [[d] for d in parts]:
-            Solver(ds, self.notes).run([d.lair for d in ds if d.lair])
+            Solver(ds, self.notes).run([d.lair or d.on[0] for d in ds if d.lair or d.on])
         for d in parts:
             self.sticks(d)
         papers = Papers(self.S, plan.get("game", "mm"), plan.get("papers", parts[0].scene))
@@ -2788,6 +2848,8 @@ class Builder:
                 name = "\n".join(name.rsplit(" ", 1))
             out["text"][title_key] = {"text": name}
             out["scenes"].append(writers[n].scene(title_key))
+        if "fight" in plan:
+            self.own_lair(out["scenes"], papers)
         out["places"] = [dict(TOWN_DOOR, to={"scene": "temple", "spawn": 0})]
         return out, list(dict.fromkeys(self.notes))
 
@@ -2907,9 +2969,62 @@ class Builder:
                 return room, pos
         return next(((r.index, r.read["way_on"]) for r in d.rooms if r.index in d.of and r.read.get("way_on")), None)
 
+    def before(self, d, scene):
+        """(the floor before the boss's arena, the cell and the height of the way to it there, its boss door)"""
+        boss = next((w for w in d.ways if w.kind == "boss"), None)
+        if boss is not None:
+            return boss.floors[0], boss.step(0), boss.y, boss
+        # (no boss door: the lair is past the loading zone of the game's own way to it)
+        way = self.way_to(d, scene)
+        need(way is not None, "this temple has no way to its boss", code="temple-boss")
+        ante, at = d.floor_near(*way), way[1]
+        return ante, d.shifted(ante, cell_of(at[0], at[2])), snap(at[1]), None
+
+    def way_in(self, d, ante, step, y, boss):
+        """(the cell of that floor for the stair to the arena, its height): as far past the boss door as it goes, and,
+        where there's no more than the door's own floor, dug deeper for it"""
+        far = [c for c in ante.h if c not in ante.fixed]
+        end = step, y
+        if boss is not None and far:
+            c = max(sorted(far), key=lambda c: abs(c[0] - step[0]) + abs(c[1] - step[1]))
+            end = c, ante.h[c]
+        elif boss is not None:
+            free, out = d.free(ante), boss.step(1)
+            for c in boss.cells(0)[-PAD_DEEP * 2:]:
+                for k in range(1, 4):
+                    n = (c[0] + k * (step[0] - out[0]), c[1] + k * (step[1] - out[1]))
+                    if n not in ante.h and free(n):
+                        ante.h[n] = ante.h[step]
+                        end = n, ante.h[n]
+        return end
+
+    def own_lair(self, scenes, papers):
+        """The boss's own room of the game's, the last of the project's scenes, or beside the rooms of the one that's
+        its (a plan's "lair_in": a project has only so many scenes)"""
+        plan = self.plan
+        lair = boss_scene(self.S, self.rt, plan, papers)
+        (room,), (spawn,) = lair["rooms"], lair["spawns"]
+        boss = next(t for t in room["put"] if t["kind"] == "boss")
+        boss["reward"] = {"flag": "boss_beaten", "heart": "boss_heart", "warp": "back"}
+        if "lair_in" in plan:
+            scene = scenes[plan["lair_in"]]
+            west = min(r["at"][0] for r in scene["rooms"]) - ASIDE_LAIR
+            by = (west - room["at"][0] - len(room["cells"][0]) * room["cell"], 0, 0)
+            beside = moved.scene_moved({"rooms": [room], "spawns": [spawn]}, by)
+            scene["rooms"] += beside["rooms"]
+            scene["spawns"] += beside["spawns"]
+        else:
+            scenes.append(lair)
+
     def lair(self, d, scene, cards):
-        """The boss's arena, from its own scene, past the boss door's little room: a stair leads to it"""
+        """The boss's arena, from its own scene, past the boss door's little room: a stair leads to it (a pad with no
+        way back, to one of the game's own: own_lair)"""
         d.unstand()
+        ante, step, y, boss = self.before(d, scene)
+        if "fight" in self.plan:
+            d.on = ante, d.pad(ante, *self.way_in(d, ante, step, y, boss), None)[0]
+            self.reached(d, ante)
+            return
         room = max((Room(len(d.rooms), r) for r in read_rooms(self.S, self.rt, self.plan, scene)),
                    key=lambda r: len(r.heights))
         # (an arena bigger than a room can be, or a sea with a rock in it: its middle, at the height most of it has)
@@ -2920,14 +3035,6 @@ class Builder:
         if len(cells) * 2 < len(disc):
             cells = {c: level for c in disc}
         f = Floor(room, cells, "lair", d)
-        boss = next((w for w in d.ways if w.kind == "boss"), None)
-        if boss is not None:
-            ante, step, out, y = boss.floors[0], boss.step(0), boss.step(1), boss.y
-        else:  # (no boss door: the lair is past the loading zone of the game's own way to it)
-            way = self.way_to(d, scene)
-            need(way is not None, "this temple has no way to its boss", code="temple-boss")
-            ante, at = d.floor_near(*way), way[1]
-            step, y = d.shifted(ante, cell_of(at[0], at[2])), snap(at[1])
         edge, down = -min(c[0] for c in cells), d.south - min(c[1] for c in cells)
         f.h = {(i + edge, j + down): y for (i, j), y in f.h.items()}
         f.shift = (edge, down)
@@ -2937,38 +3044,25 @@ class Builder:
         link = Link([ante, (step, y)], [f, (pad, level)])
         d.floors.append(f)
         d.of[room.index] = [f]
-        d.lair, d.boss_cell = f, None
-        # (the ante room deep enough for its stair)
-        far = [c for c in ante.h if c not in ante.fixed]
-        if far and boss is not None:
-            c = max(sorted(far), key=lambda c: abs(c[0] - step[0]) + abs(c[1] - step[1]))
-            link.ends[0][1] = (c, ante.h[c])
-        elif boss is not None:  # (no more than its boss door's floor: dug deeper, for a stair)
-            free = d.free(ante)
-            for c in boss.cells(0)[-PAD_DEEP * 2:]:
-                for k in range(1, 4):
-                    n = (c[0] + k * (step[0] - out[0]), c[1] + k * (step[1] - out[1]))
-                    if n not in ante.h and free(n):
-                        ante.h[n] = ante.h[step]
-                        link.ends[0][1] = (n, ante.h[n])
+        d.lair = f
+        link.ends[0][1] = self.way_in(d, ante, step, y, boss)
         d.links.append(link)
         d.stair(link)
         for floor in (ante, f):
-            for end in list(floor.ends):
-                if not floor.carve(end, d.free(floor)):
-                    d.climb(floor, end)
+            self.reached(d, floor)
         cells = [c for c in f.h if c not in f.fixed]
-        d.boss_cell = min(sorted(cells), key=lambda c: abs(c[0] - edge) + abs(c[1] - (south - 14)))
-        f.used.add(d.boss_cell)
+        cell = min(sorted(cells), key=lambda c: abs(c[0] - edge) + abs(c[1] - (south - 14)))
+        f.used.add(cell)
         f.kinds.add("boss")
-        f.puts.append((d.boss_cell, dict(
-            boss_of(self.plan["boss"], cards), title="boss_title", music=self.plan.get("boss_music", "NA_BGM_BOSS"),
-            reward={"flag": "boss_beaten", "heart": "boss_heart", "warp": "back"})))
-        for k, name in enumerate(self.plan.get("with", ())):  # (who fights beside him)
-            c = min(sorted(c for c in cells if c not in f.used),
-                    key=lambda c: abs(c[0] - d.boss_cell[0] - (3, -3)[k % 2]) + abs(c[1] - d.boss_cell[1] - 1))
-            f.used.add(c)
-            f.puts.append((c, {"kind": "creature", "creature": name}))
+        f.puts.append((cell, dict(boss_of(self.plan["boss"], cards), title="boss_title", music=self.plan["boss_music"],
+                                  reward={"flag": "boss_beaten", "heart": "boss_heart", "warp": "back"})))
+
+    @staticmethod
+    def reached(d, f):
+        """A floor's ways all walkable to, the one just made with them"""
+        for end in list(f.ends):
+            if not f.carve(end, d.free(f)):
+                d.climb(f, end)
 
     def locks(self, d):
         """The locks the maker's doors have: a door the game opens only from one side opens for good once Link has been
@@ -3049,6 +3143,10 @@ class Writer:
         for f, pad in filter(None, d.outs):
             if f in d.floors:
                 self.exits.setdefault(f, {})[pad] = "back"
+        if d.on:  # (to its boss's own room: a scene's only spawn, or this one's last: Builder.own_lair)
+            f, pad = d.on
+            self.exits.setdefault(f, {})[pad] = {"scene": d.name, "spawn": len(self.spawns)} \
+                if "lair_in" in self.plan else {"scene": "lair", "spawn": 0}
         self.way_out(self.spawns[0])
 
     def scene(self, title):
@@ -3179,7 +3277,7 @@ class Writer:
                     w = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / wide
                     c = cells[(i, j)]
                     off = abs(u * ay + w * by + (1 - u - w) * cy - f.h[c])
-                    if u >= 0 and w >= 0 and u + w <= 1 and off < floors.get(c, (60,))[0]:
+                    if u >= 0 and w >= 0 and u + w <= 1 and off < floors.get(c, (60,))[0] - skins.SAME:
                         floors[c] = (off, id)
         for _, id in floors.values():
             most["floor"][id] = most["floor"].get(id, 0) + 1
@@ -3237,18 +3335,19 @@ class Writer:
             room["put"] = [dict({"kind": t["kind"]}, **({} if "pos" in t else {"cell": [c[0] - x0, c[1] - z0]}),
                                 **{k: v for k, v in t.items() if k != "kind"}) for c, t in f.puts]
             for t in room["put"]:
-                if "path" in t:
-                    t["path"] = [[p[0] - x0, p[1] - z0] if len(p) == 2 else p for p in t["path"]]
+                for key in ("path", "stands"):
+                    if key in t:
+                        t[key] = [[p[0] - x0, p[1] - z0] if len(p) == 2 else p for p in t[key]]
         return room
 
     def height(self, f):
-        """Its walls' top: over its highest floor and its ways, under the room over it"""
+        """Its walls' top: over its highest floor and its ways, under the room over it (never one beside it, past a door)"""
         d = self.d
         need_ = [f.high() + 75] + [w.y + ROOF_MIN[w.kind] for w in d.ways if f in w.floors]
-        want = max([f.high() + f.roof] + need_)
+        want = max([f.high() + (ROOF_ABYSS if d.scene in self.plan.get("abyss", ()) else f.roof)] + need_)
         for g in d.floors:
             if g is not f and g.h and g.low() >= f.high() and g.low() - UNDER < want and \
-                    any(n in g.h for c in f.h for n in [c] + near(c)):
+                    any(n in g.h and (n == c or not d.between(f, g, c, n)) for c in f.h for n in [c] + near(c)):
                 want = max(max(need_), g.low() - UNDER)
         return max(want, f.low() + 140)
 

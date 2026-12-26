@@ -153,7 +153,7 @@ def read_keys():
             elif isinstance(node, ast.BinOp) and isinstance(node.left, ast.Call) and \
                     getattr(node.left.func, "id", None) == "set" and isinstance(node.right, ast.Set):
                 keys, recv = [e.value for e in node.right.elts], node.left.args[0]
-            elif isinstance(node, ast.Call) and getattr(node.func, "id", None) in ("choice", "number", "numbers",
+            elif isinstance(node, ast.Call) and getattr(node.func, "id", None) in ("choice", "listed", "number", "numbers",
                                                                                                  "whole") and \
                     len(node.args) > 1 and isinstance(node.args[1], ast.Constant):
                 keys, recv = [node.args[1].value], node.args[0]

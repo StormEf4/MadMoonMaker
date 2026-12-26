@@ -30,6 +30,13 @@ inside the maker's runtime).
   traps, ice, webs, plants, animals, treasure, town things), found by a search, each with its kinds, sizes and
   connections; and the dungeons have theirs back, where the games put them. maker/README.md, "The game's own things" and
   "The game's temples"; maker/web/editor/README.md, "Simple mode: the game's own things".
+- **The game's own boss fights** (Dec 26): twelve of Majora's Mask's bosses and small bosses fought by their own actors,
+  with their own logic, cutscenes, title and music (Odolwa, Goht, Gyorg, Twinmold, Majora, Igos du Ikana, both Gekkos,
+  the Wizrobe, Gomess, Wart, a pirate leader), and each of its dungeons has its own back, the big ones in their own
+  rooms. Ocarina of Time's are still the maker's fights with that game's bodies. maker/README.md, "The game's own
+  fights"; the sample `projects/fights.json`.
+- **What Link begins with** (Dec 26): a project says what he has as its game begins, and each of the games' dungeons
+  gives him what he'd have there. maker/README.md, "What Link begins with".
 - **The opening** (Dec 26): the maker asks for the ROMs every time it opens; its own drawings are only for Skip.
   maker/web/editor/README.md, "The opening".
 - **The controls** (Dec 26): two keyboard layouts and any key changeable, game pads, and Rosalie's Mupen GUI's own
@@ -130,9 +137,7 @@ Screenshots are kept outside the repository.
 **Known flakes, each passing alone:** `tests/play.js` once waited past 120 s for the game's start in a full run;
 `maker/test.sh`'s items route once missed a chuchu strike by a frame at the vault door. Its lantern route twice stopped
 short walking round the Warden's blue warp (Dec 22: 28 units, and 50 at the arena's wall, where the fight had ended by
-it and the way round went into it: `maker_boss_round`), the same ROM passing on the next runs. Its gear route misses its
-hopping Chuchu with all six seeds in about one run in four (`GEAR_STUN`; three seeds of `--seed` in twelve on Dec 26, on
-the newest build and on the one before it alike), and passes with another seed. On a slower cloud container (Dec 21),
+it and the way round went into it: `maker_boss_round`), the same ROM passing on the next runs. On a slower cloud container (Dec 21),
 `test_format`'s `test_samples_are_fine_and_quick` checks `lantern.json` in 607 to 636 ms against its 600 ms budget, even
 alone; the owner chose to leave the budget as it is. A flake in the play test is replayed frame for frame with
 `scripts/playtest.sh --route R --seed N --rom ROM --out DIR`, run in the scratch runtime (`/tmp/maker-runtime`) with

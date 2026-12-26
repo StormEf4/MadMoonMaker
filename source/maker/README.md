@@ -203,6 +203,36 @@ is at the start again; the way back out is the project's door in Termina; and a 
 Clock Town at dawn with the ocarina. `tests/test_begin.py` has the header's bytes, the words that are neither, and the
 still clock in every room.
 
+## What Link begins with
+
+A project's `"link"` is what Link has as its game begins (`makerkit/parts/link.py`, whose notes give every key): his
+hearts (1 to 20), his magic and his double defense, his rupees and his wallet, his sword and his shield, the game's
+things and masks and the project's own items by name (`"has"`), how much his quiver and his bomb bag hold, his bottles
+and what's in them, the songs he knows, and what's on his C buttons (unasked, the first three things he has). Without
+it he has what a new file of the game's has.
+
+```json
+"link": {"hearts": 8, "magic": 1, "sword": "razor", "shield": "mirror", "has": ["bow", "fire_arrow", "goron_mask"],
+         "bottles": ["fairy", "empty"], "songs": ["sonata"], "buttons": ["fire_arrow", "goron_mask", null]}
+```
+
+It holds in a game that begins in the project or in Clock Town ("How its game begins"), and in every test build
+("Test-play: start here"), so a room can be tried with what he's meant to have by then. A game that begins as the
+game's own does gives him none of it: he comes with what he has found there.
+
+**In the runtime** it's one record (`MOD_MAKER_TABLE_START`, `mod_maker.h`'s `ModMakerStartRec`): the save's own fields
+as they'll be (the inventory's slots and their counts, the upgrades, the songs, the sword and shield, the buttons),
+worked out by makerkit from the manifest's numbers and laid over a new file's own as it's made
+(`ModMaker_BeginWith`, after what "How its game begins" gives), so the file select shows his hearts and what he has is
+saved like anything he finds. The project's own items are given by the kit's item registry (`ModItem_Give`).
+
+A part may ask what he can come to have (`link.gives`: from this, and from the project's chests, people and shops): a
+fight of the game's that can't be won without fire arrows says so when nothing gives them ("The game's own fights").
+The games' dungeons each have what he has by then in the game's usual order (`makerkit/temple_links.py`).
+
+`tests/test_link.py` reads the record back for each thing he can have, and what's refused, and where; that he begins
+with it, and with no more, is the first step of the route `maker_fights` ("The game's own fights").
+
 ## Test-play: start here
 
 A **test build** is the project written as ever, and its pool's header (`testStart`, "The pool") names where the game
@@ -756,8 +786,15 @@ own instead:
 - where the game asks for a form, a flower, the hookshot or a lift, there's a slope, a walkway or a pair of stair pads;
 - two rooms that overlap in the game, or a tall room's storeys, stand apart, joined by stair pads;
 - a map, a compass and stray fairies are rupees, for they belong to the game's own temples;
-- the bosses are the game's own bodies in fights of the maker's ("Bodies and attack cards"): Odolwa, Goht, Gyorg and
-  Twinmold. Stone Tower is two dungeons, the second the temple turned over, with a pad from the light arrows' room to it.
+- Stone Tower is two dungeons, the second the temple turned over, with a pad from the light arrows' room to it.
+
+**Majora's Mask's bosses are the game's own fights** ("The game's own fights"), the small ones where they are in the
+temple. A big one is in its own room of the game's, at the end of the way that leads there, in a scene of its own
+(`makerkit/lairs.py`): at the game's own size and place, its floor's heights and slopes, its water, its walls and
+floors papered as the game's are, its pots and its flowers, on cells as small as let it fit in one room, so that every
+cell of it can be painted over. `kit.call("temple.own_room", fight)` is that room alone, for any project
+(`{"scene", "name"}`). Link begins each dungeon with what he has by then in the game's usual order,
+and never what the dungeon itself gives (`makerkit/temple_links.py`; "What Link begins with").
 
 Ocarina of Time's come by the same road: `makerkit/ootroom.py` reads a room of it (through `oot.py`) as `gameroom.py`
 reads one of Majora's Mask's, its doors, chests, switches and creatures given as the ones of Majora's Mask they're like,
@@ -774,8 +811,8 @@ welcome asks for both copies. Besides the above, in them:
 - what waited for a thing of that dungeon's own (its water's level, its statues, a song) waits for the room's creatures
   instead, or for nothing; the Water Temple's water stays where it is;
 - the Forest Temple's boss key, which that game puts nowhere a room lists, is in its farthest room;
-- the bosses and the small bosses are the ready-made ones with their own bodies (`TEMPLES`' `boss`), Ganondorf at the
-  top of Ganon's Castle.
+- the bosses and the small bosses are the ready-made ones with their own bodies, in fights of the maker's (`TEMPLES`'
+  `boss`; "Bodies and attack cards"), Ganondorf at the top of Ganon's Castle.
 
 **What else the games have in them** is put back last (`makerkit/temple_props.py`): lifts, boats, lily pads, boulders,
 traps, flames, webs, ice, barrels, grass, trees, animals, drips and sounds, each a thing like any other of "The game's own
@@ -823,10 +860,11 @@ builds the runtime if `maker/out/` has none, writes each sample project into it,
 route (its `"playtest"`), from the runtime's scratch copy. The routes are the runtime's play test parts
 (`runtime/tools/playtest/route_parts/`), put after the kit's own routes, all in one namespace (a part's helpers are
 named for it, and the core's, `maker.py`'s, are every part's): `maker_core`, `maker_puzzles`, `maker_moves`,
-`maker_people`, `maker_boss`, `maker_items`, `maker_gear` and `maker_cutscenes`, each part's in its section below,
-`maker_rooms`, the rooms on a grid's (`projects/rooms.json`: "Rooms on a grid" above), and `maker_lantern`, the finished dungeon's
-(`projects/lantern.json`: "The Lantern Keep" above), which leans on all of theirs. A step run alone (`--only`) plays from South Clock
-Town without the steps before it, so a step inside a project is re-run with its whole route. The core's route,
+`maker_people`, `maker_boss`, `maker_fights`, `maker_items`, `maker_gear` and `maker_cutscenes`, each part's in its
+section below, `maker_rooms`, the rooms on a grid's (`projects/rooms.json`: "Rooms on a grid" above), and
+`maker_lantern`, the finished dungeon's (`projects/lantern.json`: "The Lantern Keep" above), which leans on all of
+theirs. A step run alone (`--only`) plays from South Clock Town without the steps before it, so a step inside a project
+is re-run with its whole route. The core's route,
 `maker_core`, plays `projects/core.json`: the project's door in South Clock Town, its first scene with its own title
 card, its things as their records say, the door between its rooms, a thing touched for rupees, a pad that sets a flag
 and shows a thing (the project's 33rd kept flag, its place flag's row read: past the 32 the runtime once kept), an exit
@@ -1391,6 +1429,58 @@ written into a copy of the sample and played on its whole route once, by hand, a
 project's own healing item refused (the items part's, by its line's `MOD_CAN_HEAL`), the continue choice's second
 answer (back where Link came in), a blue warp `"back"` or to an entrance of the game's, and a time stop mid-grab (the
 kit has none: a mod that adds one is held to "Time stop wins against all").
+
+### The game's own fights
+
+A boss may be one of the game's, fought as the game has it: its own actor, with its logic, its cutscenes, its title,
+its music and its health. In a room, `{"kind": "boss", "fight": "odolwa", "cell": [6, 6], "reward": {...}}`: only where
+it is, what its fight refuses and its reward are the project's. There are twelve (`makerkit/fights.py`, a line each,
+which says what each key of a line is):
+
+- the big ones: Odolwa, Goht, Gyorg, Twinmold, Majora (his three forms, one after another) and Igos du Ikana with his
+  two knights;
+- the small ones: both Gekkos (on a Snapper, and in the Mad Jelly), the Wizrobe (of ice or fire, his stands where the
+  project says: `"stands"`), Gomess, Wart and the pirate leader (one of three by her colours, `"variant"`; one who beats
+  Link throws him out, where `"lost"` says).
+
+Dinolfos, Iron Knuckles, Big Poes, Garo Masters, Eyegores and Takkuri are the game's own too, as enemies
+("Puzzles and dungeons").
+
+**What it needs is asked for, or said.** A room has one of these and no other boss (`fight-alone`). makerkit puts what
+it loads and what it's fought with (its helpers: Igos's light, the Wizrobe's stands) in its room's lists, and says
+(warnings: it may still be fun) where the room is smaller, lower or of another shape than the fight was made for, where
+Twinmold has no sky, and what Link can't win without when nothing in the project gives him it. The editor offers to
+bring in the boss's own room, read from the maker's ROM (`kit.call("temple.own_room", fight)`: "The game's temples").
+
+**A fight with places of its own.** Goht runs a ring round the middle of the world, Gyorg's platform stands there, and
+Odolwa falls from over it: such a fight works at one place only (its line's `"at"`). Its maker puts it wherever they
+like: the scene is written moved over until the boss stands where the game has it (`makerkit/moved.py`: every room, way,
+thing, area, path, spawn and film of the scene with it), and nothing in the project says so. One to a scene
+(`fight-places`).
+
+**In the runtime** (`runtime/parts/fights.py`), a keeper nobody sees stands where the boss is put (`Boss_Maker_Game`,
+its record `ModMakerGameFightRec`, a row of `MOD_MAKER_TABLE_FIGHTS`). It does what the game's own boss room did: it
+brings the boss in with its helpers, its cutscenes and its scene's lights (read from that scene's file in the ROM, so
+the project holds none of them), seals the room, holds the clock and sets the continue point as every boss fight does
+("The boss"), sees how the fight ends (a heart container and a blue warp of the game's, whose places the project's take;
+the boss gone; or Link sent to another scene, as Majora does, where he stays instead) and puts out what's won: the
+flag, a heart container, a blue warp. While the fight is on, the scene *plays as* the game's own lair
+(`ModHooks_PlaysAs`), so the Giant's Mask and the Fierce Deity's Mask can be worn there and Gyorg catches Link as he
+does. A temple the save says is cleared has no say in a project (`ModHooks_InProject`). Twinmold's sandstorm and sky
+are drawn only where the scene has them. The game's bosses are otherwise untouched: the vanilla lines this changes are
+in the part, each with its reason.
+
+The sample is `projects/fights.json`: a Wizrobe's hall with his stands placed by hand, then Odolwa's ring. Its route,
+`maker_fights`, begins with exactly what the project gives Link; goes through the shutter into the hall, which seals,
+the fight begun with the clock held and the scene's own music going on; a game over in it, and the choice to go back
+into the fight; the Wizrobe beaten, his flag set, the hall cleared and its shutters open; then Odolwa's ring with his
+lair's lights and his entrance, a game over and straight back in (Link came in where the fight begins, so there's
+nothing to choose), his defeat, the heart container taken, and the blue warp to where the project says. The other fights
+were each played by hand from the entrance to the reward, in their own dungeon (Majora's three forms, Goht round his
+ring, Gyorg under water, Twinmold with the Giant's Mask).
+
+`tests/test_fights.py` has each line against the runtime's numbers, where each fight is written, what's refused and
+what's said, and a scene moved over and back. `tests/test_lairs.py` has their own rooms, from made-up ones.
 
 ### Creatures
 

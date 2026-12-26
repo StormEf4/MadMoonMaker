@@ -110,6 +110,9 @@ typedef enum ModMakerTableId {
     /* 17 */ MOD_MAKER_TABLE_BODIES,    // What fights: a model with a pose for each thing it does (mod_maker_fight.h)
     /* 18 */ MOD_MAKER_TABLE_CREATURES, // Creatures (En_Maker_Creature)
     /* 19 */ MOD_MAKER_TABLE_SONGS,     // The project's own songs (ModMakerSongRec), NA_BGM_MAKER_SONG_0's the first
+    /* 20 */ MOD_MAKER_TABLE_FIGHTS,    // The game's own fights (Boss_Maker_Game)
+    /* 21 */ MOD_MAKER_TABLE_HELPERS,   // What each is fought with: actors of the game's beside its boss
+    /* 22 */ MOD_MAKER_TABLE_START,     // What Link begins with (ModMakerStartRec): one record, or none
     /* 32 */ MOD_MAKER_TABLE_MAX = MOD_MAKER_TABLES
 } ModMakerTableId;
 
@@ -231,6 +234,28 @@ typedef struct ModMakerPlaceRec {
     /* 0x36 */ u8 pad[2];
 } ModMakerPlaceRec; // size = 0x38
 
+// What Link begins with where the game begins in the project (or in Clock Town), and in a test build: the save's own
+// fields, laid over the new file's (makerkit's "link")
+#define MOD_MAKER_START_ITEMS 48
+#define MOD_MAKER_START_AMMO 24
+#define MOD_MAKER_START_UPGRADES 8
+#define MOD_MAKER_START_EQUIPS 0x8000 // ModMakerStartRec.equipment: it's said
+typedef struct ModMakerStartRec {
+    /* 0x00 */ u8 items[MOD_MAKER_START_ITEMS]; // The inventory's slots: ITEM_*, ITEM_NONE where he hasn't one
+    /* 0x30 */ s8 ammo[MOD_MAKER_START_AMMO];   // The first slots' counts
+    /* 0x48 */ u8 upgrades[MOD_MAKER_START_UPGRADES]; // What holds them: each of UPG_*'s size (0: the new file's)
+    /* 0x50 */ u32 questItems;  // The quest items (songs, remains...) he has too, a bit each
+    /* 0x54 */ u32 own;         // The project's own items (mod_maker_item.h) he has, a bit each
+    /* 0x58 */ u16 equipment;   // MOD_MAKER_START_EQUIPS and his sword and shield, as the save's equips have them (none
+                                // of either is said too: he may begin unarmed), or 0: the new file's
+    /* 0x5A */ u16 health;      // His hearts, 0x10 each (0: the new file's three)
+    /* 0x5C */ u16 rupees;
+    /* 0x5E */ u8 magic;        // 0: none, 1: his first magic, 2: double
+    /* 0x5F */ u8 defense;      // Double defense
+    /* 0x60 */ u8 buttons[4];   // B, C-left, C-down, C-right: ITEM_* (ITEM_NONE: nothing), and
+    /* 0x64 */ u8 slots[4];     // the slots theirs are in
+} ModMakerStartRec; // size = 0x68
+
 #define MOD_MAKER_LIVE_MAGIC 0x4D4B4C56 // "MKLV": the live block is written
 #define MOD_MAKER_LIVE_GAME_SCENE 0xFF  // ModMakerLive's makerScene in a scene of the game's
 
@@ -262,7 +287,9 @@ typedef struct ModMakerState {
     /* 0x201 */ u8 read; // The pool's header was read
     /* 0x202 */ u8 pad[2];
     /* 0x204 */ ModMakerLive live;
-} ModMakerState; // size = 0x21C
+    /* 0x21C */ s16 playsAs; // The game's scene a fight of its own is on for here (ModMaker_PlayAs), 0: none
+    /* 0x21E */ u16 introOf; // The fight whose cutscenes the game's flags say were seen (ModMaker_IntroOf)
+} ModMakerState; // size = 0x220
 
 extern ModMakerState gModMaker;
 
@@ -317,6 +344,17 @@ void ModMaker_Flag(const ModMakerFlag* flag, struct ModBossFlag* out);
 // Whether a maker flag is set (MOD_FLAG_NONE: false), and setting or clearing one
 s32 ModMaker_FlagGet(struct PlayState* play, const ModMakerFlag* flag);
 void ModMaker_FlagPut(struct PlayState* play, const ModMakerFlag* flag, s32 on);
+
+// Whether this scene is one of the project's (ModHooks_InProject)
+s32 ModMaker_InProject(struct PlayState* play);
+// A fight of the game's in a room of the project's (Boss_Maker_Game): the scene of the game's it's fought in, for what
+// the game asks its scene (ModHooks_PlaysAs: where the Giant's and the Fierce Deity's Masks can be worn, the pots that
+// come back, Gyorg's catch), 0 as it's over. ModMaker_PlaysAs: that scene, or this one with no fight here
+void ModMaker_PlayAs(s32 sceneId);
+s32 ModMaker_PlaysAs(struct PlayState* play);
+// Its boss's cutscenes, seen or not: the game's flags for them (`flags`: two EVENTINF_*, 0 for none) are the fight's
+// here (`fight`, its record), so a rematch goes straight to it and another room's fight has its own
+void ModMaker_IntroOf(struct PlayState* play, s32 fight, const u8* flags);
 
 // The dispatcher's (z_mod_hooks.c): what a new file begins with (onNewFile); a file opened (onFileLoad), a cycle over
 // (onCycleReset) and the moon fallen in a test build (onMoonCrashBefore, _After); the header read and the scenes pointed

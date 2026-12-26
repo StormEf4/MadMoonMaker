@@ -5,8 +5,9 @@ Without a ROM: a made-up floor walked, cut, flooded, given pits and slopes. With
 nothing to warn of, held to the schema, and walked on the kit's own grid by this file's rules, not temple.py's: every
 door, stair, chest and switch reached from every way in past all that stands there, nowhere to fall and never come back
 from, every guard's beat walked, every boulder and lift given a clear way, every gate opened by one Link, and the whole
-of it played to its end with the keys and switches it finds, whatever door the small keys are spent on. With MOD_OOT_ROM
-(Ocarina of Time US 1.0) too, that game's as well.
+of it played to its end with the keys and switches it finds, whatever door the small keys are spent on. Majora's bosses,
+small and big, are the game's own fights, each where the game has it, and a big one's room is the game's by its floor.
+With MOD_OOT_ROM (Ocarina of Time US 1.0) too, that game's as well.
 
     python3 -m unittest discover -s maker/tests      (from the kit's root; standard library only)
 """
@@ -27,7 +28,7 @@ sys.path.insert(0, str(MAKER))
 import makerkit  # noqa: E402
 from makerkit import temple as T  # noqa: E402
 from makerkit import temple_props as P  # noqa: E402
-from makerkit import oot, rooms  # noqa: E402
+from makerkit import fights, lairs, oot, rooms, temple_links  # noqa: E402
 from makerkit.parts import props, puzzles  # noqa: E402
 from makerkit.base import MakerError  # noqa: E402
 from makerkit.runtime import Runtime  # noqa: E402
@@ -61,6 +62,17 @@ AGAIN = {
     "spirit": {"boulder": 3, "blade_trap": 5}, "shadow": {"blade_trap": 6}, "gerudotraining": {"hookshot_target": 8},
     "dekutree": {"web": 3, "spiked_log": 1}, "bottomwell": {"brown_boulder": 3}, "forest": {"glow": 5},
     "ganons": {"glow": 12, "blade_trap": 4}, "escape": {"rock": 25, "falling_rocks": 8}, "hideout": {"flag": 1}}
+# Whom each is fought with: a fight of the game's own (fights.py), or a boss of the maker's by his look (Ocarina's)
+BOSSES = {
+    "woodfall": ["gekko", "odolwa"], "snowhead": ["wizrobe", "wizrobe", "goht"], "greatbay": ["gekko_jelly", "wart", "gyorg"],
+    "stonetower": ["wizrobe", "gomess", "twinmold"], "pirates": ["pirate"] * 3, "ikanacastle": ["wizrobe", "igos"],
+    "secretshrine": ["wizrobe", "wart"], "moon": ["majora"], "dekutree": ["gohma"], "dodongos": ["king_dodongo"],
+    "jabujabu": ["barinade"], "forest": ["phantom_ganon"], "fire": ["flare_dancer", "flare_dancer", "volvagia"],
+    "water": ["morpha"], "shadow": ["dead_hand", "bongo_bongo"], "spirit": ["twinrova"], "ganons": ["ganondorf"],
+    "bottomwell": ["dead_hand"], "escape": ["ganon"]}
+# How much of a big boss's own floor his room has again (Twinmold's desert ends where its dunes are too steep), and how
+# much of that is as high as the game's, but for a step (Goht's ring is banked at its edge)
+FLOORS = {"twinmold": (0.6, 0.85), "goht": (0.98, 0.85)}
 
 
 def floor(rows, heights, start=(0, 0)):
@@ -255,10 +267,11 @@ class Walk:
         return {(i + m, j + n) for m in (-1, 0, 1) for n in (-1, 0, 1) if abs(m) + abs(n) <= wide}
 
     def cell(self, name, p):
-        """The cell something put, or a point of its path, is over"""
+        """The cell something put (or a spawn), or a point of its path, is over"""
         if isinstance(p, dict):
             return tuple(p["cell"]) if "cell" in p else self.cell(name, p["pos"])
-        return tuple(p) if len(p) == 2 else tuple((p[k] - self.rooms[name]["at"][k // 2]) // 60 for k in (0, 2))
+        r = self.rooms[name]
+        return tuple(p) if len(p) == 2 else tuple(int((p[k] - r["at"][k // 2]) // r["cell"]) for k in (0, 2))
 
     def top(self, name, c):
         """The highest a cell's floor is"""
@@ -378,7 +391,7 @@ class Temples(unittest.TestCase):
                     for r, c in es:
                         ends.setdefault(r, []).append(c)
                 for s in scene["spawns"]:
-                    ends.setdefault(s["room"], []).append(tuple(s["cell"]))
+                    ends.setdefault(s["room"], []).append(w.cell(s["room"], s))
                 # (rooms of two parts joined by a stair of their own: each part on its own ends)
                 for r, starts in ends.items():
                     with self.subTest(temple=a["id"], scene=scene["name"], room=r):
@@ -387,8 +400,8 @@ class Temples(unittest.TestCase):
     def walk(self, a, scene, w, ends, r):
         starts = ends[r]
         exits = w.exits(r)
-        lands = {tuple(s["cell"]) for s in scene["spawns"] if s["room"] == r}
-        hops = {c: tuple(scene["spawns"][to["spawn"]]["cell"]) for c, to in exits.items()
+        lands = {w.cell(r, s) for s in scene["spawns"] if s["room"] == r}
+        hops = {c: w.cell(r, scene["spawns"][to["spawn"]]) for c, to in exits.items()
                 if isinstance(to, dict) and to["scene"] == scene["name"] and
                 scene["spawns"][to["spawn"]]["room"] == r}
         all_, todo = set(), [starts[0]]
@@ -508,6 +521,68 @@ class Temples(unittest.TestCase):
             with self.subTest(temple=id):
                 self.assertEqual({k: n for k, n in AGAIN.get(id, {}).items() if got[k] < n}, {}, dict(got))
 
+    def test_each_has_its_own_bosses(self):
+        for id, a in self.made.items():
+            got = [p.get("fight") or p["look"] for s in a["project"]["scenes"] for r in s["rooms"]
+                   for p in r.get("put", []) if p["kind"] == "boss"]
+            with self.subTest(temple=id):
+                self.assertEqual(sorted(got), sorted(BOSSES.get(id, [])))
+                if self.GAME == "mm":
+                    self.assertTrue(all(name in fights.FIGHTS for name in got))
+
+    def test_a_big_bosss_room_is_the_games_own(self):
+        """Its floor again at the game's own place, and as high, wherever the game has one"""
+        for id, a in self.made.items():
+            plan = T.TEMPLES[id]
+            if "fight" not in plan:
+                continue
+            row = fights.FIGHTS[plan["fight"]]
+            scene, room = next((s, r) for s in a["project"]["scenes"] for r in s["rooms"] if r["name"] == "lair")
+            boss = next(p for p in room["put"] if p["kind"] == "boss")
+            east, south = boss["pos"][0] - row["at"][0], boss["pos"][2] - row["at"][2]
+            read = next(r for r in T.read_rooms(self.S, self.rt, plan, plan["lair"])
+                        if any(a["actor"] == row["actor"] for a in r["actors"]))
+            ground = lairs.Ground(read, row)
+            grid, step = Walk(scene).grids["lair"], 100
+            spots = range(-9000, 9001, step)
+            there = {}
+            for f in ground.faces:
+                for i, j, y in lairs.over(f, spots, spots):
+                    if not lairs.steep(f):
+                        there[(spots[i], spots[j])] = max(y, there.get((spots[i], spots[j]), -1e9))
+            has = {(x, z): grid.cells[c] for x, z in there if (c := grid.find(x + east, z + south)) in grid.cells}
+            near = [k for k, c in has.items() if abs(c.height(k[0] + east, k[1] + south) - there[k]) <= HOP]
+            much, high = FLOORS.get(plan["fight"], (1, 0.97))
+            with self.subTest(temple=id):
+                self.assertGreaterEqual(len(has), 0.97 * much * len(there))
+                self.assertGreaterEqual(len(near), high * len(has))
+                self.assertGreaterEqual(room["height"], row["tall"])
+
+    def test_a_big_bosss_room_goes_into_any_project(self):
+        """The editor's "bring in his own room": the one its dungeon has, and nothing to say of it there"""
+        for id, a in self.made.items():
+            name = T.TEMPLES[id].get("fight")
+            if name is None:
+                continue
+            got = T.own_room(self.S, name)
+            (room,), (put,) = got["scene"]["rooms"], [p for p in got["scene"]["rooms"][0]["put"] if p["kind"] == "boss"]
+            with self.subTest(fight=name):
+                self.assertEqual(got["name"], fights.FIGHTS[name]["name"])
+                there = next(r for s in a["project"]["scenes"] for r in s["rooms"] if r["name"] == "lair")
+                self.assertEqual(room["cells"], there["cells"])
+                put["reward"] = {"flag": "beaten", "warp": "back"}
+                c = makerkit.check({"format": a["project"]["format"], "name": "Any", "flags": ["beaten"],
+                                    "start": {"scene": "lair", "spawn": 0}, "scenes": [got["scene"]]}, self.rt)
+                self.assertEqual([d["message"] for d in c["diagnostics"] if d["level"] != "info" and
+                                  d["code"] not in NEAR], [])
+        with self.assertRaises(makerkit.MakerError):
+            T.own_room(self.S, "wart")
+
+    def test_link_has_what_he_would_there(self):
+        self.assertEqual(sorted(temple_links.LINKS), sorted(T.TEMPLES))
+        for id, a in self.made.items():
+            self.assertEqual(a["project"]["link"], temple_links.LINKS[id])
+
     def test_every_gate_is_opened_by_one_link(self):
         for a in self.made.values():
             for scene in a["project"]["scenes"]:
@@ -520,7 +595,7 @@ class Temples(unittest.TestCase):
 
     def gates(self, w, name, r, gates):
         start = next((tuple(c) for _, es in w.ways() for n, c in es if n == name), None) or \
-            next(tuple(s["cell"]) for s in w.scene["spawns"] if s["room"] == name)
+            next(w.cell(name, s) for s in w.scene["spawns"] if s["room"] == name)
         flags, was = set(), None
         while flags != was:
             was, seen = set(flags), w.reach(name, start, shut=[c for c, flag in gates.items() if flag not in flags])

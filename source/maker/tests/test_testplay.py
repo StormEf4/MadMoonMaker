@@ -26,6 +26,7 @@ import makerkit  # noqa: E402
 from makerkit import MakerError, testplay  # noqa: E402
 from makerkit import __main__ as cli  # noqa: E402
 from makerkit import rom as romkit  # noqa: E402
+from makerkit.project import BEGINS  # noqa: E402
 
 PROJECTS = sorted((MAKER / "projects").glob("*.json"))
 
@@ -73,9 +74,10 @@ class TestBuilds(unittest.TestCase):
             pool, ctx = build(project, self.rt)
             self.assertIsNone(ctx.test, path.name)
             self.assertEqual(test_start(self.rt, pool), 0, path.name)
-            # (the three bytes after it too: testFlags and the pad)
+            # (its testFlags too; how the game begins, after them, is the project's own)
             at = self.rt.value("offsetof(ModMakerHeader, testStart)")
-            self.assertEqual(pool[at:at + 4], bytes(4), path.name)
+            begin = self.rt.value(BEGINS[project.get("begin", "game")])
+            self.assertEqual(pool[at:at + 4], bytes([0, 0, 0, begin]), path.name)
 
     def test_a_room_with_a_spawn_starts_at_it(self):
         project = sample("core")

@@ -17,6 +17,8 @@
 #include "mod_hooks.h"
 #include "mod_scene.h"
 #include "mod_link.h"
+#include "mod_item.h"
+#include "mod_maker_item.h"
 #include "mod_font_slots.h"
 #include "sys_flashrom.h"
 
@@ -96,6 +98,7 @@ typedef char sModMakerObjectRecSize[(sizeof(ModMakerObjectRec) == 0x10) ? 1 : -1
 typedef char sModMakerSongRecSize[(sizeof(ModMakerSongRec) == 0x30) ? 1 : -1];
 typedef char sModMakerPlaceRecSize[(sizeof(ModMakerPlaceRec) == 0x38) ? 1 : -1];
 typedef char sModMakerFlagSize[(sizeof(ModMakerFlag) == 0x4) ? 1 : -1];
+typedef char sModMakerStartRecSize[(sizeof(ModMakerStartRec) == 0x68) ? 1 : -1];
 typedef char sModMakerLiveSize[(sizeof(ModMakerLive) == 0x18) ? 1 : -1];
 typedef char sModMakerLiveAt[(offsetof(ModMakerState, live) == 0x204) ? 1 : -1];
 
@@ -202,6 +205,39 @@ void ModMaker_FlagPut(PlayState* play, const ModMakerFlag* flag, s32 on) {
     ModMaker_Flag(flag, &f);
     if (f.kind != MOD_FLAG_NONE) {
         ModFlag_Put(play, &f, on);
+    }
+}
+
+s32 ModMaker_InProject(PlayState* play) {
+    s32 i;
+
+    for (i = 0; i < MOD_MAKER_SCENES; i++) {
+        if (play->sceneId == sScenes[i]) {
+            return gModMaker.on;
+        }
+    }
+    return false;
+}
+
+void ModMaker_PlayAs(s32 sceneId) {
+    gModMaker.playsAs = sceneId;
+}
+
+s32 ModMaker_PlaysAs(PlayState* play) {
+    return (gModMaker.playsAs != 0) ? gModMaker.playsAs : play->sceneId;
+}
+
+void ModMaker_IntroOf(PlayState* play, s32 fight, const u8* flags) {
+    u16 key = (play->sceneId << 8) | ((fight + 1) & 0xFF);
+    s32 i;
+
+    if (gModMaker.introOf != key) {
+        gModMaker.introOf = key;
+        for (i = 0; i < 2; i++) {
+            if (flags[i] != 0) {
+                CLEAR_EVENTINF(flags[i]);
+            }
+        }
     }
 }
 
@@ -341,12 +377,82 @@ static void ModMaker_PastOpening(void) {
 }
 
 /**
+ * What the project says Link begins with (its start record), over the new file's own: his items and their counts, what
+ * holds them, his songs, sword, shield, hearts, magic and rupees, and what's on his buttons. A slot or a button the
+ * record leaves empty is the new file's
+ */
+static void ModMaker_BeginWith(void) {
+    ModMakerStartRec rec;
+    SaveInfo* info = &gSaveContext.save.saveInfo;
+    s32 i;
+
+    if (!ModMaker_Record(MOD_MAKER_TABLE_START, 0, &rec, sizeof(ModMakerStartRec))) {
+        return;
+    }
+    for (i = 0; i < MOD_MAKER_START_ITEMS; i++) {
+        if (rec.items[i] != ITEM_NONE) {
+            info->inventory.items[i] = rec.items[i];
+        }
+    }
+    for (i = 0; i < MOD_MAKER_START_AMMO; i++) {
+        if (rec.ammo[i] > 0) {
+            info->inventory.ammo[i] = rec.ammo[i];
+        }
+    }
+    for (i = 0; i < MOD_MAKER_START_UPGRADES; i++) {
+        if (rec.upgrades[i] != 0) {
+            Inventory_ChangeUpgrade(i, rec.upgrades[i]);
+        }
+    }
+    info->inventory.questItems |= rec.questItems;
+    for (i = 0; i < MOD_MAKER_ITEM_SLOTS; i++) {
+        if (rec.own & (1 << i)) {
+            ModItem_Give(NULL, ModMakerItem_Id(i)); // (its flag alone: none of them does more as it's given)
+        }
+    }
+    if (rec.equipment & MOD_MAKER_START_EQUIPS) {
+        info->equips.equipment = rec.equipment & ~MOD_MAKER_START_EQUIPS;
+        info->playerData.swordHealth = 100;                             // (the Razor Sword's edge)
+        BUTTON_ITEM_EQUIP(0, EQUIP_SLOT_B) = rec.buttons[EQUIP_SLOT_B]; // (nothing, where he has no sword)
+    }
+    if (rec.health != 0) {
+        info->playerData.healthCapacity = info->playerData.health = CLAMP(rec.health, 0x10, 0x140);
+    }
+    info->playerData.rupees = CLAMP_MAX(rec.rupees, 500);
+    if (rec.magic != 0) {
+        // Full, its meter made as a file's opened (magicLevel 0: Interface_Update)
+        info->playerData.isMagicAcquired = true;
+        info->playerData.isDoubleMagicAcquired = (rec.magic > 1);
+        info->playerData.magicLevel = 0;
+        info->playerData.magic = MAGIC_NORMAL_METER * ((rec.magic > 1) ? 2 : 1);
+    }
+    if (rec.defense) {
+        info->playerData.doubleDefense = true;
+        info->inventory.defenseHearts = 20;
+    }
+    for (i = EQUIP_SLOT_C_LEFT; i <= EQUIP_SLOT_C_RIGHT; i++) {
+        if (rec.buttons[i] != ITEM_NONE) {
+            BUTTON_ITEM_EQUIP(0, i) = rec.buttons[i];
+            C_SLOT_EQUIP(0, i) = rec.slots[i];
+        }
+    }
+}
+
+/**
  * A new file made (the file select's, before it's written; a test build's too): where the project's game begins past
  * the opening, what Link has by then. In Clock Town he has been through the first cycle, so the file opens at the first
- * day's dawn there (Sram_OpenSave), with the ocarina, its two songs and the Deku Mask
+ * day's dawn there (Sram_OpenSave), with the ocarina, its two songs and the Deku Mask. Then what the project gives him
+ * to begin with: a game that begins as the game does gives him nothing, but a test of it begins in the project, with
+ * what he's meant to have by then
  */
 void ModMaker_OnNewFile(void) {
-    if (!gModMaker.on || (gModMaker.header.begin == MOD_MAKER_BEGIN_GAME)) {
+    if (!gModMaker.on) {
+        return;
+    }
+    if (gModMaker.header.begin == MOD_MAKER_BEGIN_GAME) {
+        if (sTestStarted) {
+            ModMaker_BeginWith();
+        }
         return;
     }
     ModMaker_PastOpening();
@@ -359,6 +465,7 @@ void ModMaker_OnNewFile(void) {
         SET_QUEST_ITEM(QUEST_SONG_TIME);
         SET_QUEST_ITEM(QUEST_SONG_HEALING);
     }
+    ModMaker_BeginWith();
 }
 
 void ModMaker_OnFileLoad(void) {
@@ -725,6 +832,7 @@ void ModMaker_OnSceneStart(PlayState* play) {
     s32 i;
 
     ModMaker_FlagOn(scene);
+    gModMaker.playsAs = 0; // (the last scene's fight went with it)
 
     // A cutscene's cast given back (its cutscene went with the last scene)
     for (i = 0; i < MOD_MAKER_CAST; i++) {

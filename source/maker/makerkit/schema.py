@@ -18,10 +18,10 @@ if, then, else): standard library only, so it runs in the browser as the rest of
 import json
 import re
 
-from . import formats, oot_songs, project, rooms, setpieces, text
+from . import fights, formats, oot_songs, project, rooms, setpieces, text
 from .base import at, warn
-from .parts import (boss, creatures, cutscenes, fight, items as items_part, models, people, places, props, puzzles,
-                    things)
+from .parts import (boss, creatures, cutscenes, fight, items as items_part, link, models, people, places, props,
+                    puzzles, things)
 
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
@@ -598,7 +598,17 @@ PHASE = obj("A phase of the fight", {
     "speed": number("How fast it goes between cards", 0.5, 8, 2.5),
     "move": enum("How it goes between cards", fight.MOVES, "chase")}, ["cards"])
 BOSS = {"description": "The boss part (makerkit/parts/boss.py)", "$defs": dict(kinds("boss.schema.json", {
-    "boss": put_kind("A boss fought in its room, its attacks a deck of cards", {
+    "boss": put_kind("A boss fought in its room: one of the project's own, its attacks a deck of cards, or one of the "
+                     "game's (\"fight\")", {
+        "fight": enum("A boss of the game's own, fought as in the game: its logic, cutscenes, title, music and health "
+                      "are the game's, and it has its room to itself", fights.FIGHTS),
+        "stands": array("Where a Wizrobe of the game's comes up, each a cell of the room, [column, row], or a spot, "
+                        "[x, y, z] (four round him by default)", array("A cell or a spot", number("A number"), 2, 3),
+                        boss.STANDS_MIN, boss.STANDS_MAX),
+        "variant": enum("Which of its kinds a fight of the game's is, for one that has some (its first by default)",
+                        [v for f in fights.FIGHTS.values() for v in f.get("variants", ())]),
+        "lost": entrance("Where a pirate leader of the game's sends Link when she beats him (the scene's first spawn "
+                         "by default)"),
         "look": ref("#/$defs/body", "Its body (the kit's flame by default)"), "tough": ref("#/$defs/tough"),
         "scale": number("Its size", 0.25, 4, 1.0),
         "health": integer("The blows it takes", 1, 200, 8), "title": message("Its title card"),
@@ -609,7 +619,7 @@ BOSS = {"description": "The boss part (makerkit/parts/boss.py)", "$defs": dict(k
             "flag": flag_ref("Set when it's beaten"), "heart": flag_ref("A heart container until this is set"),
             "warp": {"description": "A blue warp out: true or \"back\", or where it leads",
                      "anyOf": [{"type": "boolean"}, entrance("Where it leads")]}}, ["flag"])},
-        ["phases", "reward"]),
+        ["reward"]),
     "creature": put_kind("An enemy of the maker's: any model, with a deck of attacks", dict(
         CREATURE, flag=flag_ref("Set as it's beaten, and it's gone from then on"))),
 }), body=BODY, tough=TOUGH, card=CARD, creatureValue={
@@ -655,6 +665,25 @@ ITEMS = {"description": "The items part (makerkit/parts/items.py)", "$defs": dic
         "item": string("The item's id or name"),
         "once": flag_ref("A once pickup: set as it's taken, never there again while it's set")}, ["item"]),
 }), projectItem=ITEM)}
+
+LINK = {"description": "The link part (makerkit/parts/link.py)", "$defs": {
+    "link": obj("What Link begins with, where the project's game begins in the project or in Clock Town, and in a test", {
+        "hearts": integer("His hearts", *link.HEARTS[1:], link.HEARTS[0]),
+        "magic": integer("His magic: none, a meter, or one twice as long", 0, 2, 0),
+        "defense": boolean("Each blow half as hard"),
+        "rupees": integer("His rupees, as many as his wallet holds", 0, link.WALLETS[-1], 0),
+        "wallet": enum("How many rupees his wallet holds", link.WALLETS, link.WALLETS[0]),
+        "sword": enum("His sword", [r[0] for r in link.SWORDS], link.SWORDS[0][0]),
+        "shield": enum("His shield", [r[0] for r in link.SHIELDS], link.SHIELDS[0][0]),
+        "has": array("What's in his menu: the game's things by name (" + ", ".join(link.THING) + "), and the project's "
+                     "own items by id or name", {"type": "string"}),
+        "arrows": enum("How many arrows his quiver holds, full", link.QUIVERS, link.QUIVERS[0]),
+        "bombs": enum("How many bombs his bag holds, full", link.BAGS, link.BAGS[0]),
+        "bottles": array("His bottles, each with what's in it", enum("", [r[0] for r in link.BOTTLES]), 0,
+                         link.BOTTLES_MAX),
+        "songs": array("The songs he knows (the ocarina comes with them)", enum("", [r[0] for r in link.SONGS])),
+        "buttons": array("What's on C-left, C-down and C-right: names of what he has, or null for nothing (its first "
+                         "three by default)", {"type": ["string", "null"]}, 0, link.BUTTONS)})}}
 
 PLACES = {"description": "The places part (makerkit/parts/places.py): changes to the game's own rooms", "$defs": {
     "place": obj("A change to a room of the game's", {
@@ -811,6 +840,7 @@ PROJECT = obj("A Zelda maker project (maker/README.md, \"The project file\")", {
     "begin": enum("How a new file of its game begins: with the game's own opening, at the project's start (what's done in "
                   "it kept as Link goes on), or in Clock Town, past the opening", list(project.BEGINS), "game"),
     "clock": enum("Whether the game's clock goes on in its scenes, or time stands still there", list(project.CLOCKS), "runs"),
+    "link": ref("link.schema.json#/$defs/link"),
     "scenes": array("Its scenes", ref("#/$defs/scene")),
     "places": array("Changes to the game's own rooms", ref("places.schema.json#/$defs/place")),
     "talks": ref("people.schema.json#/$defs/talks"),
@@ -848,7 +878,7 @@ PUT = {"description": "Something put in a room: its kind says which part's it is
 
 FILES = {"project.schema.json": PROJECT, "common.schema.json": COMMON, "room.schema.json": ROOM,
          "put.schema.json": PUT, "things.schema.json": THINGS, "puzzles.schema.json": PUZZLES, "props.schema.json": PROPS,
-         "people.schema.json": PEOPLE, "boss.schema.json": BOSS, "items.schema.json": ITEMS,
+         "people.schema.json": PEOPLE, "boss.schema.json": BOSS, "items.schema.json": ITEMS, "link.schema.json": LINK,
          "places.schema.json": PLACES, "cutscenes.schema.json": CUTSCENES}
 for _name, _doc in FILES.items():
     # (each file's $id its own name: its $refs are relative, found beside it wherever the files are put)
