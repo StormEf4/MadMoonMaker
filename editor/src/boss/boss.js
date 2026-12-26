@@ -1,35 +1,23 @@
 // The boss (a room's {"kind": "boss"}): its look, size and health, its title card, its music, its phases (each a share
 // of its health and a deck of the project's cards with their weights, side by side), what its fight refuses, and its
-// reward and blue warp. The same editor is the boss's inspector (beside its room) and, given the middle, its view.
+// reward and blue warp (ends.js). The same editor is the boss's inspector (beside its room) and, given the middle, its
+// view; one of the game's own fights has an editor of its own (fight-page.js).
 import { html } from "../lib/html.js";
 import { get, join } from "../lib/pointer.js";
 import { manifest } from "../manifest.js";
 import { navigate } from "../nav.js";
 import { store, useProject } from "../store.js";
 import { useProblems } from "../checks.js";
-import { Combo, Field, NumberInput, Row, Select, TextInput, fresh, schemaAt } from "../forms/index.js";
-import { lists } from "../manifest.js";
+import { Field, Row, Select, TextInput, fresh, schemaAt } from "../forms/index.js";
 import { Button, Menu } from "../ui/index.js";
 import { MessagePreview } from "../text/preview.js";
 import { CARD_KINDS, CardFace, addCard } from "./cards.js";
+import { BodyPick, PosesPick, ToughPick, lookAs, setPose } from "./body.js";
+import { MOVES } from "./creature.js";
+import { EndSections } from "./ends.js";
+import { FightEditor, WhoseFight } from "./fight-page.js";
+import { FLAME, fightOf, fighter, gameFight, likeOf } from "./fighters.js";
 import { Choice, Glyph, Section, Slider, Stepper, plural, seconds, useTables, FormFallback } from "./common.js";
-
-export const LOOKS = {
-  flame: { label: "Flame", what: "A living flame: the kit's own stand-in, and the lightest" },
-  odolwa: { label: "Odolwa", what: "Woodfall's masked jungle warrior, with his sword and shield" },
-  gekko: { label: "Gekko", what: "The frog mini-boss who rides the Snapper and the Mad Jelly" },
-  eeno: { label: "Eeno", what: "A snowman of the mountain's slopes, throwing snowballs" },
-  dinolfos: { label: "Dinolfos", what: "A fire-breathing lizard warrior" },
-  garo_master: { label: "Garo Master", what: "The cloaked ninja master of Ikana" },
-  white_wolfos: { label: "White Wolfos", what: "A wolf of the snow, quick to pounce" },
-};
-
-export const REFUSALS = {
-  heal: { label: "Healing", what: "Potions, fairies and the project's healing items" },
-  magic: { label: "Magic refills", what: "Whatever restores his magic" },
-  masks: { label: "Masks", what: "Every mask and transformation" },
-  explosives: { label: "Explosives", what: "Bombs, bombchus and powder kegs" },
-};
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
@@ -75,20 +63,6 @@ function HealthStrip({ phases, health }) {
     </div>
     <div class="hs-ends"><span>Full health</span><span>Beaten</span></div>
   </div>`;
-}
-
-function LookPick({ value, onChange, t }) {
-  const biggest = t ? Math.max(1, ...Object.values(t.looks).map((l) => l.size)) : 1;
-  return html`<div class="look-tiles" role="radiogroup" aria-label="its look">${Object.entries(LOOKS).map(([k, l]) => {
-    const size = t && t.looks[k] ? t.looks[k].size : null;
-    return html`<button key=${k} type="button" role="radio" aria-checked=${k === value} data-look=${k}
-      class=${"look-tile" + (k === value ? " on" : "")} title=${l.what} onClick=${() => k !== value && onChange(k)}>
-      <b>${l.label}</b><span class="lt-what">${l.what}</span>
-      ${size === null ? null : html`<span class="lt-cost" title="Its object, in the room's object space">
-        <i style=${`width: ${Math.max(2, (size * 100) / biggest)}%`} />
-        <em>${size ? `${Math.round(size / 1024)} KB of the room's objects` : "no object of its own"}</em></span>`}
-    </button>`;
-  })}</div>`;
 }
 
 // One card of a phase's deck: its face, its weight and its share
@@ -173,6 +147,9 @@ function Phase({ ptr, k, phase, phases, cards, t, health }) {
         <${Slider} label="its walking speed, units a frame" value=${phase.speed} fallback=${2.5} step=${0.5} min=${0.5}
           max=${8} onChange=${(n) => store.set(join(pp, "speed"), n, "change a phase's walk")} />
         <em>units a frame</em></label>
+      <label class="ph-rule" data-ptr=${join(pp, "move")}><span>How it goes</span><${Select} label="how it goes between cards"
+        options=${MOVES.map(([m]) => m)} labels=${MOVES.map(([, w]) => w)} value=${phase.move || "chase"}
+        onChange=${(m) => store.set(join(pp, "move"), m, "change how it goes")} /></label>
     </div>
     <div class="ph-deck-head">
       <span>${turn ? `${plural(list.length, "card")}, dealt in turn` : `A deck of ${total}: each card dealt as often as
@@ -187,44 +164,6 @@ function Phase({ ptr, k, phase, phases, cards, t, health }) {
       onWeight=${(w) => setWeight(j, w)} />`)}</div>
   </section>`;
 }
-
-const WARPS = [
-  { id: "none", label: "No blue warp" },
-  { id: "back", label: "Back where Link came into the scene" },
-  { id: "scene", label: "To a spawn of one of the project's scenes" },
-  { id: "game", label: "To an entrance of the game's" },
-];
-
-function WarpPick({ ptr, value }) {
-  const scenes = useProject((p) => arr(p && p.scenes));
-  const mode = value === undefined || value === false ? "none" : value === true || value === "back" ? "back" :
-    value && typeof value === "object" ? ("game" in value ? "game" : "scene") : "none";
-  const names = scenes.map((s) => s && s.name).filter((n) => typeof n === "string");
-  const sc = mode === "scene" ? scenes.find((s) => s && s.name === value.scene) : null;
-  const spawns = arr(sc && sc.spawns);
-  const set = (v, label = "change its blue warp") => (v === undefined ? store.remove(ptr, label) :
-    store.set(ptr, v, label));
-  return html`<div class="pick warp-pick">
-    <${Select} label="its blue warp" options=${WARPS.map((w) => w.id)} labels=${WARPS.map((w) => w.label)}
-      value=${mode} onChange=${(m) => set(m === "none" ? undefined : m === "back" ? "back" : m === "scene" ?
-        { scene: names[0] || "", spawn: 0 } : { game: "SOUTH_CLOCK_TOWN", spawn: 0 })} />
-    ${mode === "scene" ? html`<${Select} label="its scene" options=${names} value=${value.scene}
-        onChange=${(n) => set({ ...value, scene: n, spawn: 0 })} blank="(choose a scene)" />
-      <${Select} label="its spawn" options=${spawns.map((_, i) => i)} value=${value.spawn === undefined ? 0 :
-        value.spawn} labels=${spawns.map((s, i) => `spawn ${i + 1}${s && s.room !== undefined ? ", in " + s.room :
-        ""}`)} onChange=${(n) => set({ ...value, spawn: n })} />` : null}
-    ${mode === "game" ? html`<${Combo} value=${value.game} list=${lists.entrances} listId="dl-entrances"
-        label="the game's entrance" placeholder="SOUTH_CLOCK_TOWN" onChange=${(n) => set({ ...value, game: n })} />
-      <${NumberInput} small value=${value.spawn} s=${{ type: "integer", minimum: 0, maximum: 31 }} label="its spawn"
-        placeholder="0" onChange=${(n) => set({ ...value, spawn: n })} />` : null}
-  </div>`;
-}
-
-// The project's first flag's name (a new heart container's, until the maker picks one), or "" with none
-const firstFlag = (p) => {
-  const f = arr(p && p.flags)[0];
-  return typeof f === "string" ? f : f && typeof f.name === "string" ? f.name : "";
-};
 
 const textOf = (m) => (typeof m === "string" ? m : m && typeof m.text === "string" ? m.text : "");
 
@@ -261,8 +200,6 @@ export function BossEditor({ ptr, wide = true }) {
   const cards = obj(project.cards);
   const b = obj(boss);
   const phases = arr(b.phases);
-  const reward = obj(b.reward);
-  const refuse = arr(b.refuse);
   const most = t ? t.phases_max : 4;
   const set = (key, v, label) => store.set(join(ptr, key), v, label);
   const addPhase = () => {
@@ -274,14 +211,18 @@ export function BossEditor({ ptr, wide = true }) {
       store.insert(join(ptr, "phases", "-"), { from: from < last ? from : last / 2, order: "random", cards: [first] });
     });
   };
-  const toggle = (r) => {
-    const next = refuse.includes(r) ? refuse.filter((x) => x !== r) :
-      Object.keys(REFUSALS).filter((x) => x === r || refuse.includes(x));
-    if (next.length) set("refuse", next, "change what its fight refuses");
-    else store.remove(join(ptr, "refuse"), "change what its fight refuses");
-  };
-  const looks = html`<${LookPick} value=${b.look || "flame"} t=${t} onChange=${(l) => set("look", l, "change its look")}
-    />`;
+  const look = b.look || FLAME;
+  const like = fighter(likeOf(look));
+  const fightLike = () => store.batch("fight like " + like.name, () => {
+    const f = fightOf(likeOf(look));
+    set("health", f.health);
+    set("phases", f.phases);
+  });
+  const looks = html`<${BodyPick} look=${look} as="boss" onLike=${(k) => set("look", k, "change its look")}
+      onModel=${(id) => lookAs(ptr, id, "change its look")} />
+    ${like && like.boss ? html`<${Button} small onClick=${fightLike} id="fight-like">Fight like ${like.name}<//>` : null}
+    ${look === FLAME ? null : html`<details class="md-fold"><summary>Its animation for each thing it does</summary>
+      <${PosesPick} look=${look} onChange=${(p, a) => setPose(ptr, look, p, a)} /></details>`}`;
   return html`<div class=${"bk boss" + (wide ? " wide" : " narrow")} data-boss=${ptr}>
     <div class="boss-head">
       <input class="in boss-name" aria-label="its name" placeholder="Its name, for you"
@@ -291,6 +232,7 @@ export function BossEditor({ ptr, wide = true }) {
       ${wide ? null : html`<${Button} small icon="panel" title="Show the boss in the middle, with room for its cards"
         onClick=${() => navigate(ptr)}>Open<//>`}
     </div>
+    <${WhoseFight} ptr=${ptr} />
     <${HealthStrip} phases=${phases} health=${b.health} />
     <div class="boss-cols">
       <div class="boss-who">
@@ -304,6 +246,8 @@ export function BossEditor({ ptr, wide = true }) {
             <${Slider} label="its health, in blows" value=${b.health} fallback=${8} min=${1} max=${200}
               onChange=${(n) => set("health", n, "change its health")} /><span class="num-words">${plural(
               typeof b.health === "number" ? b.health : 8, "blow")}</span></div><//></div><//>
+        <${Section} title="What hurts it"><${ToughPick} tough=${b.tough !== undefined ? b.tough : like && like.tough}
+          onChange=${(x, label) => set("tough", x, label)} /><//>
         <${Section} title="Its entrance"><${TitleCard} ptr=${ptr} title=${b.title} project=${project} />
           <div class="form"><${Field} sref=${schemaAt(join(ptr, "music"), project)} ptr=${join(ptr, "music")}
             label="Its music" /></div>
@@ -316,39 +260,14 @@ export function BossEditor({ ptr, wide = true }) {
           onClick=${addPhase} id="add-phase">Add a phase<//>` : null}>
           ${phases.map((ph, k) => html`<${Phase} key=${k} ptr=${ptr} k=${k} phase=${obj(ph)} phases=${phases}
             cards=${cards} t=${t} health=${b.health} />`)}<//>
-        <${Section} title="What Link can't use in its fight" note="Greyed on his buttons while it fights; everything
-          works again once it's over">
-          <div class="refusals" data-ptr=${join(ptr, "refuse")}>${Object.entries(REFUSALS).map(([r, w]) => html`<button
-            type="button" key=${r} class=${"refusal" + (refuse.includes(r) ? " on" : "")} aria-pressed=${refuse
-            .includes(r)} data-refuse=${r} onClick=${() => toggle(r)}><b>${w.label}</b><span>${w.what}</span>
-            </button>`)}</div><//>
-        <${Section} title="When it's beaten">
-          <div class="form">
-            <${Field} sref=${schemaAt(join(ptr, "reward", "flag"), project)} ptr=${join(ptr, "reward", "flag")}
-              label="It sets" />
-            <${Row} ptr=${join(ptr, "reward", "heart")} label="A heart container"
-              help="Out until its flag is set, as Link takes it" problems=${useProblems(join(ptr, "reward", "heart"))}>
-              <label class="check"><input type="checkbox" checked=${reward.heart !== undefined}
-                aria-label="a heart container" onChange=${(e) => (e.currentTarget.checked ?
-                  store.set(join(ptr, "reward", "heart"), firstFlag(project), "give a heart container") :
-                  store.remove(join(ptr, "reward", "heart"), "no heart container"))} />
-                <span>${reward.heart !== undefined ? "yes, until" : "no"}</span></label>
-              ${reward.heart !== undefined ? html`<${Field} sref=${schemaAt(join(ptr, "reward", "heart"), project)}
-                ptr=${join(ptr, "reward", "heart")} label="this flag is set" />` : null}<//>
-            <${Row} ptr=${join(ptr, "reward", "warp")} label="A blue warp"
-              help="Out of the arena once it's beaten" problems=${useProblems(join(ptr, "reward", "warp"))}>
-              <${WarpPick} ptr=${join(ptr, "reward", "warp")} value=${reward.warp} /><//>
-          </div><//>
+        <${EndSections} ptr=${ptr} boss=${b} />
       </div>
     </div>
     <${FormFallback} ptr=${ptr} />
   </div>`;
 }
 
-export function BossInspector({ ptr }) {
-  return html`<${BossEditor} ptr=${ptr} wide=${false} />`;
-}
-
-export function BossView({ ptr }) {
-  return html`<${BossEditor} ptr=${ptr} wide=${true} />`;
-}
+const Editor = ({ ptr, wide }) => (useProject((p) => gameFight(get(p, ptr))) ? html`<${FightEditor} ptr=${ptr}
+  wide=${wide} />` : html`<${BossEditor} ptr=${ptr} wide=${wide} />`);
+export const BossInspector = ({ ptr }) => html`<${Editor} ptr=${ptr} wide=${false} />`;
+export const BossView = ({ ptr }) => html`<${Editor} ptr=${ptr} wide=${true} />`;

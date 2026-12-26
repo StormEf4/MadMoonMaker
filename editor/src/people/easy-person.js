@@ -17,9 +17,12 @@ import { LOOK_WORDS, lookWord } from "./art.js";
 import { EzButton, EzHead, EzSection, Tiles, arr, backToRoom, capital, obj, slug, undoToast } from "./easy-ui.js";
 import { kindOf, resolve } from "./talkops.js";
 import { HoursTimeline } from "./hours.js";
+import { PersonMove, relook } from "./move.js";
 import { gameItems } from "./words.js";
 import { itemWords } from "./story.js";
 import { pretty } from "../easy/words.js";
+import { modelArt, modelName, personArt } from "../models/catalog.js";
+import { PersonLooks, choosePerson } from "../models/settings.js";
 
 const textOf = (m) => (typeof m === "string" ? m : m && typeof m.text === "string" ? m.text : "");
 const QUARTERS = [["Morning", "sun"], ["Afternoon", "sun"], ["Evening", "moon"], ["Night", "moon"]];
@@ -304,16 +307,33 @@ export function PersonSimple({ ptr }) {
   const name = typeof t.name === "string" ? t.name : "";
   const blocks = hoursAsBlocks(t.hours);
   const talks = typeof t.talk === "string" || Array.isArray(t.talk);
-  const say = `${pretty(name) || "This person"} is ${/^[AEIOU]/.test(word) ? "an" : "a"} ${word.toLowerCase()} who ${
+  const looks = t.model ? `looks like ${modelName(t.model)} and` :
+    `is ${/^[AEIOU]/.test(word) ? "an" : "a"} ${word.toLowerCase()} who`;
+  const pickLook = (k) => {
+    if (k === "any") {
+      choosePerson(ptr);
+      return;
+    }
+    const v = { ...store.get(ptr), look: k };
+    delete v.model;
+    delete v.model_look;
+    store.set(ptr, relook(v, k), "change their look");
+  };
+  const say = `${pretty(name) || "This person"} ${looks} ${
     talks ? "talks to Link" : "says nothing yet"}${t.shop ? " and sells things" : ""}. Around ${blocksWords(blocks)}.`;
   return html`<div class="ch ch-person" data-ptr=${ptr} data-easy="person">
-    <${EzHead} art=${"look:" + (t.look || "man")} name=${name} placeholder="Their name"
+    <${EzHead} art=${personArt(t)} name=${name}
+      placeholder="Their name"
       onName=${(v) => (v ? store.set(join(ptr, "name"), v, "name them") : store.remove(join(ptr, "name"), "name them"))}
       say=${say} back=${backToRoom(project, ptr)} />
     <${EzSection} title="Their look" name="look">
-      <${Tiles} label="their look" value=${t.look || "man"} options=${LOOK_WORDS.map(([k, w, tip]) => ({ id: k,
-        art: "look:" + k, label: w, tip }))} onPick=${(k) => store.set(join(ptr, "look"), k, "change their look")} />
+      <${Tiles} label="their look" value=${t.model ? "any" : t.look || "man"} options=${[...LOOK_WORDS.map(
+        ([k, w, tip]) => ({ id: k, art: "look:" + k, label: w, tip })), { id: "any", art: t.model ? modelArt(t.model,
+        t.model_look) : "group:people", label: "Anyone else", tip: "Any character, creature or animal in the game" }]}
+        onPick=${pickLook} />
+      ${t.model ? html`<${PersonLooks} ptr=${ptr} t=${t} />` : null}
     <//>
+    ${t.model ? null : html`<${EzSection} title="What they do" name="move"><${PersonMove} ptr=${ptr} t=${t} Act=${EzButton} /><//>`}
     <${EzSection} title="What they say" name="talk"><${Talk} ptr=${ptr} t=${t} project=${project} /><//>
     <${EzSection} title="When they're around" name="hours"
       help="Click a part of a day to have them there or away. Away, Link can't see them or talk to them.">

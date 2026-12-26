@@ -69,6 +69,49 @@ const ART = {
   "piece:hut": svg(`<path d="M9 26H39V43H9Z" fill="#c99a5f"/><path d="M4 28L24 6L44 28Z" fill="#8f6b3e"/>` +
     `<path d="M20 43V33C20 30.5 22 29 24 29C26 29 28 30.5 28 33V43Z" fill="#3b2a1a"/>` +
     `<path d="M12 18L18 21M30 21L36 18M17 13L23 16" stroke="#5e4424" stroke-width="1.6"/>`),
+  "piece:statue": svg(`<path d="M9 39H39V45H9Z" fill="#a39573"/><path d="M14 39L18 22C16 19 17 16 19 14C19 8 21 4 26 3` +
+    `C29 7 30 10 29 14C32 16 32 19 30 22L34 39Z" fill="#c4b693"/><path d="M20.5 14C20.5 10 23 8 25 8C27 9 28 12 27.5 14` +
+    `C26 17 22 17 20.5 14Z" fill="#4a4234"/><path d="M24 20V39M20 23H28" stroke="#d8ae4c" stroke-width="2.6"/>`),
+  "piece:obelisk": svg(`<path d="M12 38H36V44H12Z" fill="#b3a584"/><path d="M17 38L20 11L24 3L28 11L31 38Z" ` +
+    `fill="#d6c9a8"/><path d="M20 11H28M23 16H26M22.5 21L26 23M22 28H26M25 32L22 34" stroke="#8c7f60" stroke-width="1.6"/>`),
+  "piece:pedestal": svg(`<path d="M8 38H40V44H8ZM8 12H40V19H8Z" fill="#c4b693"/><path d="M13 19H35V38H13Z" ` +
+    `fill="#d6c9a8"/><path d="M17 28C19 23 22 23 24 28C26 33 29 33 31 28C29 23 26 23 24 28C22 33 19 33 17 28Z" ` +
+    `stroke="#8c7f60" stroke-width="1.6"/>`),
+  "piece:fountain": svg(`<path d="M4 32H44L40 44H8Z" fill="#b3a584"/><path d="M8 32C8 28 40 28 40 32C40 35 8 35 8 32Z" ` +
+    `fill="#6cb8dc"/><path d="M22 31V19H26V31Z" fill="#c4b693"/><path d="M13 14H35L30 20H18Z" fill="#d6c9a8"/>` +
+    `<path d="M14 16C10 18 10 24 11 30M34 16C38 18 38 24 37 30M24 13V5M20 8C21 5 23 4 24 5C25 4 27 5 28 8" ` +
+    `stroke="#6cb8dc" stroke-width="2.4"/>`),
+  "piece:well": svg(`<path d="M9 28H39V43H9Z" fill="#b3a584"/><path d="M9 35H39M16 28V35M25 28V35M33 28V35M20 35V43M29 ` +
+    `35V43" stroke="#8c7f60" stroke-width="1.6"/><path d="M12 28V15M36 28V15" stroke="#8f6b3e" stroke-width="3"/>` +
+    `<path d="M5 17L24 4L43 17Z" fill="#a8743f"/><path d="M24 17V23" stroke-width="1.6"/>` +
+    `<path d="M21 23H27V27H21Z" fill="#8f6b3e" stroke-width="1.6"/>`),
+  "piece:pavilion": svg(`<path d="M4 20L24 5L44 20Z" fill="#5f98a4"/><path d="M12 14.5L20 20M24 5V20M36 14.5L28 20" ` +
+    `stroke="#386470" stroke-width="1.6"/><path d="M7 20H41V24H7Z" fill="#c4b693"/>` +
+    `<path d="M9 24H14V43H9ZM21.5 24H26.5V43H21.5ZM34 24H39V43H34Z" fill="#d6c9a8"/>`),
+  "piece:tree": svg(`<path d="M20 45L21 27H27L28 45L32 46H16Z" fill="#8f6b3e"/><path d="M12 30C5 30 4 21 10 19C9 11 17 ` +
+    `7 21 9C25 3 35 6 35 13C43 14 43 26 36 28C32 33 17 33 12 30Z" fill="#6aa648"/>` +
+    `<path d="M15 21C17 18 20 18 22 20M27 15C29 13 32 14 33 16M26 25C28 23 31 23 33 25" stroke="#3f7030" ` +
+    `stroke-width="1.8"/>`),
+  "piece:boulder": svg(`<path d="M5 38L9 21L19 11L32 12L42 23L44 37L36 43H12Z" fill="#b3a584"/>` +
+    `<path d="M19 11L22 22L9 21M22 22L34 26L42 23M34 26L36 43M22 22L18 34L5 38M18 34L36 43" stroke="#8c7f60" ` +
+    `stroke-width="1.6"/>`),
+  "piece:crystals": svg(`<path d="M18 43V14L24 4L30 14V43Z" fill="#9fb0f4"/><path d="M8 43L6 28L11 21L17 27L18 43Z" ` +
+    `fill="#7d8fe0"/><path d="M30 43L32 24L38 18L42 26L39 43Z" fill="#7d8fe0"/><path d="M24 4V43M11 21L13 43M38 18L35 43" ` +
+    `stroke="#e4eaff" stroke-width="1.6"/>`),
+  "piece:mushroom": svg(`<path d="M19 26H29L31 44H17Z" fill="#e8dcc0"/><path d="M4 26C5 12 15 5 24 5C33 5 43 12 44 26C38 ` +
+    `30 10 30 4 26Z" fill="#cc5040"/><path d="M14 17A3 3 0 1 0 14.1 17ZM26 10A3 3 0 1 0 26.1 10ZM34 19A3 3 0 1 0 34.1 19Z" ` +
+    `fill="#f4e4c8" stroke-width="1.4"/>`),
+  "piece:fence": svg(`<path d="M4 20H44V25H4ZM4 32H44V37H4Z" fill="#b98850"/><path d="M8 44V15L11 11L14 15V44ZM21 44V15` +
+    `L24 11L27 15V44ZM34 44V15L37 11L40 15V44Z" fill="#d0a066"/>`),
+  "piece:lamp": svg(`<path d="M22.5 20H25.5V40H22.5Z" fill="#6f6c78"/><path d="M17 45L19 40H29L31 45Z" fill="#6f6c78"/>` +
+    `<path d="M18 9H30L28 20H20Z" fill="#ffe28c"/><path d="M15 9L24 3L33 9Z" fill="#6f6c78"/>` +
+    `<path d="M9 13H12M36 13H39M12 5L14 7M36 5L34 7" stroke="#f2c14e" stroke-width="2"/>`),
+  "piece:table": svg(`<path d="M4 19L12 13H40L44 19Z" fill="#c99a5f"/><path d="M4 19H44V24H4Z" fill="#a8743f"/>` +
+    `<path d="M7 24H11V42H7ZM37 24H41V42H37ZM14 24H17V36H14ZM31 24H34V36H31Z" fill="#8f6b3e"/>`),
+  "piece:bookcase": svg(`<path d="M6 4H42V44H6Z" fill="#8f6b3e"/><path d="M10 8H38V20H10ZM10 24H38V38H10Z" ` +
+    `fill="#4a3320" stroke-width="1.6"/><path d="M12 20V10H16V20ZM16 20V12H20V20ZM28 20V11H32V20Z" fill="#c4483c" ` +
+    `stroke-width="1.4"/><path d="M20 20V10H24V20ZM13 38V27H17V38ZM25 38V28H29V38Z" fill="#4f8f7a" stroke-width="1.4"/>` +
+    `<path d="M17 38V26H21V38ZM29 38V26H33V38ZM32 20V10H36V20Z" fill="#d8ae4c" stroke-width="1.4"/>`),
 
   // ------------------------------------------------------------------------------------------------- the things
   chest: svg(`<path d="M6 22H42V41H6Z" fill="#b8743a"/><path d="M6 22V17C6 11 10 8 16 8H32C38 8 42 11 42 17V22Z" ` +

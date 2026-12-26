@@ -5,7 +5,7 @@
 // taken out. The codes are makerkit's (base.py: a guard's topic and the key, "room.box", or a need's own code,
 // "room-touch"), read in maker/makerkit/*.py and parts/*.py, and seen by breaking the samples.
 //
-//   plainHint(d, project)  {text, level, go: {ptr, focus} | {settings: true}}
+//   plainHint(d, project)  {text, level, go: {ptr, focus} | {settings: true} | {dialog}}
 //   HintsLight             the top bar's light and its list
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { get } from "../lib/pointer.js";
@@ -71,10 +71,13 @@ export function subjectOf(path, p) {
     const it = obj(get(p, `/items/${m[1]}`));
     return { kind: "item", what: it.name ? `the item ${it.name}` : "an item" };
   }
-  if (/^\/cards\//.test(path)) return { kind: "card", what: "one of the boss's attacks" };
+  if (/^\/cards\//.test(path)) return { kind: "card", what: "one of the attacks" };
+  if (/^\/creatures\//.test(path)) return { kind: "creature", what: "one of your creatures" };
   if (/^\/places\//.test(path)) return { kind: "place", what: "a door in Termina" };
   if (/^\/flags/.test(path)) return { kind: "flag", what: "a connection" };
   if (/^\/start/.test(path)) return { kind: "start", what: "where Link starts" };
+  if (/^\/(begin|clock)/.test(path)) return { kind: "begin", what: "how your game begins" };
+  if (/^\/link/.test(path)) return { kind: "link", what: "what Link begins with" };
   if (/^\/items$/.test(path)) return { kind: "items", what: "your items" };
   return { kind: "project", what: "your project" };
 }
@@ -174,6 +177,15 @@ const TABLE = {
   // Parts put in a room, and scenery
   "cell-no-floor": (d, s) => `${cap(s.what)} is on a spot with no floor (a pit, a wall or outside the room). Move it ` +
     "onto the floor.",
+  "wall-none": (d, s) => `${cap(s.what)} hangs on a wall, and there's none behind it. Turn it, or move it beside a wall.`,
+  "wall-cell": (d, s) => `${cap(s.what)} hangs on a wall. Put it on a square beside one.`,
+  "path-form": (d, s) => `${cap(s.what)} has a path that goes nowhere. Give it a stop to go to.`,
+  "moves-flag": (d, s) => `${cap(s.what)} is set to move, and nothing sets it off. Connect it to a switch.`,
+  "moves-still": (d, s) => `${cap(s.what)} is set to start moving, and it has no way of moving. Choose one.`,
+  "moves-path": (d, s) => `${cap(s.what)} goes along a path: as it's set off it only starts, or goes away.`,
+  "model-needed": (d, s) => `${cap(s.what)} needs a model of the game's to do that. Choose what it looks like.`,
+  "switch-hold": (d, s) => `${cap(s.what)} can't pop back up: only a switch on the floor can. Choose how it works again.`,
+  "switch-big": (d, s) => `${cap(s.what)} can't be big: only a switch on the floor can.`,
   "pos-outside": (d, s) => s.kind === "spawn" ? `${cap(s.what)} is outside the room's floor, or too near a wall. ` +
     "Move it in." : `${cap(s.what)} is outside the room's floor. Move it in.`,
   "piece-floor": (d, s) => `${cap(s.what)} needs flat, dry floor under it. Move it.`,
@@ -185,6 +197,9 @@ const TABLE = {
     `${s.what} has more start points than the game takes.`,
   "entrance-spawn": (d, s) => s.kind === "start" ? "Where Link starts is gone. Choose it again in your project's " +
     "settings." : `${cap(s.what)} leads to a start point that's gone. Choose it again.`,
+  begin: () => "How your game begins isn't one of the ways it can. Choose it again in your project's settings.",
+  "begin-scene": () => "Your game begins in your dungeon, and there's no room in it yet. Add one.",
+  clock: () => "How time goes isn't one of the ways it can. Choose it again in your project's settings.",
   "scene-unknown": (d, s) => s.kind === "start" ? "Link starts in a dungeon that's gone. Choose where he starts in " +
     "your project's settings." : `${cap(s.what)} leads to a dungeon that's gone. Choose it again.`,
   "gi-unknown": (d, s) => `${cap(s.what)} holds something it can't. Choose what it holds again.`,
@@ -236,12 +251,52 @@ const TABLE = {
   "too-many-messages": () => "Your project has more words than the game can hold.",
 
   // The boss and its attacks; items
+  "fighter-unknown": (d, s) => `${cap(s.part || s.what)} is made as a creature the maker hasn't got. Choose its body again.`,
+  "creature-unknown": (d, s) => `${cap(s.part || s.what)} is one of your creatures that's gone. Choose another.`,
+  "creature-bodiless": (d, s) => `${cap(s.part || s.what)} has no body yet: choose one.`,
+  "never-down": (d, s) => `${cap(s.part || s.what)} is only hurt once it's knocked down, but nothing knocks it down. ` +
+    "Choose what does.",
+  "summon-deep": (d, s) => `${cap(s.part || s.what)} calls creatures that call creatures that call creatures: have the ` +
+    "last ones call nobody.",
+  "card-anim": (d, s) => `${cap(s.part || s.what)} has a move its new body doesn't know, so it does its usual one.`,
   "card-unknown": (d, s) => `${cap(s.part || "the boss")} in ${s.room} uses an attack that's gone. Choose its attacks ` +
     "again.",
   "card-bad": (d, s) => `An attack of ${s.part || "the boss"} in ${s.room} has a problem of its own: see its hint.`,
   "deck-weights": (d, s) => `${cap(s.part || "the boss")} in ${s.room} has too many attacks in one stage. Make some ` +
     "rarer.",
   "title-box": (d, s) => `${cap(s.part || "the boss")}'s name card must use the title box.`,
+  // (the game's own fights)
+  "fight-alone": (d, s) => `${s.room} has two bosses, and one of the game's own has its room to itself. Put one of ` +
+    "them in another room.",
+  "fight-own": (d, s) => `${cap(s.what)} fights as in the game, and has a setting only a boss of your own takes. ` +
+    "Choose its fight again.",
+  "fight-places": (d, s) => `${s.scene} has two big bosses, and a dungeon has room for one of the game's own big ` +
+    "fights. Put one of them in another dungeon.",
+  "fight-floor": (d, s) => `${cap(s.what)} has no floor to stand on there. Move it onto the floor.`,
+  "fight-room": (d, s) => `${cap(s.what)} needs room for its stands round it. Move it to the middle of a wider room, ` +
+    "or give it stands and put them where you like.",
+  "fight-needs": (d, s) => `${cap(s.part || s.what)} can't be beaten without ${
+    (/without (.+?), and nothing/.exec(d.message) || [])[1] || "something Link hasn't got"}, and nothing here gives ` +
+    "Link that. Let him begin with it, or put it in a chest.",
+  "fight-sky": (d, s) => `${cap(s.part || s.what)} fights in a sandstorm under the open sky. ${s.scene} has none: bring ` +
+    "in its own room, and it has both.",
+  "fight-low": (d, s) => `The ceiling of ${s.room} is low for ${s.part || "its boss"}: the fight may go through it. ` +
+    "Make the room taller.",
+  "fight-narrow": (d, s) => `${s.room} is small for ${s.part || "its boss"}'s fight. A bigger room suits it.`,
+  "fight-shape": (d, s) => `${cap(s.part || s.what)}'s fight is made for a room of its own: ${
+    (/its own shape: (.+?)\. This one/.exec(d.message) || [])[1] || "this one is another shape"}. Bring that room in.`,
+
+  // What Link begins with
+  "link-form": () => "What Link begins with can't be read. Choose it again.",
+  "link-unknown": (d) => `Link begins with something there isn't${quoted(d.message).length ? ` (${
+    quoted(d.message).slice(-1)[0]})` : ""}. Choose again what he begins with.`,
+  "link-number": (d) => `${cap(String(d.message).split(":")[0].replace(/^.*?\b(how many|Link's)/, "$1"))} isn't a ` +
+    "number it can be. Choose it again.",
+  "link-magic": (d) => `Link has no magic, and here he may find what uses it: ${
+    (/come to have (.+?), and he has/.exec(d.message) || [])[1] || "something"}. Let him begin with a magic meter.`,
+  "link-bow": () => "Link begins with fire, ice or light arrows and no bow. Give him the bow too.",
+  "link-bottles": () => "Link begins with more bottles than he can carry. Take one away.",
+  "link-buttons": () => "One of Link's C buttons has something he doesn't begin with. Choose his buttons again.",
   "too-many-items": (d) => {
     const n = number(d.message, /has (\d+) items/), most = number(d.message, /room for (\d+)/);
     return n && most ? `Your project has ${n} items: the game has room for ${most}. Take one away.` :
@@ -257,8 +312,14 @@ const TABLE = {
   "game-scene-unknown": (d, s) => `${cap(s.what)} is in a place of the game's that isn't there. Choose it again.`,
   "game-room-unknown": (d, s) => `${cap(s.what)} is in a room of the game's that isn't there. Choose it again.`,
   "too-many-places": () => "Too many doors and changes in one place of Termina. Take one away.",
+  "oot-none": () => "Some of what you used is from Ocarina of Time. Choose your copy of that game too, and it goes into " +
+    "your dungeon.",
+  "oot-many": (d) => (/song/.test(d.message) ? "Your project uses more of Ocarina of Time's songs than it can hold. " +
+    "Use some of them again instead." : "Your project uses more of Ocarina of Time's models than it can hold: 48 " +
+    "different ones. Use some of them again instead."),
   "too-many-scenes": () => "Your project has more dungeons than the game can hold.",
   "unknown-key": (d, s) => `${cap(s.what)} has a setting the editor doesn't know: it's left out of your game.`,
+  "runtime-old": (d, s) => `${cap(s.what)} needs a newer MadMoonMaker than this one.`,
 };
 
 // makerkit's own message with its ids, pointers and places taken out: for a code the table lacks
@@ -280,11 +341,12 @@ export function cleanMessage(msg) {
 }
 
 // Where a hint's click goes: the part's room (the room view chooses the part), the map for a door or the dungeon,
-// the project's settings for its start, or the nearest thing of its own (advanced's goTo)
+// the project's settings for its start, what Link begins with for that, or the nearest thing of its own (advanced's goTo)
 export function hintGo(path, p) {
   path = path || "";
   let m;
-  if (/^\/(start|name|about)(\/|$)/.test(path) || path === "") return { settings: true };
+  if (/^\/link(\/|$)/.test(path)) return { dialog: "link" };
+  if (/^\/(start|name|about|begin|clock)(\/|$)/.test(path) || path === "") return { settings: true };
   if ((m = /^(\/scenes\/\d+\/rooms\/\d+)(\/|$)/.exec(path))) return { ptr: m[1], focus: path };
   if ((m = /^\/scenes\/(\d+)\/spawns\/(\d+)/.exec(path))) {
     const sp = obj(get(p, `/scenes/${m[1]}/spawns/${m[2]}`));
@@ -317,12 +379,14 @@ export function plainHint(d, p) {
     const clean = cleanMessage(d.message);
     text = s.kind === "project" || s.kind === "items" ? clean : `${cap(s.what)}: ${clean[0].toLowerCase()}${clean.slice(1)}`;
   }
-  return { text, level: d.level === "error" ? "error" : "warning", go: hintGo(d.path, p), code, path: d.path };
+  return { text, level: d.level === "error" ? "error" : "warning", code, path: d.path,
+           go: code === "oot-none" ? { dialog: "rom" } : hintGo(d.path, p) };
 }
 
 export function goHint(h) {
   sfx("pick");
   if (h.go.settings) openDialog("settings", { focus: h.path });
+  else if (h.go.dialog) openDialog(h.go.dialog);
   else navigate(h.go.ptr, { focus: h.go.focus });
 }
 
@@ -337,9 +401,10 @@ export function HintButton({ h, onGo, cls = "ez-hint" }) {
     <span class="ez-hint-go" aria-hidden="true">Show me</span></button>`;
 }
 
-// The hints of the check that's shown: errors first
+// The hints of the check that's shown: errors first (Ocarina of Time's missing copy said once, not for each of its models)
 export function hintsOf(result, p) {
-  const all = arr(result && result.diagnostics);
+  const all = arr(result && result.diagnostics).filter((d, i, l) => d.code !== "oot-none" ||
+    l.findIndex((e) => e.code === "oot-none") === i);
   const out = all.map((d) => plainHint(d, p));
   return out.filter((h) => h.level === "error").concat(out.filter((h) => h.level !== "error"));
 }

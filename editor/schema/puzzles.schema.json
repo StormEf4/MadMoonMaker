@@ -13,7 +13,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -26,6 +26,20 @@
     "yaw": {
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
     },
     "half_days": {
      "type": "integer",
@@ -60,6 +74,15 @@
         "string",
         "integer"
        ]
+      },
+      "beaten": {
+       "description": "No foe left of a part of the room, a box: none in it, and none that was put there gone after Link",
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 4,
+       "maxItems": 6
       },
       "inside": {
        "description": "Link inside a box: [x0, z0, x1, z1] (from the floor up) or [x0, y0, z0, x1, y1, z1]",
@@ -127,6 +150,10 @@
       }
      ]
     },
+    "cutscene": {
+     "type": "string",
+     "description": "A cutscene of the project's played as it happens, by its name (never with a look)"
+    },
     "every": {
      "type": "boolean",
      "description": "Every time its condition comes to hold again (else once)",
@@ -140,7 +167,7 @@
   },
   "switch": {
    "type": "object",
-   "description": "A floor switch (Obj_Switch)",
+   "description": "A switch (Obj_Switch)",
    "properties": {
     "kind": {
      "type": "string",
@@ -148,7 +175,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -162,6 +189,20 @@
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
     },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
+    },
     "half_days": {
      "type": "integer",
      "description": "The half-days it's there (the game's HALFDAYBIT_ bits; 0: always)",
@@ -169,12 +210,21 @@
      "maximum": 65535,
      "default": 0
     },
+    "type": {
+     "description": "On the floor, stepped on; a crystal, set by anything that strikes it; or an eye, by an arrow",
+     "enum": [
+      "floor",
+      "crystal",
+      "eye"
+     ],
+     "default": "floor"
+    },
     "flag": {
      "$ref": "common.schema.json#/$defs/switchFlag",
      "description": "Its switch flag"
     },
     "mode": {
-     "description": "Once, toggled or held down",
+     "description": "Once, toggled or held down (a floor switch's alone)",
      "enum": [
       "once",
       "toggle",
@@ -184,7 +234,7 @@
     },
     "big": {
      "type": "boolean",
-     "description": "The big one",
+     "description": "The big floor switch, for a Goron's pound",
      "default": false
     }
    },
@@ -204,7 +254,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -217,6 +267,20 @@
     "yaw": {
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
     },
     "half_days": {
      "type": "integer",
@@ -302,7 +366,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -315,6 +379,20 @@
     "yaw": {
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
     },
     "half_days": {
      "type": "integer",
@@ -368,7 +446,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -381,6 +459,20 @@
     "yaw": {
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
     },
     "half_days": {
      "type": "integer",
@@ -439,7 +531,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -452,6 +544,20 @@
     "yaw": {
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
     },
     "half_days": {
      "type": "integer",
@@ -490,7 +596,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -503,6 +609,20 @@
     "yaw": {
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
     },
     "half_days": {
      "type": "integer",
@@ -544,7 +664,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -557,6 +677,20 @@
     "yaw": {
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
     },
     "half_days": {
      "type": "integer",
@@ -573,21 +707,82 @@
       "deku_baba",
       "mini_baba",
       "skulltula",
-      "guay"
+      "guay",
+      "wolfos",
+      "stalchild",
+      "tektite",
+      "leever",
+      "boe",
+      "bubble",
+      "bad_bat",
+      "real_bombchu",
+      "snapper",
+      "hiploop",
+      "dragonfly",
+      "giant_bee",
+      "mad_scrub",
+      "nejiron",
+      "eeno",
+      "freezard",
+      "like_like",
+      "armos",
+      "beamos",
+      "death_armos",
+      "poe",
+      "redead",
+      "gibdo",
+      "wallmaster",
+      "floormaster",
+      "dodongo",
+      "peahat",
+      "dinolfos",
+      "iron_knuckle",
+      "poe_sister",
+      "big_poe",
+      "garo_master",
+      "takkuri",
+      "octorok",
+      "shellblade",
+      "skullfish",
+      "desbreko",
+      "dexihand",
+      "lily_pad"
      ]
     },
     "variant": {
      "description": "Its kind (its first by default)",
      "enum": [
+      "bare",
       "big",
+      "black",
       "blue",
+      "calm",
+      "clapping",
+      "crouching",
+      "far",
       "fire",
+      "flying",
       "green",
+      "hides",
       "ice",
+      "masked",
       "mini",
+      "near",
       "normal",
       "perched",
+      "purple",
       "red",
+      "rises",
+      "silver",
+      "small",
+      "spinning",
+      "standing",
+      "stays",
+      "still",
+      "swarm",
+      "turns",
+      "waits",
+      "white",
       "yellow"
      ]
     }
@@ -608,7 +803,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -621,6 +816,20 @@
     "yaw": {
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
     },
     "half_days": {
      "type": "integer",

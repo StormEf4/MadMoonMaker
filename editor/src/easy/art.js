@@ -40,6 +40,7 @@ const ART = {
                    line("M6 34l11-9 8 7 6-5 11 9", 3)),
   "ui:theme": svg(`<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/>` +
                   `<path d="M24 9a15 15 0 0 1 0 30z" fill="currentColor"/>`),
+  "ui:look": svg(soft("M8 9h32v30H8z", 3.4) + line("M8 18h32M14 25h12M14 32h20", 3.2)),
   "ui:disc": svg(soft("M24 6a18 18 0 1 0 0 36a18 18 0 1 0 0-36z", 3.4) + line("M24 19a5 5 0 1 0 0 10a5 5 0 1 0 0-10z", 3.2) +
                  line("M13.5 19.5a11.5 11.5 0 0 1 6-6.5", 3)),
   "ui:room-add": svg(soft("M5 11h26v26H5z", 3.2) + line("M39 15v16M31 23h16", 4)),
@@ -62,6 +63,11 @@ const ART = {
                       `stroke-linejoin="round"/><path d="M29 4v9h9" fill="none" stroke="#2c3778" stroke-width="3" ` +
                       `stroke-linejoin="round"/><circle cx="24" cy="28" r="9.5" fill="#5b6fd6" stroke="#2c3778" ` +
                       `stroke-width="2.5"/><path d="M21.5 23.2v9.6l8-4.8z" fill="#fff"/>`),
+  "ui:clock-runs": svg(`<circle cx="24" cy="24" r="18.5" fill="#fff6dc" stroke="#6b4a10" stroke-width="3"/>` +
+                       `<path d="M24 12v12l8 6" fill="none" stroke="#a0412d" stroke-width="3.5" ` +
+                       `stroke-linecap="round" stroke-linejoin="round"/>`),
+  "ui:clock-still": svg(`<circle cx="24" cy="24" r="18.5" fill="#dfe8f5" stroke="#33404f" stroke-width="3"/>` +
+                        `<path d="M18.5 16v16M29.5 16v16" stroke="#33404f" stroke-width="5" stroke-linecap="round"/>`),
   "ui:start": svg(`<path d="M24 5 39 36 24 28 9 36z" fill="#3ddc84" stroke="#14532d" stroke-width="3" ` +
                   `stroke-linejoin="round"/>`),
 

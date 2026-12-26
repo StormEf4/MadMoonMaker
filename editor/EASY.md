@@ -1,6 +1,6 @@
 # The easy editor: simple mode
 
-Elijah's ask (2026-12-19): "refine the Makers UI and tools to be easy to use and understand for anyone just like
+The owner's ask (2026-12-19): "refine the Makers UI and tools to be easy to use and understand for anyone just like
 mario maker". Phase 4 built an editor that can make everything; this is the editor anyone can pick up. It sits on the
 same project format, makerkit and checks: simple mode is a new face, and advanced mode is the editor as it was.
 
@@ -38,24 +38,28 @@ same project format, makerkit and checks: simple mode is a new face, and advance
    on the part itself: a small marker with one plain sentence and, where the fix is plain, a "Fix it" button.
 7. **Limits you can see.** Each room's fullness (the memory meter) is a bar on its tile, green to red; a part that
    won't fit says why in the palette.
-8. **A guided start.** The game file (the ROM) in two clicks with what it's for, then a blank dungeon or an example
-   with a picture, then a short tour that makes a tiny dungeon (round 2).
+8. **A guided start.** The maker's copies of the games first, each time it opens (README.md, "The opening"), then the
+   tour that makes a tiny dungeon, a blank one, one of the games' own, or an example with a picture.
 9. **Advanced keeps everything.** The top bar's menu switches to advanced mode: today's editor, the tree, every field.
    Nothing a maker can do now is lost, and both modes write the same project.
-10. **Our own look: Moonlit night.** Friendly, bold and clear, with big targets, light and dark: Termina at night with
-    no game art. A night frame (the top bar, the palette's rail, the room strip) round moonpaper panels, the room on an
-    indigo stage, and moon gold for the one thing to do and what's chosen (Build, the map's + Room, the room shown,
-    the category open, the part chosen on the plan, focus rings on the frame). Fredoka, rounded, for titles, buttons and labels; the system's face for the rest.
+10. **A Zelda look, in our own hand: The temple and the map.** Friendly, bold and clear, with big targets, light and
+    dark. A carved green stone frame edged in gold (the top bar, the palette's rail, the room strip) round old map
+    vellum panels (mossy temple slate in dark), the room's plan with its own look's stone on a dark stage. Parts and
+    items sit in slots, and what's chosen has the cursor's four gold corners; gold is for the one thing to do (Build,
+    the map's + Room) and what's chosen, a green gem for Play, blue for what's linked. Titles are Almendra, a storybook
+    face, the rest Alegreya Sans. The hints' light is a heart, a room's fullness a magic meter, a tip a message box.
     The mark is a moon over a stair of blocks, our own drawing (`icon.svg`). Motion answers what the maker did (a
     dialog rising and sinking, a part landing when put and fading when taken away, a tile coming in, a toast sliding),
     never idles, and stops for `prefers-reduced-motion`; the sounds (`src/ui/sfx.js`) keep step with it. The ease of
     the best level makers, but nothing of Nintendo's or any other game's: no art, characters, fonts, sounds, music,
-    names or screens copied from Super Mario Maker or anything else, and no likeness of the game's Moon or mask.
+    names or screens copied from Super Mario Maker or anything else, and no likeness of the game's Moon or mask. That's
+    what we ship, and what shows until there's a ROM. Once the maker's own copy is chosen, their screen wears the
+    game's own menus, letters, icons and sounds instead, all read live from it (README.md, "The game's look").
 
 ## The screen
 
     +--------------------------------------------------------------------------------------------------+
-    | [=] My dungeon      [Undo] [Redo]      [Map]      (o) All good   [sound] [? Help]      [> Build]  |
+    | [=] My dungeon    [Undo] [Redo]    [Map] [Cutscenes]   (o) All good   [sound] [? Help]  [> Build]  |
     +---------+------------------------------------------------------------------------+---------------+
     | Ground  |                                                                        |               |
     | Things  |                  the room, from above, as big as it fits               |   3D peek     |
@@ -70,24 +74,26 @@ same project format, makerkit and checks: simple mode is a new face, and advance
     +--------------------------------------------------------------------------------------------------+
 
 - **Top bar.** The menu ([=], in four groups, each line a picture, its name and a few words, the keys on the right:
-  New, Open, Save, Save as; Examples, Take the tour; Your project, Your copy of the game; Advanced mode, Light or dark,
-  Sound), the project's name, Undo and Redo, Map, the hints light, the speaker, Help, Play, Build.
-- **The palette.** Categories as pictures; the chosen one's parts as tiles (picture and name), recent parts first.
-  Choose a part, then click (or drag) on the room to put it; Shift keeps putting; Escape stops.
+  New, Open, Save, Save as, Save as a ROM; Examples, The games' dungeons, Take the tour; Your project, Your copies of the
+  games, Controls; Advanced mode, Light or dark, The menus' look, Sound), the project's name, Undo and Redo, Map, the hints light, the speaker, Help, Play, Build.
+- **The palette.** Categories as pictures; the chosen one's parts as tiles (picture and name), recent parts first; Find a
+  part (or the / key) finds one of any category by its name. Choose a part, then click (or drag) on the room to put it;
+  Shift keeps putting; Escape stops.
 - **Ground tools.** Floor (at a height: steps up and down), Raise, Lower, Pit, Water, Stairs, Slope, Wall, Exit (a way
   out, leading back where Link came in or where the maker picks), Eraser.
   The editor makes and reuses the room's letters; the maker never sees one.
-- **The room.** The plan from above with pictures for things, drawn bold; the 3D peek beside it (swap them, or hide
-  it). A click on a part chooses it and opens its bubble.
+- **The room.** The plan from above with pictures for things, drawn bold; the 3D peek beside it (**In 3D** makes it the
+  big one, and it's built in just as the plan is; or hide it). A click on a part chooses it and opens its bubble.
 - **A part's bubble.** Beside the chosen part: its few settings that matter, as pictures and plain choices (what a
-  chest holds, small or big; which enemy; what a switch opens, with Connect), Turn, Delete, and "More" (advanced's
-  inspector, for every field).
+  chest holds, small or big; which enemy; what a switch opens, with Connect), Copy (another just like it in hand; Ctrl+D,
+  or Ctrl+C and Ctrl+V into another room), Turn, Delete, and "More" (advanced's inspector, for every field).
 - **Room strip.** Each room as a tile: its name, a small picture of its floor, its fullness bar. A click goes there;
   "+ Room" adds one beside this one, joined by a door.
 - **Map.** The dungeon from above: rooms dragged into place, a door drawn from one room's wall to the next, a lock put
   on it by connecting a key or a switch, the start point, and the doors in Termina that lead in.
 - **Hints.** The check's problems as a count in the top bar; each in plain words on the part it's about.
-- **Build.** Makes the game file (the patch) and says what to do with it; test-play in the editor is phase 5.
+- **Build.** Makes the game: how a new file of it begins, Save as a ROM (the whole game, for an emulator), Save a file to
+  share (the patch), and Play right here.
 
 ## The words
 
@@ -111,8 +117,10 @@ same project format, makerkit and checks: simple mode is a new face, and advance
 | a boss's health and pause | how hard it is: Easy, Normal, Hard; Custom when its numbers are none of them |
 | place | a door in Termina (into your dungeon), a change in Termina |
 | item (the project's) | item |
-| runtime, patch, BPS | your game file |
-| ROM | your copy of the game |
+| patch, BPS | your game file; Save a file to share |
+| the built ROM | a ROM (what emulators call it): Save as a ROM |
+| the player's own ROM | your copy of the game |
+| `begin`, `clock` | how your game begins; time goes by, or stands still |
 | meter: heap, objects | room fullness |
 | check, diagnostics | hints |
 | (a guided start) | the tour, "Make your first dungeon", in steps ("2 of 7"); Show me (Help's spotlight on a tool) |
@@ -127,13 +135,18 @@ same project format, makerkit and checks: simple mode is a new face, and advance
 - **`src/ui/art.js`.** `registerArt(name, svg)` and `Art`: each lane draws and registers the pictures of its parts,
   in its own folder (`art.js` there). Names: a part's kind (`chest`, `pot`, `enemy:<kind>`, `look:<name>`, `tool:<name>`,
   `ground:<name>`, `door:<kind>`, `attack:<kind>`, `use:<kind>`), so another lane can draw one it needs by name.
+  A name can hold a slash (`gi:mask/GI_MASK_KEATON`). `registerArtSource(prefix, {View, image, fallback, has})` draws
+  every name with a prefix another way (the game's models, from the maker's own ROM), over the drawings registered;
+  `has(name)` says which it draws. `ArtImage` is a picture inside an SVG (the map's, the plan's lines).
 - **`src/ui/sfx.js`.** `sfx("place" | "erase" | "pick" | "connect" | "undo" | "hint" | "open" | "done")`.
 - **`src/ui/theme.css`.** Every colour is one of its variables, a part adds none of its own (the game's space drawn on
-  the stage keeps the game's colours): the night frame (`--night`, `-2`, `-3`, `--night-line`, `--night-ink`, `-2`,
-  `-3`, and `--night-good`, `-warn`, `-bad` for states on it), moon gold (`--gold`, `--gold-hi`, `--gold-deep`,
-  `--gold-ink` on it, `--gold-soft`, `--gold-glow`), the stage (`--stage`) and night glass over it (`--glass`,
-  `--glass-line`, `--glass-ink`), moonpaper (`--bg`, `--panel`, `--surface`, `--sunk`, `--ink`..., `--line`...), the
-  violet accent for words and thin lines on paper (`--accent`...), the type (`--display`, `--type-*`), the radii
+  the stage keeps the game's colours): the green stone frame (`--night`, `-2`, `-3`, `--night-line`, `--night-ink`, `-2`,
+  `-3`, and `--night-good`, `-warn`, `-bad` for states on it), gold (`--gold`, `--gold-hi`, `--gold-deep`,
+  `--gold-ink` on it, `--gold-soft`, `--gold-glow`), the stage (`--stage`) and dark glass over it (`--glass`,
+  `--glass-line`, `--glass-ink`), vellum (`--bg`, `--panel`, `--surface`, `--sunk`, `--ink`..., `--line`...), the
+  blue accent for words and thin lines on paper (`--accent`...), the type (`--title` for titles, `--display` and
+  `--font` for the rest, `--type-*`), the grounds' grain (`--grain-stone`, `--grain-paper`), a slot and the cursor
+  (`--slot`, `--slot-edge`, `--cursor`), Play's gem (`--gem`...), a note's dark (`--message`...), the radii
   (`--r-fine`, `--r-control`, `--r-card`, `--r-dialog`, `--r-pill`) and the motion (`--dur-press`, `--dur-quick`,
   `--dur-pop`, `--dur-panel`, `--ease-out`, `--ease-in`, `--ease-spring`; all instant with reduced motion).
 - **`src/ui/motion.js`.** `useLeave(cls)`, a ref for a dialog's or a bubble's root: when it goes, an inert copy stays
@@ -141,15 +154,18 @@ same project format, makerkit and checks: simple mode is a new face, and advance
   `.ez-drawer`; a wait shimmers by `ui-shimmer`.
 - **`src/rooms/palette.js`.** `registerCategory` and `registerPart({id, category, label, art, tip, order,
   place(ctx), fits(ctx), shown(project, room)})`: every lane registers the parts it owns (make: ground, scenery,
-  things, enemies; connect: doors, bars, the start point; characters: people, the boss, the project's items), and
-  the make lane's palette shows them. Categories: `ground`, `scenery`, `things`, `enemies`, `puzzles`, `doors`,
-  `people`, `boss`, `items`.
+  things, enemies; connect: doors, bars, the start point; characters: people, the boss, the project's items; the
+  game's own things: platforms, traps, nature and more of the others), and the make lane's palette shows them.
+  Categories: `ground`, `scenery`, `nature`, `things`, `platforms`, `traps`, `enemies`, `puzzles`, `doors`, `models`,
+  `people`, `boss`, `items`. A category with a `panel` (a component given `{project, room, armed,
+  onArm}`) shows it before its tiles, for more parts than tiles can show; `registerParts(prefix, make)` makes a
+  part when an id with that prefix is asked for (`model:ID`).
 - **`src/rooms/overlays.js`.** `registerRoomOverlay({id, order, component})`: drawn over the room's plan by the room
   view in both modes (a component returns nothing where it doesn't apply); the plan's `toScreen`, `toWorld`, `scale`,
   `watch(fn)` and `addLayer({id, draw})`.
 - **Class names.** Each part's CSS classes carry its own prefix, so two parts never style each other's: the frame
   `ez-` and `es-`, and its tour `et-` (`src/easy/`), the room canvas `rc-` (`src/rooms/`), connections `wr-`, `wb-` and `wh-` and the
-  simple map `em-` (`src/wires/`, `src/map/`), the characters `ch-` and the words' writer `bw-` (`src/people/`,
+  simple map `em-` (`src/wires/`, `src/map/`), the models `md-` (`src/models/`), the characters `ch-` and the words' writer `bw-` (`src/people/`,
   `src/boss/`, `src/items/`, `src/text/`). A new part picks a prefix no other part uses.
 - **No format change.** Simple mode writes the project format as it is (maker/schema/), so makerkit, the build and
   the checks don't change. A new app call (makerkit) is added only where simple mode can't do without one.

@@ -8,6 +8,7 @@ import { lists } from "../manifest.js";
 import { store, useProject } from "../store.js";
 import { Button } from "../ui/index.js";
 import { deref } from "./schema.js";
+import { SongSelect } from "./songs.js";
 import { Combo, FormContext, NumberInput, Select, TextInput } from "./inputs.js";
 
 const num = (v, d = 0) => (typeof v === "number" ? v : d);
@@ -61,8 +62,7 @@ const Gi = ({ value, onChange }) => html`<${Combo} value=${value} onChange=${onC
   listId="dl-gis" placeholder="GI_..." />`;
 
 function Song({ value, onChange }) {
-  return html`<${Select} options=${[null, ...lists.songs]} labels=${["(none)", ...lists.songs]} value=${value}
-    onChange=${onChange} />`;
+  return html`<${SongSelect} value=${value} onChange=${onChange} />`;
 }
 
 // An item: one of the game's by its GI_ name, or one of the project's by its id or name

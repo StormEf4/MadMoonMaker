@@ -70,7 +70,7 @@ export function Middle() {
   const found = viewFor(route.ptr);
   const node = route.ptr === "" ? { label: "Project" } : nodeAt(route.ptr);
   const steps = trail(route.ptr);
-  const missing = value === undefined && route.ptr !== "";
+  const missing = value === undefined && route.ptr !== "" && route.ptr !== "/cutscenes";  // (none yet: the list)
   const View = found && found.entry.component;
   return html`<main class="middle">
     <div class="view-head">

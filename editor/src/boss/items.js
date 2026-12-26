@@ -13,7 +13,7 @@ import { Button } from "../ui/index.js";
 import { IconPainter } from "../items/icon.js";
 import { MessagePreview } from "../text/preview.js";
 import { messageBox } from "../text/layout.js";
-import { REFUSALS } from "./boss.js";
+import { REFUSALS } from "./ends.js";
 import { Choice, Glyph, Section, Slider, UseList, hearts, plural, useTables, whereOf, FormFallback } from "./common.js";
 
 export const USES = {
@@ -26,9 +26,14 @@ export const USES = {
   fire: { label: "Fire", what: "A fire shot: it lights torches and burns what fire burns" },
   swing: { label: "A swing", what: "A blow all round him, as a spin's" },
   mask: { label: "A mask", what: "Worn on his face until its button's pressed again" },
+  throw: { label: "A throw", what: "Out and back to his hand, bringing the drops it touches" },
+  smash: { label: "A smash", what: "A heavy blow before him: it breaks what a bomb does" },
+  guard: { label: "A guard", what: "Nothing hurts him for a while" },
+  return: { label: "A way back", what: "Marks a spot, then takes him back to it" },
 };
 const POWERS = { run: "He runs half again as fast", jump: "A held jumps one and a half of his heights",
-                 safe_fall: "He falls any height unhurt" };
+                 safe_fall: "He falls any height unhurt", hover: "Off a ledge he stays up two seconds",
+                 glide: "He falls slowly, unhurt" };
 export const AMOUNTS = { heal: 16, magic: 24, rupees: 20 };
 // What a boss's fight refuses, by what an item does
 const REFUSED_BY = { heal: "heal", magic: "magic", mask: "masks" };
@@ -64,6 +69,11 @@ function bosses(project) {
 export function asUse(item, use, t, project) {
   const next = { ...item, use };
   if (!t.shot_uses.includes(use)) for (const k of ["speed", "reach", "color", "damage"]) delete next[k];
+  if (next.reach !== undefined && use !== item.use) delete next.reach;
+  if (!t.element_uses.includes(use)) delete next.element;
+  if (!t.model_uses.includes(use)) for (const k of ["model", "model_look", "model_size"]) delete next[k];
+  if (use !== "guard") delete next.seconds;
+  if (use === "none" || use === "mask") delete next.cost;
   if (use === "mask") next.power = next.power || "run";
   else delete next.power;
   if (t.amount_uses.includes(use) && !(typeof next.amount === "number" && next.amount > 0)) next.amount = AMOUNTS[use];
@@ -75,6 +85,18 @@ export function asUse(item, use, t, project) {
   if (use !== "flag") delete next.flag;
   if (use === "none") delete next.consumed;
   return next;
+}
+
+// What a use takes and lasts, whatever it does
+function UseCost({ ptr, item, t }) {
+  const use = item.use || "none";
+  const field = (key, label) => html`<${Field} key=${key} sref=${schemaAt(join(ptr, key), store.project)} ptr=${join(ptr,
+    key)} label=${label} />`;
+  return html`${use === "guard" ? field("seconds", "Seconds") : null}
+    ${t.element_uses.includes(use) ? field("element", "Made of") : null}
+    ${t.model_uses.includes(use) ? field("model", "Drawn as") : null}
+    ${item.model && t.model_uses.includes(use) ? field("model_size", "Its size") : null}
+    ${use !== "none" && use !== "mask" ? field("cost", "Magic each use") : null}`;
 }
 
 function UseNumbers({ ptr, item, t }) {
@@ -94,7 +116,7 @@ function UseNumbers({ ptr, item, t }) {
       label="The flag it sets" />`;
   }
   if (t.shot_uses.includes(use)) {
-    const reach = use === "swing" ? t.swing_reach : t.reach[0];
+    const reach = t.reaches[use];
     return html`${num("damage", "Damage", [t.damage[1], t.damage[2]], t.damage[0], (n) => `${n} a blow`)}
       ${num("speed", "Speed", [t.speed[1], t.speed[2]], t.speed[0], (n) => `${n} units a frame`)}
       ${num("reach", "Reach", [t.reach[1], t.reach[2]], reach, (n) => `${n} units${use === "swing" ? " from Link" :
@@ -107,6 +129,7 @@ function UseNumbers({ ptr, item, t }) {
       <${Choice} label="its power" value=${item.power} onChange=${(v) => store.set(join(ptr, "power"), v,
         "change its power")} options=${t.powers.map((p) => ({ id: p, label: POWERS[p] || p }))} /><//>`;
   }
+  if (use === "guard" || use === "return") return null;
   return html`<p class="bk-note">Link keeps it, and shows it: a key, a letter, a proof of something.</p>`;
 }
 
@@ -188,6 +211,7 @@ export function ItemView({ ptr }) {
         </span></button>`)}</div>
       <div class="form">
         <${UseNumbers} ptr=${ptr} item=${it} t=${t} />
+        <${UseCost} ptr=${ptr} item=${it} t=${t} />
         ${use !== "none" ? html`<${Row} ptr=${join(ptr, "consumed")} label="Used up" help="Taken back once it's used">
           <label class="check"><input type="checkbox" checked=${it.consumed === true} aria-label="used up"
             onChange=${(e) => (e.currentTarget.checked ? store.set(join(ptr, "consumed"), true, "use it up") :

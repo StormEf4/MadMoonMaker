@@ -36,6 +36,18 @@ module.exports = async ({ page, editor, waitFor }) => {
     await page.waitForTimeout(60);  // (the plan's first frame)
   };
   const at = (c, r) => editor(([c, r]) => window.editor.roomView.clientOfCell(c, r), [c, r]);
+  // A cell where it rests: the plan fits the room again when the canvas's size changes (the inspector opening or
+  // closing) until the maker pans or zooms, so a cell's spot is read once two reads a little apart agree
+  const atRest = async (c, r) => {
+    let was = await at(c, r);
+    for (let i = 0; i < 40; i++) {
+      await page.waitForTimeout(100);
+      const now = await at(c, r);
+      if (now[0] === was[0] && now[1] === was[1]) return now;
+      was = now;
+    }
+    return was;
+  };
   const drag = async (from, to) => {
     await page.mouse.move(from[0], from[1]);
     await page.mouse.down();
@@ -122,12 +134,24 @@ module.exports = async ({ page, editor, waitFor }) => {
   }
   if (!await page.$(".inspector .rv-insp")) throw new Error("the new piece isn't in the inspector");
   if (!await page.$('.inspector input[type="range"]')) throw new Error("the piece's inspector has no sizes");
+  // (made a tree: its leaves have a look of their own; a block again has none)
+  const kindIs = async (kind) => {
+    await page.selectOption('.inspector select[aria-label="what it is"]', { label: kind[0].toUpperCase() + kind.slice(1) });
+    await waitFor(([k, n]) => window.editor.store.get(`/scenes/0/rooms/0/pieces/${n}/piece`) === k, "a " + kind, 5000,
+                  [kind, block]);
+  };
+  await kindIs("tree");
+  await page.click('.inspector [data-ptr$="/second"] [data-texture="snow"]');
+  const tree = (await room()).pieces[block];
+  if (!tree.second || tree.second.texture !== "snow" || tree.look) throw new Error("the tree: " + JSON.stringify(tree));
+  await kindIs("block");
+  if ((await room()).pieces[block].second) throw new Error("a block kept a tree's leaves");
   await tool("select");
-  await drag(await at(3, 0), await at(2, 1));
+  await drag(await atRest(3, 0), await at(2, 1));
   pieces = (await room()).pieces;
   if (pieces[block].cell.join() !== "2,1") throw new Error("the piece moved to " + JSON.stringify(pieces[block]));
   await page.click(".rv-canvas", { position: { x: 5, y: 5 } });
-  await page.mouse.click(...await at(2, 1));
+  await page.mouse.click(...await atRest(2, 1));
   await page.keyboard.press("Delete");
   if ((await room()).pieces.length !== block) throw new Error("the piece wasn't deleted");
   lines.push("a block added, dragged to another cell and deleted");

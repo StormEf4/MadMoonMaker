@@ -1,16 +1,22 @@
-// A room from above, small (the room strip's tiles, the welcome's examples): its floor by height in the plan's own
-// colours (rooms/plan.js: deep teal low to sand high, on one scale across the room; a pit dark, water blue, a way out
-// amber), its walls, its scenery and what's put in it as dots in the 3D view's colours, and where Link comes in as a
-// green dot; on the plan's dark stage, in both themes. A grid room is read by its cells and legend, a box room by its
-// box (map/geometry.js's roomPlan, the map's own reading of a room).
+// A room from above, small (the room strip's tiles, the welcome's examples): its floor in its look's own colour, the
+// lighter the higher (a pit dark, water blue, a way out amber), its walls, its scenery and what's put in it as dots in
+// the 3D view's colours, and where Link comes in as a green dot; on the plan's dark stage, in both themes. A grid room is
+// read by its cells and legend, a box room by its box (map/geometry.js's roomPlan, the map's own reading of a room).
 //
 // And a room's fullness, from the meter (checks.js useMeter): the largest share of its readings (the actors' heap,
 // through its worst door; its objects and their slots), green under the meter's warning, amber past it, red past full.
 import { html, useEffect, useRef } from "../lib/html.js";
 import { contentsOf, roomPlan, spotOf } from "../map/geometry.js";
-import { MAP, rampColour, thingColour } from "../rooms/plan.js";
+import { canvasFont } from "../ui/index.js";
+import { MAP, thingColour } from "../rooms/plan.js";
 
 const arr = (v) => (Array.isArray(v) ? v : []);
+
+// A floor's colour, the lighter the higher (as the map's rooms are)
+function shaded(colour, y, lo, hi) {
+  const f = 0.8 + 0.5 * (hi - lo < 1 ? 0.4 : (y - lo) / (hi - lo));
+  return `rgb(${colour.map((v) => Math.min(255, Math.round(v * f + 10))).join(", ")})`;
+}
 
 function draw(canvas, room, index, spawns, w, h) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -24,7 +30,7 @@ function draw(canvas, room, index, spawns, w, h) {
   const p = room && typeof room === "object" ? roomPlan(room, index) : null;
   if (!p) {
     ctx.fillStyle = MAP.letter;
-    ctx.font = `600 ${Math.round(h * 0.4)}px system-ui, sans-serif`;
+    ctx.font = `600 ${Math.round(h * 0.4)}px ${canvasFont()}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("?", w / 2, h / 2);
@@ -51,7 +57,7 @@ function draw(canvas, room, index, spawns, w, h) {
     const x0 = X(p.xs[c.i]), z0 = Z(p.zs[c.j]);
     const cw = X(p.xs[c.i + 1]) - x0, ch = Z(p.zs[c.j + 1]) - z0;
     ctx.fillStyle = c.kind === "pit" ? MAP.pit : c.exit !== undefined ? MAP.exit :
-      rampColour(typeof c.y1 === "number" ? (c.y + c.y1) / 2 : c.y, lo, hi);
+      shaded(c.colour, typeof c.y1 === "number" ? (c.y + c.y1) / 2 : c.y, lo, hi);
     ctx.fillRect(x0, z0, cw + 0.6, ch + 0.6);  // (+0.6: no seams between cells)
     if (typeof c.water === "number" && c.kind !== "pit") {
       ctx.fillStyle = MAP.water;
@@ -121,26 +127,34 @@ export function RoomPic({ room, index = 0, scene = null, width = 112, height = 6
     style=${{ width: width + "px", height: height + "px" }} />`;
 }
 
-// A room's fullness: {share (0 to 1 and past it), level: "ok" | "warn" | "over", words}, or null before it's measured.
-// An empty room is already well on (a dungeon's about 62%, another place's about 52%: the objects every room loads,
-// gameplay_keep, the dungeon's keep and Link's), so the words say so rather than leave a maker alarmed by it
-export function fullness(measures, si, ri, scene = null) {
+// How full one of the meter's readings is, 0 for a room with nothing in it: what the game itself needs (the reading's
+// "empty", already half to two thirds of the limit) is left out, the line the check warns past is at three quarters and
+// the limit at 1, so the bar's last quarter is where to take care
+const WARN_AT = 0.75;
+function filled(m, warn) {
+  const share = typeof m.share === "number" ? m.share : m.limit ? m.used / m.limit : 0;
+  if (share >= 1) return share;
+  const from = typeof m.empty === "number" && m.limit ? Math.min(m.empty / m.limit, 1) : 0;
+  if (share <= from) return 0;
+  if (from >= warn) return WARN_AT + (1 - WARN_AT) * (share - from) / (1 - from);
+  return share <= warn ? WARN_AT * (share - from) / (warn - from) : WARN_AT + (1 - WARN_AT) * (share - warn) / (1 - warn);
+}
+
+// A room's fullness: {share (0 to 1 and past it), pct, level: "ok" | "warn" | "over", words}, or null before it's
+// measured
+export function fullness(measures, si, ri) {
   if (!measures) return null;
   const s = arr(measures.scenes).find((x) => x && x.path === `/scenes/${si}`) || arr(measures.scenes)[si];
   const r = s && arr(s.rooms).find((x) => x && x.path === `/scenes/${si}/rooms/${ri}`);
   if (!r) return null;
   const parts = [r.heap_door || r.heap, r.objects, r.object_slots].filter((m) => m && typeof m === "object");
   if (!parts.length) return null;
-  const share = Math.max(...parts.map((m) => (typeof m.share === "number" ? m.share :
-    m.limit ? m.used / m.limit : 0)));
   const warn = typeof measures.warn_share === "number" ? measures.warn_share : 0.8;
+  const share = Math.max(...parts.map((m) => filled(m, warn)));
   const pct = Math.round(share * 100);
-  const level = share > 1 ? "over" : share > warn ? "warn" : "ok";
-  const dungeon = !scene || scene.kind === undefined || scene.kind === "dungeon";
-  const start = `Every ${dungeon ? "dungeon room starts about 60%" : "room starts about half"} full with what the ` +
-    "game itself needs";
+  const level = share > 1 ? "over" : share > WARN_AT ? "warn" : "ok";
   const words = level === "over" ? `This room is too full (${pct}%): the game can't hold it all. Take something out.` :
-    level === "warn" ? `This room is ${pct}% full: nearly all the game can hold. ${start}.` :
-    `This room is ${pct}% full. ${start}: what you put in fills the rest.`;
+    level === "warn" ? `This room is ${pct}% full: nearly all the game can hold in one room.` :
+    pct ? `This room is ${pct}% full.` : "This room has plenty of space left.";
   return { share, pct, level, words };
 }

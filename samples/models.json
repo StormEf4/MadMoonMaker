@@ -1,0 +1,59 @@
+{
+  "format": "maker-2",
+  "name": "A little ranch",
+  "about": "The game's models put to use: a rancher who talks, a horse that watches Link, a dog running in rings, a cow, trees and fences, barrels to break, a platform to ride up to a ledge, a small moon over it all, and a wolf that comes at night",
+  "text": {
+    "ranch_title": {"text": "A Little Ranch"},
+    "rancher_hello": {"text": "Welcome to my little ranch!\nMind the wolf after dark.{break}See that platform? Ride it up.\nThere's something nice there."}
+  },
+  "start": {"scene": "ranch", "spawn": 0},
+  "scenes": [
+    {
+      "name": "ranch",
+      "title": "ranch_title",
+      "kind": "normal",
+      "music": "NA_BGM_ROMANI_RANCH",
+      "rooms": [
+        {
+          "name": "yard",
+          "at": [0, 0],
+          "cell": 120,
+          "height": 420,
+          "ceiling": false,
+          "cells": ["bbaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "...x..."],
+          "legend": {"a": 0, "b": 160, "x": {"exit": "back"}},
+          "look": {
+            "floor": {"texture": "grass", "color": [120, 150, 80]},
+            "wall": {"texture": "planks", "color": [150, 120, 84]}
+          },
+          "put": [
+            {"kind": "person", "name": "rancher", "model": "ma2/gCremiaSkel", "cell": [2, 2], "yaw": 20,
+             "talk": [{"say": "rancher_hello"}]},
+            {"kind": "thing", "model": "horse_link_child/gEponaSkel", "cell": [5, 1], "yaw": 330, "motion": "face",
+             "solid": "round"},
+            {"kind": "thing", "model": "cow/gCowSkel", "cell": [6, 3], "yaw": 270, "solid": "round"},
+            {"kind": "thing", "model": "dog/gDogSkel", "cell": [4, 3], "motion": "circle", "radius": 70},
+            {"kind": "thing", "model": "tree/leafy_tree", "cell": [6, 0], "scale": 0.7, "solid": "round"},
+            {"kind": "thing", "model": "umajump/gHorseJumpFenceDL", "cell": [0, 3], "yaw": 90, "solid": "box"},
+            {"kind": "thing", "model": "taru/gObjTaruBarrelDL", "cell": [0, 4], "solid": "round",
+             "hit": "break", "drop": "rupee_blue"},
+            {"kind": "thing", "model": "taru/gObjTaruBarrelDL", "cell": [1, 4], "solid": "round",
+             "hit": "break", "hits": 2, "drop": "heart"},
+            {"kind": "thing", "model": "raillift/@71B8", "cell": [1, 1], "motion": "lift", "radius": 160,
+             "solid": "box"},
+            {"kind": "pickup", "item": "heart_piece", "cell": [0, 0], "flag": 1},
+            {"kind": "thing", "model": "fall/gMoonDL", "cell": [3, 0], "scale": 0.5, "raise": 260, "motion": "float",
+             "shadow": false},
+            {"kind": "enemy", "enemy": "wolfos", "cell": [5, 4], "half_days": 84}
+          ]
+        }
+      ],
+      "doors": [],
+      "spawns": [{"room": "yard", "cell": [3, 4], "yaw": 180, "mode": "walk"}]
+    }
+  ],
+  "places": [
+    {"what": "door", "scene": "SCENE_CLOCKTOWER", "room": 0, "pos": [-398, 0, -521], "yaw": 157,
+     "to": {"scene": "ranch", "spawn": 0}, "way_back": true}
+  ]
+}

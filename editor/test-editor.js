@@ -4,8 +4,8 @@
 // hash is checked against the copy first), and played in headless Chromium:
 // - the editor loads, makerkit in its worker; an app call (appinfo.info) answers;
 // - every sample opens (New, then the sample) and its tree shows every part of it (each scene, room, place, item,
-//   talk, person, card, message and flag), each part's view shows without an error, and its check in the editor is
-//   CPython's (python3 -m makerkit's api.check), every diagnostic with its place;
+//   talk, person, card, cutscene, message and flag), each part's view shows without an error, and its check in the
+//   editor is CPython's (python3 -m makerkit's api.check), every diagnostic with its place;
 // - a field edited through its form changes the project, and the check runs again; Ctrl+Z and Ctrl+Shift+Z undo and
 //   redo it;
 // - a mistake put in (typed in a form, and one put in the store deep in a room's things) shows in Problems, and its
@@ -21,6 +21,8 @@
 // It prints the times: Pyodide's start and makerkit's load in the worker, each sample's check, each build.
 //
 // Usage: node maker/web/editor/test-editor.js --rom YOUR_ROM.z64 --pyodide PYODIDE_DIR [--out maker/out] [--work DIR]
+//        [--parts none|people,map] (which tests/<part>.js to run after its own steps: all of them when it isn't given;
+//        dev/run.js runs one alone, so the parts can be run beside its own steps)
 //   PYODIDE_DIR: the npm package of the editor's Pyodide version (its pyodide.mjs, .wasm and stdlib), unpacked.
 //   Playwright and its Chromium must be installed already (require("playwright")).
 "use strict";
@@ -83,6 +85,7 @@ function parts(p) {
   (p.items || []).forEach((_, i) => want.push(`/items/${i}`));
   for (const k of Object.keys(p.talks || {})) want.push(`/talks/${esc(k)}`);
   for (const k of Object.keys(p.cards || {})) want.push(`/cards/${esc(k)}`);
+  (p.cutscenes || []).forEach((_, i) => want.push(`/cutscenes/${i}`));
   for (const k of Object.keys(p.text || {})) want.push(`/text/${esc(k)}`);
   (p.flags || []).forEach((_, i) => want.push(`/flags/${i}`));
   return want;
@@ -133,8 +136,10 @@ async function main() {
   const base = `http://127.0.0.1:${port}/dist/editor/`;
   // (its own steps, and the parts' tests as they were written, in advanced mode; simpleUrl is the maker's simple mode,
   // EASY.md)
-  const url = base + "index.html?pyodide=/pyodide/&pickers=0&mode=advanced";
-  const simpleUrl = base + "index.html?pyodide=/pyodide/&pickers=0&mode=simple";
+  // (the opening left out of both; `openUrl` is simple mode with it, as a maker meets it: tests/opening.js)
+  const url = base + "index.html?pyodide=/pyodide/&pickers=0&opening=0&mode=advanced";
+  const simpleUrl = base + "index.html?pyodide=/pyodide/&pickers=0&opening=0&mode=simple";
+  const openUrl = base + "index.html?pyodide=/pyodide/&pickers=0&mode=simple";
   try {
     const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -411,11 +416,12 @@ async function main() {
 
     // The parts' tests
     const dir = path.join(EDITOR, "tests");
-    for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => n.endsWith(".js")).sort() : []) {
+    const chosen = args.parts && args.parts.split(",").map((n) => n + ".js");
+    for (const f of fs.readdirSync(dir).filter((n) => n.endsWith(".js") && (!chosen || chosen.includes(n))).sort()) {
       t = Date.now();
       try {
         if (!page.url().includes("mode=advanced")) await open();  // (a test of simple mode left the page there)
-        await require(path.join(dir, f))({ page, base, url, simpleUrl, browser, context, work,
+        await require(path.join(dir, f))({ page, base, url, simpleUrl, openUrl, browser, context, work,
                                            rom: path.resolve(args.rom), out, dist, editor: ed, waitFor });
         lines.push(`  tests/${f}: passed in ${((Date.now() - t) / 1000).toFixed(2)} s`);
       } catch (e) {

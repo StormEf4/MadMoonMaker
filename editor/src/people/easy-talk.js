@@ -14,6 +14,7 @@ import { store, useProject } from "../store.js";
 import { freshName } from "../refs.js";
 import { sfx } from "../ui/sfx.js";
 import { Art } from "../ui/art.js";
+import { personArt } from "../models/catalog.js";
 import { MessagePreview } from "../text/preview.js";
 import { messageBox } from "../text/layout.js";
 import { BoxWriter } from "../text/writer.js";
@@ -153,8 +154,8 @@ export function TalkSimple({ ptr }) {
       navigate(who.ptrs[0]);
       sfx("open");
     } } : null;
-  const art = own ? (thing.kind === "sign" ? "sign" : "look:" + (thing.look || "man")) :
-    firstSayer && firstSayer.kind === "person" ? "look:" + (firstSayer.look || "man") : "talk:says";
+  const art = own ? (thing.kind === "sign" ? "sign" : personArt(thing)) :
+    firstSayer && firstSayer.kind === "person" ? personArt(firstSayer) : "talk:says";
   return html`<div class="ch ch-talk" data-ptr=${ptr} data-easy="talk">
     <${EzHead} art=${art} name=${`What ${whoWords} ${who.names.length > 1 ? "say" : "says"}`} back=${back}
       say=${`Read it from the top. Click a box to write in it, and + to add what happens next.${who.names.length > 1 ?
@@ -182,7 +183,7 @@ function Chain({ c, ctx, depth }) {
       <li key=${"i" + j}><${Item} it=${it} ctx=${ctx} prev=${items[j - 1]} next=${items[j + 1]} depth=${depth} /></li>`)}
     ${c.end && c.end.length ? html`<li class="ch-join"><${Adder} where=${c.end} ctx=${ctx} last=${true}
       id=${"end:" + (lastIt ? lastIt.i : "s") + ":" + depth + ":" + JSON.stringify(c.end[0] || null)} /></li>` : null}
-    ${c.stop ? null : shopEnd ? null : c.end && c.end.length || !items.length ? html`<li><span class="ch-end">
+    ${c.stop ? null : shopEnd ? null : c.end && c.end.length || !items.length ? html`<li><span class="ch-done">
       <${Art} name="talk:end" size=${16} title="The end" />The conversation ends</span></li>` : null}
   </ol>`;
 }

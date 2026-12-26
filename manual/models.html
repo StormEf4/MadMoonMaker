@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Models in the palette is everything Majora&#x27;s Mask has: its people, creatures, masks, furniture, trees, doors, machines and buildings, hundreds of them, each to put where you like and make your own. If">
+<title>Models: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="mmm-moon" cx="0.36" cy="0.34" r="0.72"><stop offset="0" stop-color="#f8d675"/><stop offset="0.62" stop-color="#f3c34d"/></radialGradient><clipPath id="mmm-tile"><rect x="1" y="1" width="46" height="46" rx="12"/></clipPath></defs><g clip-path="url(#mmm-tile)"><rect x="1" y="1" width="46" height="46" fill="#17402c"/><circle cx="26" cy="18" r="14" fill="#f3c34d" fill-opacity="0.16"/><circle cx="26" cy="18" r="10" fill="url(#mmm-moon)"/><circle cx="29.5" cy="13.5" r="2" fill="#dfa93a"/><circle cx="31.5" cy="20.5" r="1.3" fill="#dfa93a"/><circle cx="9" cy="10" r="1.1" fill="#f5ecd0"/><circle cx="41" cy="9" r="0.8" fill="#f5ecd0"/><circle cx="40.5" cy="26" r="0.9" fill="#c4ccb0"/><path d="M0 38h13v-6h10v-6h12v7h13v15H0z" fill="#0a1d14"/><path d="M0 38h13v-6h10v-6h12v7h13" fill="none" stroke="#f3c34d" stroke-width="1.6" stroke-linejoin="round" stroke-opacity="0.9"/><rect x="2.6" y="2.6" width="42.8" height="42.8" rx="10.4" fill="none" stroke="#e2ae3a" stroke-width="1.5"/></g></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html">Around the maker</a></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="own-things.html">The game&#x27;s own things</a></li><li><a href="models.html" aria-current="page">Models</a><ol><li><a href="#ocarina-of-times-too">Ocarina of Time&#x27;s too</a></li><li><a href="#finding-one">Finding one</a></li><li><a href="#making-it-yours">Making it yours</a></li><li><a href="#someone-to-talk-to">Someone to talk to</a></li><li><a href="#how-many-fit">How many fit</a></li></ol></li><li><a href="enemies.html">Enemies</a></li><li><a href="puzzles.html">Puzzles and connections</a></li><li><a href="doors.html">Doors and the map</a></li><li><a href="people.html">People and talk</a></li><li><a href="cutscenes.html">Cutscenes</a></li><li><a href="boss.html">The boss</a></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html">Testing your dungeon</a></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html">Limits</a></li><li><a href="trouble.html">When something goes wrong</a></li><li><a href="credits.html">Credits</a></li></ol></details></nav><article class="doc">
+<h1>Models</h1>
+<p><strong>Models</strong> in the palette is everything Majora's Mask has: its people, creatures, masks, furniture, trees, doors, machines and buildings, hundreds of them, each to put where you like and make your own. If you have Ocarina of Time too, it's everything in that game as well.</p>
+<p>The pictures come from your own copy of the game, so choose it first (see <a href="index.html#what-you-need">What you need</a>). Until then each shows a drawing of its kind.</p>
+<h2 id="ocarina-of-times-too">Ocarina of Time's too</h2>
+<p>At the top of the models, pick the game: <strong>Majora's Mask</strong> or <strong>Ocarina of Time</strong>. The second needs your own copy of Ocarina of Time (the US version, 1.0), which the maker asks for there, or in the menu: <em>Choose Ocarina of Time too</em>. You only have to choose it once, and it never leaves your computer.</p>
+<p>Saria, Ruto, Malon, the Deku Tree Sprout: they're put, sized, moved and talked to just like the rest, and both games' can stand in one room. A project can hold 48 different ones of Ocarina's.</p>
+<p>Someone you share the dungeon with needs their own copy of Ocarina of Time to see them. The <a href="sharing.html#the-players-page">player's page</a> asks for it. Without it the dungeon still plays from start to end, with a violet crystal wherever one of Ocarina's would stand.</p>
+<h2 id="finding-one">Finding one</h2>
+<ul><li>Click a <strong>kind</strong> (People, Animals, Furniture and props...) to see everything in it, or <strong>search</strong> for a name: <em>cow</em>, <em>lamp</em>, <em>moon</em>.</li><li><strong>Loose pieces too</strong> adds the parts bigger things are made of, such as a wheel or a hat.</li><li>Click a model, then click the floor. It comes at a size that fits a room, and solid if things like it usually are.</li></ul>
+<h2 id="making-it-yours">Making it yours</h2>
+<p>Click a model you've put, and its bubble has the things you'll want most:</p>
+<ul><li><strong>What it is</strong>, with <strong>Change</strong> to swap it for another.</li><li><strong>How big</strong> it is.</li><li><strong>How it moves</strong>: still, spinning, bobbing, circling, floating, sliding, going up and down, rocking, or turning to face Link. Something solid that slides or goes up and down carries him.</li><li><strong>Walking into it</strong>: whether Link goes through it, is kept out, or can stand on top.</li><li><strong>Touching it</strong>: nothing, heals him, hurts him, or gives him Rupees.</li></ul>
+<p><strong>How it looks</strong> opens the rest of its looks: what it's doing (its animations, by name) and how fast, its face and its colours, where the game has more than one. <strong>More it can do</strong> has what happens when it's hit (it can break and leave something behind), how high it hangs, and when it's there.</p>
+<blockquote><p><strong>Tip.</strong> A model only looks like what it is. A model of an enemy won't fight: for that, use <a href="enemies.html">Enemies</a>. A model of a chest won't open: for that, use <a href="things.html">Things</a>. A model of a boulder won't roll: for that, use <a href="own-things.html">the game's own things</a>.</p></blockquote>
+<h2 id="someone-to-talk-to">Someone to talk to</h2>
+<p>Any model can be a person with a name, a conversation, hours and a shop. Put a person from <strong>People</strong>, open their page and choose <strong>Anyone else</strong> beside the eight looks. See <a href="people.html">People and talk</a>.</p>
+<h2 id="how-many-fit">How many fit</h2>
+<p>Each different model takes some of the room's space, the big ones a lot; a second one of the same takes very little. About six to ten different big models fill a room. The room's bar shows it: see <a href="limits.html">Limits</a>.</p>
+<p>An example to look at: <em>A little ranch</em>, in the maker's first screen.</p>
+<nav class="next" aria-label="the next page"><a class="sooner" href="own-things.html"><small>Back</small>The game&#x27;s own things</a><a class="later" href="enemies.html"><small>Next</small>Enemies</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

@@ -52,6 +52,9 @@ const PICTURES = {
   bottle: bottle("#eef6ff"), "potion-red": bottle("#ff5a5a"), "potion-green": bottle("#6fdc7a"),
   "potion-blue": bottle("#4f8fff"), milk: bottle("#ffffff"),
   mask: mask("#ffe68a"),
+  ocarina: svg(`<path d="M5 27c0-7 8-11 18-11 6 0 9-6 14-6 5 0 7 4 6 9-1 11-9 19-22 19C11 38 5 34 5 27z" fill="#6fa8ff"/>
+    <path d="M35 11l4-6" fill="none" stroke-width="4"/><path d="M14 27h.1M21 25h.1M28 23h.1M18 32h.1M25 31h.1" fill="none"
+    stroke-width="4"/>`),
   book: svg(`<path d="M10 6h26v36H10z" fill="#4f8fff"/><path d="M14 6v36M18 14h14" fill="none"/>`),
   hook: svg(`<path d="M8 40l18-18" fill="none" stroke-width="5"/><path d="M26 22 30 8l6 6-6 2 12-2-8 12-2-6z"
     fill="#c9d2df"/>`),
@@ -64,7 +67,7 @@ const PICTURES = {
 };
 for (const [kind, picture] of Object.entries(PICTURES)) registerArt("gi:" + kind, picture);
 
-// A GI_ name's picture: its art's name
+// A GI_ name's picture: its art's name (its kind's drawing, then the item itself, for its own from the ROM)
 const BY_NAME = [
   [/^GI_RUPEE_GREEN$/, "rupee-green"], [/^GI_RUPEE_BLUE$/, "rupee-blue"], [/^GI_RUPEE_(RED|10)$/, "rupee-red"],
   [/^GI_RUPEE_PURPLE$/, "rupee-purple"], [/^GI_RUPEE_SILVER$/, "rupee-silver"], [/^GI_RUPEE/, "rupee-gold"],
@@ -74,13 +77,14 @@ const BY_NAME = [
   [/^GI_DEKU_NUT/, "nuts"], [/^GI_DEKU_STICK/, "stick"], [/^GI_MAGIC_BEANS$/, "beans"], [/^GI_POWDER_KEG$/, "keg"],
   [/^GI_KEY_BOSS$/, "boss-key"], [/^GI_KEY/, "key"], [/^GI_SWORD/, "sword"], [/^GI_SHIELD/, "shield"],
   [/^GI_(BOMB_BAG|WALLET)/, "bag"], [/^GI_POTION_RED/, "potion-red"], [/^GI_POTION_GREEN/, "potion-green"],
-  [/^GI_POTION_BLUE/, "potion-blue"], [/^GI_(MILK|CHATEAU)/, "milk"], [/^GI_BOTTLE/, "bottle"], [/^GI_MASK/, "mask"],
+  [/^GI_POTION_BLUE/, "potion-blue"], [/^GI_(MILK|CHATEAU)/, "milk"], [/^GI_MASK/, "mask"], [/^GI_OCARINA/, "ocarina"],
+  [/^GI_(BOTTLE|SPRING_WATER|HOT_SPRING_WATER|FAIRY|FISH|BUG|POE|BIG_POE|MUSHROOM)$/, "bottle"],
   [/^GI_BOMBERS_NOTEBOOK$/, "book"], [/^GI_HOOKSHOT$/, "hook"], [/^GI_LENS/, "lens"], [/^GI_PICTOGRAPH/, "box"],
   [/^GI_MOONS_TEAR$/, "tear"],
 ];
 export function giArt(name) {
   const hit = BY_NAME.find(([re]) => re.test(String(name || "")));
-  return "gi:" + (hit ? hit[1] : "thing");
+  return `gi:${hit ? hit[1] : "thing"}/${name}`;
 }
 
 // ----------------------------------------------------------------------------------------------- what items do
@@ -112,13 +116,32 @@ export const USE_WORDS = {
   fire: ["Fire", "Fires a flame that lights torches and burns"],
   swing: ["Spin", "Strikes all round Link"],
   mask: ["Mask", "Worn on Link's face, with a power"],
+  throw: ["Throws", "Flies out, strikes, and comes back to Link's hand with what it touched"],
+  smash: ["Smashes", "A heavy blow on the ground: it breaks what a bomb breaks"],
+  guard: ["Shields", "For a while nothing hurts Link"],
+  return: ["Goes back", "Marks the spot Link stands on; used again, takes him back there"],
 };
+Object.assign(USE_ART, {
+  throw: svg(`<path d="M8 12c14-6 26 2 30 26l-8 2C27 24 20 19 10 20z" fill="#e0a868"/><path d="M12 38c-6-4-7-10-4-16M12 38
+    l-7-1M12 38l1-7" fill="none" stroke="#4f8fff" stroke-width="3"/>`),
+  smash: svg(`<path d="M22 6h18v14H22z" fill="#8a97ab"/><path d="M26 20 12 36" fill="none" stroke="#c98a4b"
+    stroke-width="6"/><path d="M24 42h18M28 36l2-5M38 37l4-4" fill="none" stroke="#ffb02e" stroke-width="3"/>`),
+  guard: svg(`<circle cx="24" cy="24" r="19" fill="#cfe6ff" stroke="#4f8fff"/><path d="M24 11l10 4c0 11-4 17-10 21-6-4-10-10
+    -10-21z" fill="#4f8fff"/>`),
+  return: svg(`<path d="M38 26a14 14 0 1 1-5-12" fill="none" stroke="#4fbf5a" stroke-width="4"/><path d="M34 4v11H23"
+    fill="none" stroke="#4fbf5a" stroke-width="4"/><path d="M24 34s-7-7-7-12a7 7 0 0 1 14 0c0 5-7 12-7 12z"
+    fill="#ffc93a"/>`),
+});
 for (const [kind, picture] of Object.entries(USE_ART)) registerArt("use:" + kind, picture);
 
 registerArt("power:run", svg(`<path d="M6 18h12M3 26h12M6 34h12" fill="none" stroke="#4f8fff" stroke-width="3"/>
   <path d="M22 36l6-10 8 3 4-8-7-6-9 2" fill="none" stroke-width="4"/><circle cx="33" cy="9" r="4" fill="#ffd08a"/>`));
 registerArt("power:jump", svg(`<path d="M24 42V22M16 30l8-8 8 8" fill="none" stroke="#4fbf5a" stroke-width="4"/>
   <circle cx="24" cy="10" r="5" fill="#ffd08a"/><path d="M10 44h28" fill="none" stroke="#8a97ab" stroke-width="3"/>`));
+registerArt("power:hover", svg(`<path d="M12 10h12v14l12 4v8H12z" fill="#ffc93a"/><path d="M10 42h28M16 47h16"
+  fill="none" stroke="#4f8fff" stroke-width="3"/>`));
+registerArt("power:glide", svg(`<path d="M6 30C10 12 26 6 42 8c0 16-10 28-28 28" fill="#6fdc7a"/><path d="M8 40
+  34 14" fill="none" stroke-width="3"/>`));
 registerArt("power:safe_fall", svg(`<path d="M8 22a16 16 0 0 1 32 0z" fill="#ff9aa6"/><path d="M8 22l16 14 16-14M24 22v14"
   fill="none" stroke-width="2"/><circle cx="24" cy="40" r="4" fill="#ffd08a"/>`));
 registerArt("item:used-up", svg(`<path d="M10 14h28l-3 28H13z" fill="#c9d2df"/><path d="M6 14h36" fill="none"

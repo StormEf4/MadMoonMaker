@@ -1,6 +1,6 @@
 // The boss's pictures for simple mode (src/ui/art.js): its looks as simple symbols (a flame, a mask and a sword, a
 // frog, a snowflake, a lizard, a cloaked figure, a wolf: never a likeness of the game's own), its attacks as small
-// diagrams of what each does (attack:charge, slam, volley, summon, grab), how hard it is, what its fight refuses, what
+// diagrams of what each does (attack:charge, slam, volley...), how hard it is, what its fight refuses, what
 // it leaves when it's beaten, and the palette's Boss category. Drawn here on a 48 by 48 grid.
 import { registerArt } from "../ui/art.js";
 import { svg } from "../people/art.js";
@@ -70,6 +70,30 @@ export const ATTACK_ART = {
   grab: svg(`<path d="M5 30c4-12 12-16 22-14" fill="none" stroke="#7a5cc8" stroke-width="6"/>
     <path d="M24 9c2-3 6-3 7 0l1 5 2-4c2-2 5-1 5 2l-2 8 3-3c2-1 4 1 3 3l-6 9c-3 4-8 5-12 3l-5-4z" fill="#9a7ce8"/>
     ${LINK(34, 34)}<path d="M28 41h12" fill="none" stroke="#e05555" stroke-width="2.5"/>`),
+  swipe: svg(`<circle cx="15" cy="27" r="9" fill="#7a5cc8"/><path d="M22 8C36 10 40 26 30 40C32 28 30 16 22 8z"
+    fill="#c9d2df" stroke="#e05555" stroke-width="2.5"/>${LINK(42, 30)}`),
+  spin: svg(`<circle cx="24" cy="24" r="8" fill="#7a5cc8"/><path d="M6 24a18 18 0 0 1 31-12M42 24a18 18 0 0 1-31 12"
+    fill="none" stroke="#e05555" stroke-width="3.5"/><path d="M38 5v8h-8M10 43v-8h8" fill="none" stroke="#e05555"
+    stroke-width="3"/>`),
+  beam: svg(`<circle cx="11" cy="16" r="8" fill="#7a5cc8"/><path d="M18 18 46 34l-3 7L15 24z" fill="#ffd84a"
+    stroke="#e05555" stroke-width="2"/><path d="M4 42h40" fill="none" stroke="#8a97ab" stroke-width="2"/>`),
+  breath: svg(`<circle cx="10" cy="22" r="8" fill="#7a5cc8"/><path d="M18 22C26 12 34 10 45 10C42 16 45 19 42 23C45 27
+    42 31 45 36C34 35 26 32 18 24z" fill="#ff8a3d"/><path d="M22 23C29 18 34 18 39 19C36 23 38 26 36 28C31 29 27 27 22 23z"
+    fill="#ffd84a" stroke="none"/>`),
+  rain: svg(`<g fill="#b98a5a"><path d="M8 8l7-3 5 5-3 7-7-1z"/><path d="M27 4l6-1 4 5-3 5-6-1z"/><path d="M34 20l6-2 4
+    5-3 5-6-1z"/></g><path d="M11 20v6M31 16v8M39 31v4" fill="none" stroke="#e05555" stroke-width="2.5"/>
+    ${LINK(22, 34)}<path d="M4 44h40" fill="none" stroke="#8a97ab" stroke-width="2"/>`),
+  burrow: svg(`<path d="M2 28h12M34 28h12" fill="none" stroke="#8a97ab" stroke-width="2.5"/><path d="M12 30C14 40 34 40 36
+    30L40 44H8z" fill="#b98a5a"/><path d="M16 30a8 8 0 0 1 16 0v8H16z" fill="#7a5cc8"/><path d="M24 18V6M19 10l5-5 5 5"
+    fill="none" stroke="#e05555" stroke-width="3"/>`),
+  orbs: svg(`<circle cx="10" cy="24" r="8" fill="#7a5cc8"/><circle cx="29" cy="15" r="6" fill="#ffd84a"/>
+    <path d="M20 13c-3 1-4 3-5 5" fill="none" stroke-width="2"/>${LINK(40, 32)}<path d="M36 24C32 32 24 36 18 34M21 30l-4
+    4 5 3" fill="none" stroke="#e05555" stroke-width="2.5"/>`),
+  vanish: svg(`<circle cx="13" cy="30" r="9" fill="none" stroke-dasharray="3 3" stroke-width="2"/><circle cx="35" cy="18"
+    r="9" fill="#7a5cc8"/><path d="M18 14c2-4 5-6 8-7M22 38c4 0 8-2 10-6" fill="none" stroke="#ffb02e"
+    stroke-width="2.5"/>`),
+  rest: svg(`<circle cx="20" cy="30" r="11" fill="#7a5cc8"/><path d="M14 29l5 2M27 29l-4 2" fill="none"
+    stroke-width="2.5"/><path d="M30 14h7l-7 8h7M39 4h5l-5 6h5" fill="none" stroke="#3fa9f5" stroke-width="2.5"/>`),
 };
 export const ATTACK_WORDS = {
   charge: ["Charge", "Runs at Link across the floor"],
@@ -77,6 +101,15 @@ export const ATTACK_WORDS = {
   volley: ["Volley", "Shoots a few shots at Link"],
   summon: ["Summon", "Calls up enemies round it"],
   grab: ["Grab", "Grabs Link and throws him, unless he wriggles free"],
+  swipe: ["Strike", "Strikes in front of it"],
+  spin: ["Spin", "Spins after Link"],
+  beam: ["Beam", "A beam that turns after Link"],
+  breath: ["Breath", "Breathes fire, ice or worse"],
+  rain: ["Falling rocks", "Rocks fall round Link"],
+  burrow: ["Dig", "Digs under, and comes up beneath Link"],
+  orbs: ["Magic ball", "Balls that follow Link: he can strike them back"],
+  vanish: ["Vanish", "Vanishes, and comes back near Link"],
+  rest: ["Rest", "Rests: a moment to strike it"],
 };
 for (const [kind, picture] of Object.entries(ATTACK_ART)) registerArt("attack:" + kind, picture);
 
@@ -119,3 +152,45 @@ registerArt("music:room", svg(`<path d="M18 36V10l20-4v26" fill="none" stroke-wi
   <ellipse cx="13" cy="36" rx="6" ry="5" fill="#8fd3ff"/><ellipse cx="33" cy="32" rx="6" ry="5" fill="#8fd3ff"/>`));
 registerArt("music:other", svg(`<path d="M18 36V10l20-4v26" fill="none" stroke-width="3.5"/>
   <ellipse cx="13" cy="36" rx="6" ry="5" fill="#b591e8"/><ellipse cx="33" cy="32" rx="6" ry="5" fill="#b591e8"/>`));
+
+// ------------------------------------------------------------------------------------------ the creatures' choices
+registerArt("cat:creatures", svg(`<path d="M8 20 5 7l11 6c5-2 11-2 16 0l11-6-3 13c4 12-3 22-16 22S4 32 8 20z"
+  fill="#6fbf73"/><path d="M14 23l6 3M34 23l-6 3M17 34l3-2 4 3 4-3 3 2" fill="none"/><path d="M30 44 46 28M41 28l5 5"
+  fill="none" stroke="#c9d2df" stroke-width="4"/>`));
+const shield = (body) => svg(`<path d="M24 5 40 10v13c0 10-7 17-16 20C15 40 8 33 8 23V10z" fill="#8fb3d9"/>${body}`);
+registerArt("armour:none", svg(`<path d="M10 40 34 10M30 6l9 9" fill="none" stroke="#c9d2df" stroke-width="5"/>
+  <path d="M8 36l7 7" fill="none" stroke-width="4"/><path d="M36 26l3 5 5 1-4 4 1 6-5-3-5 3 1-6-4-4 5-1z"
+  fill="#ffd84a"/>`));
+registerArt("armour:opening", shield(`<circle cx="24" cy="23" r="10" fill="#ffffff"/><path d="M24 17v6l4 3" fill="none"
+  stroke-width="2.5"/>`));
+registerArt("armour:down", svg(`<ellipse cx="24" cy="36" rx="17" ry="7" fill="#7a5cc8"/><path d="M16 34l5 3M32 34l-5 3"
+  fill="none" stroke-width="2.5"/><g fill="#ffd84a" stroke-width="1.5"><path d="M12 14l2 4 4 1-3 3v4l-3-2-4 2 1-4-3-3
+  4-1z"/><path d="M35 8l2 4 4 1-3 3v4l-3-2-4 2 1-4-3-3 4-1z"/></g>`));
+registerArt("armour:front", shield(`<path d="M24 12v22M15 21h18" fill="none" stroke="#ffd84a" stroke-width="4"/>`));
+const pips = (n) => svg(Array.from({ length: 4 }, (_, i) => `<path d="M${12 + (i % 2) * 24} ${23 + (i > 1 ? 21 : 0)}s-9-6-9-12a5
+  5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12z" fill="${i < n ? "#ff6b7d" : "#d6dae1"}"/>`).join(""));
+["weak", "normal", "tough", "mighty"].forEach((k, i) => registerArt("tough:" + k, pips(i + 1)));
+["small", "normal", "big", "huge"].forEach((k, i) => {
+  const r = [5, 9, 13, 18][i];
+  registerArt("size:" + k, svg(`<path d="M4 44h40" fill="none" stroke="#8a97ab" stroke-width="2"/><circle cx="24"
+    cy="${44 - r}" r="${r}" fill="#6fbf73"/>`));
+});
+registerArt("idle:stand", svg(`<path d="M6 42h36" fill="none" stroke="#8a97ab" stroke-width="2.5"/><circle cx="24" cy="28"
+  r="12" fill="#6fbf73"/><path d="M18 27h4M26 27h4" fill="none"/>`));
+registerArt("idle:wander", svg(`<circle cx="32" cy="16" r="9" fill="#6fbf73"/><path d="M5 40c6-8 10 2 15-5s6-6 9-8"
+  fill="none" stroke="#e05555" stroke-width="3" stroke-dasharray="4 4"/>`));
+registerArt("idle:buried", svg(`<path d="M4 30h40v14H4z" fill="#b98a5a"/><path d="M15 30a9 9 0 0 1 18 0z"
+  fill="#6fbf73"/><path d="M20 27h2M26 27h2" fill="none"/>`));
+registerArt("idle:patrol", svg(`<path d="M8 40H40V24" fill="none" stroke="#e05555" stroke-width="3" stroke-dasharray="4 4"/>
+  <circle cx="8" cy="40" r="4" fill="#ffd34d"/><circle cx="40" cy="40" r="4" fill="#ffd34d"/><circle cx="36" cy="16"
+  r="9" fill="#6fbf73"/><path d="M32 15h2M38 15h2" fill="none"/>`));
+const goes = (path) => svg(`<circle cx="12" cy="24" r="8" fill="#6fbf73"/>${LINK(39, 22)}<path d="${path}" fill="none"
+  stroke="#e05555" stroke-width="3"/>`);
+registerArt("move:chase", goes("M22 24h9M27 19l5 5-5 5"));
+registerArt("move:circle", goes("M16 12C26 2 46 6 46 20M41 17l5 4 3-6M14 36c8 8 24 8 30 0"));
+registerArt("move:keep", goes("M22 24h8M22 17v14M31 17v14"));
+registerArt("move:flee", goes("M31 24h-9M26 19l-5 5 5 5"));
+registerArt("move:stay", goes("M5 36h14M12 33v8"));
+registerArt("move:hops", svg(`<path d="M4 42h40" fill="none" stroke="#8a97ab" stroke-width="2.5"/><path d="M6 38c2-16 12-16
+  14 0 2-20 14-20 16 0" fill="none" stroke="#e05555" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="38" cy="26"
+  r="8" fill="#6fbf73"/>`));

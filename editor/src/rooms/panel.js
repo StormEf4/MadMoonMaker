@@ -168,7 +168,7 @@ function BrushEditor({ ptr, room, letter, onBrush, count }) {
         "climb out onto", -20000, 20000)}` : null}
     ${kind === "exit" ? fieldOf(join(bptr, "exit"), "Leads to") : null}
     ${kind !== "unknown" ? html`
-      <${LookPicker} ptr=${join(bptr, "look")} label="Its floor" value=${p.look} inherit="the room's floor"
+      <${LookPicker} ptr=${join(bptr, "look")} part="floor" label="Its floor" value=${p.look} inherit="the room's floor"
         fallback=${lookParts((room.look || {}).floor, LOOK_DEFAULTS.floor).colour}
         onChange=${(look) => set({ ...p, look })} />
       <${LookPicker} ptr=${join(bptr, "wall")} label="Its sides" value=${p.wall} inherit="the room's walls"
@@ -282,7 +282,7 @@ export function Looks({ ptr, room }) {
     else store.set(join(ptr, "look"), { [part]: v }, label);
   };
   const words = { floor: "Floor", wall: "Walls", ceiling: "Ceiling" };
-  return ["floor", "wall", "ceiling"].map((part) => html`<${LookPicker} key=${part} ptr=${join(ptr, "look", part)}
+  return ["floor", "wall", "ceiling"].map((part) => html`<${LookPicker} key=${part} part=${part} ptr=${join(ptr, "look", part)}
     label=${words[part]} value=${look ? look[part] : undefined} fallback=${LOOK_DEFAULTS[part]}
     inherit=${"the kit's " + (part === "wall" ? "walls" : part)} onChange=${(v) => put(part, v)} />`);
 }

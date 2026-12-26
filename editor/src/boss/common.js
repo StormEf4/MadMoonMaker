@@ -9,6 +9,8 @@ import { viewFor } from "../views.js";
 import { nodeAt, trail } from "../app/outline.js";
 import { NumberInput, SchemaForm } from "../forms/index.js";
 import { Button } from "../ui/index.js";
+import { Art, artSource } from "../ui/art.js";
+import { useLook } from "../look/look.js";
 
 // makerkit's tables for a part's view (parts/boss.py's and parts/items.py's `tables` app calls): null until makerkit
 // has loaded in its worker
@@ -70,13 +72,20 @@ const GLYPHS = {
   fire: "M8 14a4 4 0 0 0 4-4c0-3-2.5-4-2.5-7C7 4 6.5 6 6.5 7.5 5.5 7 5 6 5 5c-1 1.2-1 2.7-1 4.5A4 4 0 0 0 8 14z",
   swing: "M8 2.5A5.5 5.5 0 1 1 2.8 6.3M2.5 2.5v4h4",
   mask: "M2.5 4.5c3-1.5 8-1.5 11 0 0 5-2.5 9-5.5 9s-5.5-4-5.5-9zM5 7.5h2M9 7.5h2M6.5 10.5c1 .6 2 .6 3 0",
+  throw: "M3 4c5-1.5 9 1 10 9l-2.5.5C9.5 8.5 7.5 6.5 3.5 7zM3 10.5 5.5 13M3 13.5h2.5",
+  smash: "M7.5 2h6v4.5h-6zM8.5 6.5 3.5 12M8 14h6M10 11.5l.7-1.7M12.5 12l1.3-1.3",
+  guard: "M8 2l5 2c0 5-2 8-5 10-3-2-5-5-5-10zM8 5v6",
+  return: "M12.7 9.5A5 5 0 1 1 11 4.2M11.2 1.5v3.2H8",
   left: "M10 4 6 8l4 4",
   right: "M6 4l4 4-4 4",
   minus: "M3.5 8h9",
   plus: "M8 3.5v9M3.5 8h9",
 };
 
+// One of them, or where the editor wears a game's look, that game's own picture for it
 export function Glyph({ name, size = 16, cls = "" }) {
+  const { on } = useLook(), art = "glyph:" + name;
+  if (on && artSource(art)) return html`<${Art} name=${art} size=${size} class=${"glyph " + cls} />`;
   return html`<svg class=${"glyph " + cls} width=${size} height=${size} viewBox="0 0 16 16" aria-hidden="true">
     <path d=${GLYPHS[name] || GLYPHS.none} /></svg>`;
 }

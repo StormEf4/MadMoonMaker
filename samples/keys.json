@@ -1,0 +1,239 @@
+{
+  "format": "maker-2",
+  "name": "A dungeon of keys",
+  "about": "A template: the classic dungeon of locked doors. A great hall with a way into each wing: beat the west wing's creatures for the first key, open the east wing and solve its switches for the second, find the boss key in the treasury past them, and face the boss behind the hall's great door. Swap any wing's puzzle for your own",
+  "text": {
+    "keys_title": {"text": "The Keyed Halls"},
+    "boss_title": {"text": "The Warden\nKeeper of the Keys", "box": "title"},
+    "hall_sign": {"text": "West: the arena\nEast: the works\nNorth: the Warden", "box": "sign"}
+  },
+  "flags": ["boss_beaten", "boss_heart"],
+  "cards": {"charge": {"kind": "charge"}, "volley": {"kind": "volley"}, "slam": {"kind": "slam"}},
+  "start": {"scene": "keys", "spawn": 0},
+  "scenes": [
+    {
+      "name": "keys",
+      "title": "keys_title",
+      "kind": "dungeon",
+      "music": "NA_BGM_IKANA_CASTLE",
+      "rooms": [
+        {
+          "name": "foyer",
+          "at": [200, 800],
+          "cell": 100,
+          "height": 260,
+          "cells": ["aaaa",
+           "aaaa",
+           "aaaa",
+           "xaaa"],
+          "legend": {"a": 0, "x": {"exit": "back", "look": {"texture": "planks", "color": [120, 90, 60]}}},
+          "look": {
+            "floor": {"texture": "tiles", "color": [150, 140, 120]},
+            "wall": {"texture": "masonry", "color": [130, 120, 104]},
+            "ceiling": [54, 48, 42]
+          },
+          "put": [
+            {"kind": "pot", "cell": [3, 3], "drop": "heart"},
+            {"kind": "pot", "cell": [3, 2], "drop": "rupee_green", "flag": 1}
+          ]
+        },
+        {
+          "name": "hall",
+          "at": [0, 0],
+          "cell": 100,
+          "height": 340,
+          "cells": ["aaaaaaaa",
+           "aaaaaaaa",
+           "aaaaaaaa",
+           "aaaaaaaa",
+           "aaaaaaaa",
+           "aaaaaaaa",
+           "aaaaaaaa",
+           "aaaaaaaa"],
+          "legend": {"a": 0},
+          "look": {
+            "floor": {"texture": "tiles", "color": [140, 128, 112]},
+            "wall": {"texture": "masonry", "color": [122, 110, 96]},
+            "ceiling": [50, 44, 38]
+          },
+          "pieces": [
+            {"piece": "column", "cell": [2, 2], "height": 330, "radius": 24},
+            {"piece": "column", "cell": [5, 2], "height": 330, "radius": 24},
+            {"piece": "column", "cell": [2, 5], "height": 330, "radius": 24},
+            {"piece": "column", "cell": [5, 5], "height": 330, "radius": 24}
+          ],
+          "put": [
+            {"kind": "sign", "name": "sign", "cell": [4, 6], "yaw": 0, "text": "hall_sign"},
+            {"kind": "pot", "cell": [0, 7], "drop": "heart"},
+            {"kind": "pot", "cell": [7, 7], "drop": "magic_small"}
+          ]
+        },
+        {
+          "name": "arena",
+          "at": [-600, 100],
+          "cell": 100,
+          "height": 280,
+          "cells": ["aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa"],
+          "legend": {"a": 0},
+          "look": {
+            "floor": {"texture": "bone", "color": [140, 130, 114]},
+            "wall": {"texture": "rock", "color": [96, 90, 86]},
+            "ceiling": [40, 36, 34]
+          },
+          "put": [
+            {"kind": "enemy", "cell": [1, 1], "enemy": "chuchu", "variant": "green"},
+            {"kind": "enemy", "cell": [4, 1], "enemy": "chuchu", "variant": "red"},
+            {"kind": "enemy", "cell": [2, 4], "enemy": "keese"},
+            {"kind": "enemy", "cell": [1, 3], "enemy": "deku_baba"},
+            {"kind": "chest", "cell": [0, 2], "yaw": 90, "item": "GI_KEY_SMALL", "flag": 0, "appear": "cleared"}
+          ]
+        },
+        {
+          "name": "works",
+          "at": [800, 100],
+          "cell": 100,
+          "height": 300,
+          "cells": ["aaaaaaH",
+           "aaaaaaH",
+           "aaaaaaH",
+           "aaaaaaH",
+           "aaaaaaH",
+           "aaaaaaH"],
+          "legend": {"a": 0, "H": {"floor": 120, "look": {"texture": "masonry", "color": [150, 134, 104]}}},
+          "look": {
+            "floor": {"texture": "planks", "color": [146, 112, 78]},
+            "wall": {"texture": "masonry", "color": [128, 112, 92]},
+            "ceiling": [52, 46, 40]
+          },
+          "put": [
+            {"kind": "switch", "cell": [1, 4], "flag": 20},
+            {"kind": "switch", "cell": [6, 1], "flag": 21},
+            {"kind": "block", "cell": [4, 1], "size": "small"},
+            {
+              "kind": "event",
+              "cell": [3, 4],
+              "when": {"flags": [{"switch": 20}, {"switch": 21}]},
+              "then": {"set": {"switch": 22}},
+              "chime": true,
+              "look": {"at": [1200, 40, 100], "seconds": 3}
+            },
+            {"kind": "pot", "cell": [0, 0], "drop": "rupee_blue", "flag": 2}
+          ]
+        },
+        {
+          "name": "vault",
+          "at": [900, -500],
+          "cell": 100,
+          "height": 260,
+          "cells": ["aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa"],
+          "legend": {"a": 0},
+          "look": {
+            "floor": {"texture": "glyphs", "color": [150, 128, 96]},
+            "wall": {"texture": "glyphs", "color": [126, 108, 86]},
+            "ceiling": [48, 40, 34]
+          },
+          "put": [
+            {"kind": "chest", "cell": [3, 1], "yaw": 180, "item": "GI_KEY_SMALL", "flag": 1},
+            {"kind": "enemy", "cell": [1, 2], "enemy": "skulltula"},
+            {"kind": "pot", "cell": [0, 0], "drop": "heart"}
+          ]
+        },
+        {
+          "name": "treasury",
+          "at": [1500, -500],
+          "cell": 100,
+          "height": 260,
+          "cells": ["dddd",
+           "aSSa",
+           "aaaa",
+           "aaaa"],
+          "legend": {
+            "a": 0,
+            "d": {"floor": 60, "look": {"texture": "glyphs", "color": [150, 128, 96]}},
+            "S": {"stairs": "n", "from": 0, "to": 60}
+          },
+          "look": {
+            "floor": {"texture": "tiles", "color": [150, 132, 104]},
+            "wall": {"texture": "glyphs", "color": [126, 108, 86]},
+            "ceiling": [48, 40, 34]
+          },
+          "put": [
+            {"kind": "chest", "cell": [2, 0], "yaw": 180, "item": "GI_KEY_BOSS", "flag": 2, "size": "big"},
+            {"kind": "torch", "cell": [0, 0], "lit": "lit"},
+            {"kind": "torch", "cell": [3, 0], "lit": "lit"}
+          ]
+        },
+        {
+          "name": "lair",
+          "at": [100, -800],
+          "cell": 100,
+          "height": 380,
+          "cells": ["aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa"],
+          "legend": {"a": 0},
+          "look": {
+            "floor": {"texture": "strata", "color": [116, 100, 96]},
+            "wall": {"texture": "rock", "color": [100, 84, 80]},
+            "ceiling": [30, 26, 24]
+          },
+          "pieces": [
+            {"piece": "broken_column", "cell": [0, 0], "height": 220, "radius": 24, "seed": 4},
+            {"piece": "broken_column", "cell": [5, 0], "height": 260, "radius": 24, "seed": 9}
+          ],
+          "put": [
+            {
+              "kind": "boss",
+              "cell": [3, 2],
+              "yaw": 0,
+              "look": "garo_master",
+              "health": 8,
+              "title": "boss_title",
+              "music": "NA_BGM_BOSS",
+              "phases": [
+                {"cards": ["charge", "volley", "slam"], "pause": 40},
+                {"from": 0.5, "order": "random", "pause": 30, "cards": ["charge", "volley", "slam"]}
+              ],
+              "reward": {"flag": "boss_beaten", "heart": "boss_heart", "warp": "back"}
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {"kind": "door", "rooms": ["foyer", "hall"], "at": [400, 800]},
+        {"kind": "shutter", "rooms": ["hall", "arena"], "at": [0, 400], "lock": "clear"},
+        {"kind": "door", "rooms": ["hall", "works"], "at": [800, 400], "lock": {"key": 10}},
+        {"kind": "shutter", "rooms": ["vault", "works"], "at": [1200, 100], "lock": {"switch": 22}},
+        {"kind": "door", "rooms": ["vault", "treasury"], "at": [1500, -300], "lock": {"key": 11}},
+        {"kind": "boss", "rooms": ["lair", "hall"], "at": [400, 0], "lock": {"key": 30}}
+      ],
+      "spawns": [{"room": "foyer", "cell": [2, 3], "yaw": 180, "mode": "walk"}]
+    }
+  ],
+  "places": [
+    {
+      "what": "door",
+      "scene": "SCENE_CLOCKTOWER",
+      "room": 0,
+      "pos": [-398, 0, -521],
+      "yaw": 157,
+      "to": {"scene": "keys", "spawn": 0},
+      "way_back": true
+    }
+  ]
+}

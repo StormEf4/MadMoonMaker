@@ -1,0 +1,16 @@
+/* How a project's game begins, and its clock (begins.js): a row of ways, the one chosen lit, and what it means under
+   it. In simple mode's dialogs and advanced mode's Project view alike. Only the theme's variables */
+.bgn { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.bgn-ways { display: flex; gap: 6px; }
+.bgn-ways button { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0;
+  min-height: 44px; padding: 5px 10px; border: 1.5px solid var(--line); border-radius: var(--r-control);
+  background: var(--surface); color: var(--ink-2); font: 600 14.5px/1.2 var(--display); text-align: left; cursor: pointer;
+  transition: border-color var(--dur-quick), color var(--dur-quick), background var(--dur-quick); }
+.bgn-ways button .art { flex: none; }
+.bgn-ways button:hover { border-color: var(--accent); color: var(--ink); }
+.bgn-ways button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.bgn-ways button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bgn .bgn-words { margin: 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
+@media (max-width: 560px) {
+  .bgn-ways button { flex-direction: column; gap: 3px; padding: 6px 4px; font-size: 13px; text-align: center; }
+}

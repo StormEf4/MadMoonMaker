@@ -4,6 +4,7 @@
 // taken ("Link took the Lucky Gem"), a boss beaten, an item used; a scene's own flag by the thing that sets it (a floor
 // switch pressed, a torch lit, a chest opened, a room's enemies beaten). conditions() is the menu of "Only if": what the
 // project has that a conversation can wait on, each in words.
+import { isFoe } from "../boss/fighters.js";
 import { get, join } from "../lib/pointer.js";
 import { uses } from "../refs.js";
 import { giWords, PICKUPS, wordsOf } from "./words.js";
@@ -171,7 +172,7 @@ export function sceneStories(project, si) {
         out.push({ flag: t.then.set, words: `the puzzle in ${where} is solved` });
       }
     });
-    if (arr(r && r.put).some((t) => t && t.kind === "enemy")) {
+    if (arr(r && r.put).some(isFoe)) {
       out.push({ flag: { cleared: ri }, words: `the enemies in ${where} are beaten` });
     }
   });

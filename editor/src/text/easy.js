@@ -12,6 +12,7 @@ import { usesOf } from "../refs.js";
 import { registerView } from "../views.js";
 import { sfx } from "../ui/sfx.js";
 import { Art } from "../ui/art.js";
+import { lookArt } from "../boss/body.js";
 import { MessagePreview } from "./preview.js";
 import { messageBox, titleNames } from "./layout.js";
 import { BoxWriter } from "./writer.js";
@@ -51,7 +52,7 @@ export function shownBy(project, name) {
       out.push({ who: "Signs", head: "A sign's words", art: "sign", words: `A sign in ${roomWords(project, roomOf(thing))} shows this`,
                  go: go(roomOf(thing), thing), back: "Back to " + roomWords(project, roomOf(thing)) });
     } else if (t.kind === "boss") {
-      out.push({ who: "The boss", head: "The boss's title", art: `boss:${t.look || "flame"}`, words: "The boss's title, as its fight begins",
+      out.push({ who: "The boss", head: "The boss's title", art: lookArt(t.look), words: "The boss's title, as its fight begins",
                  go: go(thing), back: "Back to the boss" });
     } else if (t.kind === "person" && /\/shop\//.test(u.ptr)) {
       out.push({ who: pretty(t.name) || "Someone", head: `${pretty(t.name) || "The shopkeeper"}'s words`, art: artOf(t), words: `${pretty(t.name) || "The shopkeeper"} asks ` +
@@ -72,7 +73,7 @@ export function shownBy(project, name) {
   }
   return out;
 }
-const artOf = (t) => (t.kind === "sign" ? "sign" : t.kind === "boss" ? `boss:${t.look || "flame"}` :
+const artOf = (t) => (t.kind === "sign" ? "sign" : t.kind === "boss" ? lookArt(t.look) :
   `look:${t.look || "man"}`);
 
 export function WordsView({ ptr }) {

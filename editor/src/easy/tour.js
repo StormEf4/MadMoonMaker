@@ -20,10 +20,11 @@
 // part's bubble ([data-bubble], its [data-item] and [data-act]), the simple map's doors ([data-door]) and the chosen
 // door's lock ([data-chosen="door"] [data-pick]); and the frame's own (#es-add-room, #ez-map, #ez-build-btn, the
 // strip's .es-tile[data-room]).
+import { isFoe } from "../boss/fighters.js";
 import { html, useEffect, useLayoutEffect, useReducer, useRef, useState } from "../lib/html.js";
 import { currentRoute, navigate, useRouteState } from "../nav.js";
 import { store, useProject } from "../store.js";
-import { files, markClean, newProject, restore, snapshot } from "../app/files.js";
+import { files, markClean, newProject, snapshot } from "../app/files.js";
 import { blankProject } from "../app/outline.js";
 import { rom, useRom } from "../app/rom.js";
 import { gridOf, heightIn } from "../rooms/model.js";
@@ -32,7 +33,7 @@ import { sfx } from "../ui/sfx.js";
 import { dismissToast, toast } from "../ui/index.js";
 import { easy, roomOf, sceneOf, useEasy } from "./state.js";
 import { roomName } from "./words.js";
-import { projectWords } from "./welcome.js";
+import { replacedToast } from "./welcome.js";
 
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -163,6 +164,10 @@ function rectsOf(spots, c) {
       const els = s.all ? [...document.querySelectorAll(s.sel)] : [q(s.sel)];
       rs = els.filter(Boolean).map((el) => {
         const r = el.getBoundingClientRect();
+        // (of tiles longer than the palette, the part of them that shows)
+        const box = el.closest(".rc-parts"), b = box && box.getBoundingClientRect();
+        const y0 = b ? Math.max(r.top, b.top) : r.top, y1 = b ? Math.min(r.bottom, b.bottom) : r.bottom;
+        if (y1 > y0) return { x: r.left, y: y0, w: r.width, h: y1 - y0 };
         return r.width || r.height ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
       });
     }
@@ -305,21 +310,21 @@ export const STEPS = [
       if (!String(held() || "").startsWith("enemy:")) return { words: "Choose an enemy", spots: [{ sel: ".rc-tiles" }] };
       return { words: "Click the floor where it waits", spots: [{ room: true }] };
     },
-    done: (c) => c.rooms.some((r, i) => i > 0 && arr(r && r.put).some((t) => t && t.kind === "enemy")),
+    done: (c) => c.rooms.some((r, i) => i > 0 && arr(r && r.put).some(isFoe)),
     did: () => "An enemy guards your new room.",
   },
   {
     id: "build", title: "Build your game", art: "help:build",
-    say: "Press Build: MadMoonMaker puts your dungeon into a game file you can play and share.",
+    say: "Press Build: MadMoonMaker puts your dungeon into the game, to play and to share.",
     now: () => {
       if (easy.dialog === "build" || easy.dialog === "rom") {
-        return { words: rom.state === "ok" ? "Making your game file..." :
+        return { words: rom.state === "ok" ? "Making your game..." :
           "Build needs your copy of the game once: choose it here", spots: [], docked: true };
       }
       return { words: "Press Build, at the top right", spots: [{ sel: "#ez-build-btn" }] };
     },
     done: (c) => rom.builds.length > (c.base.builds || 0) && !!rom.last && !!rom.last.ok,
-    did: () => "Your game file is ready.",
+    did: () => "Your game is ready.",
   },
 ];
 
@@ -344,7 +349,7 @@ export const SHOW = {
     { words: "Each new room comes with a door: press + Room", spots: [{ sel: "#es-add-room", last: true }] } :
     c.onMap ? { words: "Click a door, then choose Small key", spots: [{ sel: "[data-door]", all: true, last: true }] } :
     { words: "Press Map: the doors are there", spots: [{ sel: "#ez-map", last: true }] }),
-  build: () => ({ words: "Press Build to make your game file", spots: [{ sel: "#ez-build-btn", last: true }] }),
+  build: () => ({ words: "Press Build to make your game", spots: [{ sel: "#ez-build-btn", last: true }] }),
 };
 
 // ------------------------------------------------------------------------------------------------- moving through it
@@ -396,21 +401,16 @@ export async function startTour() {
   tour.on = true;
   dismissToast(stoppedToast);
   goStep(0);
-  // (as New's: the project put away comes back from the toast's Undo, and the tour, made for a blank dungeon, stops)
+  // (as New's: the toast's button brings back the project put away, and the tour, made for a blank dungeon, stops)
   if (worth) {
-    const before = projectWords(snap.project, snap.name);
-    toast(`Started the tour with a blank dungeon. Undo to go back to ${before}.`, { ms: 9000, action: { label: "Undo",
-      fn: () => {
-        stopTour({ say: false });
-        try {
-          localStorage.removeItem(KEY);  // (not taken after all: offered afresh)
-        } catch (e) {
-          // (nothing kept)
-        }
-        restore(snap);
-        sfx("undo");
-        toast(`Back to ${before}.`);
-      } } });
+    replacedToast(snap, "Started the tour with a blank dungeon", () => {
+      stopTour({ say: false });
+      try {
+        localStorage.removeItem(KEY);  // (not taken after all: offered afresh)
+      } catch (e) {
+        // (nothing kept)
+      }
+    });
   }
 }
 
@@ -644,10 +644,10 @@ export function TourLayer() {
   if (t.phase === "end") {
     const c = context();
     const built = !!rom.last && rom.last.ok && rom.builds.length > 0;
-    const enemies = c.rooms.some((r) => arr(r && r.put).some((x) => x && x.kind === "enemy"));
+    const enemies = c.rooms.some((r) => arr(r && r.put).some(isFoe));
     const made = [c.rooms.length === 1 ? "a room" : c.rooms.length === 2 ? "two rooms" : `${c.rooms.length} rooms`,
                   keyDoors(c).length ? "a door locked by a key" : null, keyChests(c).length ? "the key in a chest" : null,
-                  enemies ? "an enemy" : null, built ? "your game file" : null].filter(Boolean);
+                  enemies ? "an enemy" : null, built ? "your own game" : null].filter(Boolean);
     const list = made.length > 1 ? made.slice(0, -1).join(", ") + " and " + made[made.length - 1] : made[0];
     return html`<section class="et-card end" ref=${card} role="dialog" aria-label="The tour is done" data-tour-card="end"
       style="visibility:hidden">
@@ -655,9 +655,9 @@ export function TourLayer() {
         <div class="et-titles"><${Dots} at=${STEPS.length} /><h2>You made your first dungeon!</h2></div>
         <button type="button" class="et-x" aria-label="Close the tour" onClick=${() => stopTour()}><${Art}
           name="ui:close" size=${18} /></button></header>
-      <p class="et-say">${list[0].toUpperCase() + list.slice(1)}. ${built ? "Save your game file from Build's " +
-        "window, and share it with anyone who has the game." : "Press Build when you're ready: it makes the game " +
-        "file to share."}</p>
+      <p class="et-say">${list[0].toUpperCase() + list.slice(1)}. ${built ? "Save it from Build's window: as a ROM " +
+        "to play in an emulator, or as a file to share with anyone who has the game." : "Press Build when you're " +
+        "ready: it makes your game, to play and to share."}</p>
       <p class="et-say quiet">Make it your own now: Help has every how-to.</p>
       <div class="et-foot"><span class="et-fill" /><button type="button" class="ez-btn ez-primary et-next"
         data-tour="done" onClick=${() => stopTour()}>Done</button></div>

@@ -10,9 +10,12 @@ module.exports = async ({ page, editor, waitFor }) => {
     return c.result && c.project === window.editor.store.project && !c.running && !c.waiting;
   }, "the check of " + what, 120000);
   const p = () => editor(() => window.editor.store.project);
+  // (it may be the project that's open already: opened again, it's another object)
+  await editor(() => { window.textTestWas = window.editor.store.project; });
   await page.click("#new-menu");
   await page.click('[data-item="people.json"]');
-  await waitFor(() => window.editor.store.name === "people.json", "opening people.json", 10000);
+  await waitFor(() => window.editor.store.name === "people.json" && window.editor.store.project !== window.textTestWas,
+    "opening people.json", 10000);
   await checked("people.json");
 
   // The list: a row for every message, and what uses it

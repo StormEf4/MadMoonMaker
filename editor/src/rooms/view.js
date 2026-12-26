@@ -4,6 +4,7 @@
 // inspector shows them), dragged to another cell and deleted; the side panel has the brushes, the room's size and
 // heights, its looks and what's in it. Every edit is one step of the undo, through the store.
 import { html, useEffect, useLayoutEffect, useMemo, useRef, useState } from "../lib/html.js";
+import { useOot, useRom } from "../app/rom.js";
 import { get, join, under } from "../lib/pointer.js";
 import { SchemaForm, schemaAt, Field } from "../forms/index.js";
 import { kit } from "../kit.js";
@@ -20,8 +21,8 @@ import { useMode } from "../mode.js";
 import { RIcon } from "./icons.js";
 import { BoxRoomFields, BrushList, Fold, GridRoomFields, Looks, Spawns } from "./panel.js";
 import { PIECE_KINDS, PIECE_NOTES, PIECE_WORDS, SOLID, THING_ORDER, THING_WORDS, brushWords, cellMiddle,
-         cellOfMessage, cellSentence, gridOf, heightIn, isCell, newThing, resized, spawnHere, thingWords, words }
-  from "./model.js";
+         cellOfMessage, cellSentence, gridOf, isCell, newThing, resized, spawnHere, thingWords, words } from "./model.js";
+import { carried, turnedTo } from "./movers.js";
 
 // What the maker chose last, kept from room to room
 const prefs = { tool: "paint", layout: "both", scope: "room", side: true };
@@ -64,15 +65,17 @@ function append(listPtr, value, label) {
 
 // makerkit's preview of the scene (or the room alone), asked for again once the maker pauses; an answer for a scene
 // that has changed since it was asked for is dropped
-export function usePreview(si, ri, scope, on) {
+export function usePreview(si, ri, scope, on, wait = 450) {  // (wait: ms after a change, for typing to stop)
   const scene = useProject((p) => get(p, `/scenes/${si}`));
+  // (what's of either game's in it is drawn once the maker's ROM of that game is here)
+  const roms = [useRom(), useOot()].map((r) => r.state === "ok").join();
   const [state, setState] = useState({ answer: null, count: 0, busy: false, error: null });
   const seq = useRef(0);
   const first = useRef(true);
   useEffect(() => {
     if (!on) return undefined;
     const my = ++seq.current;
-    const delay = first.current ? 0 : 450;
+    const delay = first.current ? 0 : wait;
     first.current = false;
     const t = setTimeout(async () => {
       try {
@@ -90,7 +93,7 @@ export function usePreview(si, ri, scope, on) {
       }
     }, delay);
     return () => clearTimeout(t);
-  }, [scene, si, ri, scope, on]);
+  }, [scene, si, ri, scope, on, roms]);
   return state;
 }
 
@@ -190,17 +193,10 @@ function Editor({ ptr, si, ri }) {
     setMarked(null);
   };
   A.cells = (cells, label) => store.set(join(ptr, "cells"), cells, label);
-  A.floorY = (cell) => (cell ? heightIn(gridOf(A.room).cells, A.room.legend || {}, cell[0], cell[1]) : null);
   A.move = (p, m) => {
     const v = store.get(p);
     if (!v || typeof v !== "object") return;
-    let next = null;
-    if (m.cell && Array.isArray(v.cell)) next = { ...v, cell: m.cell };
-    else if (Array.isArray(v.pos)) {
-      const a = A.floorY(m.from), b = A.floorY(m.cell);
-      next = { ...v, pos: [v.pos[0] + m.dx, v.pos[1] + (a !== null && b !== null ? b - a : 0), v.pos[2] + m.dz] };
-    } else if (Array.isArray(v.at)) next = { ...v, at: [v.at[0] + m.dx, v.at[1] + m.dz] };
-    else if (m.cell) next = { ...v, cell: m.cell };
+    const next = carried(A.room, v, m);
     if (next) store.set(p, next, "move " + (v.piece ? words(v.piece) : v.kind ? words(v.kind) : "a spawn"));
   };
   A.place = ({ cell, x, z, shift }) => {
@@ -245,7 +241,7 @@ function Editor({ ptr, si, ri }) {
     const p = currentSelection();
     if (!A.deletable(p)) return false;
     const v = store.get(p);
-    store.set(join(p, "yaw"), (((typeof v.yaw === "number" ? v.yaw : 0) + deg) % 360 + 360) % 360, "turn it");
+    store.set(p, turnedTo(A.room, v, deg), "turn it");
     return true;
   };
   A.nudge = (dc, dr) => {

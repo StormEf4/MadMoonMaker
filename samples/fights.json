@@ -1,0 +1,39 @@
+{
+ "format": "maker-2",
+ "name": "The proving ring",
+ "about": "Two fights as the game has them: a Wizrobe on his stands, who bars the hall till he's beaten, and past him Odolwa in a ring of his own, his heart container and his way out won. Link begins with what he needs",
+ "playtest": "maker_fights",
+ "begin": "dungeon",
+ "link": {"hearts": 6, "magic": 1, "rupees": 50, "sword": "gilded", "shield": "mirror", "has": ["fire_arrow", "bow", "bombs", "deku_mask", "ocarina"], "arrows": 40, "bombs": 20, "songs": ["sonata"], "bottles": ["fairy"], "buttons": ["fire_arrow", null, "bombs"]},
+ "text": {"hall_title": {"text": "The Proving Ring"}},
+ "flags": ["wizard_beaten", "odolwa_beaten", "odolwa_heart"],
+ "start": {"scene": "hall", "spawn": 0},
+ "scenes": [
+  {"name": "hall", "title": "hall_title", "kind": "dungeon", "music": "NA_BGM_WOODFALL_TEMPLE",
+   "rooms": [
+    {"name": "porch", "at": [300, 1400], "cell": 100, "height": 300, "cells": ["aaaaaa", "aaaaaa", "aaaaaa", "aaaaaa", "aaaaaa"], "legend": {"a": 0},
+     "put": [{"kind": "pot", "cell": [0, 0], "drop": "heart"}, {"kind": "pot", "cell": [5, 0], "drop": "arrows_10"}]},
+    {"name": "court", "at": [0, 0], "cell": 100, "height": 400,
+     "cells": ["aaaaaaaaaaaa", "aaaaaaaaaaaa", "aaaaaaaaaaaa", "aaaaaaaaaaaa", "aaaaaaaaaaaa", "aaaaaaaaaaaa", "aaaaaaaaaaaa",
+               "aaaaaaaaaaaa", "aaaaaaaaaaaa", "aaaaaaaaaaaa", "aaaaaaaaaaaa", "aaaaaaaaaaaa", "aaaaaaaaaaaa", "aaaaaaaaaaaa"],
+     "legend": {"a": 0},
+     "put": [
+      {"kind": "boss", "fight": "wizrobe", "variant": "fire_quiet", "cell": [6, 3], "stands": [[2, 3], [9, 3], [2, 10], [9, 10], [6, 6]], "reward": {"flag": "wizard_beaten"}},
+      {"kind": "chest", "cell": [6, 7], "item": "GI_RUPEE_BLUE", "flag": 1, "appear": "cleared"}]},
+    {"name": "stair", "at": [300, -600], "cell": 100, "height": 300, "cells": ["aaxxaa", "aaaaaa", "aaaaaa", "aaaaaa", "aaaaaa", "aaaaaa"],
+     "legend": {"a": 0, "x": {"floor": 0, "exit": {"scene": "ring", "spawn": 0}}}}],
+   "doors": [
+    {"kind": "shutter", "rooms": ["porch", "court"], "at": [600, 1400], "lock": "clear"},
+    {"kind": "shutter", "rooms": ["court", "stair"], "at": [600, 0], "lock": "clear"}],
+   "spawns": [{"room": "porch", "cell": [2, 3], "yaw": 180, "mode": "stand"}, {"room": "stair", "cell": [1, 4], "yaw": 180, "mode": "stand"}]},
+  {"name": "ring", "kind": "dungeon",
+   "rooms": [
+    {"name": "ring", "at": [0, 0], "cell": 100, "height": 900,
+     "cells": ["....aaaaaaaa....", "..aaaaaaaaaaaa..", ".aaaaaaaaaaaaaa.", ".aaaaaaaaaaaaaa.", "aaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaa",
+               "aaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaa", ".aaaaaaaaaaaaaa.", ".aaaaaaaaaaaaaa.",
+               "..aaaaaaaaaaaa..", "....aaaaaaaa...."],
+     "legend": {"a": 0},
+     "put": [{"kind": "boss", "fight": "odolwa", "pos": [800, 0, 800], "reward": {"flag": "odolwa_beaten", "heart": "odolwa_heart", "warp": {"scene": "hall", "spawn": 1}}}]}],
+   "doors": [],
+   "spawns": [{"room": "ring", "pos": [800, 0, 1480], "yaw": 180, "mode": "stand"}]}]
+}

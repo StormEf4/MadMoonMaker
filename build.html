@@ -73,6 +73,9 @@
     <p>Majora's Mask, US 1.0 (.z64, .v64 or .n64).</p>
     <input type="file" id="rom" accept=".z64,.v64,.n64,.rom,.bin" disabled>
     <p class="say" id="rom-say">Loading Python...</p>
+    <p>Ocarina of Time, US 1.0, only for a project with models of that game.</p>
+    <input type="file" id="oot" accept=".z64,.v64,.n64,.rom,.bin" disabled>
+    <p class="say" id="oot-say"></p>
   </section>
 
   <section class="panel" id="step-project">
@@ -115,11 +118,11 @@ import json
 import sys
 
 sys.path.insert(0, "/home/pyodide/maker")
-from makerkit import api  # noqa: E402
+from makerkit import api, oot  # noqa: E402
 from makerkit import rom as romkit  # noqa: E402
 from makerkit.base import MakerError  # noqa: E402
 
-S = {"plain": None, "bps": None, "manifest": None}
+S = {"plain": None, "bps": None, "manifest": None, "oot": None}
 
 
 def _bytes(buf):
@@ -141,6 +144,15 @@ def page_rom(buf):
     return {"ok": True, "size": len(S["plain"])}
 
 
+def page_oot(buf):
+    S["oot"] = None
+    try:
+        S["oot"] = oot.plain_rom(_bytes(buf))
+    except MakerError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "size": len(S["oot"])}
+
+
 def _project(text):
     try:
         return json.loads(str(text)), None
@@ -152,7 +164,7 @@ def page_check(text):
     project, error = _project(text)
     if error:
         return {"ok": False, "error": error, "warnings": []}
-    return api.check(project, S["manifest"])
+    return api.check(project, S["manifest"], oot=S["oot"])
 
 
 def page_build(text):
@@ -161,7 +173,7 @@ def page_build(text):
         return {"ok": False, "error": error, "warnings": []}
     if S["plain"] is None:
         return {"ok": False, "error": "choose your ROM first", "warnings": []}
-    return api.build(S["plain"], S["bps"], project, S["manifest"])
+    return api.build(S["plain"], S["bps"], project, S["manifest"], oot=S["oot"])
 </script>
 <script>
 "use strict";
@@ -242,7 +254,7 @@ async function start() {
     say("rom-say", "The page couldn't load (" + e + ").", "bad");
     return;
   }
-  for (const id of ["rom", "project", "sample"]) $(id).disabled = false;
+  for (const id of ["rom", "oot", "project", "sample"]) $(id).disabled = false;
   say("rom-say", "Choose your ROM.");
   page.ready = true;
 }
@@ -258,6 +270,18 @@ async function chooseRom(file) {
   if (res.ok) say("rom-say", file.name + ": Majora's Mask US 1.0.", "ok");
   else say("rom-say", file.name + ": " + res.error, "bad");
   refresh();
+}
+
+// Ocarina of Time's ROM; the project that's chosen is checked again with it
+async function chooseOot(file) {
+  if (!file) return;
+  say("oot-say", "Reading " + file.name + "...");
+  await pause();
+  const res = call("page_oot", new Uint8Array(await file.arrayBuffer()));
+  page.oot = res;
+  if (res.ok) say("oot-say", file.name + ": Ocarina of Time US 1.0.", "ok");
+  else say("oot-say", file.name + ": " + res.error, "bad");
+  if (page.last) checkProject(page.last.text, page.last.name);
 }
 
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
@@ -307,6 +331,7 @@ function showMeter(measures, diagnostics) {
 }
 
 function checkProject(text, name) {
+  page.last = { text, name };
   project = { text, name: name.replace(/\.json$/i, "") };
   const t = performance.now();
   let res;
@@ -405,6 +430,7 @@ async function build() {
 }
 
 $("rom").addEventListener("change", (e) => chooseRom(e.target.files[0]));
+$("oot").addEventListener("change", (e) => chooseOot(e.target.files[0]));
 $("project").addEventListener("change", (e) => chooseProject(e.target.files[0]));
 $("sample").addEventListener("change", (e) => chooseSample(e.target.value));
 $("build").addEventListener("click", build);

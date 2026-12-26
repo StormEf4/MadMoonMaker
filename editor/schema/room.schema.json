@@ -358,8 +358,26 @@
       "glyphs",
       "tiles",
       "planks",
-      "grass"
+      "grass",
+      "bricks",
+      "cobbles",
+      "hexes",
+      "mosaic",
+      "knots",
+      "plates",
+      "scales",
+      "crystal",
+      "bark",
+      "ivy",
+      "weave",
+      "sand",
+      "snow"
      ]
+    },
+    {
+     "type": "string",
+     "description": "One of the games' own floors, walls and ceilings (mm:woodfall_temple/floor_1, oot:forest_temple/wall_3: makerkit/mm_textures.json and oot_textures.json; for Ocarina's, whoever plays it needs their own ROM of it)",
+     "pattern": "^(mm|oot):[a-z_]+/[a-z]+_[0-9]+$"
     },
     {
      "type": "object",
@@ -367,27 +385,50 @@
      "properties": {
       "texture": {
        "description": "The texture",
-       "enum": [
-        "rock",
-        "strata",
-        "roots",
-        "sinew",
-        "bone",
-        "mire",
-        "masonry",
-        "glyphs",
-        "tiles",
-        "planks",
-        "grass"
+       "anyOf": [
+        {
+         "description": "One of the kit's",
+         "enum": [
+          "rock",
+          "strata",
+          "roots",
+          "sinew",
+          "bone",
+          "mire",
+          "masonry",
+          "glyphs",
+          "tiles",
+          "planks",
+          "grass",
+          "bricks",
+          "cobbles",
+          "hexes",
+          "mosaic",
+          "knots",
+          "plates",
+          "scales",
+          "crystal",
+          "bark",
+          "ivy",
+          "weave",
+          "sand",
+          "snow"
+         ]
+        },
+        {
+         "type": "string",
+         "description": "One of the games' own floors, walls and ceilings (mm:woodfall_temple/floor_1, oot:forest_temple/wall_3: makerkit/mm_textures.json and oot_textures.json; for Ocarina's, whoever plays it needs their own ROM of it)",
+         "pattern": "^(mm|oot):[a-z_]+/[a-z]+_[0-9]+$"
+        }
        ]
       },
       "color": {
        "$ref": "common.schema.json#/$defs/color",
-       "description": "The colour it comes out on average"
+       "description": "The colour it comes out on average (one of the games': a tint over its own colours, white for none)"
       },
       "size": {
        "type": "integer",
-       "description": "How many units across one texture",
+       "description": "How many units across one texture (one of the games': its own unless it's said)",
        "minimum": 32,
        "maximum": 1024,
        "default": 192
@@ -424,7 +465,21 @@
       "arch",
       "stairs",
       "spire",
-      "hut"
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
      ]
     }
    },
@@ -548,6 +603,216 @@
      "then": {
       "$ref": "#/$defs/hut"
      }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "obelisk"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/obelisk"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "pedestal"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/pedestal"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "statue"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/statue"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "fountain"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/fountain"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "well"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/well"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "pavilion"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/pavilion"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "crystals"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/crystals"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "boulder"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/boulder"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "tree"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/tree"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "mushroom"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/mushroom"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "fence"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/fence"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "lamp"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/lamp"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "table"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/table"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "piece": {
+        "const": "bookcase"
+       }
+      },
+      "required": [
+       "piece"
+      ]
+     },
+     "then": {
+      "$ref": "#/$defs/bookcase"
+     }
     }
    ]
   },
@@ -565,7 +830,21 @@
       "arch",
       "stairs",
       "spire",
-      "hut"
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
      ]
     },
     "cell": {
@@ -593,7 +872,7 @@
     },
     "look": {
      "$ref": "#/$defs/look",
-     "description": "Its look (the room's walls' by default)"
+     "description": "Its look (its kind's own, or the room's walls', by default)"
     },
     "seed": {
      "type": "integer",
@@ -647,7 +926,21 @@
       "arch",
       "stairs",
       "spire",
-      "hut"
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
      ]
     },
     "cell": {
@@ -675,7 +968,7 @@
     },
     "look": {
      "$ref": "#/$defs/look",
-     "description": "Its look (the room's walls' by default)"
+     "description": "Its look (its kind's own, or the room's walls', by default)"
     },
     "seed": {
      "type": "integer",
@@ -729,7 +1022,21 @@
       "arch",
       "stairs",
       "spire",
-      "hut"
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
      ]
     },
     "cell": {
@@ -757,7 +1064,7 @@
     },
     "look": {
      "$ref": "#/$defs/look",
-     "description": "Its look (the room's walls' by default)"
+     "description": "Its look (its kind's own, or the room's walls', by default)"
     },
     "seed": {
      "type": "integer",
@@ -811,7 +1118,21 @@
       "arch",
       "stairs",
       "spire",
-      "hut"
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
      ]
     },
     "cell": {
@@ -839,7 +1160,7 @@
     },
     "look": {
      "$ref": "#/$defs/look",
-     "description": "Its look (the room's walls' by default)"
+     "description": "Its look (its kind's own, or the room's walls', by default)"
     },
     "seed": {
      "type": "integer",
@@ -900,7 +1221,21 @@
       "arch",
       "stairs",
       "spire",
-      "hut"
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
      ]
     },
     "cell": {
@@ -928,7 +1263,7 @@
     },
     "look": {
      "$ref": "#/$defs/look",
-     "description": "Its look (the room's walls' by default)"
+     "description": "Its look (its kind's own, or the room's walls', by default)"
     },
     "seed": {
      "type": "integer",
@@ -982,7 +1317,21 @@
       "arch",
       "stairs",
       "spire",
-      "hut"
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
      ]
     },
     "cell": {
@@ -1010,7 +1359,7 @@
     },
     "look": {
      "$ref": "#/$defs/look",
-     "description": "Its look (the room's walls' by default)"
+     "description": "Its look (its kind's own, or the room's walls', by default)"
     },
     "seed": {
      "type": "integer",
@@ -1064,7 +1413,21 @@
       "arch",
       "stairs",
       "spire",
-      "hut"
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
      ]
     },
     "cell": {
@@ -1092,7 +1455,7 @@
     },
     "look": {
      "$ref": "#/$defs/look",
-     "description": "Its look (the room's walls' by default)"
+     "description": "Its look (its kind's own, or the room's walls', by default)"
     },
     "seed": {
      "type": "integer",
@@ -1132,7 +1495,21 @@
       "arch",
       "stairs",
       "spire",
-      "hut"
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
      ]
     },
     "cell": {
@@ -1160,7 +1537,7 @@
     },
     "look": {
      "$ref": "#/$defs/look",
-     "description": "Its look (the room's walls' by default)"
+     "description": "Its look (its kind's own, or the room's walls', by default)"
     },
     "seed": {
      "type": "integer",
@@ -1193,6 +1570,1409 @@
      "minimum": 0,
      "maximum": 120,
      "default": 0
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "obelisk": {
+   "type": "object",
+   "description": "A tapering stone needle: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "glyphs",
+      "color": [
+       176,
+       160,
+       128
+      ],
+      "size": 64
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "wide": {
+     "type": "number",
+     "description": "Its wide (30 to 200)",
+     "minimum": 30,
+     "maximum": 200,
+     "default": 56
+    },
+    "height": {
+     "type": "number",
+     "description": "Its height (80 to 1200)",
+     "minimum": 80,
+     "maximum": 1200,
+     "default": 300
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "pedestal": {
+   "type": "object",
+   "description": "A carved stand of stone: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "knots",
+      "color": [
+       160,
+       150,
+       128
+      ],
+      "size": 64
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "wide": {
+     "type": "number",
+     "description": "Its wide (40 to 300)",
+     "minimum": 40,
+     "maximum": 300,
+     "default": 70
+    },
+    "tall": {
+     "type": "number",
+     "description": "Its tall (16 to 300)",
+     "minimum": 16,
+     "maximum": 300,
+     "default": 60
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "statue": {
+   "type": "object",
+   "description": "A hooded watcher of stone, leaning on a sword: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "rock",
+      "color": [
+       150,
+       142,
+       128
+      ],
+      "size": 96
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "second": {
+     "$ref": "#/$defs/look",
+     "description": "The look of its sword (one of its kind's own by default)",
+     "default": [
+      196,
+      160,
+      84
+     ]
+    },
+    "height": {
+     "type": "number",
+     "description": "Its height (80 to 900)",
+     "minimum": 80,
+     "maximum": 900,
+     "default": 220
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "fountain": {
+   "type": "object",
+   "description": "A fountain, water in its basin: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "masonry",
+      "color": [
+       150,
+       142,
+       128
+      ]
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "second": {
+     "$ref": "#/$defs/look",
+     "description": "The look of its water (one of its kind's own by default)",
+     "default": {
+      "texture": "crystal",
+      "color": [
+       96,
+       168,
+       206
+      ],
+      "size": 64
+     }
+    },
+    "radius": {
+     "type": "number",
+     "description": "Its radius (60 to 300)",
+     "minimum": 60,
+     "maximum": 300,
+     "default": 110
+    },
+    "tall": {
+     "type": "number",
+     "description": "Its tall (40 to 400)",
+     "minimum": 40,
+     "maximum": 400,
+     "default": 110
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "well": {
+   "type": "object",
+   "description": "A round well under a small roof (roof 0: none): a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "cobbles",
+      "color": [
+       146,
+       140,
+       128
+      ],
+      "size": 64
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "second": {
+     "$ref": "#/$defs/look",
+     "description": "The look of its roof (one of its kind's own by default)",
+     "default": {
+      "texture": "planks",
+      "color": [
+       132,
+       92,
+       58
+      ],
+      "size": 64
+     }
+    },
+    "radius": {
+     "type": "number",
+     "description": "Its radius (30 to 150)",
+     "minimum": 30,
+     "maximum": 150,
+     "default": 50
+    },
+    "tall": {
+     "type": "number",
+     "description": "Its tall (25 to 120)",
+     "minimum": 25,
+     "maximum": 120,
+     "default": 45
+    },
+    "roof": {
+     "type": "number",
+     "description": "Its roof (0 to 200)",
+     "minimum": 0,
+     "maximum": 200,
+     "default": 60
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "pavilion": {
+   "type": "object",
+   "description": "A ring of columns under a roof: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "masonry",
+      "color": [
+       172,
+       162,
+       140
+      ],
+      "size": 64
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "second": {
+     "$ref": "#/$defs/look",
+     "description": "The look of its roof (one of its kind's own by default)",
+     "default": {
+      "texture": "scales",
+      "color": [
+       70,
+       112,
+       120
+      ],
+      "size": 64
+     }
+    },
+    "radius": {
+     "type": "number",
+     "description": "Its radius (80 to 400)",
+     "minimum": 80,
+     "maximum": 400,
+     "default": 140
+    },
+    "tall": {
+     "type": "number",
+     "description": "Its tall (100 to 600)",
+     "minimum": 100,
+     "maximum": 600,
+     "default": 170
+    },
+    "roof": {
+     "type": "number",
+     "description": "Its roof (20 to 400)",
+     "minimum": 20,
+     "maximum": 400,
+     "default": 80
+    },
+    "sides": {
+     "type": "number",
+     "description": "Its sides (4 to 8)",
+     "minimum": 4,
+     "maximum": 8,
+     "default": 6
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "crystals": {
+   "type": "object",
+   "description": "Crystals growing out of the floor: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "crystal",
+      "color": [
+       128,
+       150,
+       236
+      ],
+      "size": 64
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "radius": {
+     "type": "number",
+     "description": "Its radius (20 to 200)",
+     "minimum": 20,
+     "maximum": 200,
+     "default": 50
+    },
+    "height": {
+     "type": "number",
+     "description": "Its height (30 to 600)",
+     "minimum": 30,
+     "maximum": 600,
+     "default": 140
+    },
+    "count": {
+     "type": "number",
+     "description": "Its count (1 to 10)",
+     "minimum": 1,
+     "maximum": 10,
+     "default": 6
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "boulder": {
+   "type": "object",
+   "description": "A boulder: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "rock",
+      "color": [
+       136,
+       128,
+       114
+      ],
+      "size": 96
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "wide": {
+     "type": "number",
+     "description": "Its wide (40 to 500)",
+     "minimum": 40,
+     "maximum": 500,
+     "default": 110
+    },
+    "tall": {
+     "type": "number",
+     "description": "Its tall (20 to 400)",
+     "minimum": 20,
+     "maximum": 400,
+     "default": 80
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "tree": {
+   "type": "object",
+   "description": "A tree (leaves 0: a dead one): a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "bark",
+      "color": [
+       126,
+       92,
+       62
+      ],
+      "size": 64
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "second": {
+     "$ref": "#/$defs/look",
+     "description": "The look of its leaves (one of its kind's own by default)",
+     "default": {
+      "texture": "ivy",
+      "color": [
+       92,
+       140,
+       60
+      ],
+      "size": 96
+     }
+    },
+    "height": {
+     "type": "number",
+     "description": "Its height (100 to 1200)",
+     "minimum": 100,
+     "maximum": 1200,
+     "default": 320
+    },
+    "radius": {
+     "type": "number",
+     "description": "Its radius (8 to 100)",
+     "minimum": 8,
+     "maximum": 100,
+     "default": 22
+    },
+    "leaves": {
+     "type": "number",
+     "description": "Its leaves (0 to 400)",
+     "minimum": 0,
+     "maximum": 400,
+     "default": 110
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "mushroom": {
+   "type": "object",
+   "description": "A giant mushroom: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "strata",
+      "color": [
+       214,
+       200,
+       170
+      ],
+      "size": 64
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "second": {
+     "$ref": "#/$defs/look",
+     "description": "The look of its cap (one of its kind's own by default)",
+     "default": {
+      "texture": "sinew",
+      "color": [
+       196,
+       72,
+       60
+      ]
+     }
+    },
+    "height": {
+     "type": "number",
+     "description": "Its height (30 to 700)",
+     "minimum": 30,
+     "maximum": 700,
+     "default": 120
+    },
+    "radius": {
+     "type": "number",
+     "description": "Its radius (20 to 400)",
+     "minimum": 20,
+     "maximum": 400,
+     "default": 70
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "fence": {
+   "type": "object",
+   "description": "A wooden fence along x: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "planks",
+      "color": [
+       146,
+       106,
+       68
+      ],
+      "size": 64
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "length": {
+     "type": "number",
+     "description": "Its length (60 to 1000)",
+     "minimum": 60,
+     "maximum": 1000,
+     "default": 200
+    },
+    "tall": {
+     "type": "number",
+     "description": "Its tall (30 to 200)",
+     "minimum": 30,
+     "maximum": 200,
+     "default": 60
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "lamp": {
+   "type": "object",
+   "description": "A lamp on a post: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "plates",
+      "color": [
+       92,
+       90,
+       96
+      ],
+      "size": 48
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "second": {
+     "$ref": "#/$defs/look",
+     "description": "The look of its light (one of its kind's own by default)",
+     "default": [
+      255,
+      226,
+      140
+     ]
+    },
+    "height": {
+     "type": "number",
+     "description": "Its height (60 to 500)",
+     "minimum": 60,
+     "maximum": 500,
+     "default": 160
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "table": {
+   "type": "object",
+   "description": "A wooden table: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "planks",
+      "color": [
+       150,
+       106,
+       66
+      ],
+      "size": 64
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "wide": {
+     "type": "number",
+     "description": "Its wide (40 to 400)",
+     "minimum": 40,
+     "maximum": 400,
+     "default": 120
+    },
+    "deep": {
+     "type": "number",
+     "description": "Its deep (40 to 300)",
+     "minimum": 40,
+     "maximum": 300,
+     "default": 70
+    },
+    "tall": {
+     "type": "number",
+     "description": "Its tall (20 to 120)",
+     "minimum": 20,
+     "maximum": 120,
+     "default": 44
+    }
+   },
+   "required": [
+    "piece"
+   ],
+   "additionalProperties": false
+  },
+  "bookcase": {
+   "type": "object",
+   "description": "A bookcase, full, its front toward its yaw's way: a ready piece with its collision, on a flat, dry cell of its room",
+   "properties": {
+    "piece": {
+     "description": "What it is",
+     "enum": [
+      "column",
+      "broken_column",
+      "block",
+      "wall",
+      "arch",
+      "stairs",
+      "spire",
+      "hut",
+      "obelisk",
+      "pedestal",
+      "statue",
+      "fountain",
+      "well",
+      "pavilion",
+      "crystals",
+      "boulder",
+      "tree",
+      "mushroom",
+      "fence",
+      "lamp",
+      "table",
+      "bookcase"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "description": "[column, row] of a cell of its room's grid (a thing on it stands in its middle, on its floor)",
+     "items": {
+      "type": "integer",
+      "description": "From 0: columns from the west, rows from the north"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "at": {
+     "type": "array",
+     "description": "[x, z]: where it stands (or its cell)",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "yaw": {
+     "$ref": "common.schema.json#/$defs/yaw",
+     "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "look": {
+     "$ref": "#/$defs/look",
+     "description": "Its look (its kind's own, or the room's walls', by default)",
+     "default": {
+      "texture": "planks",
+      "color": [
+       116,
+       78,
+       48
+      ],
+      "size": 64
+     }
+    },
+    "seed": {
+     "type": "integer",
+     "description": "Which of its kind's shapes (its place in the list by default)"
+    },
+    "second": {
+     "$ref": "#/$defs/look",
+     "description": "The look of its books (one of its kind's own by default)",
+     "default": {
+      "texture": "planks",
+      "color": [
+       156,
+       60,
+       52
+      ],
+      "size": 64
+     }
+    },
+    "wide": {
+     "type": "number",
+     "description": "Its wide (50 to 400)",
+     "minimum": 50,
+     "maximum": 400,
+     "default": 110
+    },
+    "tall": {
+     "type": "number",
+     "description": "Its tall (60 to 400)",
+     "minimum": 60,
+     "maximum": 400,
+     "default": 150
+    },
+    "deep": {
+     "type": "number",
+     "description": "Its deep (40 to 120)",
+     "minimum": 40,
+     "maximum": 120,
+     "default": 40
     }
    },
    "required": [

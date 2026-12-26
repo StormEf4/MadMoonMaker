@@ -5,8 +5,9 @@
 //   registerRoomOverlay({ id: "bubbles", order: 10, component: Bubbles });
 //
 // Its component gets {ptr, si, ri, room, planRef, selected, select, mode, holding} (holding: simple mode's maker has a
-// part or a tool in hand, so a chosen part's card stays away). planRef.current is the room's Plan (once
-// made): plan.toScreen(x, z) and plan.toWorld(sx, sy) map the game's x and z to the box's pixels and back, and
+// part or a tool in hand, so a chosen part's card stays away). planRef.current is the room's Plan (once made), or
+// while simple mode's big view is the 3D one, that view answering as the plan does (build3d.js's Stage3D):
+// plan.toScreen(x, z) and plan.toWorld(sx, sy) map the game's x and z to the box's pixels and back, and
 // plan.scale is pixels a unit. plan.watch(fn) calls fn(plan) after each draw of the plan (a pan, a zoom, a change),
 // and answers the call that stops it; plan.addLayer({id, draw(ctx, plan)}) draws on the plan's own canvas after its
 // things (each draw), and answers the call that takes the layer away. An overlay's elements take no pointer events

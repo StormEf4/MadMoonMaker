@@ -1,6 +1,6 @@
 /* The simple map's toolbar and its kind buttons (map/easy.js, classes em-), on ui/theme.css's variables, light and
    dark. The zoom is the room view's (rooms.css .rc-zoom): a dark group of three on the plan's dark stage, the same in
-   both themes; + Room beside it in moon gold, the frame's one call to act. */
+   both themes; + Room beside it in gold, the frame's one call to act. */
 .em-tools { align-items: center; gap: 8px; }
 .em-add { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border: 0;
   border-radius: var(--r-control); background: var(--gold); color: var(--gold-ink); font: 600 14.5px var(--display);

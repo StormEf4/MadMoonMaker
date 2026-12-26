@@ -116,9 +116,25 @@ module.exports = async ({ page, base, editor, waitFor }) => {
   await page.click('.view-body .pp-look[data-look="goron"]');
   await until((p) => window.editor.store.get(p).look === "goron", "the person's new look", day);
 
+  // a move of theirs: found, put on, kept (come down less) as their look changes, and taken away again
+  await page.click('.view-body .pp-move [data-act="moves"]');
+  await page.fill(".view-body [data-move-search]", "floor");
+  await page.click('.view-body .mv-tile[data-move="sit_floor"]');
+  await until((p) => (window.editor.store.get(p).act || {}).name === "sit_floor", "the person's move", day);
+  const down = async () => (await get(day)).act.keys[0].move[1];
+  const goron = await down();
+  await clean("a person who sits");
+  await page.click('.view-body .pp-look[data-look="zora"]');
+  await until((p) => window.editor.store.get(p).look === "zora", "the sitting person's look", day);
+  if (!(await down() < goron && goron < 0)) throw new Error("a Zora sits no lower than a Goron");
+  await page.click('.view-body .pp-look[data-look="goron"]');
+  await page.click('.view-body .pp-move [data-act="stand"]');
+  await until((p) => window.editor.store.get(p).act === undefined, "the person only standing", day);
+
   // a stretch of their hours dragged two hours later, then its end an hour earlier
   const bar = '.view-body .pp-day[data-day="1"] .pp-bar[data-stretch="0"]';
   const track = await page.$eval('.view-body .pp-day[data-day="1"] .pp-track', (e) => {
+    e.scrollIntoView({ block: "center" });
     const r = e.getBoundingClientRect();
     return { x: r.x, w: r.width };
   });

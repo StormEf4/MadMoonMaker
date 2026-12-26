@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="A cutscene is a little film in the middle of your game: the camera moves, people walk and talk, and Link takes part. Press Cutscenes in the top bar to see yours and make a new one. Choose the room it ">
+<title>Cutscenes: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="mmm-moon" cx="0.36" cy="0.34" r="0.72"><stop offset="0" stop-color="#f8d675"/><stop offset="0.62" stop-color="#f3c34d"/></radialGradient><clipPath id="mmm-tile"><rect x="1" y="1" width="46" height="46" rx="12"/></clipPath></defs><g clip-path="url(#mmm-tile)"><rect x="1" y="1" width="46" height="46" fill="#17402c"/><circle cx="26" cy="18" r="14" fill="#f3c34d" fill-opacity="0.16"/><circle cx="26" cy="18" r="10" fill="url(#mmm-moon)"/><circle cx="29.5" cy="13.5" r="2" fill="#dfa93a"/><circle cx="31.5" cy="20.5" r="1.3" fill="#dfa93a"/><circle cx="9" cy="10" r="1.1" fill="#f5ecd0"/><circle cx="41" cy="9" r="0.8" fill="#f5ecd0"/><circle cx="40.5" cy="26" r="0.9" fill="#c4ccb0"/><path d="M0 38h13v-6h10v-6h12v7h13v15H0z" fill="#0a1d14"/><path d="M0 38h13v-6h10v-6h12v7h13" fill="none" stroke="#f3c34d" stroke-width="1.6" stroke-linejoin="round" stroke-opacity="0.9"/><rect x="2.6" y="2.6" width="42.8" height="42.8" rx="10.4" fill="none" stroke="#e2ae3a" stroke-width="1.5"/></g></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html">Around the maker</a></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="own-things.html">The game&#x27;s own things</a></li><li><a href="models.html">Models</a></li><li><a href="enemies.html">Enemies</a></li><li><a href="puzzles.html">Puzzles and connections</a></li><li><a href="doors.html">Doors and the map</a></li><li><a href="people.html">People and talk</a></li><li><a href="cutscenes.html" aria-current="page">Cutscenes</a><ol><li><a href="#the-timeline">The timeline</a></li><li><a href="#ready-animations">Ready animations</a></li><li><a href="#puppets">Puppets</a></li><li><a href="#good-to-know">Good to know</a></li></ol></li><li><a href="boss.html">The boss</a></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html">Testing your dungeon</a></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html">Limits</a></li><li><a href="trouble.html">When something goes wrong</a></li><li><a href="credits.html">Credits</a></li></ol></details></nav><article class="doc">
+<h1>Cutscenes</h1>
+<p>A cutscene is a little film in the middle of your game: the camera moves, people walk and talk, and Link takes part. Press <strong>Cutscenes</strong> in the top bar to see yours and make a new one. Choose the room it happens in and what starts it: Link stepping on a spot, coming into the room, or coming in by a door.</p>
+<h2 id="the-timeline">The timeline</h2>
+<p>A cutscene opens like a video editor. The picture is on top, and under it is a row for each thing that happens: the camera, the words, Link's moves, each person's moves, the screen and the sound.</p>
+<ul><li><strong>Drag a clip</strong> to move it in time, or drag its edge to make it longer.</li><li><strong>Click a clip</strong> to change it in the panel on the right.</li><li><strong>Double-click an empty spot</strong> in a row to add a clip there.</li><li>Press <kbd>Space</kbd> to play it, and drag along the seconds to look at any moment.</li></ul>
+<p>With nothing chosen, the panel has <strong>recipes</strong>, such as <em>Someone speaks</em> or <em>Big arrival</em>. Each adds a whole moment at the playhead, ready to change.</p>
+<h2 id="ready-animations">Ready animations</h2>
+<p>There are 190 ready animations, from ways to stand about to jumps, dances, fights and falls. Point at one to see it move. Choose who does it and click: it goes in at the playhead.</p>
+<p>The <strong>Epic</strong> ones fly, dash, spin and throw blasts of power. They bring their own flashes, shakes and sounds, which follow the animation when you drag it. Leave them out with the tick box under the animations.</p>
+<p>Click the clip to change it. The wooden figure shows the pose at the playhead, and the sliders bend any joint. <strong>Where it takes them</strong> sends them ahead, up in the air, round, or head over heels.</p>
+<h2 id="puppets">Puppets</h2>
+<p>Press <strong>Puppets</strong>, beside <em>Timeline</em>, to make a stop motion film. Link and the people of the room stand on the set like dolls.</p>
+<ol><li><strong>Drag a dot</strong> on a doll to move that part: a hand, a foot, the head, the body. The dots on the floor slide it and turn it round.</li><li>Press <strong>Snap</strong>. The picture is kept, and a new one starts from it.</li><li>Move the dolls a little more, and Snap again. The see-through doll is where it stood in the picture before.</li><li>Press <strong>Play</strong> to see them come to life.</li></ol>
+<p>Small moves look smooth, and big ones look quick. Every picture is on the strip at the bottom: click one to change it, hold it longer, move it or delete it. <strong>Let it act</strong> does the work for you: a doll walks to a spot or does any ready animation, and each picture of it is yours to change after.</p>
+<blockquote><p><strong>Tip.</strong> Pull a doll's body down and its knees bend. Pull it up hard and it leaves the ground.</p></blockquote>
+<h2 id="good-to-know">Good to know</h2>
+<ul><li>A cutscene can last up to five minutes, and moves Link and up to four people at once.</li><li>A person who is one of the game's <a href="models.html">models</a> can slide, turn and fly, but can't be bent.</li><li><em>The player can skip it</em> lets <kbd>Start</kbd> end it. <em>Only the first time</em> plays it once.</li></ul>
+<p>An example to look at: <em>The Little Stage</em>, in the maker's first screen.</p>
+<nav class="next" aria-label="the next page"><a class="sooner" href="people.html"><small>Back</small>People and talk</a><a class="later" href="boss.html"><small>Next</small>The boss</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

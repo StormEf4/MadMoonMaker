@@ -43,8 +43,9 @@ module.exports = async ({ page, editor, waitFor }) => {
   const insp = ".inspector .bk.boss";
   if (!await page.$(`${insp} .hs-seg.ph-1`)) throw new Error("the inspector doesn't show the boss's two phases");
 
-  // Its look
-  await page.click(`${insp} [data-look="eeno"]`);
+  // Its look (the maker's page of Majora's Mask's bodies)
+  await page.click(`${insp} [data-game="mm"]`);
+  await page.click(`${insp} [data-pick="eeno"]`);
   if ((await boss()).look !== "eeno") throw new Error("the look wasn't changed to eeno");
 
   // A card added to its first phase (dealt in turn), from the project's cards

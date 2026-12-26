@@ -7,6 +7,7 @@ import { fresh } from "../forms/index.js";
 import { navigate, select } from "../nav.js";
 import { store } from "../store.js";
 import { toast } from "../ui/index.js";
+import { lookLike } from "../rooms/styles.js";
 import * as g from "./geometry.js";
 
 export const scenePtr = (i) => `/scenes/${i}`;
@@ -23,9 +24,11 @@ export function moveRoom(i, index, dx, dz) {
   const next = g.moveRoomInScene(scene, index, dx, dz);
   store.batch(`move room ${roomName(scene, index)}`, () => {
     store.set(join(scenePtr(i), "rooms", index), next.rooms[index]);
-    g.arr(next.doors).forEach((d, k) => {
-      if (d !== scene.doors[k]) store.set(join(scenePtr(i), "doors", k), d);
-    });
+    for (const list of ["doors", "spawns"]) {
+      g.arr(next[list]).forEach((d, k) => {
+        if (d !== scene[list][k]) store.set(join(scenePtr(i), list, k), d);
+      });
+    }
   });
   return true;
 }
@@ -88,7 +91,7 @@ export function addRoomBeside(i, index = null) {
   }
   const ptr = join(scenePtr(i), "rooms", rooms.length);
   store.batch(`add room ${name} beside ${p.name}`, () => {
-    store.insert(join(scenePtr(i), "rooms", "-"), b.room);
+    store.insert(join(scenePtr(i), "rooms", "-"), { ...b.room, ...lookLike(rooms[p.index]) });  // (dressed as that one)
     if (!Array.isArray(scene.doors)) store.set(join(scenePtr(i), "doors"), []);
     store.insert(join(scenePtr(i), "doors", "-"), g.wayValue("door", p, b.plan, b.spot));
   });

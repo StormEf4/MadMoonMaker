@@ -4,11 +4,11 @@
 // words), Help's drawer (over the room, never resizing it; Escape and its × close it; its Show me still works),
 // Build's share step once the game file is saved (the player's page beside the editor; Try it as a friend would opens
 // it with this game file in; a dungeon with no way in from Termina said, and its door added), the replace toast's
-// words (Opened X. Undo to go back to Y; Undo back in the room left), and coming back (the room left, and where you
+// words (Opened X, and its button, Back to Y: back in the room left), and coming back (the room left, and where you
 // are in a toast).
 "use strict";
 
-module.exports = async ({ browser, simpleUrl, rom }) => {
+module.exports = async ({ browser, openUrl, rom }) => {
   const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   const problems = [];
@@ -37,11 +37,12 @@ module.exports = async ({ browser, simpleUrl, rom }) => {
     await waitFor(() => window.editor.status.state !== "loading", "makerkit's load", 180000);
   };
   try {
-    await page.goto(simpleUrl);
+    await page.goto(openUrl);
     await open();
-    await page.waitForSelector("#ez-welcome #ez-choose-copy", { timeout: 10000 });
-    await page.setInputFiles("#rom-file", rom);
+    await page.waitForSelector("#opening", { timeout: 10000 });
+    await page.setInputFiles("#op-file", rom);
     await waitFor(() => window.editor.rom.state === "ok", "the copy of the game", 120000);
+    await page.click("#op-start");
     await page.waitForSelector('#ez-welcome [data-example="blank"]', { timeout: 10000 });
     await page.click('#ez-welcome [data-example="blank"]');
     await waitFor(() => !document.querySelector("#ez-welcome") && window.editor.roomView, "the blank dungeon", 15000);
@@ -102,19 +103,39 @@ module.exports = async ({ browser, simpleUrl, rom }) => {
     await page.click('.es-tile[data-room="/scenes/0/rooms/1"]');
     await waitFor(() => window.editor.roomView && window.editor.roomView.ptr === "/scenes/0/rooms/1", "room 2", 10000);
 
-    // Build: once the game file is saved, the share step; no way in from Termina yet, said, and its door added
+    // Build: a blank dungeon's game begins in it, so nobody needs a way in; saved as a ROM, what opens it is said
     await page.click("#ez-build-btn");
     await page.waitForSelector("#ez-build #ez-save-patch", { timeout: 180000 });
+    if (!(await page.$('#ez-build [data-way="dungeon"][aria-checked="true"]'))) {
+      throw new Error("a blank dungeon's game doesn't begin in it");
+    }
+    if (await page.$("#ez-build [data-way-in]")) throw new Error("Build asks for a way in to a game that begins in the dungeon");
+    const [z64] = await Promise.all([page.waitForEvent("download"), page.click("#ez-build #ez-save-copy")]);
+    await z64.delete();  // (the whole game: never kept)
+    await page.waitForSelector('#ez-build #ez-save-copy[data-saved="1"]', { timeout: 5000 });
+    const next = await ed(() => ({ title: document.querySelector("#ez-build h2").textContent,
+      words: document.querySelector("#ez-open-rom").innerText }));
+    if (!/\.z64$/.test(z64.suggestedFilename()) || next.title !== "Your ROM is saved" ||
+        !next.words.includes(z64.suggestedFilename()) || !/Rosalie's Mupen GUI/.test(next.words) ||
+        !/begins in your dungeon/.test(next.words)) {
+      throw new Error(`the ROM's next step, ${z64.suggestedFilename()}: ${JSON.stringify(next)}`);
+    }
+
+    // Beginning in Clock Town instead: made again; no way in from Termina yet, said; once the file to share is saved, the
+    // share step; and the way in's door added
+    await page.click('#ez-build [data-way="town"]');
+    await page.waitForSelector('#ez-build #ez-save-copy:not([data-saved])', { timeout: 180000 });
+    if (await ed(() => window.editor.store.project.begin) !== "town") throw new Error("In Clock Town didn't stay chosen");
     if (await page.$("#ez-share")) throw new Error("Build showed the share step before the game file was saved");
     if (!(await page.$('#ez-build [data-way-in="none"] #ez-add-way-in'))) {
-      throw new Error("Build didn't say a friend can't get in (a dungeon with no door in Termina)");
+      throw new Error("Build didn't say nobody can get in (a dungeon with no door in Termina)");
     }
     const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#ez-build #ez-save-patch")]);
     if (!/\.bps$/.test(dl.suggestedFilename())) throw new Error("Save it saved " + dl.suggestedFilename());
     await page.waitForSelector('#ez-build #ez-save-patch[data-saved="1"]', { timeout: 5000 });
     await page.waitForSelector("#ez-build #ez-share", { timeout: 5000 });
     const share = await ed(() => ({ words: document.querySelector("#ez-share").innerText,
-      href: document.querySelector("#ez-open-player").href, title: document.querySelector("#ez-build h2").innerText }));
+      href: document.querySelector("#ez-open-player").href, title: document.querySelector("#ez-build h2").textContent }));
     if (share.title !== "Your game file is saved") throw new Error("Build's title once saved: " + share.title);
     if (!/game file, .+\.bps/.test(share.words) || !/player's page/.test(share.words)) {
       throw new Error("the share step's words: " + JSON.stringify(share.words));
@@ -155,17 +176,34 @@ module.exports = async ({ browser, simpleUrl, rom }) => {
     await page.click("#ez-menu");
     await page.click('[data-item="examples"]');
     await page.click('#ez-welcome [data-example="lantern.json"]');
-    await waitToast(/^Opened The Lantern Keep\. Undo to go back to A new project\. ?Undo$/, "the replace toast");
+    await waitToast(/^Opened The Lantern Keep\. ?Back to A new project$/, "the replace toast");
     await page.click(".toasts .toast button");
     await waitToast(/^Back to A new project\.$/, "Undo's toast");
     await waitFor(() => window.editor.store.project.scenes[0].rooms.length === 2 &&
       decodeURI(location.hash.slice(1)) === "/scenes/0/rooms/1", "Undo back in room 2", 10000);
+
+    // A template over the project: a new project of the maker's own (no file name: Save asks for one), the template's
+    // rooms, the toast in its words, and Undo back to the project left
+    await page.click("#ez-menu");
+    await page.click('[data-item="new"]');
+    await page.click('#ez-welcome [data-template="keys.json"]');
+    await waitToast(/^Started from a dungeon of keys\. ?Back to A new project$/, "the template's toast");
+    if (await ed(() => window.editor.store.name) !== "") throw new Error("a template opened with a file name");
+    if (await ed(() => window.editor.store.project.scenes[0].rooms.length) < 5) {
+      throw new Error("the template's rooms didn't open");
+    }
+    await page.click(".toasts .toast button");
+    await waitToast(/^Back to A new project\.$/, "Undo's toast after the template");
+    await waitFor(() => window.editor.store.project.scenes[0].rooms.length === 2 &&
+      decodeURI(location.hash.slice(1)) === "/scenes/0/rooms/1", "Undo back from the template", 10000);
 
     // Closed and come back: the room left, and where you are
     const t = Date.now();
     await ed(() => window.editor.store.set("/about", "made in the flow test"));
     await waitFor((t0) => window.editor.files.autosaved > t0, "the autosave", 10000, t);
     await page.reload();
+    await page.waitForSelector("#opening[data-ready]", { timeout: 30000 });  // (the copy kept here: one press goes on)
+    await page.keyboard.press("Enter");
     await open();
     if (await at() !== "/scenes/0/rooms/1") throw new Error("came back at " + (await at()) + ", not the room left");
     await waitToast(/^Welcome back to A new project\. You're in Room 2, where you left off\. Next: /, "the welcome back");

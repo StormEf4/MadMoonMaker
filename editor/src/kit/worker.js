@@ -21,6 +21,7 @@ import sys
 
 sys.path.insert(0, "/home/pyodide/maker")
 from makerkit import api  # noqa: E402
+from makerkit import oot  # noqa: E402
 from makerkit import rom as romkit  # noqa: E402
 from makerkit.base import MakerError  # noqa: E402
 from makerkit.runtime import Runtime  # noqa: E402
@@ -33,9 +34,10 @@ except ImportError:  # pragma: no cover
 
 class State:
     """What an app call gets as S: the runtime's Runtime (S.manifest), the maker's ROM as .z64 bytes or None (S.plain),
-    and runtime.bps (S.bps)"""
+    their Ocarina of Time's or None (S.oot), and runtime.bps (S.bps)"""
     manifest = None
     plain = None
+    oot = None
     bps = None
 
 
@@ -78,8 +80,20 @@ def k_rom(buf):
     return _plain({"ok": True, "sha1": hashlib.sha1(plain).hexdigest(), "error": None})
 
 
+def k_oot(buf):
+    """The maker's ROM of Ocarina of Time (None: forgotten)"""
+    S.oot = None
+    if buf is None:
+        return _plain({"ok": True, "sha1": None, "error": None})
+    try:
+        S.oot = oot.plain_rom(_bytes(buf))
+    except MakerError as e:
+        return _plain({"ok": False, "sha1": None, "error": str(e)})
+    return _plain({"ok": True, "sha1": oot.SHA1, "error": None})
+
+
 def k_check(text):
-    return _plain(api.check(str(text), S.manifest))
+    return _plain(api.check(str(text), S.manifest, oot=S.oot))
 
 
 def k_build(text, test_json=None):
@@ -89,8 +103,8 @@ def k_build(text, test_json=None):
         return _plain({"ok": False, "error": "choose your ROM first", "warnings": [], "diagnostics": []})
     test = json.loads(test_json) if isinstance(test_json, str) and test_json else None
     if test is None:
-        return _plain(api.build(S.plain, S.bps, str(text), S.manifest))
-    return _plain(api.build(S.plain, S.bps, str(text), S.manifest, test=test))
+        return _plain(api.build(S.plain, S.bps, str(text), S.manifest, oot=S.oot))
+    return _plain(api.build(S.plain, S.bps, str(text), S.manifest, test=test, oot=S.oot))
 
 
 def k_place(text, ptr):
@@ -185,6 +199,7 @@ const ops = {
   build: (text, test) => pyCall("k_build", text, test || undefined),
   place: (text, ptr) => pyCall("k_place", text, ptr),
   rom: (bytes) => pyCall("k_rom", bytes),
+  oot: (bytes) => pyCall("k_oot", bytes || undefined),
   call(name, argsJson, blobs) {
     return pyCall("k_call", name, argsJson, blobs).value;
   },

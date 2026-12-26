@@ -12,11 +12,13 @@ import { Toasts, dismissToast, toast } from "../ui/index.js";
 import { viewFor } from "../views.js";
 import { openPicked, save } from "../app/files.js";
 import { formContext, useMarkFocus } from "../app/formview.js";
+import { LinkDialog } from "../app/link.js";
 import "./art.js";
+import { ControlsDialog } from "../play/index.js";
 import { BuildDialog } from "./build.js";
 import { HelpPanel } from "./help.js";
 import { SettingsDialog } from "./settings.js";
-import { easy, keptRoom, openDialog, roomOf, useEasy } from "./state.js";
+import { closeDialog, easy, keptRoom, openDialog, roomOf, useEasy } from "./state.js";
 import { RoomStrip, newDungeon } from "./strip.js";
 import { redo, undo } from "./topbar.js";
 import { EasyTopBar } from "./topbar.js";
@@ -71,7 +73,7 @@ export function landing(p, ptr) {
 function nextWords(p, r, tourStopped) {
   if (tourStopped) return "The tour stopped part way: go on with it when you like.";
   if (r && arr(get(p, `/scenes/${r.si}/rooms`)).length === 1) return "Next: + Room adds a room beside it.";
-  return "Next: Play tries it, and Build makes the game file you share.";
+  return "Next: Play tries it, and Build saves it as a ROM or a file to share.";
 }
 
 // Back at the autosave: where the maker is, in a toast over the room (the project's name, the room they were in), and
@@ -107,7 +109,7 @@ function Middle() {
       <button type="button" class="ez-btn ez-primary" onClick=${newDungeon}>Make a dungeon</button>
     </div></main>`;
   }
-  if (value === undefined && route.ptr !== "") {
+  if (value === undefined && route.ptr !== "" && route.ptr !== "/cutscenes") {  // (a project with none yet has the list)
     return html`<main class="easy-middle"><div class="ez-empty"><p>That isn't here any more.</p>
       <button type="button" class="ez-btn" onClick=${() => navigate("", { replace: true })}>Back to your dungeon
       </button></div></main>`;
@@ -145,10 +147,12 @@ export function EasyApp() {
     <${Middle} />
     ${e.help ? html`<${HelpPanel} />` : null}
     <${RoomStrip} />
-    ${e.dialog === "welcome" ? html`<${Welcome} key=${"w" + (e.opts.step || 0) + (e.opts.title || "")} />` : null}
+    ${e.dialog === "welcome" ? html`<${Welcome} key=${"w" + (e.opts.title || "")} />` : null}
     ${e.dialog === "settings" ? html`<${SettingsDialog} />` : null}
     ${e.dialog === "rom" ? html`<${CopyDialog} />` : null}
     ${e.dialog === "build" ? html`<${BuildDialog} />` : null}
+    ${e.dialog === "controls" ? html`<${ControlsDialog} onClose=${closeDialog} />` : null}
+    ${e.dialog === "link" ? html`<${LinkDialog} />` : null}
     <${Pickers} onOpen=${(file) => replaceWith(() => openPicked(file))} />
     <${Toasts} />
     <${Datalists} />

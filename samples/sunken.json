@@ -1,0 +1,195 @@
+{
+  "format": "maker-2",
+  "name": "A sunken temple",
+  "about": "A template: a temple half under water. Swim to the cistern's island for the small key, cross the flooded hall to its far switch, which opens the sanctum and its boss key, then dive into the depths for the boss. Change the pools, or add more water rooms",
+  "text": {
+    "sunken_title": {"text": "The Sunken Temple"},
+    "boss_title": {"text": "Murkmaw\nHunger of the Deep", "box": "title"}
+  },
+  "flags": ["boss_beaten", "boss_heart"],
+  "cards": {"charge": {"kind": "charge"}, "volley": {"kind": "volley"}, "slam": {"kind": "slam"}},
+  "start": {"scene": "sunken", "spawn": 0},
+  "scenes": [
+    {
+      "name": "sunken",
+      "title": "sunken_title",
+      "kind": "dungeon",
+      "music": "NA_BGM_GREAT_BAY_TEMPLE",
+      "rooms": [
+        {
+          "name": "shore",
+          "at": [0, 0],
+          "cell": 100,
+          "height": 260,
+          "cells": ["aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "xaaaaa"],
+          "legend": {"a": 0, "x": {"exit": "back", "look": {"texture": "planks", "color": [110, 96, 80]}}},
+          "look": {
+            "floor": {"texture": "tiles", "color": [120, 140, 146]},
+            "wall": {"texture": "glyphs", "color": [100, 116, 128]},
+            "ceiling": [34, 42, 50]
+          },
+          "pieces": [
+            {"piece": "column", "cell": [1, 1], "height": 250, "radius": 22},
+            {"piece": "column", "cell": [4, 1], "height": 250, "radius": 22}
+          ],
+          "put": [
+            {"kind": "pot", "cell": [5, 4], "drop": "heart"},
+            {"kind": "pot", "cell": [5, 3], "drop": "rupee_green", "flag": 1}
+          ]
+        },
+        {
+          "name": "cistern",
+          "at": [0, -800],
+          "cell": 100,
+          "height": 300,
+          "cells": ["aaaaaa",
+           "awwwwa",
+           "awwwwa",
+           "awIIwa",
+           "awIIwa",
+           "awwwwa",
+           "aaaaaa",
+           "aaaaaa"],
+          "legend": {
+            "a": 0,
+            "w": {"floor": -120, "water": 0, "look": {"texture": "tiles", "color": [70, 96, 110]}},
+            "I": {"floor": 0, "look": {"texture": "masonry", "color": [130, 140, 136]}}
+          },
+          "look": {
+            "floor": {"texture": "tiles", "color": [130, 136, 140]},
+            "wall": {"texture": "glyphs", "color": [100, 112, 124]},
+            "ceiling": [32, 38, 46]
+          },
+          "put": [
+            {"kind": "chest", "cell": [2, 3], "yaw": 180, "item": "GI_KEY_SMALL", "flag": 0},
+            {"kind": "enemy", "cell": [0, 6], "enemy": "chuchu", "variant": "blue"},
+            {"kind": "enemy", "cell": [5, 6], "enemy": "chuchu", "variant": "green"},
+            {"kind": "pot", "cell": [0, 7], "drop": "magic_small"}
+          ]
+        },
+        {
+          "name": "flooded",
+          "at": [600, -700],
+          "cell": 100,
+          "height": 280,
+          "cells": ["aaaaaa",
+           "awwwwa",
+           "awwwwa",
+           "awwwwa",
+           "awwwwa",
+           "awwwwa"],
+          "legend": {
+            "a": 0,
+            "w": {"floor": -120, "water": 0, "look": {"texture": "tiles", "color": [64, 90, 104]}}
+          },
+          "look": {
+            "floor": {"texture": "tiles", "color": [126, 134, 138]},
+            "wall": {"texture": "strata", "color": [96, 108, 118]},
+            "ceiling": [30, 36, 44]
+          },
+          "put": [
+            {"kind": "switch", "cell": [5, 4], "flag": 20},
+            {
+              "kind": "event",
+              "cell": [5, 2],
+              "when": {"flags": [{"switch": 20}]},
+              "then": {"set": {"switch": 21}},
+              "chime": true,
+              "look": {"at": [900, 40, -700], "seconds": 3}
+            },
+            {"kind": "enemy", "cell": [5, 1], "enemy": "skulltula"}
+          ]
+        },
+        {
+          "name": "sanctum",
+          "at": [700, -1300],
+          "cell": 100,
+          "height": 260,
+          "cells": ["ddddd",
+           "aSSSa",
+           "aaaaa",
+           "aaaaa",
+           "aaaaa",
+           "aaaaa"],
+          "legend": {
+            "a": 0,
+            "d": {"floor": 60, "look": {"texture": "glyphs", "color": [120, 136, 150]}},
+            "S": {"stairs": "n", "from": 0, "to": 60}
+          },
+          "look": {
+            "floor": {"texture": "tiles", "color": [126, 140, 150]},
+            "wall": {"texture": "glyphs", "color": [100, 116, 132]},
+            "ceiling": [30, 36, 46]
+          },
+          "put": [
+            {"kind": "chest", "cell": [2, 0], "yaw": 180, "item": "GI_KEY_BOSS", "flag": 1, "size": "big"},
+            {"kind": "torch", "cell": [0, 0], "lit": "lit"},
+            {"kind": "torch", "cell": [4, 0], "lit": "lit"}
+          ]
+        },
+        {
+          "name": "depths",
+          "at": [0, -1600],
+          "cell": 100,
+          "height": 380,
+          "cells": ["aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa",
+           "aaaaaa"],
+          "legend": {"a": 0},
+          "look": {
+            "floor": {"texture": "mire", "color": [90, 110, 100]},
+            "wall": {"texture": "rock", "color": [80, 96, 100]},
+            "ceiling": [24, 30, 34]
+          },
+          "pieces": [
+            {"piece": "broken_column", "cell": [0, 0], "height": 220, "radius": 24, "seed": 4},
+            {"piece": "broken_column", "cell": [5, 0], "height": 260, "radius": 24, "seed": 9}
+          ],
+          "put": [
+            {
+              "kind": "boss",
+              "cell": [3, 2],
+              "yaw": 0,
+              "look": "gekko",
+              "health": 8,
+              "title": "boss_title",
+              "music": "NA_BGM_BOSS",
+              "phases": [
+                {"cards": ["charge", "volley", "slam"], "pause": 40},
+                {"from": 0.5, "order": "random", "pause": 30, "cards": ["charge", "volley", "slam"]}
+              ],
+              "reward": {"flag": "boss_beaten", "heart": "boss_heart", "warp": "back"}
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {"kind": "door", "rooms": ["shore", "cistern"], "at": [300, 0]},
+        {"kind": "door", "rooms": ["cistern", "flooded"], "at": [600, -400], "lock": {"key": 10}},
+        {"kind": "shutter", "rooms": ["sanctum", "flooded"], "at": [900, -700], "lock": {"switch": 21}},
+        {"kind": "boss", "rooms": ["depths", "cistern"], "at": [300, -800], "lock": {"key": 30}}
+      ],
+      "spawns": [{"room": "shore", "cell": [2, 4], "yaw": 180, "mode": "walk"}]
+    }
+  ],
+  "places": [
+    {
+      "what": "door",
+      "scene": "SCENE_CLOCKTOWER",
+      "room": 0,
+      "pos": [-398, 0, -521],
+      "yaw": 157,
+      "to": {"scene": "sunken", "spawn": 0},
+      "way_back": true
+    }
+  ]
+}

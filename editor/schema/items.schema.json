@@ -13,7 +13,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -26,6 +26,20 @@
     "yaw": {
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
     },
     "half_days": {
      "type": "integer",
@@ -78,7 +92,7 @@
      "anyOf": [
       {
        "type": "string",
-       "description": "An ITEM_ name"
+       "description": "An ITEM_ name, or one of Ocarina of Time's (oot:boomerang)"
       },
       {
        "type": "object",
@@ -139,7 +153,11 @@
       "shot",
       "fire",
       "swing",
-      "mask"
+      "mask",
+      "throw",
+      "smash",
+      "guard",
+      "return"
      ],
      "default": "none"
     },
@@ -171,12 +189,14 @@
      "enum": [
       "run",
       "jump",
-      "safe_fall"
+      "safe_fall",
+      "hover",
+      "glide"
      ]
     },
     "damage": {
      "type": "integer",
-     "description": "A shot's damage",
+     "description": "A blow's damage",
      "minimum": 1,
      "maximum": 16,
      "default": 1
@@ -188,12 +208,51 @@
     },
     "reach": {
      "type": "integer",
-     "description": "How far a shot flies (a swing: from Link)",
+     "description": "How far a shot flies (a swing: from Link; a smash: how wide)",
      "default": 600
     },
     "color": {
      "$ref": "common.schema.json#/$defs/color",
      "description": "A shot's streak's colour"
+    },
+    "element": {
+     "description": "What its blows are made of",
+     "enum": [
+      "none",
+      "fire",
+      "ice",
+      "light",
+      "stun"
+     ],
+     "default": "none"
+    },
+    "model": {
+     "$ref": "things.schema.json#/$defs/model",
+     "description": "Any of the games' models as what flies, or a smash's hammer"
+    },
+    "model_look": {
+     "$ref": "things.schema.json#/$defs/modelLook"
+    },
+    "model_size": {
+     "type": "number",
+     "description": "How big it is, over its usual size",
+     "minimum": 0.1,
+     "maximum": 8.0,
+     "default": 1.0
+    },
+    "cost": {
+     "type": "integer",
+     "description": "The magic each use takes",
+     "minimum": 0,
+     "maximum": 96,
+     "default": 0
+    },
+    "seconds": {
+     "type": "integer",
+     "description": "How long a guard lasts",
+     "minimum": 1,
+     "maximum": 60,
+     "default": 10
     }
    },
    "required": [

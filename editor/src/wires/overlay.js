@@ -4,12 +4,13 @@
 // room's name. A room with enemies has its "All beaten" badge, a cause of its own. While a cause's bubble Connects, what
 // it can change here is lit (the targets), and a click on one makes the connection, one step of the undo. The chosen
 // part's bubble (bubble.js) is drawn over all of it.
+import { isFoe } from "../boss/fighters.js";
 import { html, useEffect, useMemo, useRef, useState } from "../lib/html.js";
 import { get } from "../lib/pointer.js";
 import { store, useProject } from "../store.js";
 import { sfx } from "../ui/sfx.js";
 import { Art } from "../ui/art.js";
-import { toast } from "../ui/index.js";
+import { canvasFont, toast } from "../ui/index.js";
 import { artUrl } from "./art.js";
 import { arr, endName, linkWords, obj, readScene, roomIndex, targetsFor } from "./model.js";
 import { spotOf } from "../map/geometry.js";
@@ -18,15 +19,16 @@ import { useWires, wires } from "./state.js";
 import { pretty } from "../easy/words.js";
 import { Bubble } from "./bubble.js";
 
-const COLOURS = { key: "#f2c14e", room: "#ff8a5c", rule: "#c9a7ff", area: "#c9a7ff", flag: "#ffd34d" };
+const COLOURS = { key: "#f2c14e", room: "#ff8a5c", foes: "#ff8a5c", rule: "#c9a7ff", area: "#c9a7ff", flag: "#ffd34d" };
 const INK = "#0d1014";
 
-// The plan (once it's made), and a key that changes with its pan and zoom, so what follows it renders again
+// The plan (once it's made; the big 3D view's stage, rooms/build3d.js, where that's the one built in), and a key that
+// changes with its pan and zoom, so what follows it renders again
 export function usePlanView(planRef) {
   const [v, setV] = useState({ plan: null, k: "" });
   useEffect(() => {
     let off = null, raf = 0;
-    const key = (p) => `${p.scale.toFixed(5)},${p.cx.toFixed(2)},${p.cz.toFixed(2)},${p.w},${p.h}`;
+    const key = (p) => p.viewKey || `${p.scale.toFixed(5)},${p.cx.toFixed(2)},${p.cz.toFixed(2)},${p.w},${p.h}`;
     const attach = () => {
       const plan = planRef.current;
       if (!plan) {
@@ -130,18 +132,25 @@ export function layout(m, plan, ri, badge = null) {
 // inside the room by its wall where the line meets it (past a door's marker), moved along the wall off each other, off
 // the stage's boxes (the Room button) and above its foot. A line too short to see (a door's, its other room just
 // through it) is drawn as its chip alone, its knob in the chip.
-const CHIP_H = 24, CHIP_FONT = "600 12px system-ui, sans-serif", KNOB = 22, SHORT = 60;
+const CHIP_H = 24, CHIP_FONT = () => "600 12px " + canvasFont(), KNOB = 22, SHORT = 60;
 let measurer = null;
 function textWidth(text) {
   if (!measurer) measurer = document.createElement("canvas").getContext("2d");
-  measurer.font = CHIP_FONT;
+  measurer.font = CHIP_FONT();
   return measurer.measureText(text).width;
 }
 const overlaps = (a, b, by = 3) => a.x < b.x + b.w + by && b.x < a.x + a.w + by && a.y < b.y + b.h + by &&
   b.y < a.y + a.h + by;
 
+// A room's box on the stage (on the 3D view, round its four corners): [left, top, right, bottom]
+export function roomBox(plan, p) {
+  const at = [[p.x0, p.z0], [p.x1, p.z0], [p.x1, p.z1], [p.x0, p.z1]].map(([x, z]) => plan.toScreen(x, z));
+  return [Math.min(...at.map((c) => c[0])), Math.min(...at.map((c) => c[1])), Math.max(...at.map((c) => c[0])),
+          Math.max(...at.map((c) => c[1]))];
+}
+
 function placeChips(lines, plan, p, badge) {
-  const [rl, rt] = plan.toScreen(p.x0, p.z0), [rr, rb] = plan.toScreen(p.x1, p.z1);
+  const [rl, rt, rr, rb] = roomBox(plan, p);
   const chips = [];
   for (const L of lines) {
     if (!L.away) continue;
@@ -221,7 +230,7 @@ function edgeToward(p, a, b) {
   return [a[0] + dx * t, a[1] + dz * t];
 }
 
-const kindOf = (l) => (l.how === "key" ? "key" : l.from.type === "area" ? "area" : l.rule ? "rule" :
+const kindOf = (l) => (l.how === "key" ? "key" : l.from.type === "area" ? l.from.kind : l.rule ? "rule" :
   l.from.type === "room" ? "room" : "flag");
 
 // The pictures drawn on the canvas, made once
@@ -237,22 +246,23 @@ function image(name, plan) {
   return img.complete && img.naturalWidth ? img : null;
 }
 
-// The plan's layer: the lines, their ends and arrows, the areas Link stands in, and the lit targets
+// The plan's layer: the lines, their ends and arrows, the rules' areas (where Link stands; whose foes are to be beaten),
+// and the lit targets
+const AREA_FILL = { area: "rgba(180, 140, 242, 0.22)", foes: "rgba(255, 138, 92, 0.13)" };
 function drawWires(ctx, plan, s) {
   const { m, ri, focus, connecting } = s;
   if (!m) return;
-  // areas (a rule's "Link stands here")
-  for (const r of m.rules) {
-    if (!r.area || r.ri !== ri) continue;
-    const [x0, z0, x1, z1] = r.area.box;
-    const [ax, ay] = plan.toScreen(Math.min(x0, x1), Math.min(z0, z1));
-    const [bx, by] = plan.toScreen(Math.max(x0, x1), Math.max(z0, z1));
-    ctx.fillStyle = "rgba(180, 140, 242, 0.22)";
-    ctx.fillRect(ax, ay, bx - ax, by - ay);
-    ctx.strokeStyle = COLOURS.area;
+  for (const a of m.rules.flatMap((r) => (r.ri === ri ? r.areas : []))) {
+    const [x0, z0, x1, z1] = a.box;
+    ctx.beginPath();
+    for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) ctx.lineTo(...plan.toScreen(x, z));
+    ctx.closePath();
+    ctx.fillStyle = AREA_FILL[a.kind];
+    ctx.fill();
+    ctx.strokeStyle = COLOURS[a.kind];
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
-    ctx.strokeRect(ax, ay, bx - ax, by - ay);
+    ctx.stroke();
     ctx.setLineDash([]);
   }
   const dim = !!connecting;
@@ -314,14 +324,14 @@ function arrow(ctx, tip, ang, colour) {
 // for a short line's, and an arrow toward the wall where the line goes on to the other room
 function drawChips(ctx, lines, focus, dim) {
   const chips = [...new Set(lines.map((L) => L.chip).filter(Boolean))];
-  ctx.font = CHIP_FONT;
+  ctx.font = CHIP_FONT();
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   for (const c of chips) {
     const on = focus && focus.type === "link" && c.lines.some((L) => L.link.id === focus.id);
     ctx.globalAlpha = dim ? 0.35 : 1;
     ctx.fillStyle = "rgba(13, 16, 20, 0.92)";
-    ctx.strokeStyle = on ? "#f3c34d" : c.colour;  // (chosen: moon gold, as the plan's MAP.select)
+    ctx.strokeStyle = on ? "#ffd75e" : c.colour;  // (chosen: the cursor's gold, as the plan's MAP.select)
     ctx.lineWidth = on ? 2 : 1.25;
     ctx.beginPath();
     ctx.roundRect(c.x, c.y, c.w, c.h, c.h / 2);
@@ -411,7 +421,7 @@ function Wires({ ptr, si, ri, planRef, selected, select, holding }) {
   }, [st.connecting]);
 
   if (!plan) return html`<div class="wr" ref=${box} />`;
-  const enemies = arr(obj(arr(m.scene.rooms)[ri]).put).some((t) => t && t.kind === "enemy");
+  const enemies = arr(obj(arr(m.scene.rooms)[ri]).put).some(isFoe);
   const cleared = m.links.some((l) => l.from.type === "room" && l.from.ri === ri);
   const badgeAt = (enemies || cleared) ? clearSpot(m, ri, plan) : null;
   const lines = layout(m, plan, ri, badgeAt && plan.toScreen(...badgeAt));

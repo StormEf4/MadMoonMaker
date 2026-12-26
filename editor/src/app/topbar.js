@@ -7,9 +7,14 @@ import { navigate } from "../nav.js";
 import { useProject, useStore } from "../store.js";
 import { setMode } from "../mode.js";
 import { Button, Icon, Menu } from "../ui/index.js";
+import { Art } from "../ui/art.js";
 import { files, newProject, openFile, openPicked, samples, save } from "./files.js";
-import { build, chooseRom, forgetRom, saveBuiltRom, useRom } from "./rom.js";
-import { PlayMenu } from "../play/index.js";
+import { askForCopy } from "./copies.js";
+import { build, chooseRom, forgetRom, saveBuiltRom, skippedKept, useOot, useRom } from "./rom.js";
+import { ControlsDialog, PlayMenu } from "../play/index.js";
+import { LOOKS, setLook, useLook } from "../look/look.js";
+
+const LOOK_NAMES = { mm: "Majora's Mask", oot: "Ocarina of Time", own: "MadMoonMaker's own" };
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const KEY = MAC ? "⌘" : "Ctrl+";
@@ -48,7 +53,8 @@ function CheckState() {
 }
 
 function Rom() {
-  const rom = useRom();
+  const rom = useRom(), oot = useOot();
+  const look = useLook();
   const pick = () => document.getElementById("rom-file").click();
   const input = html`<input type="file" id="rom-file" hidden accept=".z64,.n64,.v64,.rom,.bin"
     onChange=${(e) => {
@@ -58,12 +64,17 @@ function Rom() {
   if (rom.state === "ok") {
     return html`<div class="rom ok" data-rom="ok">${input}<${Menu} icon="chip" label="ROM ready" title=${rom.name}
       align="right" items=${[{ label: "Choose another ROM", onClick: pick },
-                             { label: "Forget it in this browser", onClick: forgetRom }]} /></div>`;
+                             { label: "Forget it in this browser", onClick: () => forgetRom() },
+                             ...(oot.state === "ok" ? [{ label: "Forget Ocarina of Time", onClick: () => forgetRom("oot") }] :
+                               [{ label: "Choose Ocarina of Time too", onClick: pick }]),
+                             ...LOOKS.filter(([l]) => l !== (look.on || "own") && (l === "own" || look.have.includes(l)))
+                               .map(([l, , tip]) => ({ label: "Menus: " + LOOK_NAMES[l], hint: tip,
+                                                       onClick: () => setLook(l) }))]} /></div>`;
   }
-  return html`<div class=${"rom " + rom.state} data-rom=${rom.state}>${input}<${Button} icon="chip" onClick=${pick}
+  return html`<div class=${"rom " + rom.state} data-rom=${rom.state}>${input}<${Button} icon="chip" onClick=${askForCopy}
     disabled=${rom.state === "checking"} title=${rom.error || "Your own Majora's Mask US 1.0 ROM: it stays in this browser"}>
     ${rom.state === "checking" ? "Checking the ROM..." : rom.state === "bad" ? "Not that ROM: choose again" :
-      "Choose your ROM"}<//></div>`;
+      skippedKept() ? "Use the ROM kept here" : "Choose your ROM"}<//></div>`;
 }
 
 function Theme() {
@@ -83,6 +94,7 @@ export function TopBar() {
   const rom = useRom();
   const c = useCheck();
   const [list, setList] = useState([]);
+  const [controls, setControls] = useState(false);
   useEffect(() => {
     samples().then(setList);
   }, []);
@@ -96,7 +108,7 @@ export function TopBar() {
     "Wait for the check" : "Build the patch, and the ROM for an emulator";
   return html`<header class="top">
     <button type="button" class="brand" onClick=${() => navigate("")} title="The project">
-      <span class="moon" aria-hidden="true"></span>
+      <${Art} name="moon" size=${28} class="moon" />
       <span class="p-name">${name || "Untitled project"}</span>
       ${files.dirty ? html`<span class="dirty" title="Changed since it was saved to a file">edited</span>` : null}
     </button>
@@ -119,7 +131,7 @@ export function TopBar() {
     <div class="spacer" />
     <${CheckState} />
     <${Rom} />
-    <${PlayMenu} />
+    <${PlayMenu} onControls=${() => setControls(true)} />
     <${Button} kind="primary" icon="build" id="build" disabled=${!canBuild} title=${why} onClick=${build}>
       ${rom.building ? "Building..." : "Build"}<//>
     ${rom.last && rom.last.ok ? html`<${Button} icon="chip" id="save-rom" onClick=${saveBuiltRom}
@@ -127,5 +139,6 @@ export function TopBar() {
     <${Button} id="to-simple" title="Simple mode: the room as big as the window, parts as pictures, plain words"
       onClick=${() => setMode("simple")}>Simple mode<//>
     <${Theme} />
+    ${controls ? html`<${ControlsDialog} onClose=${() => setControls(false)} />` : null}
   </header>`;
 }

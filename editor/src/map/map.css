@@ -3,8 +3,8 @@
    on a dark ground in both themes, with the game's own colours: these few are the map's own, kept here. */
 
 .map-plan, .map-3d {
-  --map-ground: #15122b; --map-line: rgba(233, 238, 245, 0.06); --map-line-2: rgba(233, 238, 245, 0.12);
-  --map-wall: #e9eef5; --map-select: #f3c34d; --map-problem: #ff6b5e; --map-spawn: #4fd18b; --map-exit: #f2c14e;
+  --map-ground: #0d1815; --map-line: rgba(245, 236, 208, 0.06); --map-line-2: rgba(245, 236, 208, 0.12);
+  --map-wall: #e6dfc4; --map-select: #ffd75e; --map-problem: #ff6b5e; --map-spawn: #4fd18b; --map-exit: #f2c14e;
   --map-label: #f4f6fa; --map-halo: rgba(8, 10, 14, 0.85); --map-near: #7fe3ff;
 }
 
@@ -18,7 +18,7 @@
 .map-field-label { color: var(--ink-2); white-space: nowrap; }
 .map-field.has-error .map-field-label { color: var(--error); }
 .map-field-control { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
-.map-field-control select.in { max-width: 230px; }
+.map-field-control select { max-width: min(230px, 100%); }
 .map-field .f-problems { grid-column: 2; }
 .map-title-card { flex: none; max-width: 100%; overflow: hidden; }
 .map-title-edit { flex: 1 1 100%; }

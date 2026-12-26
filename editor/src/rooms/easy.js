@@ -3,7 +3,8 @@
 // a corner (swapped with the plan, or hidden), and the room's own settings behind its Room button. The maker chooses a
 // part and clicks the room to put it (Shift keeps putting, Escape stops), or a ground tool and paints with it
 // (rooms/ground.js: heights as steps, the letters kept out of sight); drags a part to move it, turns it with Q and E,
-// and takes it away with Delete or the eraser, Undo in the toast. Each is one step of the undo, through the store.
+// and takes it away with Delete or the eraser, Undo in the toast. All of it the same in the 3D view when that's the big
+// one (rooms/build3d.js). Each is one step of the undo, through the store.
 import { html, useEffect, useLayoutEffect, useMemo, useRef, useState } from "../lib/html.js";
 import { get, join } from "../lib/pointer.js";
 import { currentSelection, navigate, select, useSelection } from "../nav.js";
@@ -12,21 +13,29 @@ import { Icon, toast } from "../ui/index.js";
 import { Art } from "../ui/art.js";
 import { sfx } from "../ui/sfx.js";
 import { useMode } from "../mode.js";
-import { Room3D } from "./room3d.js";
-import { Plan, rampColour } from "./plan.js";
+import { Room3D, setPictures } from "./room3d.js";
+import { MAP, Plan, rampColour } from "./plan.js";
+import { Builder, Stage3D, plate } from "./build3d.js";
 import { roomOverlays } from "./overlays.js";
-import { palettePart } from "./palette.js";
+import { onHold, palettePart } from "./palette.js";
+import { heldCopy, takeCopy } from "./copies.js";
 import { RIcon } from "./icons.js";
 import { LookPicker } from "./look.js";
+import { StylePicker } from "./style-picker.js";
 import { usePreview } from "./view.js";
-import { FLOOR_STEPS, STEP, STEPS_MAX, Stroke, dirArrow, groundTool, groundWords, stepsWords, turned } from "./ground.js";
+import { FLOOR_STEPS, STEP, STEPS_MAX, Stroke, dirArrow, exitAvoid, groundTool, groundWords, stepsWords, turned }
+  from "./ground.js";
 import { artOf, fitsMove, wordsOf } from "./easy-parts.js";
 import { Palette, remember, showCategory } from "./palette-view.js";
 import { GRID_MAX, LOOK_DEFAULTS, gridOf, heightIn, heightRange, resized, spawnHere } from "./model.js";
+import { carried, turnedTo } from "./movers.js";
 import { pretty, sceneTitle } from "../easy/words.js";
 import { lists } from "../manifest.js";
 
+setPictures((m, then) => plate(artOf(store.get(m.ptr) || { kind: m.kind }, "thing"), MAP.pieceEdge, then));
+
 const ROOM = /^\/scenes\/(\d+)\/rooms\/(\d+)$/;
+const BAR_H = 32;  // px: the small view's bar (rooms.css, .rc-peek-bar)
 const RANGE = [0, STEPS_MAX * STEP];  // (the plan's colours run over the Floor tool's steps at least)
 const SNAP = 10;
 const snap = (v) => Math.round(v / SNAP) * SNAP;
@@ -138,7 +147,17 @@ function Status({ bind, hint, room }) {
     text = groundWords(letter, (room.legend || {})[letter], dungeonTitle);
   }
   return html`<div class="rv-status rc-status"><span class="rv-where" data-toast-home="room">${text}</span>
-    <span class="rv-hint">${hint}</span></div>`;
+    ${hint ? html`<span class="rv-hint">${hint}</span>` : null}</div>`;
+}
+
+// Why the part in hand can't go where the pointer is in the big 3D view (the plan says it on its own canvas)
+function Why({ bind, box }) {
+  const [at, setAt] = useState(null);
+  bind.current = (why, x, y) => setAt((was) => (why ? { why, x, y } : was && null));
+  if (!at || !box.current) return null;
+  const r = box.current.getBoundingClientRect(), right = at.x - r.left > r.width - 280;
+  return html`<div class=${"rc-why" + (right ? " left" : "")} role="status" style=${`left:${at.x - r.left +
+    (right ? -16 : 16)}px;top:${at.y - r.top + 20}px`}>${at.why}</div>`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -187,7 +206,7 @@ function StairPicker({ steps, onSteps, lo, hi }) {
 function Hand({ armed, tile, steps, depth, dir, exitTo, si, range, onSteps, onDepth, onDir, onExitTo, onStop }) {
   if (!armed || !tile) return null;
   const tool = armed.type === "tool" ? armed.id : null;
-  const says = tool ? TOOL_SAYS[tool] : `Click the room to put ${/^[aeiou]/i.test(tile.label) ? "an" : "a"} ` +
+  const says = tool ? TOOL_SAYS[tool] : tile.says ? tile.says : `Click the room to put ${/^[aeiou]/i.test(tile.label) ? "an" : "a"} ` +
     tile.label.toLowerCase();
   return html`<div class="rc-hand" data-hand=${armed.id}>
     <${Art} name=${tile.art} size=${34} title=${tile.label} />
@@ -209,7 +228,7 @@ function Hand({ armed, tile, steps, depth, dir, exitTo, si, range, onSteps, onDe
   </div>`;
 }
 
-// A room with nothing in it yet (no part, no scenery, its floor all one): an invitation in the held part's place, and
+// A room with nothing in it yet (no part, no scenery, its floor all one): an invitation at the foot, off the room, and
 // the button that picks up a first part (Things, Chest), so the next click on the floor puts it
 const arr = (v) => (Array.isArray(v) ? v : []);
 function untouched(room) {
@@ -273,8 +292,18 @@ function RoomSettings({ ptr, si, ri, room, grid, onEdge, onClose }) {
     const away = (e) => {
       if (box.current && !box.current.contains(e.target) && !e.target.closest("[data-room-button]")) onClose();
     };
+    const esc = (e) => {  // (before the room's own Escape, which would let go of what's chosen)
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    };
     document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
+    window.addEventListener("keydown", esc, true);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      window.removeEventListener("keydown", esc, true);
+    };
   }, []);
   const rename = (typed) => {  // (the input's own words: a blur can come before the render that saw the last key)
     const n = String(typed).trim();
@@ -305,6 +334,8 @@ function RoomSettings({ ptr, si, ri, room, grid, onEdge, onClose }) {
     <label class="rc-field"><span>Name</span><input class="in" value=${name} aria-label="the room's name"
       onInput=${(e) => setDraft(e.currentTarget.value)} onBlur=${(e) => rename(e.currentTarget.value)}
       onKeyDown=${(e) => e.key === "Enter" && e.currentTarget.blur()} /></label>
+    ${grid ? html`<div class="rc-field"><span>Style</span><${StylePicker} si=${si} ri=${ri} room=${room}
+      rooms=${(store.get(`/scenes/${si}/rooms`) || []).length} /></div>` : null}
     <div class="rc-field"><span>Size</span><${SizeEdges} room=${room} grid=${grid} onEdge=${onEdge} /></div>
     <div class="rc-field"><span>Above</span><div class="rc-seg" role="radiogroup" aria-label="its ceiling">
       <button type="button" role="radio" aria-checked=${!open} class=${!open ? "on" : ""} data-ceiling="on"
@@ -313,10 +344,13 @@ function RoomSettings({ ptr, si, ri, room, grid, onEdge, onClose }) {
         onClick=${() => !open && setCeiling(false)}>
         Open sky</button></div></div>
     ${grid ? html`
-      <${LookPicker} ptr=${join(ptr, "look", "floor")} label="Floor" value=${look ? look.floor : undefined}
+      <${LookPicker} ptr=${join(ptr, "look", "floor")} part="floor" label="Floor" value=${look ? look.floor : undefined}
         fallback=${LOOK_DEFAULTS.floor} inherit="the usual floor" onChange=${(v) => setLook("floor", v)} />
       <${LookPicker} ptr=${join(ptr, "look", "wall")} label="Walls" value=${look ? look.wall : undefined}
-        fallback=${LOOK_DEFAULTS.wall} inherit="the usual walls" onChange=${(v) => setLook("wall", v)} />` : html`
+        fallback=${LOOK_DEFAULTS.wall} inherit="the usual walls" onChange=${(v) => setLook("wall", v)} />
+      ${open ? null : html`<${LookPicker} ptr=${join(ptr, "look", "ceiling")} part="ceiling" label="Ceiling"
+        value=${look ? look.ceiling : undefined} fallback=${LOOK_DEFAULTS.ceiling} inherit="the usual ceiling"
+        onChange=${(v) => setLook("ceiling", v)} />`}` : html`
       <${LookPicker} colourOnly ptr=${join(ptr, "floor_color")} label="Floor" value=${room.floor_color}
         fallback=${LOOK_DEFAULTS.floor} inherit="the usual floor" onChange=${(v) => setColour("floor_color", v)} />
       <${LookPicker} colourOnly ptr=${join(ptr, "wall_color")} label="Walls" value=${room.wall_color}
@@ -357,13 +391,17 @@ function EasyRoom({ ptr, si, ri }) {
       if (currentSelection()) select(null);  // (a part picked up: the chosen one's bubble goes)
     }
   };
-  const preview = usePreview(si, ri, "room", peek !== "hidden");
+  const swapped = peek === "swap";
+  const preview = usePreview(si, ri, "room", peek !== "hidden", swapped ? 60 : undefined);
   const canvas = useRef(null);
   const planBox = useRef(null);
   const plan = useRef(null);
   const three = useRef(null);
   const status = useRef(() => {});
   const S = useRef({});
+  const [view3d, setView3d] = useState(null);  // (the 3D view's handle, once it's made)
+  const over = useRef(null), layer = useRef(null), why = useRef(() => {});
+  const stage = useRef(null), builder = useRef(null);  // (the big 3D view's: what its overlays stand on, the hand in it)
 
   // What's drawn on the plan: the pieces, the things and the start points here, each with its pointer
   const things = useMemo(() => {
@@ -388,7 +426,8 @@ function EasyRoom({ ptr, si, ri }) {
   };
   const part = armed && armed.type === "part" ? palettePart(armed.id) : null;
   const placing = useMemo(() => (part ? { art: part.art, label: part.label,
-    fits: (at) => (part.fits ? part.fits(ctxAt(at)) : null) } : null), [part, room, spawns]);
+    fits: (at) => (part.fits ? part.fits(ctxAt(at)) : null),
+    spot: (at) => (part.spot ? part.spot(ctxAt(at)) : null) } : null), [part, room, spawns]);
   const tile = armed ? (armed.type === "tool" ? groundTool(armed.id) : part) : null;
   useEffect(() => {  // (a part another lane took away, a room with no ground: put it down)
     if (armed && (!tile || (armed.type === "tool" && !grid && armed.id !== "eraser"))) setArmed0(null);
@@ -399,38 +438,12 @@ function EasyRoom({ ptr, si, ri }) {
   A.room = room;
   A.grid = grid;
   A.armed = armed;
+  A.arm = setArmed;
   A.things = things;
   A.ways = ways;
-  // The cells a way out keeps off, each with its reason (rooms.py's rules): a start point's (Link would come in on it),
-  // a scenery piece's (it stands on plain floor), and the floor in front of a door, on this side (a way's floor is dry
-  // and plain DOOR_FLOOR out from it)
-  A.exitAvoid = () => {
-    const out = new Map();
-    const g = gridOf(A.room);
-    const cellOf = (x, z) => [Math.floor((x - g.at[0]) / g.cell), Math.floor((z - g.at[1]) / g.cell)];
-    for (const w of A.ways || []) {
-      if (!Array.isArray(w.pos)) continue;
-      const half = Math.max((w.wide || 120) / 2, 70) + g.cell / 2;
-      for (let r = 0; r < g.rows; r++) {
-        for (let c = 0; c < g.cols; c++) {
-          const x = g.at[0] + (c + 0.5) * g.cell, z = g.at[1] + (r + 0.5) * g.cell;
-          if (Math.abs(x - w.pos[0]) < half && Math.abs(z - w.pos[2]) < half) {
-            out.set(c + "," + r, "A door needs plain floor in front of it: put the way out further off");
-          }
-        }
-      }
-    }
-    for (const t of A.things || []) {
-      if (t.type !== "spawn" && t.type !== "piece") continue;
-      const v = t.value || {};
-      const at = Array.isArray(v.cell) ? v.cell : Array.isArray(v.pos) ? cellOf(v.pos[0], v.pos[2]) :
-        Array.isArray(v.at) ? cellOf(v.at[0], v.at[1]) : null;
-      if (at) out.set(at.join(), t.type === "spawn" ? "Link starts there: a way out can't go under a start point" :
-        "Scenery stands there: a way out goes on open floor");
-    }
-    return out;
-  };
-  A.floorY = (cell) => (cell ? heightIn(gridOf(A.room).cells, A.room.legend || {}, cell[0], cell[1]) : null);
+  // (the ways as the check drew them: each its spot, [x, y, z], and how wide it is)
+  A.exitAvoid = () => exitAvoid(A.room, (A.ways || []).filter((w) => Array.isArray(w.pos)).map((w) => ({ at: [w.pos[0],
+    w.pos[2]], wide: w.wide })), A.things || []);
   // Where a part can be moved: where it could be put (a drag shows why not as it goes; a nudge says it)
   A.moveWhy = (p, cell) => {
     const v = store.get(p);
@@ -446,13 +459,7 @@ function EasyRoom({ ptr, si, ri }) {
       sfx("hint");
       return;
     }
-    let next = null;
-    if (m.cell && Array.isArray(v.cell)) next = { ...v, cell: m.cell };
-    else if (Array.isArray(v.pos)) {
-      const a = A.floorY(m.from), b = A.floorY(m.cell);
-      next = { ...v, pos: [v.pos[0] + m.dx, v.pos[1] + (a !== null && b !== null ? b - a : 0), v.pos[2] + m.dz] };
-    } else if (Array.isArray(v.at)) next = { ...v, at: [v.at[0] + m.dx, v.at[1] + m.dz] };
-    else if (m.cell) next = { ...v, cell: m.cell };
+    const next = carried(A.room, v, m);
     if (!next) return;
     store.batch("move " + wordsOf(v, typeOf(p)).toLowerCase(), () => store.set(p, next));
     sfx("place");
@@ -466,9 +473,9 @@ function EasyRoom({ ptr, si, ri }) {
     } catch (e) {
       console.error(`the ${pt.id} part's place failed:`, e);
     }
-    if (!at.shift) setArmed0(null);
+    if (!at.shift && !pt.keeps) setArmed0(null);
     if (made) {
-      remember(pt.id);
+      if (!pt.keeps) remember(pt.id);
       select(made);
       setMarked(null);
       sfx("place");
@@ -478,9 +485,6 @@ function EasyRoom({ ptr, si, ri }) {
     const res = stroke ? stroke.result() : null;
     if (stroke && stroke.problem && !res) toast(stroke.problem);
     if (!res && !erased.length) return;
-    if (stroke && stroke.problem) {  // (too steep: put, and said, with its undo at hand)
-      toast(stroke.problem, { action: { label: "Undo", fn: () => store.undo() && sfx("undo") } });
-    }
     const tool = stroke ? stroke.tool : "eraser";
     const names = erased.map((p) => wordsOf(store.get(p), typeOf(p)));
     store.batch(erased.length && !res ? "take away " + names.join(", ").toLowerCase() : "the " + tool, () => {
@@ -493,6 +497,9 @@ function EasyRoom({ ptr, si, ri }) {
     if (stroke && (tool === "stairs" || tool === "slope")) setDir(stroke.dir);
     if (erased.includes(currentSelection())) select(null);
     sfx(tool === "eraser" ? "erase" : "place");
+    if (stroke && stroke.problem && res) {  // (too steep: put, and said, with its undo at hand)
+      toast(stroke.problem, { action: { label: "Undo", fn: () => store.undo() && sfx("undo") } });
+    }
     if (erased.length) {
       toast(erased.length === 1 ? `${names[0]} taken away` : `${erased.length} parts taken away`,
             { action: { label: "Undo", fn: () => store.undo() && sfx("undo") } });
@@ -567,12 +574,26 @@ function EasyRoom({ ptr, si, ri }) {
     toast(`${name} taken away`, { action: { label: "Undo", fn: () => store.undo() && sfx("undo") } });
     return true;
   };
+  // The chosen part's copy in hand (`carry`: only kept, for Ctrl+V here or in another room)
+  A.copy = (carry = false) => {
+    const p = currentSelection();
+    if (!A.deletable(p) || !takeCopy(p)) return false;
+    if (carry) {
+      sfx("pick");
+      toast(`${heldCopy().words} copied: Ctrl+V puts it, in another room too`);
+    } else setArmed({ type: "part", id: "copy" });
+    return true;
+  };
+  A.paste = () => {
+    if (!heldCopy()) return false;
+    setArmed({ type: "part", id: "copy" });
+    return true;
+  };
   A.turn = (deg) => {
     const p = currentSelection();
     if (!A.deletable(p)) return false;
     const v = store.get(p);
-    store.batch("turn it", () => store.set(join(p, "yaw"), (((typeof v.yaw === "number" ? v.yaw : 0) + deg) % 360 +
-      360) % 360));
+    store.batch("turn it", () => store.set(p, turnedTo(A.room, v, deg)));
     sfx("pick");
     return true;
   };
@@ -595,7 +616,8 @@ function EasyRoom({ ptr, si, ri }) {
   // The plan, made once a mount
   useLayoutEffect(() => {
     const calls = {
-      onSelect: (p) => {
+      onSelect: (p) => {  // (a part in hand is put down as another's picked)
+        if (p && S.current.armed && S.current.armed.type === "part") setArmed0(null);
         select(p);
         setMarked(null);
       },
@@ -620,6 +642,7 @@ function EasyRoom({ ptr, si, ri }) {
       p.resize(box.clientWidth, box.clientHeight, window.devicePixelRatio || 1);
     });
     ro.observe(box);
+    ro.observe(over.current);
     if (roomBtn.current) ro.observe(roomBtn.current);  // (its name's width)
     window.editor.roomView = {
       ptr, plan: p, easy: true, get three() {
@@ -627,6 +650,9 @@ function EasyRoom({ ptr, si, ri }) {
       },
       get preview() {
         return S.current.preview;
+      },
+      get builder() {
+        return builder.current;
       },
       clientOfCell: (c, r) => p.clientOfCell(c, r), clientOf: (x, z) => p.clientOf(x, z),
     };
@@ -641,46 +667,94 @@ function EasyRoom({ ptr, si, ri }) {
   const ground = armed && armed.type === "tool" ? { tool: armed.id, height: steps * STEP,
     start: (cell) => new Stroke(armed.id, { height: steps * STEP, depth, dir, to: exitTo,
       avoid: armed.id === "exit" ? S.current.exitAvoid() : null }, S.current.room, cell) } : null;
-  // The room fitted clear of the stage's own things: the 3D peek in its corner, the Room button, and the foot (the
-  // zoom, the line of words and the toasts)
+  // The room fitted clear of the stage's own things: the view in its corner (the 3D peek, or the plan where the two are
+  // swapped), the Room button, and the foot (the zoom, the line of words and the toasts)
   const peekBox = useRef(null);
   const roomBtn = useRef(null);
   const footBox = useRef(null);
   const keepClear = () => {
-    const p = plan.current, box = planBox.current, el = peekBox.current;
+    const p = plan.current, box = over.current, big3d = S.current.peek === "swap";
     if (!p || !box) return;
-    const corner = el && S.current.peek === "corner";
-    p.keepClear(corner ? box.clientWidth - el.offsetLeft : 0, corner ? box.clientHeight - el.offsetTop : 0);
+    const el = big3d ? planBox.current : S.current.peek === "corner" ? peekBox.current : null;
+    const shown = el && el.offsetWidth && getComputedStyle(el).visibility !== "hidden";
+    const clear = shown ? [box.clientWidth - el.offsetLeft, box.clientHeight - el.offsetTop] : [0, 0];
     const at = box.getBoundingClientRect(), btn = roomBtn.current, foot = footBox.current;
     const b = btn && btn.offsetWidth ? btn.getBoundingClientRect() : null;
-    p.keepOff({ foot: foot ? foot.offsetHeight : 0,
-                boxes: b ? [[b.left - at.left, b.top - at.top, b.right - at.left, b.bottom - at.top]] : [] });
+    const off = { foot: foot ? foot.offsetHeight : 0,
+                  boxes: b ? [[b.left - at.left, b.top - at.top, b.right - at.left, b.bottom - at.top]] : [] };
+    if (big3d) {  // (the plan, small, keeps under its own bar)
+      if (stage.current) stage.current.keepOff(off, clear);
+      p.keepClear(0, 0);
+      p.keepOff({ boxes: [[0, 0, 4000, BAR_H]] });
+    } else {
+      p.keepClear(...clear);
+      p.keepOff(off);
+    }
+    // (the 3D view's room: clear of the held part's bar, the foot and the small plan; in its corner, of its own bar)
+    const v = S.current.view3d;
+    if (v && v.keepClear(big3d ? [0, 56, clear[0] / 2, off.foot] : [0, BAR_H, 0, 0])) requestAnimationFrame(v.fit);
   };
   S.current.peek = peek;
-  useLayoutEffect(keepClear, [peek]);
+  useLayoutEffect(() => {
+    keepClear();
+    if (peek === "hidden") setView3d(null);  // (its view is gone: another's made when it's shown)
+  }, [peek]);
   useLayoutEffect(() => {  // (before the next event reaches the plan: an effect would wait for a frame)
     plan.current.setData({ simple: true, kind: grid ? "grid" : "box", ptr, room, opened: store.opened, tool: "choose",
                            ground, placing, selected, things, ways, problems: null, marked, range: RANGE, edges: grid,
                            artOf, wordsOf, moveWhy: (hit, cell) => S.current.moveWhy(hit.ptr, cell),
                            sideWhy: (edge, rect) => sideWhy(store.get(`/scenes/${si}/rooms`), ri, edge, rect) });
+    if (builder.current) builder.current.show();
   });
 
-  // The keys: Escape stops, Delete takes the chosen part away, Q and E turn it, the arrows nudge it, F fits the room
+  // The big 3D view built in: the hand in it, and the stage its overlays stand on
+  S.current.view3d = view3d;
+  useLayoutEffect(() => {
+    if (view3d) keepClear();
+    if (!swapped || !view3d) return undefined;
+    stage.current = new Stage3D(view3d, over.current, plan.current, layer.current);
+    builder.current = new Builder(view3d, plan.current, (...a) => why.current(...a));
+    keepClear();  // (the stage's)
+    return () => {
+      builder.current.dispose();
+      stage.current.dispose();
+      builder.current = stage.current = null;
+    };
+  }, [swapped, view3d]);
+  const zoom = (f) => (swapped && view3d ? view3d.zoomBy(f) : plan.current.zoomBy(f));
+  const fit = () => (swapped && view3d ? view3d.fit() : plan.current.fit());
+  S.current.fit = fit;
+
+  // The keys: Escape stops, Delete takes the chosen part away, Q and E turn it, the arrows nudge it, F fits the room,
+  // Ctrl+D copies it (Ctrl+C and Ctrl+V: to another room), / finds a part in the palette
+  useEffect(() => onHold((a) => S.current.arm(a)), []);
   useEffect(() => {
     const keys = (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.altKey) return;
       const t = e.target;
       if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
       if (t && t.closest && t.closest(".menu-list, .rc-pop")) return;
       const A = S.current;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (e.ctrlKey || e.metaKey) {
+        const words = window.getSelection();
+        if (k === "d" ? A.copy() : k === "v" ? A.paste() : k === "c" && (!words || words.isCollapsed) && A.copy(true)) {
+          e.preventDefault();
+        }
+        return;
+      }
       let done = true;
       if (k === "Escape") {
-        if (plan.current.cancel()) { /* a gesture dropped */ } else if (A.armed) setArmed0(null);
+        if (builder.current ? builder.current.drop() : plan.current.cancel()) { /* a gesture dropped */
+        } else if (A.armed) setArmed0(null);
         else if (currentSelection()) select(null);
         else done = false;
       } else if (k === "Delete" || k === "Backspace") done = A.del();
-      else if (k === "f") plan.current.fit();
+      else if (k === "/") {
+        const find = document.querySelector(".rc-find");
+        if (find) find.select();
+        done = !!find;
+      } else if (k === "f") A.fit();
       else if (k === "q" || k === "e") done = A.turn(k === "q" ? -45 : 45);
       else if (k.startsWith("Arrow")) {
         done = A.nudge(k === "ArrowLeft" ? -1 : k === "ArrowRight" ? 1 : 0, k === "ArrowUp" ? -1 : k === "ArrowDown" ? 1 : 0);
@@ -709,10 +783,10 @@ function EasyRoom({ ptr, si, ri }) {
     setMarked(null);
   };
 
-  const hint = armed ? (armed.type === "part" ? "Hold Shift to put more. Esc puts it down." :
-    "Esc puts it down. The wheel zooms, a right drag moves the view.") :
-    "Choose something on the left, then click the room. Drag a part to move it.";
-  const swapped = peek === "swap";
+  const hint = armed ? (armed.type === "part" ? (part && part.keeps ? "" : "Hold Shift to put more. ") + "Esc puts it down." :
+    "Esc puts it down. The wheel zooms, a right drag " + (swapped ? "turns" : "moves") + " the view.") : swapped ?
+    "Drag to turn the view, or drag a part to move it. The wheel zooms." :
+    "Pick a part, then click the room. Drag a part to move it.";
   const peekBar = (what) => html`<div class="rc-peek-bar"><span>${what}</span>
     <button type="button" class="rc-peek-btn" data-peek="swap" title=${swapped ? "Make the plan big again" :
       "Make the 3D view big"} aria-label="swap the plan and the 3D view" onClick=${() => setPeek(swapped ? "corner" :
@@ -721,15 +795,33 @@ function EasyRoom({ ptr, si, ri }) {
     <button type="button" class="rc-peek-btn" data-peek="hide" title="Hide the 3D view" aria-label="hide the 3D view"
       onClick=${() => setPeek("hidden")}><${Icon} name="x" size=${16} /></button></div>`;
 
+  const inviting = !armed && !settings && untouched(room);
+  const overlayStage = swapped ? stage : plan;
+  const views = [["plan", "From above", "corner"], ["3d", "In 3D", "swap"]];
+
   return html`<div class="rc" data-room-view=${grid ? "grid" : "box"} data-easy="1">
     <${Palette} project=${project} room=${room} grid=${grid} armed=${armed} onArm=${setArmed} />
-    <div class=${"rc-stage peek-" + peek}>
+    <div class=${"rc-stage peek-" + peek + (armed ? " armed" : "")}>
       <div class="rc-plan" ref=${planBox} data-ptr=${grid ? join(ptr, "cells") : join(ptr, "box")}>
         <canvas ref=${canvas} class="rv-canvas" tabindex="0" aria-label="the room, from above" />
-        ${swapped ? peekBar("Plan") : null}
+        ${swapped ? peekBar("From above") : null}
+      </div>
+      ${peek !== "hidden" ? html`<div class="rc-peek" ref=${peekBox}>
+        ${!swapped ? peekBar("3D") : null}
+        <${Room3D} preview=${preview.answer} room=${ri} selected=${selected} onPick=${pick3d}
+          onReady=${(h) => {
+            three.current = h;
+            setView3d(h);
+            if (builder.current) builder.current.built();
+          }} />
+        ${!preview.answer || preview.error ? html`<div class=${"rc-peek-state" + (preview.error ? "" : " busy")}>${
+          preview.error ? "The 3D view will catch up once the room can be built" : "Making the 3D view..."}</div>` : null}
+      </div>` : null}
+      <div class="rc-over" ref=${over}>
+        <canvas ref=${layer} class="rc-layer" hidden=${!swapped} aria-hidden="true" />
         <div class="rc-top">
           <button type="button" class=${"rc-room-btn" + (settings ? " on" : "")} data-room-button="1" ref=${roomBtn}
-            aria-expanded=${settings} title="The room's name, size, ceiling and look"
+            aria-expanded=${settings} title="The room's name, style, size and ceiling"
             onClick=${() => {
               if (!settings) sfx("open");
               setSettings(!settings);
@@ -743,33 +835,32 @@ function EasyRoom({ ptr, si, ri }) {
         <${Hand} armed=${armed} tile=${tile} steps=${steps} depth=${depth} dir=${dir} exitTo=${exitTo} si=${si}
           range=${range} onSteps=${setSteps} onDepth=${setDepth} onDir=${setDir} onExitTo=${setExitTo}
           onStop=${() => setArmed0(null)} />
-        ${!armed && !settings && untouched(room) ? html`<${Invite} onStart=${() => {
-          showCategory("things");
-          setArmed({ type: "part", id: "chest" });
-        }} />` : null}
         <div class="rc-foot" ref=${footBox}>
-          <div class="rc-zoom" role="group" aria-label="the plan's zoom">
+          <div class="rc-zoom rc-views" role="group" aria-label="how the room is shown">${views.map(([id, words, to]) =>
+            html`<button type="button" key=${id} data-view=${id} aria-pressed=${(id === "3d") === swapped}
+              title=${id === "3d" ? "Build in the room itself, in 3D" : "Build on the plan, from above"}
+              onClick=${() => (id === "3d") !== swapped && (sfx("pick") || setPeek(to))}>${words}</button>`)}</div>
+          <div class="rc-zoom" role="group" aria-label="the view's zoom">
             <button type="button" title="Zoom in (the wheel)" aria-label="zoom in"
-              onClick=${() => plan.current.zoomBy(1.25)}><${Icon} name="plus" size=${16} /></button>
+              onClick=${() => zoom(1.25)}><${Icon} name="plus" size=${16} /></button>
             <button type="button" title="Zoom out (the wheel)" aria-label="zoom out"
-              onClick=${() => plan.current.zoomBy(0.8)}><${RIcon} name="minus" size=${16} /></button>
+              onClick=${() => zoom(0.8)}><${RIcon} name="minus" size=${16} /></button>
             <button type="button" id="rc-fit" title="Fit the room (F)" aria-label="fit the room"
-              onClick=${() => plan.current.fit()}><${RIcon} name="fit" size=${16} /></button>
+              onClick=${fit}><${RIcon} name="fit" size=${16} /></button>
             ${peek === "hidden" ? html`<button type="button" class="rc-show3d" data-peek="show"
-              title="Show the room in 3D" onClick=${() => setPeek("corner")}>3D</button>` : null}
+              title="Show the room in 3D, in the corner" onClick=${() => setPeek("corner")}>3D</button>` : null}
           </div>
-          <${Status} bind=${status} hint=${hint} room=${room} />
+          <${Status} bind=${status} hint=${inviting ? null : hint} room=${room} />
+          ${inviting ? html`<${Invite} onStart=${() => {
+            showCategory("things");
+            setArmed({ type: "part", id: "chest" });
+          }} />` : null}
         </div>
-        ${swapped ? null : roomOverlays().map((o) => html`<${o.component} key=${o.id} ptr=${ptr} si=${si} ri=${ri}
-          room=${room} planRef=${plan} selected=${selected} select=${select} mode=${editorMode} holding=${!!armed} />`)}
+        ${roomOverlays().map((o) => html`<${o.component} key=${o.id + (swapped ? "-3d" : "")} ptr=${ptr} si=${si} ri=${ri}
+          room=${room} planRef=${overlayStage} selected=${selected} select=${select} mode=${editorMode}
+          holding=${!!armed} />`)}
+        ${swapped ? html`<${Why} bind=${why} box=${over} />` : null}
       </div>
-      ${peek !== "hidden" ? html`<div class="rc-peek" ref=${peekBox}>
-        ${!swapped ? peekBar("3D") : null}
-        <${Room3D} preview=${preview.answer} room=${ri} selected=${selected} onPick=${pick3d}
-          onReady=${(h) => (three.current = h)} />
-        ${!preview.answer || preview.error ? html`<div class=${"rc-peek-state" + (preview.error ? "" : " busy")}>${
-          preview.error ? "The 3D view will catch up once the room can be built" : "Making the 3D view..."}</div>` : null}
-      </div>` : null}
     </div>
   </div>`;
 }

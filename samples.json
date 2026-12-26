@@ -8,12 +8,40 @@
   "name": "The core sample: two scenes, rooms joined by a door, things, a flag, exits"
  },
  {
+  "file": "cutscenes.json",
+  "name": "The Little Stage"
+ },
+ {
+  "file": "fights.json",
+  "name": "The proving ring"
+ },
+ {
+  "file": "gear.json",
+  "name": "The proving yard"
+ },
+ {
+  "file": "grotto.json",
+  "name": "A hidden grotto"
+ },
+ {
   "file": "items.json",
   "name": "The items sample: a berry, a key, a gem, a wand, a fire rod, a spin charm and two masks"
  },
  {
+  "file": "keys.json",
+  "name": "A dungeon of keys"
+ },
+ {
   "file": "lantern.json",
   "name": "The Lantern Keep"
+ },
+ {
+  "file": "models.json",
+  "name": "A little ranch"
+ },
+ {
+  "file": "moves.json",
+  "name": "The moving works"
  },
  {
   "file": "people.json",
@@ -26,5 +54,13 @@
  {
   "file": "rooms.json",
   "name": "Rooms on a grid"
+ },
+ {
+  "file": "sunken.json",
+  "name": "A sunken temple"
+ },
+ {
+  "file": "tower.json",
+  "name": "A tower to climb"
  }
 ]

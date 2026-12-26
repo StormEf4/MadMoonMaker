@@ -8,6 +8,7 @@
 //                             shared
 //   kit.place(project, ptr)   makerkit.api.place: where a pointer is, in words
 //   kit.setRom(bytes)         the maker's ROM checked and kept in the worker: {ok, sha1, error}
+//   kit.setOot(bytes)         the same of their ROM of Ocarina of Time (null: forgotten), for its models (oot.py)
 //   kit.call("module.function", ...args)
 //                             an app call of makerkit's: makerkit/<module>.py lists it in its APP_CALLS, and it's
 //                             called as function(S, *args). Arguments and answers are JSON-able; bytes (Uint8Array)
@@ -76,6 +77,7 @@ export const kit = {
   build: (project, { test = null } = {}) => send("build", [text(project), test ? JSON.stringify(test) : null]),
   place: (project, ptr) => send("place", [text(project), ptr]),
   setRom: (bytes) => send("rom", [bytes]),
+  setOot: (bytes) => send("oot", [bytes]),
   call(name, ...args) {
     const blobs = [];
     const json = JSON.stringify(args, (k, v) => {

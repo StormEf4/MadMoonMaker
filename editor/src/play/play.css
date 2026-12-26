@@ -2,13 +2,13 @@
    ui/theme.css's variables, light and dark. The view is the night frame: its bar the editor's top bar, the game on
    black on the night stage, as large as the window allows, the cards beside it paper. */
 
-/* Play in simple mode's top bar, and its two choices: on the night bar a moon-gold outline beside Build's gold fill;
+/* Play in simple mode's top bar, and its two choices: on the frame a green gem beside Build's gold;
    the frame's popover (easy.css .ez-pop, .ez-mi), its pictures in the accent */
 .pv-menu { position: relative; flex: none; }
-.ez-tb.pv-play-tb { color: var(--gold); border-color: var(--gold-soft); background: var(--night-2);
-  padding: 0 12px 0 13px; border-radius: var(--r-pill); gap: 6px; }
-.ez-tb.pv-play-tb:hover:not(:disabled), .ez-tb.pv-play-tb[aria-expanded="true"] { background: var(--night-3);
-  border-color: var(--gold); color: var(--gold-hi); }
+.ez-tb.pv-play-tb { color: var(--gem-ink); border-color: var(--gem-edge); background: var(--gem); text-shadow: 0 1px 0 #0b2a167a;
+  padding: 0 12px 0 13px; border-radius: 9px; gap: 6px; font-weight: 700; box-shadow: inset 0 -3px 0 #0000002e; }
+.ez-tb.pv-play-tb:hover:not(:disabled), .ez-tb.pv-play-tb[aria-expanded="true"] { background: var(--gem-hi);
+  border-color: var(--gem-edge); color: var(--gem-ink); }
 .pv-chev { opacity: 0.7; transition: transform var(--dur-quick) var(--ease-out); }
 .pv-play-tb[aria-expanded="true"] .pv-chev { transform: rotate(180deg); }
 .pv-pop { right: 0; top: 52px; width: 320px; display: flex; flex-direction: column; gap: 2px; }
@@ -24,7 +24,7 @@
 .pv-top { display: flex; align-items: center; gap: 14px; height: var(--easy-top-h, 60px); padding: 0 12px;
   background: var(--night); color: var(--night-ink); border-bottom: 1px solid var(--night-line); }
 .pv-title { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.pv-title b { font: 600 19px/1.2 var(--easy-display, var(--font)); overflow: hidden; text-overflow: ellipsis;
+.pv-title b { font: 700 22px/1.15 var(--title); overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; max-width: 100%; }
 .pv-title span { color: var(--night-ink-2); font-size: 13px; }
 .pv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px 0 12px;
@@ -60,7 +60,7 @@
 .pv-card { width: min(560px, 100%); max-height: 100%; overflow: auto; padding: 22px 26px; background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-dialog); box-shadow: var(--shadow); line-height: 1.5;
   animation: ez-rise var(--dur-panel) var(--ease-out); }
-.pv-card h2 { margin: 0 0 8px; font: 600 22px/1.25 var(--easy-display, var(--font)); }
+.pv-card h2 { margin: 0 0 8px; font: 700 25px/1.2 var(--title); }
 .pv-card p { margin: 0 0 12px; color: var(--ink-2); }
 .pv-making { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
 .pv-making .art { color: var(--accent); }
@@ -86,26 +86,14 @@
 .pv-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; }
 .pv-side-card { padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); }
 .pv-live { display: flex; flex-direction: column; gap: 3px; border-width: 1.5px; }
-.pv-live b { font: 600 18px/1.25 var(--easy-display, var(--font)); }
+.pv-live b { font: 700 21px/1.2 var(--title); }
 .pv-live span { color: var(--ink-2); font-size: 13px; }
 .pv-live.maker { border-color: var(--accent-line); background: var(--accent-soft); }
 .pv-live.maker b { color: var(--accent); }
 .pv-live.stopped { border-color: var(--error); background: var(--error-soft); }
 .pv-live.stopped b { color: var(--error); }
 .pv-live.waiting b, .pv-live.none b { color: var(--ink-2); }
-.pv-keys h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 600 15px var(--easy-display, var(--font)); }
-.pv-keys h3 .art, .pv-pad .art { color: var(--accent); flex: none; }
-.pv-keys table { width: 100%; border-collapse: collapse; }
-.pv-keys th { text-align: left; font-weight: 600; padding: 4px 8px 4px 0; vertical-align: top; font-size: 13px; }
-.pv-keys th small { display: block; color: var(--ink-3); font-weight: 500; font-size: 11.5px; }
-.pv-keys td { padding: 3px 0; vertical-align: top; }
-.pv-keys kbd { display: inline-block; min-width: 26px; margin: 0 3px 3px 0; padding: 2px 7px; text-align: center;
-  border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 7px; background: var(--sunk);
-  font: 650 12.5px/1.4 var(--mono); color: var(--ink); }
-.pv-keys-note { display: block; color: var(--ink-3); font-size: 11.5px; }
-.pv-pad { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; color: var(--ink-2); font-size: 12.5px;
-  line-height: 1.45; }
-.pv-note { margin: 0; padding: 0 4px; color: var(--ink-3); font-size: 12.5px; line-height: 1.45; }
+.pv-note { margin: 0; padding: 0 4px; color: var(--night-ink-2); font-size: 12.5px; line-height: 1.45; }
 
 @keyframes pv-fade { from { opacity: 0; } }
 @keyframes pv-slide { from { left: -35%; } to { left: 100%; } }
@@ -123,7 +111,7 @@
   .pv-note { display: none; }
 }
 @media (max-width: 1120px) {
-  .ez-tb.pv-play-tb span, .ez-tb.pv-play-tb .pv-chev { display: none; }
+  .ez-tb.pv-play-tb > span:not(.art), .ez-tb.pv-play-tb .pv-chev { display: none; }
   .ez-tb.pv-play-tb { padding: 0; width: 44px; justify-content: center; }
 }
 

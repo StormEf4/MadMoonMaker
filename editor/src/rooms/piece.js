@@ -9,7 +9,7 @@ import { store, useProject } from "../store.js";
 import { Button } from "../ui/index.js";
 import { Fold } from "./panel.js";
 import { LookPicker, lookParts } from "./look.js";
-import { LOOK_DEFAULTS, PIECE_KINDS, PIECE_NOTES, PIECE_SIZES, PIECE_WORDS, SIZE_WORDS } from "./model.js";
+import { LOOK_DEFAULTS, PIECE_KINDS, PIECE_NOTES, PIECE_SECOND, PIECE_SIZES, PIECE_WORDS, SIZE_WORDS } from "./model.js";
 
 function propsOf(kind) {
   try {
@@ -20,7 +20,7 @@ function propsOf(kind) {
 }
 
 const FRACTION = new Set(["broken", "chipped"]);
-const WHOLE = new Set(["sides", "steps", "merlons"]);
+const WHOLE = new Set(["sides", "steps", "merlons", "count"]);
 
 function Size({ ptr, label, s, value }) {
   const problems = useProblems(ptr);
@@ -79,10 +79,14 @@ export function PieceInspector({ ptr }) {
       ptr=${join(ptr, "at")} label="Where (x, z)" />` : html`<${Row} ptr=${join(ptr, "cell")} label="Cell"
       help="Drag it on the plan, or the arrow keys"><${Cell} value=${v.cell}
       onChange=${(c) => store.set(join(ptr, "cell"), c, "move it")} /><//>`}
-    <${LookPicker} ptr=${join(ptr, "look")} label="Its look" value=${v.look} inherit="the room's walls"
-      fallback=${lookParts(roomLook && roomLook.wall, LOOK_DEFAULTS.wall).colour}
-      onChange=${(look) => (look === undefined ? store.remove(join(ptr, "look"), "its look") :
-        store.set(join(ptr, "look"), look, "its look"))} />
+    ${["look", "second"].filter((key) => key === "look" || PIECE_SECOND[kind]).map((key) => {
+      const own = props[key] && props[key].default, walls = lookParts(roomLook && roomLook.wall, LOOK_DEFAULTS.wall);
+      return html`<${LookPicker} key=${key} ptr=${join(ptr, key)} value=${v[key]}
+        label=${key === "look" ? "Its look" : PIECE_SECOND[kind]} inherit=${own ? "a new one" : "the room's walls"}
+        fallback=${own ? lookParts(own, walls.colour).colour : walls.colour}
+        onChange=${(look) => (look === undefined ? store.remove(join(ptr, key), "its look") :
+          store.set(join(ptr, key), look, "its look"))} />`;
+    })}
     <${Row} ptr=${join(ptr, "seed")} label="Shape" help="Which of its kind's shapes (its place in the list if not set)">
       <div class="rv-size-row"><${NumberInput} small value=${v.seed} s=${{ type: "integer" }} label="shape"
         onChange=${(n) => store.set(join(ptr, "seed"), n, "its shape")} />

@@ -1,5 +1,5 @@
 // Simple mode's top bar (EASY.md, "The screen"): the menu (New, Open, Save, Save as, Examples, the project's settings,
-// the copy of the game, advanced mode, light or dark, sound), the project's name (typed in place), big Undo and Redo,
+// the copy of the game, advanced mode, light or dark, the menus' look, sound), the project's name (typed in place), big Undo and Redo,
 // Map (and back to the room from it), the hints' light, the speaker, Help, Play (src/play/) and Build.
 import { html, useEffect, useState } from "../lib/html.js";
 import { navigate, useRouteState } from "../nav.js";
@@ -9,8 +9,9 @@ import { Art } from "../ui/art.js";
 import { onSound, setSound, sfx, soundOn } from "../ui/sfx.js";
 import { tipProps } from "../ui/tip.js";
 import { menuKeys, useMenu } from "../ui/index.js";
+import { LOOKS, setLook, useLook } from "../look/look.js";
 import { files, save } from "../app/files.js";
-import { useRom } from "../app/rom.js";
+import { useOot, useRom } from "../app/rom.js";
 import { HintsLight } from "./hints.js";
 import { easy, openDialog, roomOf, sceneOf, setHelp, useEasy } from "./state.js";
 import { openAFile, replaceWith } from "./welcome.js";
@@ -49,9 +50,10 @@ export function redo() {
 // line picture on a small tile, its name and a line under it, and its keys on the right where it has them
 function MainMenu() {
   const [open, toggle, shut, box, list] = useMenu();
-  const rom = useRom();
+  const rom = useRom(), oot = useOot();
   const sound = useSound();
   const [theme, setTheme] = useTheme();
+  const worn = useLook();
   useTour();
   const kept = tourKept();
   const item = (id, art, label, note, fn, keys = null, end = null) => html`<button type="button" role="menuitem"
@@ -68,23 +70,29 @@ function MainMenu() {
       <${Art} name="ui:menu" size=${26} /></button>
     ${open ? html`<div class="ez-pop ez-menu-list" role="menu" aria-label="the menu" ref=${list} onKeyDown=${menuKeys}>
       ${item("new", "ui:new", "New", "A blank dungeon, the tour or an example", () => openDialog("welcome",
-        { step: rom.state === "ok" ? 2 : 1, title: "Make something new" }))}
+        { title: "Make something new" }))}
       ${item("open", "ui:open", "Open...", "A project you saved", () => replaceWith(() => openAFile()))}
       ${item("save", "ui:save", "Save", "Your project, to a file", () => save(), `${KEY}S`)}
       ${item("save-as", "ui:save-as", "Save as...", "Under another name", () => save({ as: true }),
         MAC ? "⇧⌘S" : "Ctrl+Shift+S")}
+      ${item("rom", "ui:play-copy", "Save as a ROM", "The whole game with your dungeon in it, for an N64 emulator",
+        () => openDialog("build"))}
       <hr />
       ${item("examples", "ui:examples", "Examples", "Start from a ready-made dungeon", () => openDialog("welcome",
-        { step: 2, title: "Start from an example", lead: "examples" }))}
+        { title: "Start from an example", lead: "examples" }))}
+      ${item("dungeons", "temple:dekutree", "The games' dungeons", "Every one, to play and to change", () =>
+        openDialog("welcome", { title: "The games' dungeons", lead: "dungeons" }))}
       ${kept.status === "stopped" ? item("tour", "ui:tour", "Go on with the tour", `It stopped at step ${kept.step + 1} ` +
         `of ${STEPS.length}`, () => resumeTour()) : item("tour", "ui:tour", kept.status === "finished" ?
         "Take the tour again" : "Take the tour", "Make a little dungeon in seven steps", () => startTour())}
       <hr />
-      ${item("settings", "ui:settings", "Your project", "Its name, what it's about, where Link starts",
+      ${item("settings", "ui:settings", "Your project", "Its name, where Link starts, how it begins",
         () => openDialog("settings"))}
-      ${item("copy", "ui:disc", "Your copy of the game", rom.state === "ok" ? "Ready, kept in this browser" :
-        rom.state === "checking" ? "Checking it..." : "Not chosen yet", () => openDialog("rom"), null,
+      ${item("copy", "ui:disc", "Your copies of the games", rom.state === "ok" ? "Majora's Mask" + (oot.state === "ok" ?
+        " and Ocarina of Time, ready" : ", ready") : rom.state === "checking" ? "Checking it..." : "Not chosen yet",
+        () => openDialog("rom"), null,
         html`<span class=${"ez-mi-dot " + copy} aria-hidden="true" />`)}
+      ${item("controls", "play:pad", "Controls", "The keys and the game pad for Play", () => openDialog("controls"))}
       <hr />
       ${item("advanced", "ui:advanced", "Advanced mode", "Every field, for experts", () => {
         sfx("open");
@@ -98,6 +106,14 @@ function MainMenu() {
           aria-pressed=${theme === t} onClick=${() => setTheme(t)} ...${tipProps(t === "auto" ?
           "As this computer is set" : label)}>${label}</button>`)}</span>
       </div>
+      ${worn.have.length ? html`<div class="ez-mi ez-mi-row ez-mi-tall" role="group" aria-label="the menus' look">
+        <span class="ez-mi-ic"><${Art} name="ui:look" size=${22} /></span><span class="ez-mi-words"><span>The menus'
+          look</span><small>From your own copies of the games</small></span>
+        <span class="ez-seg">${LOOKS.filter(([l]) => l === "own" || worn.have.includes(l)).map(([l, label, tip]) => html`<button
+          type="button" key=${l} data-item=${"look-" + l} data-menu-stop class=${(worn.on || "own") === l ? "on" : ""}
+          aria-pressed=${(worn.on || "own") === l} onClick=${() => setLook(l).then(() => sfx("open"))}
+          ...${tipProps(tip)}>${label}</button>`)}</span>
+      </div>` : null}
       <div class="ez-mi ez-mi-row" role="group" aria-label="sound">
         <span class="ez-mi-ic"><${Art} name=${sound ? "ui:sound-on" : "ui:sound-off"} size=${22} /></span><span
           class="ez-mi-words"><span>Sound</span><small>${sound ? "Little sounds as you make" : "Quiet"}</small></span>
@@ -154,6 +170,17 @@ function MapButton() {
     <${Art} name="ui:back" size=${26} /><span class="ez-back-words">Back to ${words}</span></button>`;
 }
 
+// The cutscenes: the list of them (src/cutscenes/), lit while one is open
+function CutscenesButton() {
+  const route = useRouteState();
+  const on = route.ptr === "/cutscenes" || route.ptr.startsWith("/cutscenes/");
+  return html`<button type="button" id="ez-cutscenes" class=${"ez-tb" + (on ? " on" : "")} onClick=${() => {
+      sfx("open");
+      navigate("/cutscenes");
+    }} ...${tipProps("Make little films: the camera, people walking and talking, fades and music")}>
+    <${Art} name="ct:film" size=${26} /><span>Cutscenes</span></button>`;
+}
+
 export function EasyTopBar() {
   const store = useStore();
   const sound = useSound();
@@ -162,7 +189,7 @@ export function EasyTopBar() {
   return html`<header class="easy-top">
     <div class="ez-left">
       <${MainMenu} />
-      <span class="moon ez-moon" aria-hidden="true"></span>
+      <${Art} name="moon" size=${34} class="ez-moon" />
       <${Name} />
     </div>
     <div class="ez-mid">
@@ -174,6 +201,7 @@ export function EasyTopBar() {
         <${Art} name="ui:redo" size=${26} /><span>Redo</span></button>
       <span class="ez-gap" />
       <${MapButton} />
+      <${CutscenesButton} />
     </div>
     <div class="ez-right">
       <${HintsLight} />
@@ -188,7 +216,7 @@ export function EasyTopBar() {
         <${Art} name="ui:help" size=${26} /><span>Help</span></button>
       <${EasyPlayButton} />
       <button type="button" id="ez-build-btn" class="ez-tb ez-build" disabled=${rom.building}
-        onClick=${() => openDialog("build")} ...${tipProps("Make your game file, to play and to share")}>
+        onClick=${() => openDialog("build")} ...${tipProps("Make your game: a ROM to play, or a file to share")}>
         <${Art} name="ui:build" size=${26} /><span>${rom.building ? "Building..." : "Build"}</span></button>
     </div>
   </header>`;

@@ -108,7 +108,7 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
   for (const c of cats) {
     await category(c);
     const shown = await editor(() => [...document.querySelectorAll(".rc-tile")].map((t) => ({
-      id: t.dataset.part, name: t.textContent.trim(), picture: !!t.querySelector("svg, img"),
+      id: t.dataset.part, name: t.textContent.trim(), picture: !!t.querySelector("svg, img, canvas, .art-game"),
     })));
     if (!shown.length) throw new Error(`the category ${c} is shown with no parts`);
     for (const t of shown) {
@@ -292,12 +292,13 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
   // A scenery piece
   await category("scenery");
   await arm("piece:spire");
-  await clickCell(4, 2);  // (a pot is there: the click chooses the pot, and the spire stays in hand)
+  await clickCell(4, 2);  // (a pot is there: the click chooses the pot, and puts the spire down)
   if (((await room()).pieces || []).some((p) => p.piece === "spire")) throw new Error("a spire was put on the pot");
   if (!/\/put\/\d+$/.test(await editor(() => window.editor.roomView.plan.d.selected) || "") ||
-      !await editor(() => window.editor.roomView.plan.d.placing)) {
-    throw new Error("a click on the pot with a spire in hand didn't choose the pot and keep the spire");
+      await editor(() => window.editor.roomView.plan.d.placing)) {
+    throw new Error("a click on the pot with a spire in hand didn't choose the pot and put the spire down");
   }
+  await arm("piece:spire");
   await clickCell(3, 1);
   const pieces = (await room()).pieces || [];
   if (!pieces.some((p) => p.piece === "spire" && String(p.cell) === "3,1")) throw new Error("the spire: " + JSON.stringify(pieces));

@@ -13,7 +13,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -26,6 +26,20 @@
     "yaw": {
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
     },
     "half_days": {
      "type": "integer",
@@ -48,6 +62,18 @@
      ],
      "default": "man"
     },
+    "model": {
+     "$ref": "things.schema.json#/$defs/model",
+     "description": "Or any of the game's models as its look"
+    },
+    "model_look": {
+     "$ref": "things.schema.json#/$defs/modelLook"
+    },
+    "turns": {
+     "type": "boolean",
+     "description": "It turns to Link (a model's look)",
+     "default": true
+    },
     "scale": {
      "type": "number",
      "description": "Its size",
@@ -61,6 +87,10 @@
      "minimum": 0,
      "maximum": 1000,
      "default": 0
+    },
+    "act": {
+     "$ref": "cutscenes.schema.json#/$defs/move",
+     "description": "A move it does over and over as it stands (a palette's look)"
     },
     "talk": {
      "description": "What it says: its own nodes, or one of the project's \"talks\" by name",
@@ -201,7 +231,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -214,6 +244,20 @@
     "yaw": {
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
     },
     "half_days": {
      "type": "integer",

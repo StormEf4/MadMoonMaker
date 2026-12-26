@@ -1,9 +1,11 @@
 // The project's tree (DESIGN.md, "The screen"): Project, Scenes (each with its rooms), Places, Items, People and
 // talks, Boss cards, Text, Flags; what each holds, its pointer and its name; which pointers are things of their own
 // (a form shows them as links); and the new entries the add buttons make.
+import { addCreature } from "../boss/fighters.js";
 import { join } from "../lib/pointer.js";
 import { fresh } from "../forms/index.js";
 import { store } from "../store.js";
+import { FIRST_STYLE, lookLike } from "../rooms/styles.js";
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
@@ -38,8 +40,13 @@ export function outline(p) {
   })));
   const cards = Object.keys(obj(p.cards)).map((k) => ({ ptr: join("/cards", k), kind: "card", label: k,
                                                         note: p.cards[k] && p.cards[k].kind ? p.cards[k].kind : "" }));
+  const creatures = Object.keys(obj(p.creatures)).map((k) => ({ ptr: join("/creatures", k), kind: "creature", label: k,
+    note: p.creatures[k] && typeof p.creatures[k].creature === "string" ? p.creatures[k].creature : "" }));
   const text = Object.keys(obj(p.text)).map((k) => ({ ptr: join("/text", k), kind: "message", label: k,
                                                       note: cut(words(p.text[k])) }));
+  const cutscenes = arr(p.cutscenes).map((c, i) => ({ ptr: join("/cutscenes", i), kind: "cutscene",
+                                                     label: named(c, `cutscene ${i + 1}`),
+                                                     note: c && c.room ? String(c.room) : "" }));
   const flags = arr(p.flags).map((f, i) => ({ ptr: "/flags", focus: join("/flags", i), kind: "flag", label: flagName(f),
                                               note: f && typeof f === "object" && f.cycle ? "for the cycle" : "kept" }));
   return [
@@ -52,16 +59,20 @@ export function outline(p) {
       children: [{ ptr: "/talks", label: "Talks", kind: "group", children: talks },
                  { ptr: null, label: "People", kind: "group", children: people,
                    add: { label: "Add a person to the first room", fn: addPerson } }] },
-    { id: "cards", ptr: "/cards", label: "Boss cards", children: cards, add: { label: "Add a card", fn: addCard } },
+    { id: "cards", ptr: "/cards", label: "Attack cards", children: cards, add: { label: "Add a card", fn: addCard } },
+    { id: "creatures", ptr: "/creatures", label: "Creatures", children: creatures,
+      add: { label: "Make a creature", fn: () => join("/creatures", addCreature()) } },
+    { id: "cutscenes", ptr: "/cutscenes", label: "Cutscenes", children: cutscenes,
+      add: { label: "Make a cutscene", fn: addCutscene } },
     { id: "text", ptr: "/text", label: "Text", children: text, add: { label: "Add a message", fn: addText } },
     { id: "flags", ptr: "/flags", label: "Flags", children: flags, add: { label: "Add a flag", fn: addFlag } },
   ];
 }
 
-const SECTION = /^\/(scenes|places|items|talks|cards|text|flags)$/;
-const THING = /^\/(?:scenes\/\d+(?:\/rooms\/\d+)?|places\/\d+|items\/\d+|talks\/[^/]+|cards\/[^/]+|text\/[^/]+)$/;
+const SECTION = /^\/(scenes|places|items|talks|cards|cutscenes|text|flags)$/;
+const THING = /^\/(?:scenes\/\d+(?:\/rooms\/\d+)?|places\/\d+|items\/\d+|talks\/[^/]+|cards\/[^/]+|cutscenes\/\d+|text\/[^/]+)$/;
 const SECTION_WORDS = { scenes: "Scenes", places: "Places", items: "Items", talks: "Talks", cards: "Boss cards",
-                        text: "Text", flags: "Flags" };
+                        cutscenes: "Cutscenes", text: "Text", flags: "Flags" };
 
 // Whether a pointer is a thing with a place of its own in the tree, and its name and note if so
 export function nodeAt(ptr, p = store.project) {
@@ -115,8 +126,10 @@ function freeSpot(rooms) {
   return [any ? Math.ceil(x / 100) * 100 : 0, 0];
 }
 
-export function newRoom(rooms, name) {
-  return { name, at: freeSpot(rooms), cell: 100, height: 240, cells: ["aaaa", "aaaa", "aaaa", "aaaa"], legend: { a: 0 } };
+// A new room, in the first style (rooms/styles.js: the game's own walls and floor) or as another room is
+export function newRoom(rooms, name, like = FIRST_STYLE) {
+  return { name, at: freeSpot(rooms), cell: 100, height: 240, cells: ["aaaa", "aaaa", "aaaa", "aaaa"], legend: { a: 0 },
+           ...lookLike(like) };
 }
 
 function ensure(ptr, empty) {
@@ -129,7 +142,8 @@ export function addScene() {
   const room = newRoom([], "room1");
   return store.batch("add scene " + name, () => {
     ensure("/scenes", []);
-    store.insert("/scenes/-", { name, kind: "dungeon", rooms: [room], spawns: [{ room: "room1", cell: [1, 1], yaw: 0 }] });
+    store.insert("/scenes/-", { name, kind: "dungeon", music: FIRST_STYLE.music, rooms: [room],
+                                spawns: [{ room: "room1", cell: [1, 1], yaw: 0 }] });
     return join("/scenes", store.get("/scenes").length - 1);
   });
 }
@@ -162,7 +176,7 @@ export function addRoom(i) {
   const name = fresh(rooms.map((r) => r && r.name).filter(Boolean), "room");
   const east = eastmost(rooms);
   const room = east ? { name, at: [east.x, east.z], cell: 100, height: 240, cells: Array(east.rows).fill("aaaa"),
-                        legend: { a: 0 } } : newRoom(rooms, name);
+                        legend: { a: 0 }, ...lookLike(east.room) } : newRoom(rooms, name, rooms[0]);
   return store.batch("add room " + name, () => {
     ensure(join("/scenes", i, "rooms"), []);
     store.insert(join("/scenes", i, "rooms", "-"), room);
@@ -191,6 +205,23 @@ export function addItem() {
     ensure("/items", []);
     store.insert("/items/-", { id: name.toLowerCase().replace(/\W+/g, "_"), name, use: "none" });
     return join("/items", items.length);
+  });
+}
+
+// A cutscene in the first room there is, played as Link comes into it (its timeline's to fill)
+export function addCutscene() {
+  const s = arr(store.get("/scenes")).find((x) => x && x.name && arr(x.rooms).some((r) => r && r.name));
+  const room = s ? arr(s.rooms).find((r) => r && r.name) : null;
+  const names = arr(store.get("/cutscenes")).map((c) => c && c.name).filter(Boolean);
+  const name = fresh(names, "cutscene");
+  return store.batch("add cutscene " + name, () => {
+    ensure("/cutscenes", []);
+    store.insert("/cutscenes/-", { name, scene: s ? s.name : "", room: room ? room.name : "", plays: "enter",
+                                   once: true, skip: true,
+                                   tracks: [{ kind: "camera", name: "Camera", clips: [] },
+                                            { kind: "words", name: "Words", clips: [] },
+                                            { kind: "actor", name: "Link", who: "link", clips: [] }] });
+    return join("/cutscenes", store.get("/cutscenes").length - 1);
   });
 }
 
@@ -249,18 +280,19 @@ export function addFlag() {
 
 // The new entry a list of the project's makes (the tree's + and a form's Add alike), or null for the format's own
 export function adderFor(ptr) {
-  const top = { "/scenes": addScene, "/places": addPlace, "/items": addItem, "/talks": addTalk, "/cards": addCard,
+  const top = { "/scenes": addScene, "/places": addPlace, "/items": addItem, "/talks": addTalk, "/cards": addCard, "/creatures": () => join("/creatures", addCreature()),
                 "/text": () => addText(), "/flags": addFlag }[ptr];
   if (top) return top;
   const m = /^\/scenes\/(\d+)\/rooms$/.exec(ptr);
   return m ? () => addRoom(+m[1]) : null;
 }
 
-// A blank project: one scene of one room, and its start there
+// A blank project: one scene of one room, its start there, and its own game beginning at it (app/begins.js)
 export function blankProject() {
   return { format: "maker-2", name: "A new project", about: "",
            text: { scene1_title: "A New Place" },
-           scenes: [{ name: "scene1", title: "scene1_title", kind: "dungeon", rooms: [newRoom([], "room1")],
+           scenes: [{ name: "scene1", title: "scene1_title", kind: "dungeon", music: FIRST_STYLE.music,
+                      rooms: [newRoom([], "room1")],
                       spawns: [{ room: "room1", cell: [1, 1], yaw: 0 }] }],
-           start: { scene: "scene1", spawn: 0 } };
+           start: { scene: "scene1", spawn: 0 }, begin: "dungeon" };
 }

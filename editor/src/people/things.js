@@ -1,5 +1,5 @@
 // The inspectors of the game's own pieces put in a room (makerkit/parts/puzzles.py: chest, pot, crate, torch, push
-// block, floor switch, enemy, pickup), the general thing (parts/things.py), an actor of the game's by name, and a
+// block, switch, enemy, pickup), the general thing (parts/things.py), an actor of the game's by name, and a
 // sign (parts/people.py): each says what it is and does in a sentence, and its fields in plain words.
 import { html } from "../lib/html.js";
 import { join } from "../lib/pointer.js";
@@ -8,9 +8,13 @@ import { FlagPick, NumberFlag, flagWords, freeSwitch } from "./flags.js";
 import { HalfDays, Insp, ItemPick, Line, MessageField, OwnItems, PICKERS, Seg, Where, itemWords, setter,
          useThing } from "./common.js";
 import { DROPS, ENEMIES, PICKUPS, enemyWords, textOf, wordsOf } from "./words.js";
+import { modelName, modelOf } from "../models/catalog.js";
+import { chooseModel } from "../models/picker.js";
+import { LEAVES, Looks, ModelPick, setModel } from "../models/settings.js";
 import { NumberInput } from "../forms/index.js";
 import { navigate, select } from "../nav.js";
-import { Button } from "../ui/index.js";
+import { pathFor } from "../rooms/paths.js";
+import { Button, toast } from "../ui/index.js";
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 const roomName = (room, ri) => (room && room.name ? room.name : `room ${ri + 1}`);
@@ -80,7 +84,7 @@ export function ChestInsp({ ptr }) {
 
 // --------------------------------------------------------------------------------------------------- a pot, a crate
 
-function Remembers({ ptr, t, si, what }) {
+export function Remembers({ ptr, t, si, what }) {
   const set = setter(ptr);
   return html`<${Line} label="Taken" ptr=${join(ptr, "flag")} help=${t.flag === undefined ?
     `Its drop is there again each time Link comes in` : `Once ${what} is taken, a collectible flag keeps it gone for the cycle`}>
@@ -190,33 +194,45 @@ export function BlockInsp({ ptr }) {
   <//>`;
 }
 
-// --------------------------------------------------------------------------------------------------- a floor switch
+// --------------------------------------------------------------------------------------------------------- a switch
+
+const SWITCHES = { floor: ["A floor switch", "Stepping on it"], crystal: ["A crystal switch", "Any blow on it"],
+                   eye: ["An eye switch", "An arrow in it"] };
 
 export function SwitchInsp({ ptr }) {
   const { value: t, room, scene, si } = useThing(ptr);
   const set = setter(ptr);
-  const mode = t.mode || "once";
+  const mode = t.mode || "once", type = SWITCHES[t.type] ? t.type : "floor", floor = type === "floor";
   const f = flagWords(t.flag, "s");
-  const step = t.big ? "A Goron's pound on it" : "Stepping on it";
-  const say = `${t.big ? "A big floor switch" : "A floor switch"}. ${mode === "once" ? `${step} sets ${f} for good.` :
+  const step = t.big ? "A Goron's pound on it" : SWITCHES[type][1];
+  const say = `${t.big ? "A big floor switch" : SWITCHES[type][0]}. ${mode === "once" ? `${step} sets ${f} for good.` :
     mode === "toggle" ? `${step} turns ${f} on, and again off.` : `${f.charAt(0).toUpperCase() + f.slice(1)} is set only while something holds it down.`}`;
   return html`<${Insp} ptr=${ptr} kind="switch" say=${say}>
-    <${DungeonNote} scene=${scene} si=${si} what="A floor switch" />
+    <${DungeonNote} scene=${scene} si=${si} what="A switch" />
+    <${Line} label="Kind" ptr=${join(ptr, "type")}><${Seg} label="what kind of switch" value=${type} options=${[
+      ["floor", "Floor", "Stepped on"], ["crystal", "Crystal", "Struck by anything"], ["eye", "Eye", "Shot by an arrow"]]}
+      onChange=${(v) => store.batch("change the switch's kind", () => {
+        set("type", v === "floor" ? undefined : v);
+        if (v !== "floor") {
+          set("big", undefined);
+          if (mode === "hold") set("mode", undefined);
+        }
+      })} /><//>
     <${Line} label="Sets" ptr=${join(ptr, "flag")} help="The switch flag it sets: what it does is what reads that flag">
       <${FlagPick} si=${si} allow=${["s"]} plain="s" value=${t.flag} self=${join(ptr, "flag")} label="its switch flag"
         onChange=${(v) => set("flag", v, "change the switch's flag")} /><//>
     <${Line} label="Pressed" ptr=${join(ptr, "mode")}>
       <${Seg} label="how it's pressed" value=${mode} onChange=${(v) => set("mode", v === "once" ? undefined : v,
-        "change how the switch works")} options=${[["once", "Stays down", "Pressed once, it stays down"],
+        "change how the switch works")} options=${[["once", floor ? "Stays down" : "Once", "Pressed once, it stays so"],
           ["toggle", "Toggles", "Each press turns its flag on or off"],
-          ["hold", "Held down", "Set only while something stands on it"]]} />
+          ...(floor ? [["hold", "Held down", "Set only while something stands on it"]] : [])]} />
       ${t.big && mode === "toggle" ? html`<div class="pp-note warn">The game's big switch doesn't toggle: it stays down
         or is held down.</div>` : null}
     <//>
-    <${Line} label="Size" ptr=${join(ptr, "big")}><${Seg} label="size" value=${!!t.big}
+    ${floor ? html`<${Line} label="Size" ptr=${join(ptr, "big")}><${Seg} label="size" value=${!!t.big}
       onChange=${(v) => set("big", v ? true : undefined, "change the switch's size")}
-      options=${[[false, "Normal", "Link presses it"], [true, "Big", "A Goron's pound presses it"]]} /><//>
-    <${Where} ptr=${ptr} value=${t} room=${room} yaw=${false} />
+      options=${[[false, "Normal", "Link presses it"], [true, "Big", "A Goron's pound presses it"]]} /><//>` : null}
+    <${Where} ptr=${ptr} value=${t} room=${room} yaw=${!floor} />
     <${HalfDays} ptr=${ptr} value=${t} />
   <//>`;
 }
@@ -296,7 +312,18 @@ export function PickupInsp({ ptr }) {
 
 // -------------------------------------------------------------------------------------------- a thing of the maker's
 
-const MOTION = [["still", "Still"], ["spin", "Spins"], ["bob", "Bobs"], ["circle", "Circles"]];
+const MOTION = [["still", "Still"], ["spin", "Spins"], ["bob", "Bobs"], ["circle", "Circles"],
+                ["float", "Floats"], ["slide", "Slides"], ["lift", "Lifts"], ["rock", "Rocks"], ["face", "Faces Link"],
+                ["path", "Along a path"]];
+const MOVES = { still: "stands still", spin: "spins", bob: "bobs up and down", circle: "circles", float: "floats", slide:
+  "slides back and forth", lift: "rises and sinks", rock: "rocks", face: "turns to face Link", path:
+  "goes along its path" };
+// What it does as its "moves_on" flag is set
+const AS_SET = [["up", "Goes up"], ["down", "Goes down"], ["aside", "Aside", "To its left"], ["ahead", "Ahead"],
+                ["away", "Goes away"], ["starts", "Starts", "Its motion: still until then"]];
+const REACH = { bob: "height", float: "height", circle: "radius", slide: "how far", lift: "how high", rock: "degrees" };
+const SOLID = [["none", "Nothing"], ["round", "A post", "Link's kept off it"], ["box", "Its box", "Link stands on it"]];
+const HIT = [["none", "Nothing"], ["break", "It breaks"], ["flag", "Sets its flag"]];
 const TOUCH = [["none", "Nothing"], ["heal", "Heals"], ["hurt", "Hurts"], ["rupees", "Gives Rupees"],
                ["flag", "Sets a flag"]];
 
@@ -310,25 +337,63 @@ export function ThingInsp({ ptr }) {
   const does = { none: "touching it does nothing", heal: `touching it heals ${hearts(amount)}`,
                  hurt: `touching it hurts Link ${hearts(amount)}`, rupees: `touching it gives ${amount} Rupees`,
                  flag: `touching it sets ${flagWords(t.flag)}` }[touch];
-  const say = `A thing of the maker's that ${motion === "still" ? "stands still" : motion === "spin" ? "spins" :
-    motion === "bob" ? "bobs up and down" : "circles"}: ${does}${t.once ? ", and it's gone for good once touched" : ""}.` +
-    `${t.need !== undefined ? ` It's there only while ${flagWords(t.need)} is set.` : ""}`;
+  const m = modelOf(t.model);
+  const say = `${t.model ? modelName(t.model) + ", one of the game's models. It" : "A thing of the maker's that"} ${
+    MOVES[motion]}: ${does}${t.once ? ", and it's gone for good once touched" : ""}.` +
+    `${t.need !== undefined ? ` It's there only while ${flagWords(t.need)} is set.` : ""}` +
+    `${t.moves_on !== undefined ? ` As ${flagWords(t.moves_on)} is set, it ${{ up: "goes up", down: "goes down", aside:
+      "goes aside", ahead: "goes ahead", away: "goes away", starts: "starts to move" }[t.moves || "up"]}.` : ""}`;
   const C = PICKERS.color;
+  const changeMotion = (v) => {
+    const path = v === "path" ? t.path || pathFor(room, { ...t, motion: v }) : undefined;
+    if (v === "path" && !path) return toast("It has nowhere to go from there", { kind: "bad" });
+    return store.batch("change how it moves", () => {
+      set("motion", v === "still" ? undefined : v);
+      set("path", path);
+      if (v !== "path") set("round", undefined);
+    });
+  };
+  const setPart = (key, k, v, usual, label) => {
+    const next = usual.map((u, i) => (i === k ? v ?? u : (t[key] || usual)[i]));
+    set(key, next.every((x, i) => x === usual[i]) ? undefined : next, label);
+  };
   return html`<${Insp} ptr=${ptr} kind="thing" say=${say}>
+    ${t.model ? html`<${Line} label="It is" ptr=${join(ptr, "model")}><${ModelPick} ptr=${ptr} t=${t} /><//>
+      ${m ? html`<${Line} label="Looks" ptr=${join(ptr, "model_look")}><${Looks} ptr=${ptr} t=${t} m=${m} full /><//>` :
+        null}` : html`<${Line} label="It is"><${Button} small onClick=${() => chooseModel({}).then((id) => id &&
+      setModel(ptr, id))}>Any of the game's models<//><div class="pp-help">A crystal until one's chosen</div><//>
     <${Line} label="Colour" ptr=${join(ptr, "color")}><${C} value=${t.color || [255, 255, 255]}
-      onChange=${(v) => set("color", v, "change its colour")} /><//>
-    <${Line} label="Size" ptr=${join(ptr, "scale")} help="1 is the usual size (0.1 to 10)">
-      <${NumberInput} small value=${t.scale} s=${{ type: "number", minimum: 0.1, maximum: 10 }} label="size"
+      onChange=${(v) => set("color", v, "change its colour")} /><//>`}
+    <${Line} label="Size" ptr=${join(ptr, "scale")} help="1 is the usual size (0.02 to 10)">
+      <${NumberInput} small value=${t.scale} s=${{ type: "number", minimum: 0.02, maximum: 10 }} label="size"
         placeholder="1" onChange=${(v) => set("scale", v, "change its size")} /><//>
+    ${t.model ? html`<${Line} label="Stretched" ptr=${join(ptr, "stretch")} help="Wide, tall and deep, times its size">
+      <div class="pp-inline">${["wide", "tall", "deep"].map((w, k) => html`<${NumberInput} small key=${w} label=${w}
+        value=${(t.stretch || [])[k]} s=${{ type: "number", minimum: 0.1, maximum: 10 }} placeholder="1"
+        onChange=${(v) => setPart("stretch", k, v, [1, 1, 1], "stretch it")} />`)}</div><//>
+    <${Line} label="Leaning" ptr=${join(ptr, "lean")} help="Forward and sideways, in degrees">
+      <div class="pp-inline">${["forward", "sideways"].map((w, k) => html`<${NumberInput} small key=${w} label=${w}
+        value=${(t.lean || [])[k]} s=${{ type: "number", minimum: -180, maximum: 180 }} placeholder="0"
+        onChange=${(v) => setPart("lean", k, v, [0, 0], "lean it")} />`)}</div><//>` : null}
+    <${Line} label="Raised" ptr=${join(ptr, "raise")} help="How far over the floor">
+      <${NumberInput} small value=${t.raise} s=${{ type: "number" }} label="raised" placeholder="0"
+        onChange=${(v) => set("raise", v || undefined, "raise it")} /><//>
     <${Line} label="Moves" ptr=${join(ptr, "motion")}>
-      <${Seg} label="how it moves" value=${motion} options=${MOTION}
-        onChange=${(v) => set("motion", v === "still" ? undefined : v, "change how it moves")} />
+      <${Seg} label="how it moves" value=${motion} options=${MOTION} onChange=${changeMotion} />
+      ${motion === "path" ? html`<label class="check"><input type="checkbox" checked=${!!t.round} onChange=${(e) =>
+        set("round", e.currentTarget.checked ? true : undefined, "change how it goes")} /><span>Round and round, not
+        there and back</span></label><div class="pp-help">${arr(t.path).length === 1 ? "One stop" :
+        `${arr(t.path).length} stops`}: drag them on the plan. Its speed is in tenths of a unit a frame (40).</div>` :
+        null}
       ${motion !== "still" ? html`<div class="pp-inline"><span class="pp-sub">speed</span><${NumberInput} small
-        value=${t.speed} s=${{ type: "integer" }} label="speed" placeholder="0"
+        value=${t.speed} s=${{ type: "integer" }} label="speed" placeholder="usual"
         onChange=${(v) => set("speed", v, "change its speed")} />
-        ${motion === "circle" ? html`<span class="pp-sub">radius</span><${NumberInput} small value=${t.radius}
-          s=${{ type: "integer" }} label="radius" placeholder="0"
-          onChange=${(v) => set("radius", v, "change its circle")} />` : null}</div>` : null}
+        ${REACH[motion] ? html`<span class="pp-sub">${REACH[motion]}</span><${NumberInput} small value=${t.radius}
+          s=${{ type: "integer" }} label="radius" placeholder="usual"
+          onChange=${(v) => set("radius", v, "change how far it goes")} />` : null}
+        <span class="pp-sub">starts at</span><${NumberInput} small value=${t.start} s=${{ type: "number", minimum: 0,
+          maximum: 1 }} label="where in its motion it starts" placeholder="0"
+          onChange=${(v) => set("start", v || undefined, "change where it starts")} /></div>` : null}
     <//>
     <${Line} label="Touched" ptr=${join(ptr, "touch")}>
       <${Seg} label="what touching it does" value=${touch} options=${TOUCH}
@@ -341,8 +406,22 @@ export function ThingInsp({ ptr }) {
         <span class="pp-sub">${touch === "rupees" ? "Rupees" : `health (16 a heart): ${hearts(amount)}`}</span></div>`
         : null}
     <//>
-    ${touch === "flag" || t.once ? html`<${Line} label="Its flag" ptr=${join(ptr, "flag")}
-      help=${touch === "flag" ? "Set when Link touches it" : "Set as it's taken: while it's set, it's gone"}>
+    ${t.model ? html`<${Line} label="Solid" ptr=${join(ptr, "solid")}><${Seg} label="what of it is solid" value=${t.solid || "none"}
+      options=${SOLID} onChange=${(v) => set("solid", v === "none" ? undefined : v, "change whether it's solid")} /><//>
+    <${Line} label="Struck" ptr=${join(ptr, "hit")}><${Seg} label="what striking it does" value=${t.hit || "none"}
+        options=${HIT} onChange=${(v) => set("hit", v === "none" ? undefined : v, "change what striking it does")} />
+      ${(t.hit || "none") !== "none" ? html`<div class="pp-inline"><span class="pp-sub">hits</span><${NumberInput} small
+        value=${t.hits} s=${{ type: "integer", minimum: 1, maximum: 100 }} label="how many hits" placeholder="1"
+        onChange=${(v) => set("hits", v, "change how many hits")} />${t.hit === "break" ? html`<span class="pp-sub">it
+        leaves</span><select class="in" aria-label="what it leaves" value=${t.drop || "nothing"} onChange=${(e) =>
+        set("drop", e.currentTarget.value === "nothing" ? undefined : e.currentTarget.value, "change what it leaves")}>
+        ${LEAVES.map(([k, w]) => html`<option key=${k} value=${k}>${w}</option>`)}</select>` : null}</div>` : null}<//>` : null}
+    <${Line} label="Shadow" ptr=${join(ptr, "shadow")}><label class="check"><input type="checkbox"
+      checked=${t.shadow !== false} onChange=${(e) => set("shadow", e.currentTarget.checked ? undefined : false,
+      "change its shadow")} /><span>A shadow on the floor</span></label><//>
+    ${touch === "flag" || t.hit === "flag" || t.once ? html`<${Line} label="Its flag" ptr=${join(ptr, "flag")}
+      help=${t.hit === "flag" ? "Set when it's struck" : touch === "flag" ? "Set when Link touches it" :
+        "Set as it's taken: while it's set, it's gone"}>
       <${FlagPick} si=${si} allow=${["p", "s", "c", "o", "r"]} value=${t.flag} self=${join(ptr, "flag")}
         onChange=${(v) => set("flag", v, "change its flag")} /><//>` : null}
     <${Line} label="Once" ptr=${join(ptr, "once")}><label class="check"><input type="checkbox" checked=${!!t.once}
@@ -351,6 +430,19 @@ export function ThingInsp({ ptr }) {
     <${Line} label="Shown" ptr=${join(ptr, "need")}>
       <${FlagPick} si=${si} allow=${["p", "s", "c", "o", "r"]} value=${t.need} self=${join(ptr, "need")}
         blank="Always" label="the flag it's shown by" onChange=${(v) => set("need", v, "change when it's shown")} /><//>
+    ${t.model ? html`<${Line} label="Set off" ptr=${join(ptr, "moves_on")} help=${t.moves_on === undefined ? "" :
+      "How far: its own size that way, unless it says"}>
+      <${FlagPick} si=${si} allow=${["p", "s", "c", "o", "r"]} value=${t.moves_on} self=${join(ptr, "moves_on")}
+        blank="Never" label="the flag it moves on" onChange=${(v) => store.batch("change what sets it off", () => {
+          set("moves_on", v);
+          for (const k of v === undefined ? ["moves", "moves_by"] : []) set(k, undefined);
+        })} />
+      ${t.moves_on === undefined ? null : html`<${Seg} label="what it does as it's set" value=${t.moves || "up"}
+          options=${AS_SET.filter(([v]) => (v === "starts" ? motion !== "still" : motion !== "path" || v === "away"))}
+          onChange=${(v) => set("moves", v, "change what it does as it's set off")} />
+        <div class="pp-inline"><span class="pp-sub">how far</span><${NumberInput} small value=${t.moves_by}
+          s=${{ type: "number", minimum: -4000, maximum: 4000 }} label="how far it goes" placeholder="its size"
+          onChange=${(v) => set("moves_by", v, "change how far it goes")} /></div>`}<//>` : null}
     <${Where} ptr=${ptr} value=${t} room=${room} />
     <${HalfDays} ptr=${ptr} value=${t} />
   <//>`;

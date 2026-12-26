@@ -1,11 +1,11 @@
 /* Simple mode's character views (README.md, "Simple mode: characters"): people, conversations, the boss and its
    attacks, items and words. Friendly and bold: pictures first, big targets, plain sentences. Colours are theme.css's
-   variables (light and dark), its headings and buttons the rounded face (--easy-display), its corners the radius
+   variables (light and dark), its headings the title face, its buttons the plain one (--easy-display), its corners the radius
    scale; the game's own box (and its choice heads) keep the game's colours in both. */
 
 .ch { max-width: 1060px; margin: 0 auto; padding: 16px 28px 72px; display: flex; flex-direction: column; gap: 20px;
   font-size: 14px; color: var(--ink); }
-.ch h3 { margin: 0; font: 600 var(--type-sub)/1.3 var(--easy-display); }
+.ch h3 { margin: 0; font: 700 20px/1.2 var(--title); }
 .ch-help, .ch-note { margin: 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; max-width: 70ch; }
 .ch-note.small { font-size: 12.5px; color: var(--ink-3); }
 .ch-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -20,7 +20,7 @@
 .ch-avatar { flex: none; display: grid; place-items: center; width: 92px; height: 92px; border-radius: var(--r-dialog);
   background: var(--surface); border: 2px solid var(--line); }
 .ch-head-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.ch-name { width: 100%; max-width: 520px; margin: 0; font: 600 26px/1.2 var(--easy-display);
+.ch-name { width: 100%; max-width: 520px; margin: 0; font: 700 31px/1.15 var(--title);
   border: 2px solid transparent; border-radius: var(--r-control); padding: 3px 9px; background: transparent; color: var(--ink); }
 input.ch-name:hover { border-color: var(--line); }
 input.ch-name:focus { border-color: var(--accent); background: var(--surface); outline: none; }
@@ -81,11 +81,9 @@ input.ch-name:focus { border-color: var(--accent); background: var(--surface); o
 
 /* big buttons */
 .ch-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px;
-  border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--ink);
-  font-weight: 650; cursor: pointer; }
+  border-radius: 9px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font-weight: 700; cursor: pointer; }
 .ch-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-.ch-btn.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.ch-btn.go:hover:not(:disabled) { filter: brightness(1.08); color: var(--accent-ink); }
 .ch-btn:disabled { opacity: 0.45; cursor: default; }
 .ch-x { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid
   var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; font-size: 15px; line-height: 1; }
@@ -167,7 +165,7 @@ input.ch-name:focus { border-color: var(--accent); background: var(--surface); o
   background: var(--surface); color: var(--ink-2); cursor: pointer; display: grid; place-items: center; }
 .ch-step-tools button:hover { border-color: var(--accent); color: var(--accent); }
 .ch-step-tools button.del:hover { border-color: var(--error); color: var(--error); }
-.ch-bubble { cursor: text; border-radius: 10px; outline: 2px solid transparent; outline-offset: 3px; }
+.ch-bubble { padding: 0; border: 0; background: none; cursor: text; border-radius: 10px; outline: 2px solid transparent; outline-offset: 3px; }
 .ch-bubble:hover { outline-color: var(--accent-line); }
 .ch-bubble .mp { max-width: 100%; }
 .ch-did { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--surface);
@@ -191,7 +189,7 @@ input.ch-name:focus { border-color: var(--accent); background: var(--surface); o
 .ch-way-head input:focus { border-bottom-color: #46ff50; }
 .ch-way-head.flag { background: var(--surface); color: var(--ink); border: 2px solid var(--line); }
 .ch-way-head .ch-x { width: 22px; height: 22px; font-size: 11px; }
-.ch-end { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
+.ch-done { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
   background: var(--surface); border: 1.5px solid var(--line-2); color: var(--ink-3); font-size: 12.5px;
   font-weight: 600; }
 .ch-goto { padding: 4px 12px; border-radius: 999px; background: var(--surface); border: 1.5px dashed var(--line);
@@ -209,7 +207,7 @@ input.ch-name:focus { border-color: var(--accent); background: var(--surface); o
 .ch-card:hover { transform: translateY(-2px); border-color: var(--accent-line); }
 .ch-card-pic { display: grid; place-items: center; height: 112px; background: var(--sunk); }
 .ch-card-words { padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
-.ch-card-words b { font: 600 15px var(--easy-display); }
+.ch-card-words b { font: 700 18px/1.2 var(--title); }
 .ch-card-words span { font-size: 12.5px; color: var(--ink-2); line-height: 1.35; }
 .ch-card .ch-x { position: absolute; top: 8px; right: 8px; }
 .ch-card-add { width: 158px; min-height: 186px; border-radius: var(--r-card); border: 2px dashed var(--line);
@@ -222,6 +220,7 @@ input.ch-name:focus { border-color: var(--accent); background: var(--surface); o
 .ch-title-preview .mp { max-width: 100%; }
 .ch-title-input { width: 100%; max-width: 480px; min-height: 44px; padding: 0 14px; border-radius: 12px;
   border: 2px solid var(--line); background: var(--surface); color: var(--ink); font-size: 17px; font-weight: 650; }
+.ch-song { width: 100%; max-width: 480px; min-height: 44px; margin-top: 10px; }
 .ch-title-input:focus { border-color: var(--accent); outline: none; }
 .ch-big-card { display: flex; gap: 22px; align-items: center; }
 .ch-big-card .ch-card-pic { width: 200px; height: 160px; border-radius: 22px; border: 2px solid var(--line); }
@@ -352,3 +351,16 @@ input.ch-name:focus { border-color: var(--accent); background: var(--surface); o
 :root[data-theme="auto"] .art[data-art="sign"] > svg {
   filter: drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 0.4px rgba(255, 255, 255, 0.9)); } }
 .ch-who-title { display: inline-flex; align-items: center; gap: 10px; }
+
+/* Ocarina of Time's item icons, under an item's picture (items/oot.js) */
+.ch-oot { display: grid; gap: 8px; }
+.ch-oot-open { justify-self: start; min-height: 36px; padding: 0 14px; border: 1.5px solid var(--line);
+  border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+.ch-oot-open:hover, .ch-oot-open[aria-expanded="true"] { border-color: var(--accent); }
+.ch-oot-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; max-height: 232px;
+  overflow-y: auto; padding: 4px; }
+.ch-oot-icon { width: 44px; height: 44px; padding: 4px; display: grid; place-items: center; border-radius: 10px;
+  border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+.ch-oot-icon img { width: 34px; height: 34px; image-rendering: pixelated; }
+.ch-oot-icon:hover, .ch-oot-icon.on { border-color: var(--accent); }
+.ch-oot-icon.on { box-shadow: 0 0 0 2px var(--accent); }

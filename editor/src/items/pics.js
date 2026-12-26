@@ -4,10 +4,11 @@
 // group (and Rupees, where a gift of Rupees is offered).
 import { html, useEffect, useRef } from "../lib/html.js";
 import { useProject } from "../store.js";
-import { Art } from "../ui/art.js";
+import { Art, hasArt, registerArt } from "../ui/art.js";
 import { sfx } from "../ui/sfx.js";
 import { decodeIcon } from "./icon.js";
 import { giArt } from "./art.js";
+import { isOotIcon, ootIconUrl, useOotIcons } from "./oot.js";
 import { gameItems, giWords } from "../people/words.js";
 
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -43,17 +44,33 @@ export function itemLabel(project, ref) {
   return typeof ref === "string" ? giWords(ref) : "An item";
 }
 
-// Its picture: {src} (a painted icon) or {art}
+// Its picture: {src} (a painted icon, or Ocarina's once it's read) or {art}
 export function itemPicture(project, ref) {
   const it = projectItem(project, ref);
   if (it) {
-    const src = iconUrl(it.icon);
+    const src = isOotIcon(it.icon) ? ootIconUrl(it.icon) : iconUrl(it.icon);
     return src ? { src } : { art: "use:" + (it.use || "none") };
   }
   return { art: giArt(ref) };
 }
 
+// The same as a name of ui/art.js's, for the palette's tile, the plan and the 3D view (an icon's by what's painted, so
+// one painted again is a new picture)
+export function itemArt(project, ref) {
+  const pic = itemPicture(project, ref);
+  if (!pic.src) return pic.art;
+  let h = 5381;
+  for (let i = 0; i < pic.src.length; i++) h = (h * 33 + pic.src.charCodeAt(i)) >>> 0;
+  const name = "itempic:" + h.toString(36);
+  if (!hasArt(name)) {
+    registerArt(name, `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><image href="${pic.src}"
+      x="4" y="4" width="40" height="40" style="image-rendering:pixelated" /></svg>`);
+  }
+  return name;
+}
+
 export function ItemPic({ project, item, size = 40, title }) {
+  useOotIcons();
   const p = itemPicture(project, item);
   const t = title || itemLabel(project, item);
   if (p.src) {

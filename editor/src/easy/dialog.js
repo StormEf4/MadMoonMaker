@@ -4,11 +4,13 @@
 // its afterimage sinks and fades (ui/motion.js), the room already back under it.
 //
 //   html`<${Dialog} id="ez-build" title="Your game file" onClose=${close} wide>...<//>`
+//
+// banner: a picture its head is laid over (the welcome's)
 import { html, useEffect, useRef } from "../lib/html.js";
 import { Art } from "../ui/art.js";
 import { useLeave } from "../ui/motion.js";
 
-export function Dialog({ id, title, onClose, wide = false, children, class: cls = "", label }) {
+export function Dialog({ id, title, onClose, wide = false, children, class: cls = "", label, banner = null }) {
   const box = useRef(null);
   const away = useLeave("ui-leaving");
   useEffect(() => {
@@ -32,7 +34,8 @@ export function Dialog({ id, title, onClose, wide = false, children, class: cls 
     }}>
     <section class=${`ez-dialog${wide ? " wide" : ""} ${cls}`} id=${id} role="dialog" aria-modal="true"
       aria-label=${label || title} tabindex="-1" ref=${box}>
-      ${title || onClose ? html`<header class="ez-dialog-head">
+      ${title || onClose ? html`<header class=${"ez-dialog-head" + (banner ? " with-banner" : "")}>
+        ${banner}
         ${title ? html`<h2>${title}</h2>` : html`<span />`}
         ${onClose ? html`<button type="button" class="ez-x" aria-label="Close" onClick=${onClose}>
           <${Art} name="ui:close" size=${20} /></button>` : null}

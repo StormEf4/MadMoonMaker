@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="A lift that carries Link over a pit, a boulder that comes rolling down a hall, an icicle that waits for him to walk under it, a web to burn, a cow to play a song to: these are the very things the game">
+<title>The game&#x27;s own things: MadMoonMaker&#x27;s manual</title>
+<!--
+  MadMoonMaker's site, written by maker/web/make-site.py from maker/site/ (page.html, every page's frame): the editor's
+  look (editor/src/ui/theme.css, its variables) and the site's own (site.css), and its pictures, the editor's own
+  drawings (site.js, from the editor's art registry). Every link is relative: the site works from any folder.
+-->
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../editor/src/ui/theme.css">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+<script>
+  // (the editor's choice of light or dark, kept in this browser: auto follows the system's)
+  document.documentElement.dataset.theme = localStorage.getItem("maker-theme") || "auto";
+</script>
+</head>
+<body class="manual-page">
+<a class="sk" href="#main">Skip to the page</a>
+<header class="sh">
+  <a class="sh-brand" href="../index.html"><span class="sh-mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="mmm-moon" cx="0.36" cy="0.34" r="0.72"><stop offset="0" stop-color="#f8d675"/><stop offset="0.62" stop-color="#f3c34d"/></radialGradient><clipPath id="mmm-tile"><rect x="1" y="1" width="46" height="46" rx="12"/></clipPath></defs><g clip-path="url(#mmm-tile)"><rect x="1" y="1" width="46" height="46" fill="#17402c"/><circle cx="26" cy="18" r="14" fill="#f3c34d" fill-opacity="0.16"/><circle cx="26" cy="18" r="10" fill="url(#mmm-moon)"/><circle cx="29.5" cy="13.5" r="2" fill="#dfa93a"/><circle cx="31.5" cy="20.5" r="1.3" fill="#dfa93a"/><circle cx="9" cy="10" r="1.1" fill="#f5ecd0"/><circle cx="41" cy="9" r="0.8" fill="#f5ecd0"/><circle cx="40.5" cy="26" r="0.9" fill="#c4ccb0"/><path d="M0 38h13v-6h10v-6h12v7h13v15H0z" fill="#0a1d14"/><path d="M0 38h13v-6h10v-6h12v7h13" fill="none" stroke="#f3c34d" stroke-width="1.6" stroke-linejoin="round" stroke-opacity="0.9"/><rect x="2.6" y="2.6" width="42.8" height="42.8" rx="10.4" fill="none" stroke="#e2ae3a" stroke-width="1.5"/></g></svg></span><span
+    class="sh-name">MadMoonMaker</span></a>
+  <nav class="sh-nav" aria-label="the site">
+    <a href="../manual/index.html" aria-current="page">Manual</a>
+    <a href="../play/">Play a dungeon</a>
+    <a class="sh-open" href="../editor/">Open the maker</a>
+  </nav>
+</header>
+<main id="main">
+<div class="manual"><nav class="toc" aria-label="the manual"><details open><summary>The manual: every page</summary><h2>The manual</h2><ol><li><a href="index.html">The manual</a></li><li><a href="first-dungeon.html">Your first dungeon</a></li><li><a href="around.html">Around the maker</a></li><li><a href="rooms.html">Rooms and the ground</a></li><li><a href="things.html">Things</a></li><li><a href="own-things.html" aria-current="page">The game&#x27;s own things</a><ol><li><a href="#finding-one">Finding one</a></li><li><a href="#putting-one">Putting one</a></li><li><a href="#making-it-yours">Making it yours</a></li><li><a href="#connecting-them">Connecting them</a></li><li><a href="#ideas">Ideas</a></li></ol></li><li><a href="models.html">Models</a></li><li><a href="enemies.html">Enemies</a></li><li><a href="puzzles.html">Puzzles and connections</a></li><li><a href="doors.html">Doors and the map</a></li><li><a href="people.html">People and talk</a></li><li><a href="cutscenes.html">Cutscenes</a></li><li><a href="boss.html">The boss</a></li><li><a href="items.html">Items</a></li><li><a href="words.html">Words</a></li><li><a href="testing.html">Testing your dungeon</a></li><li><a href="sharing.html">Sharing</a></li><li><a href="limits.html">Limits</a></li><li><a href="trouble.html">When something goes wrong</a></li><li><a href="credits.html">Credits</a></li></ol></details></nav><article class="doc">
+<h1>The game's own things</h1>
+<p>A lift that carries Link over a pit, a boulder that comes rolling down a hall, an icicle that waits for him to walk under it, a web to burn, a cow to play a song to: these are the very things the game's own dungeons, woods and towns are made of. Put one, and it does here what it does there, with its own look and its own sounds. There are more than ninety.</p>
+<div class="pics"><figure><span class="art" data-art="cat:platforms" aria-hidden="true"></span><figcaption>Platforms</figcaption></figure><figure><span class="art" data-art="cat:traps" aria-hidden="true"></span><figcaption>Traps</figcaption></figure><figure><span class="art" data-art="cat:nature" aria-hidden="true"></span><figcaption>Nature</figcaption></figure></div>
+<ul><li><strong>Platforms</strong> are what Link rides, stands on and climbs: lifts, a bean plant, a floor that drops, lily pads, a boat, a ladder, a post for the Hookshot, a Deku Flower.</li><li><strong>Traps</strong> hurt him all by themselves: boulders, spiked logs, blades and mines, fire and ice, and the wind that blows him off a ledge.</li><li><strong>Nature</strong> is what grows and lives outdoors: trees, bushes and grass; a cucco, a dog, a cow, fish.</li><li><strong>Things</strong> has more <em>to break open</em>, such as a barrel, a beehive and a rock, and Rupees laid out as <em>treasure</em>.</li><li><strong>Puzzles</strong> has <em>the game's own switches and blocks</em>, and what's <em>in Link's way</em> until he clears it: a boulder to bomb, ice to melt, a web to burn, ivy to cut.</li><li><strong>Scenery</strong> has things from <em>round a town</em>, and <em>light, weather and sound</em>.</li></ul>
+<div class="pics"><figure><span class="art" data-art="prop:wind" aria-hidden="true"></span><figcaption>Wind</figcaption></figure><figure><span class="art" data-art="prop:falling_rocks" aria-hidden="true"></span><figcaption>Falling rocks</figcaption></figure><figure><span class="art" data-art="prop:weather" aria-hidden="true"></span><figcaption>Snowfall</figcaption></figure><figure><span class="art" data-art="prop:sparkles" aria-hidden="true"></span><figcaption>Drifting lights</figcaption></figure><figure><span class="art" data-art="prop:dripping_water" aria-hidden="true"></span><figcaption>Dripping water</figcaption></figure><figure><span class="art" data-art="prop:spring" aria-hidden="true"></span><figcaption>Spring</figcaption></figure><figure><span class="art" data-art="prop:sound" aria-hidden="true"></span><figcaption>Sound</figcaption></figure></div>
+<h2 id="finding-one">Finding one</h2>
+<p>Type a name in <strong>Find a part</strong>, the box over the tiles (the <kbd>/</kbd> key goes there): <em>boulder</em>, <em>web</em>, <em>cow</em>. It looks through every kind of part at once. Hover over a tile to read what the thing does.</p>
+<p>A few live in one sort of place only, as they do in the game, and are in the palette just there: bushes and butterflies in a town or a field under the sky, a flying pot and a fire eye in a dungeon.</p>
+<h2 id="putting-one">Putting one</h2>
+<p>Choose it and click where it goes. The maker puts it where it works:</p>
+<ul><li>a clock, a gong or a fire eye goes on the nearest wall, and an icicle hangs from the ceiling;</li><li>a web, ivy or a wooden panel goes right across the way it shuts;</li><li>a lift goes over the pit you click, from one edge to the other;</li><li>a boat and a lily pad float on the water, so they need some;</li><li>a boulder or a blade trap needs a length of floor to go along.</li></ul>
+<p>If it can't go there, a tip says why.</p>
+<h2 id="making-it-yours">Making it yours</h2>
+<p>Click one you've put. Its bubble has only the choices it has in the game:</p>
+<ul><li><strong>Which one</strong> it is, <strong>how big</strong>, and its colour: a boulder of stone, of wood or of snow; a tall ladder or a short one; a flame in any of nine colours.</li><li><strong>What's inside</strong>, for what breaks open, just as for a pot.</li><li><strong>How high</strong> it hangs or stands.</li></ul>
+<h3 id="something-that-moves">Something that moves</h3>
+<p>Lifts, boats, boulders and blades go along a path, drawn on the floor with a number at each stop. Drag a stop where it should go, or press <strong>Add a stop</strong> for one more.</p>
+<div class="pics"><figure><span class="art" data-art="path:back" aria-hidden="true"></span><figcaption>There and back</figcaption></figure><figure><span class="art" data-art="path:round" aria-hidden="true"></span><figcaption>Round</figcaption></figure><figure><span class="art" data-art="hit:break" aria-hidden="true"></span><figcaption>It breaks</figcaption></figure></div>
+<p>A lift goes there and back, or round and round. A boulder can break at its last stop, and then another comes from where it began. The bubble also has how fast it goes and, for a trap, how long it rests at each end.</p>
+<h3 id="something-link-pushes">Something Link pushes</h3>
+<p>A statue or a pushed stone goes the way it's turned, as many pushes as you say, and then it's home. <strong>Turn</strong> it to have it go another way.</p>
+<h2 id="connecting-them">Connecting them</h2>
+<p>They connect like the maker's own parts: choose one, press <strong>Connect</strong> and click the other (see <a href="puzzles.html#making-a-connection">Puzzles and connections</a>).</p>
+<div class="table-wrap"><table><thead><tr><th>These can set something off</th><th>When</th></tr></thead><tbody><tr><td>The sun switch, the Goron switch, the stone switch</td><td>It's lit up, pounded down, or pressed</td></tr><tr><td>A statue, a pushed stone</td><td>It's home</td></tr><tr><td>What's in Link's way: a boulder, a web, ivy, ice, a wooden panel</td><td>It's blown up, burned, cut down, melted or broken</td></tr><tr><td>A falling platform</td><td>It drops</td></tr><tr><td>Rupees in a ring, a row or a column</td><td>Link has them all</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>These can wait for something</th><th>What happens then</th></tr></thead><tbody><tr><td>A wooden lift, a flower lift, a Stone Tower block</td><td>It starts to move</td></tr><tr><td>A ladder, a Hookshot stump</td><td>It appears</td></tr><tr><td>A Hookshot post</td><td>It rises out of the floor</td></tr><tr><td>A ring of fire</td><td>It goes out</td></tr><tr><td>The wind</td><td>It dies down</td></tr></tbody></table></div>
+<blockquote><p><strong>Tip.</strong> Some need an item or a form of Link's: a Goron to pound a switch, a Deku Scrub for a flower, Fire Arrows for ice. Make sure the player has it by then: put it in a chest on the way.</p></blockquote>
+<h2 id="ideas">Ideas</h2>
+<ul><li>Burn the web over a pit, and the way down is open.</li><li>Boulders roll round and round a hall, with a gap to hide in at each corner.</li><li>A ring of fire round a chest, and a sun switch across the room to put it out.</li><li>Ice floes that drift across a cold lake, and a blade trap where they land.</li><li>A cow in a stable, for whoever remembers Epona's Song.</li></ul>
+<p>The games' own dungeons have these where the games put them: open one from the first screen to see them at work.</p>
+<nav class="next" aria-label="the next page"><a class="sooner" href="things.html"><small>Back</small>Things</a><a class="later" href="models.html"><small>Next</small>Models</a></nav></article></div>
+</main>
+<footer class="sf">
+  <p class="sf-fan"><b>A fan-made tool.</b> MadMoonMaker isn't made, endorsed or supported by Nintendo. It doesn't come
+    with the game: you need your own copy, and what you make is played on it.</p>
+  <p class="sf-links"><span>MadMoonMaker 0.1.0</span><a href="../manual/index.html">The manual</a><a
+    href="../licenses/index.html">Licenses</a><a href="../build.html">The build page</a></p>
+</footer>
+</body>
+</html>

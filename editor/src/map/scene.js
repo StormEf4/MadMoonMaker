@@ -2,11 +2,13 @@
 // (MapPlan: rooms moved by dragging, ways and spawns added, moved and deleted) or the whole scene in 3D (Room3D, from
 // makerkit/preview.py), the keys and what they open, its ways, spawns and exits, and the check's problems in it.
 import { html, useEffect, useMemo, useRef, useState } from "../lib/html.js";
+import { useOot } from "../app/rom.js";
 import { get, join, under } from "../lib/pointer.js";
 import { useProblems } from "../checks.js";
 import { SchemaForm, Select, fresh } from "../forms/index.js";
+import { SongSelect } from "../forms/songs.js";
 import { kit } from "../kit.js";
-import { lists, manifest } from "../manifest.js";
+import { manifest } from "../manifest.js";
 import { navigate, select, useRouteState, useSelection } from "../nav.js";
 import { store, useProject } from "../store.js";
 import { MessageEditor } from "../text/editor.js";
@@ -24,9 +26,6 @@ export const KIND_WORDS = {
   indoors: ["Indoors", "A house's rooms, camera and sound"],
 };
 
-// A song's name for a maker: NA_BGM_CLOCK_TOWN_DAY_2 is "Clock town day 2"
-export const songWords = (s) => (s ? s.replace(/^NA_BGM_/, "").toLowerCase().replace(/_/g, " ")
-  .replace(/^./, (c) => c.toUpperCase()) : "No music");
 
 const textOf = (m) => (typeof m === "string" ? m : m && typeof m.text === "string" ? m.text : "");
 
@@ -53,7 +52,6 @@ function SceneSettings({ ptr, scene }) {
   const title = scene.title;
   const has = typeof title === "string" && names.includes(title);
   const kind = scene.kind === undefined ? "dungeon" : scene.kind;
-  const songs = [null, ...lists.songs];
   const add = () => {
     const name = fresh(names, (typeof scene.name === "string" ? scene.name : "scene") + "_title");
     store.batch("new title card", () => {
@@ -84,9 +82,8 @@ function SceneSettings({ ptr, scene }) {
         <${Select} options=${Object.keys(KIND_WORDS)} labels=${Object.values(KIND_WORDS).map((k) => k[0])}
           value=${kind} label="kind" onChange=${(k) => store.set(join(ptr, "kind"), k, "change the scene's kind")} />
       <//>
-      <${HeadField} ptr=${join(ptr, "music")} label="Music" help="The song that plays in it (one of the game's)">
-        <${Select} options=${songs} labels=${songs.map(songWords)} value=${scene.music === undefined ? null :
-          scene.music} label="music" onChange=${(s) => store.set(join(ptr, "music"), s, "change the music")} />
+      <${HeadField} ptr=${join(ptr, "music")} label="Music" help="The song that plays in it (one of either game's)">
+        <${SongSelect} value=${scene.music} onChange=${(s) => store.set(join(ptr, "music"), s, "change the music")} />
       <//>
       <${HeadField} ptr=${join(ptr, "outdoor")} label="Sky"
           help="Under the game's sky: its rooms open above unless they say otherwise, lit through the day">
@@ -105,6 +102,7 @@ function SceneSettings({ ptr, scene }) {
 // The whole scene in 3D, as the game will draw it (makerkit/preview.py's scene, drawn again after each change)
 function Scene3D({ i, selected }) {
   const scene = useProject((p) => get(p, `/scenes/${i}`));
+  const ocarina = useOot().state === "ok";
   const [answer, setAnswer] = useState(null);
   const [error, setError] = useState(null);
   const box = useRef(null);
@@ -121,7 +119,7 @@ function Scene3D({ i, selected }) {
       live = false;
       clearTimeout(t);
     };
-  }, [scene, i]);
+  }, [scene, i, ocarina]);
   const pick = (m) => {
     if (m && m.ptr) select(m.ptr);
     else select(null);

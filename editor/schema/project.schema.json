@@ -63,6 +63,26 @@
    "$ref": "common.schema.json#/$defs/entrance",
    "description": "The project's way in"
   },
+  "begin": {
+   "description": "How a new file of its game begins: with the game's own opening, at the project's start (what's done in it kept as Link goes on), or in Clock Town, past the opening",
+   "enum": [
+    "game",
+    "dungeon",
+    "town"
+   ],
+   "default": "game"
+  },
+  "clock": {
+   "description": "Whether the game's clock goes on in its scenes, or time stands still there",
+   "enum": [
+    "runs",
+    "still"
+   ],
+   "default": "runs"
+  },
+  "link": {
+   "$ref": "link.schema.json#/$defs/link"
+  },
   "scenes": {
    "type": "array",
    "description": "Its scenes",
@@ -83,11 +103,21 @@
   "cards": {
    "$ref": "boss.schema.json#/$defs/cards"
   },
+  "creatures": {
+   "$ref": "boss.schema.json#/$defs/creatures"
+  },
   "items": {
    "type": "array",
    "description": "Its own items",
    "items": {
     "$ref": "items.schema.json#/$defs/projectItem"
+   }
+  },
+  "cutscenes": {
+   "type": "array",
+   "description": "Its cutscenes",
+   "items": {
+    "$ref": "cutscenes.schema.json#/$defs/cutscene"
    }
   }
  },
@@ -142,7 +172,7 @@
     },
     "name": {
      "type": "string",
-     "description": "Its name: the app's, and the play test's (makerkit doesn't read it)"
+     "description": "Its name: the app's and the play test's, and a cutscene's for a person (who)"
     },
     "pos": {
      "$ref": "common.schema.json#/$defs/pos",
@@ -155,6 +185,20 @@
     "yaw": {
      "$ref": "common.schema.json#/$defs/yaw",
      "description": "The way it faces, in degrees: 0 faces +z, 90 faces +x"
+    },
+    "on": {
+     "description": "Where it is: on its cell's floor, or on the wall its back is to (the first beside its cell, with no yaw)",
+     "enum": [
+      "floor",
+      "wall"
+     ],
+     "default": "floor"
+    },
+    "raise": {
+     "type": "number",
+     "description": "How high over its floor it is (on the wall: 60 unless it says, a creature 20)",
+     "minimum": -2000,
+     "maximum": 2000
     },
     "half_days": {
      "type": "integer",

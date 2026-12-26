@@ -1,7 +1,7 @@
 // The parts' pictures as images, for the plan's canvas (simple mode): each registered SVG (src/ui/art.js) made an
 // image once, drawn when it has loaded. picture(name, onLoad) answers the image while it's ready, else null (and calls
 // onLoad once it is, so the plan draws again).
-import { artSvg } from "../ui/art.js";
+import { artSource, artSvg } from "../ui/art.js";
 
 const SIZE = 128;  // (drawn at 64 px or less, on a screen of up to twice the pixels)
 const images = new Map();  // name -> {img, ready, waiting: Set}
@@ -17,6 +17,11 @@ function sized(svg) {
 
 export function picture(name, onLoad) {
   if (!name) return null;
+  const source = artSource(name);
+  return (source && source.image(name, onLoad)) || drawing(source ? source.fallback(name) : name, onLoad);
+}
+
+function drawing(name, onLoad) {
   let it = images.get(name);
   if (!it) {
     const svg = artSvg(name);

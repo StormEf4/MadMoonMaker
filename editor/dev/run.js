@@ -1,7 +1,7 @@
 // The dev runner: serves the editor with its src/ live (edits show on a reload, no make-page between), opens it in
 // headless Chromium with your ROM chosen and a sample autosaved (as test-editor.js leaves it before the parts' tests), and
 // runs the given scripts the way test-editor.js runs tests/*.js: each exports an async function taking {page, base, url,
-// simpleUrl, browser, context, work, rom, out, dist, editor, waitFor}. For one part's test alone, a look at a screen,
+// simpleUrl, openUrl, browser, context, work, rom, out, dist, editor, waitFor}. For one part's test alone, a look at a screen,
 // or screenshots (dev/audit.js: every menu and dialog in both modes).
 //
 // Usage (from anywhere): MAKER_ROM=YOUR_ROM.z64 node maker/web/editor/dev/run.js SCRIPT.js [SCRIPT.js ...]
@@ -36,8 +36,12 @@ const width = +(process.env.W || 1440), height = +(process.env.H || 900);
     execFileSync("python3", [REPO + "/maker/web/make-page.py", "--out", OUT, "--dist", dist], { stdio: "inherit" });
     fs.symlinkSync(path.resolve(PYODIDE), serve + "/pyodide");
   }
-  fs.rmSync(dist + "/editor/src", { recursive: true, force: true });
-  fs.symlinkSync(EDITOR + "/src", dist + "/editor/src");
+  // (left as it is where it's right already: runs at the same time share it)
+  const src = dist + "/editor/src", real = fs.existsSync(src) ? fs.realpathSync(src) : "";
+  if (real !== fs.realpathSync(EDITOR + "/src")) {
+    fs.rmSync(src, { recursive: true, force: true });
+    fs.symlinkSync(EDITOR + "/src", src);
+  }
   for (const f of ["index.html", "theme.css", "style.css"]) {
     if (fs.existsSync(EDITOR + "/" + f)) fs.copyFileSync(EDITOR + "/" + f, dist + "/editor/" + f);
   }
@@ -51,8 +55,10 @@ const width = +(process.env.W || 1440), height = +(process.env.H || 900);
   page.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && problems.push("console: " + m.text().slice(0, 400)));
   page.on("dialog", (d) => d.accept());
   const base = `http://127.0.0.1:${port}/dist/editor/`;
-  const url = base + "index.html?pyodide=/pyodide/&pickers=0&mode=advanced";
-  const simpleUrl = base + "index.html?pyodide=/pyodide/&pickers=0&mode=simple";
+  // (the opening left out of both; `openUrl` is simple mode with it, as a maker meets it: tests/opening.js)
+  const url = base + "index.html?pyodide=/pyodide/&pickers=0&opening=0&mode=advanced";
+  const simpleUrl = base + "index.html?pyodide=/pyodide/&pickers=0&opening=0&mode=simple";
+  const openUrl = base + "index.html?pyodide=/pyodide/&pickers=0&mode=simple";
   const editor = (fn, arg) => page.evaluate(fn, arg);
   const waitFor = async (test, what, ms = 60000, arg = null) => {
     try { await page.waitForFunction(test, arg, { timeout: ms, polling: 50 }); }
@@ -81,7 +87,7 @@ const width = +(process.env.W || 1440), height = +(process.env.H || 900);
       const t1 = Date.now();
       try {
         if (!page.url().includes("mode=advanced")) await open();
-        await require(testFile)({ page, base, url, simpleUrl, browser, context, work: DEV, rom: ROM, out: OUT, dist, editor, waitFor });
+        await require(testFile)({ page, base, url, simpleUrl, openUrl, browser, context, work: DEV, rom: ROM, out: OUT, dist, editor, waitFor });
         console.log(path.basename(testFile), "passed in", (Date.now() - t1) / 1000, "s");
       } catch (e) {
         failed++;

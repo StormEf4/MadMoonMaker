@@ -98,7 +98,15 @@
             {"kind": "person", "name": "gor", "look": "goron", "pos": [300, 0, -250], "yaw": 0,
              "shop": {"items": [{"item": "GI_HEART_PIECE", "price": 10, "text": "gor_heart", "once": "heart_sold"},
                                 {"item": "tea", "price": 5, "text": "gor_tea"}]}},
-            {"kind": "person", "name": "pip", "look": "child", "pos": [-300, 0, -150], "yaw": 0, "talk": "pip"},
+            {"kind": "person", "name": "pip", "look": "child", "pos": [-300, 0, -150], "yaw": 0, "talk": "pip",
+             "act": {"name": "wave", "seconds": 3, "exact": true, "keys": [
+                     {"at": 0, "bends": {}},
+                     {"at": 0.4, "bends": {"right_shoulder": [0, 150, 0], "right_elbow": [0, 20, 0]}},
+                     {"at": 0.65, "bends": {"right_shoulder": [0, 150, 0], "right_elbow": [0, -20, 0]}},
+                     {"at": 0.9, "bends": {"right_shoulder": [0, 150, 0], "right_elbow": [0, 20, 0]}},
+                     {"at": 1.15, "bends": {"right_shoulder": [0, 150, 0], "right_elbow": [0, -20, 0]}},
+                     {"at": 1.4, "bends": {"right_shoulder": [0, 150, 0], "right_elbow": [0, 20, 0]}},
+                     {"at": 1.8, "bends": {}}]}},
             {"kind": "person", "name": "wren", "look": "scholar", "pos": [-440, 0, -380], "yaw": 0,
              "hours": [{"from": "6:00", "to": "12:00", "walk": [[-440, 0, -380], [-440, 0, 250], [-330, 0, 480]]}],
              "talk": [{"say": "wren_walk"}]}

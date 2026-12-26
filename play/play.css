@@ -1,16 +1,17 @@
-/* The player's page (page.js): the editor's look, Moonlit night (../editor/src/ui/theme.css's variables, light and
-   dark), its own classes pp-. The night frame's bar with the moon mark (the editor's icon.svg, drawn here before the
-   name in place of the picture page.js gives it), three steps on moonpaper, then the game as large as the window
-   allows, on black on the night stage, its keys beside it. */
+/* The player's page (page.js): the editor's look, The temple and the map (../editor/src/ui/theme.css's variables,
+   light and dark), its own classes pp-. The green stone frame's bar with the moon mark (the editor's icon.svg, drawn
+   here before the name in place of the picture page.js gives it), three steps on vellum plaques, then the game as large
+   as the window allows, on black on the frame's stage, its keys beside it. */
 :root { --pp-display: var(--easy-display, var(--font)); }
-body { font-size: 15px; }
+body { font-size: 15px; background: var(--grain-paper), var(--surface); }
 .pp-booting { padding: 24px; color: var(--ink-2); }
 .pp { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
 .pp.playing { height: 100vh; }
-.pp-top { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 20px; background: var(--night);
-  color: var(--night-ink); border-bottom: 1px solid var(--night-line); }
+.pp-top { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 20px;
+  background: var(--grain-stone), linear-gradient(var(--night-2), var(--night) 80%); color: var(--night-ink);
+  border-bottom: 1px solid var(--gold-deep); box-shadow: inset 0 -4px 0 -1px var(--night), inset 0 -4px 0 #a87a2466; }
 .pp-top :focus-visible, .pp-bar :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.pp-brand { display: inline-flex; align-items: center; gap: 10px; font: 600 20px var(--pp-display);
+.pp-brand { display: inline-flex; align-items: center; gap: 10px; font: 700 24px var(--title);
   color: var(--night-ink); }
 .pp-brand .art { display: none; }
 .pp-brand::before { content: ""; flex: none; width: 34px; height: 34px;
@@ -21,11 +22,12 @@ body { font-size: 15px; }
 .pp-foot { padding: 14px 20px; color: var(--ink-3); font-size: 12.5px; text-align: center; border-top: 1px solid var(--line-2); }
 
 .pp-pick { max-width: 760px; margin: 0 auto; padding: 34px 20px 28px; }
-.pp-pick h1 { margin: 0 0 6px; font: 600 30px/1.2 var(--pp-display); }
+.pp-pick h1 { margin: 0 0 6px; font: 700 38px/1.15 var(--title); }
 .pp-lede { margin: 0 0 22px; color: var(--ink-2); line-height: 1.55; max-width: 620px; }
 .pp-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .pp-step { display: grid; grid-template-columns: 34px 62px minmax(0, 1fr) auto; align-items: center; gap: 14px;
-  padding: 16px 18px; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-card);
+  padding: 16px 18px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px;
+  corner-shape: var(--corner);
   transition: border-color var(--dur-quick); }
 .pp-pic { box-sizing: content-box; padding: 6px; border-radius: var(--r-control); background: var(--panel);
   border: 1px solid var(--line-2); }
@@ -37,10 +39,10 @@ body { font-size: 15px; }
 .pp-step.ok { border-color: var(--good); }
 .pp-step.bad { border-color: var(--error); }
 .pp-n { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
-  background: var(--night); border: 1.5px solid var(--night); font: 600 16px var(--pp-display); color: var(--gold); }
+  background: var(--night); border: 1.5px solid var(--night); font: 700 18px var(--title); color: var(--gold); }
 .pp-step.ok .pp-n { background: var(--good); border-color: var(--good); color: var(--surface);
   animation: pp-done var(--dur-pop) var(--ease-spring); }
-.pp-step-words h2 { margin: 0 0 2px; font: 600 18px/1.3 var(--pp-display); }
+.pp-step-words h2 { margin: 0 0 2px; font: 700 22px/1.2 var(--title); }
 .pp-step-words p { margin: 0; color: var(--ink-2); line-height: 1.45; overflow-wrap: anywhere; }
 .pp-step-words .pp-actions { margin-top: 10px; }
 .pp-step-words .pp-small { margin-top: 10px; }
@@ -53,20 +55,21 @@ body { font-size: 15px; }
 .pp-dropping .pp-steps { outline: 3px dashed var(--accent-line); outline-offset: 8px; border-radius: var(--r-dialog); }
 
 .pp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px;
-  border-radius: var(--r-control); border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
-  font: 500 15px var(--pp-display); cursor: pointer; white-space: nowrap; box-shadow: inset 0 -2px 0 var(--line-2);
+  border-radius: 9px; corner-shape: var(--corner); border: 1.5px solid var(--line); background: var(--surface);
+  color: var(--ink); font: 700 15px var(--pp-display); cursor: pointer; white-space: nowrap;
   transition: background var(--dur-quick), border-color var(--dur-quick), transform var(--dur-press) var(--ease-out); }
 .pp-btn:hover:not(:disabled):not(.off) { border-color: var(--accent-line); background: var(--accent-soft); }
 .pp-btn:active:not(:disabled):not(.off) { transform: translateY(1px); }
 .pp-btn:disabled, .pp-btn.off { opacity: 0.45; cursor: default; }
-.pp-btn.pp-primary { background: var(--gold); border-color: var(--gold); color: var(--gold-ink);
-  box-shadow: var(--press); }
-.pp-btn.pp-primary:hover:not(:disabled) { background: var(--gold-hi); border-color: var(--gold-hi); }
+.pp-btn.pp-primary { background: linear-gradient(var(--gold-hi), var(--gold) 46%, #dda42c);
+  border-color: var(--gold-deep); color: var(--gold-ink); text-shadow: 0 1px 0 #fff2b87a; }
+.pp-btn.pp-primary:hover:not(:disabled):not(.off) { background: linear-gradient(#ffeaa6, var(--gold-hi) 46%, #eeb93f);
+  border-color: var(--gold-deep); }
 
 .pp-playing { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.pp-bar { display: flex; align-items: center; gap: 14px; padding: 9px 16px; background: var(--night-2);
-  color: var(--night-ink); border-bottom: 1px solid var(--night-line); }
-.pp-bar b { flex: 1; text-align: center; font: 600 18px var(--pp-display); overflow: hidden; text-overflow: ellipsis;
+.pp-bar { display: flex; align-items: center; gap: 14px; padding: 9px 16px; color: var(--night-ink);
+  background: var(--grain-stone), var(--night-2); border-bottom: 1px solid var(--gold-deep); }
+.pp-bar b { flex: 1; text-align: center; font: 700 21px var(--title); overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
 .pp-bar .pp-btn { background: var(--night); border-color: var(--night-line); color: var(--night-ink);
   box-shadow: none; }
@@ -87,18 +90,16 @@ body { font-size: 15px; }
   animation: ui-shimmer 1.8s linear infinite; }
 .pp-card { padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); }
 .pp-stopped { max-width: 440px; text-align: center; }
-.pp-stopped h2 { margin: 0 0 6px; font: 600 20px var(--pp-display); color: var(--error); }
+.pp-stopped h2 { margin: 0 0 6px; font: 700 24px var(--title); color: var(--error); }
 .pp-stopped p { margin: 0; color: var(--ink-2); }
 .pp-keys { overflow: auto; align-self: start; max-height: 100%; }
-.pp-keys h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 600 15px var(--pp-display); }
-.pp-keys h3 .art { color: var(--accent); }
-.pp-keys table { width: 100%; border-collapse: collapse; }
-.pp-keys th { text-align: left; font-weight: 600; padding: 4px 8px 4px 0; vertical-align: top; font-size: 13px; }
-.pp-keys th small { display: block; color: var(--ink-3); font-weight: 500; font-size: 11.5px; }
-.pp-keys td { padding: 3px 0; vertical-align: top; }
-.pp-keys kbd { display: inline-block; min-width: 26px; margin: 0 3px 3px 0; padding: 2px 7px; text-align: center;
-  border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 7px; background: var(--sunk);
-  font: 650 12.5px/1.4 var(--mono); color: var(--ink); }
+.pp-link { border: 0; background: none; padding: 0; color: var(--accent); font: 600 13.5px var(--font); text-decoration: underline;
+  text-underline-offset: 3px; cursor: pointer; }
+.pp-change { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: var(--easy-backdrop); }
+.pp-change > .pp-card { width: min(960px, 100%); max-height: 100%; overflow: auto; padding: 18px 22px 22px; }
+.pp-change header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; }
+.pp-change h2 { margin: 0; font: 700 26px var(--title); }
 @keyframes pp-done { from { transform: scale(0.6); } }
 @media (prefers-reduced-motion: reduce) { .pp-step.ok .pp-n, .pp-quiet p { animation: none; } }
 

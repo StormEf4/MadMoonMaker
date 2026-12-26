@@ -13,8 +13,8 @@ import { STEPS, resumeTour, showMe, startTour, tour, tourKept, useTour } from ".
 
 export const HOWTOS = [
   { id: "put", art: "help:put", title: "Put a part in a room", show: "Show me the palette", steps: [
-    "In the palette on the left, choose a kind of part: Things, Enemies, Puzzles, People, Doors...",
-    "Choose a part, such as Chest, Pot or Switch.",
+    "In the palette on the left, choose a kind of part: Things, Enemies, Traps, Platforms, Puzzles, Doors...",
+    "Choose a part, such as Chest, Pot or Switch. Or type its name in Find a part (the / key goes there).",
     "Click the floor where it goes. Hold Shift to put more; Escape puts it down.",
     "Click a part you've put: its bubble has its settings, Turn and Delete. Drag it to move it.",
   ] },
@@ -41,8 +41,9 @@ export const HOWTOS = [
   ] },
   { id: "build", art: "help:build", title: "Build and play", show: "Show me Build", steps: [
     "Press Build at the top right. The first time, it asks for your copy of the game.",
-    "Save it: that's your game file, the one to share. Players put it on their own copy of the game.",
-    "Save a copy ready to play, and open it in an emulator. Keep that copy to yourself: it's the whole game.",
+    "Choose how your game begins: in your dungeon, in Clock Town, or as the game does.",
+    "Save as a ROM to play it in an N64 emulator. Keep the ROM to yourself: it's the whole game.",
+    "Save a file to share, and friends put it on their own copy of the game.",
     "Or press Play at the top: your dungeon runs right here, in the editor.",
   ] },
 ];

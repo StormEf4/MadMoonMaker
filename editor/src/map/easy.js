@@ -8,17 +8,15 @@ import { html, useEffect, useLayoutEffect, useMemo, useRef, useState } from "../
 import { join } from "../lib/pointer.js";
 import { useRom } from "../app/rom.js";
 import { useProblems } from "../checks.js";
-import { lists } from "../manifest.js";
 import { isSimple } from "../mode.js";
 import { GameRoomPicker } from "../places/picker.js";
 import { textOf } from "../people/words.js";
 import { store, useProject } from "../store.js";
-import { Art } from "../ui/art.js";
+import { Art, ArtImage } from "../ui/art.js";
 import { Icon, toast } from "../ui/index.js";
 import { RIcon } from "../rooms/icons.js";
 import { sfx } from "../ui/sfx.js";
 import { registerView } from "../views.js";
-import { artUrl as artHref } from "../wires/art.js";
 import { DoorBody } from "../wires/bubble.js";
 import { deletePart } from "../wires/connect.js";
 import { plainWords, putKeyChest } from "../wires/hints.js";
@@ -28,7 +26,7 @@ import * as act from "./actions.js";
 import * as g from "./geometry.js";
 import { RomNeeded, ScenePicker, sceneWords, useGameRoom, useGameScenes } from "./places.js";
 import { drawingOf, heightRange } from "./plan.js";
-import { songWords } from "./scene.js";
+import { SongSelect } from "../forms/songs.js";
 import { pretty, roomName } from "../easy/words.js";
 
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
@@ -332,9 +330,6 @@ function EasyMap({ ptr }) {
       <div class="em-stage" ref=${stage} onPointerDown=${(e) => begin(e, { kind: "pan" })} onPointerMove=${onMove}
           onPointerUp=${onUp} onPointerCancel=${onUp} onWheel=${onWheel}>
         <svg class="em-svg" width=${w} height=${h}>
-          <defs><pattern id="em-dots" width="24" height="24" patternUnits="userSpaceOnUse">
-            <circle cx="12" cy="12" r="1.2" fill="#2d2850" /></pattern></defs>
-          <rect width=${w} height=${h} fill="url(#em-dots)" />
           <g transform=${t}>
             ${plans.map((p, i) => p && drawings[i] && html`<g key=${i} data-room=${i}
                 class=${"em-room" + (chosen && chosen.room === i ? " on" : "") + (over === i ? " near" : "") +
@@ -370,9 +365,9 @@ function EasyMap({ ptr }) {
                 onClick=${() => choose({ door: n })}>
               <title>${doorTip(kind, lock, wy)}</title>
               <circle class="em-door-ring" r=${R} />
-              <image href=${artHref(DOOR_ART[kind] || "door:door")} x=${-0.75 * R} y=${-0.75 * R} width=${1.5 * R}
+              <${ArtImage} name=${DOOR_ART[kind] || "door:door"} x=${-0.75 * R} y=${-0.75 * R} width=${1.5 * R}
                 height=${1.5 * R} />
-              ${lockArt ? html`<image href=${artHref(lockArt)} x=${0.35 * R} y=${-1.3 * R} width=${R} height=${R} />` :
+              ${lockArt ? html`<${ArtImage} name=${lockArt} x=${0.35 * R} y=${-1.3 * R} width=${R} height=${R} />` :
                 null}
               <circle class="em-door-hit" r=${R + 3} />
             </g>`;
@@ -383,7 +378,7 @@ function EasyMap({ ptr }) {
               onPointerDown=${(e) => begin(e, { kind: "flag" })}>
             <title>${isStart ? "Where Link starts" : "Where Link comes in"}: drag the flag to another room</title>
             <ellipse cx="0" cy="2" rx="13" ry="5" fill="rgba(0, 0, 0, .45)" />
-            <image href=${artHref("start")} x="-8" y="-38" width="40" height="40" />
+            <${ArtImage} name="start" x="-8" y="-38" width="40" height="40" />
             <circle r="24" cy="-16" fill="transparent" />
           </g>` : null}
         </svg>
@@ -462,11 +457,10 @@ function Head({ ptr, scene }) {
     </div>
     <label class="em-field" title="The song that plays in it">
       <${Art} name="music" size=${24} />
-      <select aria-label="music" data-music value=${scene.music || ""} onChange=${(e) => {
-        store.set(join(ptr, "music"), e.currentTarget.value || null, "change the music");
+      <${SongSelect} data-music value=${scene.music} onChange=${(s) => {
+        store.set(join(ptr, "music"), s, "change the music");
         sfx("pick");
-      }}>${[null, ...arr(lists.songs)].map((s) => html`<option key=${s || "none"} value=${s || ""}
-        selected=${(scene.music || null) === s}>${songWords(s)}</option>`)}</select>
+      }} />
     </label>
   </div>`;
 }
@@ -514,7 +508,7 @@ function Chosen({ si, ptr, m, scene, plans, chosen, setChosen, isStart, startRoo
   if (chosen && chosen.start) {
     return html`<section class="em-card" data-chosen="start">
       <h3><${Art} name="start" size=${28} title="The start point" /> ${isStart ? "Where Link starts" : "Where Link comes in"}</h3>
-      <p class="wb-quiet">Drag the green flag to another room's floor to move it.</p>
+      <p class="wb-quiet">Drag Link's mark to another room's floor to move it.</p>
     </section>`;
   }
   // (a dungeon of one room: the next one is the thing to do here)
@@ -528,7 +522,7 @@ function Chosen({ si, ptr, m, scene, plans, chosen, setChosen, isStart, startRoo
   }
   return html`<section class="em-card em-howto">
     <h3>The dungeon's map</h3>
-    <p class="wb-quiet">Click a room or a door to change it. Drag the green flag to choose where Link starts.</p>
+    <p class="wb-quiet">Click a room or a door to change it. Drag Link's mark to choose where he starts.</p>
   </section>`;
 }
 

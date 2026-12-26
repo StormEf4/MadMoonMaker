@@ -15,6 +15,9 @@ import { HoursTimeline, TimeInput, daysOf, length, stretchWords, toMin, toTime }
 import { RoomPlan, middleOf, roomGeom, thingSpot } from "./plan.js";
 import { LOOKS, messageWords, textOf } from "./words.js";
 import { kindOf } from "./talkops.js";
+import { PersonMove, moveWords, relook } from "./move.js";
+import { modelName } from "../models/catalog.js";
+import { PersonLooks, choosePerson } from "../models/settings.js";
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 const STOCK_MAX = 8;    // MODSHOP_STOCK_MAX
@@ -46,7 +49,8 @@ function personWords(t, project) {
   const when = hours.length ? `Here ${hours.map(stretchWords).join("; ")}; away otherwise` : "Here at all hours";
   const shop = t.shop ? ` Sells ${arr(t.shop.items).map((it) => `${itemWords(project, it && it.item)} for ${it &&
     it.price} Rupees`).join(", ") || "nothing yet"}.` : "";
-  return `${name}: ${look.toLowerCase()} (${about}), who ${talk}. ${when}.${shop}`;
+  const does = t.act && !t.model ? ` They do a move over and over: ${moveWords(t.act).toLowerCase()}.` : "";
+  return `${name}: ${t.model ? modelName(t.model) : `${look.toLowerCase()} (${about})`}, who ${talk}. ${when}.${does}${shop}`;
 }
 
 export function PersonEditor({ ptr, wide = false }) {
@@ -54,22 +58,37 @@ export function PersonEditor({ ptr, wide = false }) {
   const project = useProject((p) => p);
   const set = setter(ptr);
   const look = t.look || "man";
+  const pick = (key) => {
+    if (key === look && !t.model) return;
+    const v = { ...store.get(ptr), look: key };
+    if (key === "man") delete v.look;
+    delete v.model;
+    delete v.model_look;
+    store.set(ptr, relook(v, key), "change their look");
+  };
   return html`<${Insp} ptr=${ptr} kind="person" say=${personWords(t, project)} wide=${wide}>
     <section class="pp-part" data-part="look"><h3>Look</h3>
       <div class="pp-looks" role="radiogroup" aria-label="their look">${LOOKS.map(([key, w, about]) => html`<button
-        type="button" key=${key} role="radio" aria-checked=${key === look} data-look=${key}
-        class=${"pp-look" + (key === look ? " on" : "")} title=${about}
-        onClick=${() => key !== look && set("look", key === "man" ? undefined : key, "change their look")}>
-        <strong>${w}</strong><span>${about}</span></button>`)}</div>
+        type="button" key=${key} role="radio" aria-checked=${!t.model && key === look} data-look=${key}
+        class=${"pp-look" + (!t.model && key === look ? " on" : "")} title=${about} onClick=${() => pick(key)}>
+        <strong>${w}</strong><span>${about}</span></button>`)}<button type="button" role="radio" data-look="any"
+        aria-checked=${!!t.model} class=${"pp-look" + (t.model ? " on" : "")} onClick=${() => choosePerson(ptr)}>
+        <strong>Anyone else</strong><span>any character, creature or animal in the game</span></button></div>
+      ${t.model ? html`<${PersonLooks} ptr=${ptr} t=${t} full />` : null}
       <div class="pp-twin">
         <${Line} label="Size" ptr=${join(ptr, "scale")} help="1 is the usual"><${NumberInput} small value=${t.scale}
-          s=${{ type: "number", minimum: 0.1, maximum: 10 }} label="size" placeholder="1"
+          s=${{ type: "number", minimum: 0.02, maximum: 10 }} label="size" placeholder="1"
           onChange=${(v) => set("scale", v, "change their size")} /><//>
         <${Line} label="Talk range" ptr=${join(ptr, "range")} help="How near Link talks to them (0: the usual)">
           <${NumberInput} small value=${t.range} s=${{ type: "integer", minimum: 0, maximum: 1000 }} label="talk range"
             placeholder="0" onChange=${(v) => set("range", v || undefined, "change their talk's range")} /><//>
+        <${Line} label="Turns to Link" ptr=${join(ptr, "turns")}><label class="check"><input type="checkbox"
+          checked=${t.turns !== false} onChange=${(e) => set("turns", e.currentTarget.checked ? undefined : false,
+          "change whether they turn")} /><span>They turn to face Link as he comes near</span></label><//>
       </div>
     </section>
+    ${t.model ? null : html`<section class="pp-part" data-part="move"><h3>What they do</h3>
+      <${PersonMove} ptr=${ptr} t=${t} /></section>`}
     <${TalkPart} ptr=${ptr} t=${t} project=${project} />
     <${HoursPart} ptr=${ptr} t=${t} room=${room} si=${si} k=${k} />
     <${ShopPart} ptr=${ptr} t=${t} si=${si} />

@@ -77,7 +77,7 @@ export function middleOf(g) {
   return [x, y === null ? g.floor : y, z];
 }
 
-const MARK = { chest: "C", switch: "S", pot: "P", crate: "B", torch: "T", block: "K", enemy: "E", pickup: "$",
+const MARK = { chest: "C", switch: "S", pot: "P", crate: "B", torch: "T", block: "K", enemy: "E", creature: "E", pickup: "$",
                event: "!", thing: "*", person: "@", sign: "i", item: "I", boss: "X", actor: "A" };
 
 export function RoomPlan({ room, things = [], current = -1, spot = null, onSpot = null, area = null, onArea = null,

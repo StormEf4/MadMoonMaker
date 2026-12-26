@@ -8,12 +8,18 @@
 //   readScene(project, si)  {scene, plans, ways, ends (id -> end), links, rules, waiting, keys, emit, listen}
 //   an end: {id, type: "thing" | "door" | "room" | "area", ptr, ri (its room: a thing's, a room's, an area's), spot
 //     [x, z], kind, value}; a door's ri is null and its rooms [i, j] (the room behind it, the room it faces)
+//   an area (a rule's): where Link stands (kind "area"), or whose foes are to be beaten (kind "foes")
 //   a link: {id, from (cause end), to (effect end), how ("lock" | "appear" | "lit" | "gone" | "appears" | "shown" |
-//     "key"), key (the flag's key: "s:N", "r:J" a room's clear, "c:N", "p:NAME"), rule (the event's pointer) or null,
-//     all (the rule needs every one of its causes), clears}
+//     "moves" | "stops" | "key"), key (the flag's key: "s:N", "r:J" a room's clear, "c:N", "p:NAME"), rule (the event's pointer)
+//     or null, all (the rule needs every one of its causes), clears}
+import { creatureName, gameFight, isFoe } from "../boss/fighters.js";
 import * as g from "../map/geometry.js";
+import { modelName } from "../models/catalog.js";
 import { flagKey } from "../people/flags.js";
-import { pretty } from "../easy/words.js";
+import { setsFlag, waitsKey } from "../props/table.js";
+import { doneWords, happensWords, propNoun } from "../props/words.js";
+import { bossName, pretty } from "../easy/words.js";
+import { isGate, isPlatform } from "../rooms/movers.js";
 
 export const arr = (v) => (Array.isArray(v) ? v : []);
 export const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
@@ -39,7 +45,10 @@ export const roomWords = (scene, j) => pretty(roomName(scene, j));
 const middle = (p) => (p ? [(p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2] : [0, 0]);
 
 // The kinds of things put in a room that can cause something (a Connect in their bubble), and what each says
-export const CAUSES = { switch: true, torch: true, enemy: true, chest: true, pickup: true, event: true };
+export const CAUSES = { switch: true, torch: true, enemy: true, creature: true, chest: true, pickup: true, event: true,
+                        prop: true };
+// What one of the game's own things does as the flag it waits on is set
+const PROP_HOW = { appears_on: "appears", gone_on: "gone", moves_on: "moves", stops_on: "stops" };
 
 // Whether a thing is a key: "small", "boss" or null
 export function keyOf(t) {
@@ -97,8 +106,21 @@ export function readScene(project, si) {
         break;
       case "thing":
         if (t.need !== undefined) addListen(end, flagKey(t.need, "s"), "shown");
-        if (t.touch === "flag" && t.flag !== undefined) addEmit(flagKey(t.flag, "s"), end);
+        if (t.moves_on !== undefined) addListen(end, flagKey(t.moves_on, "s"), "moves");
+        if ((t.touch === "flag" || t.hit === "flag") && t.flag !== undefined) addEmit(flagKey(t.flag, "s"), end);
         break;
+      case "prop": {
+        if (t.sets !== undefined) addEmit(flagKey(t.sets, "s"), end);
+        const key = waitsKey(t);
+        if (key && t[key] !== undefined) addListen(end, flagKey(t[key], "s"), PROP_HOW[key]);
+        break;
+      }
+      case "creature":
+      case "boss": {
+        const beaten = t.kind === "boss" ? obj(t.reward).flag : t.flag;
+        if (beaten !== undefined) addEmit(flagKey(beaten, "s"), end);
+        break;
+      }
       case "event": {
         const w = obj(t.when), th = obj(t.then);
         const sources = [];
@@ -111,17 +133,18 @@ export function readScene(project, si) {
           const ci = roomIndex(scene, w.cleared);
           if (ci >= 0) sources.push({ key: "r:" + ci, cleared: true });
         }
-        let area = null;
-        if (Array.isArray(w.inside) && w.inside.length >= 4 && w.inside.every((n) => typeof n === "number")) {
-          const b = w.inside;
+        const areaOf = (b, kind) => {
+          if (!Array.isArray(b) || b.length < 4 || !b.every((n) => typeof n === "number")) return null;
           const box = b.length === 6 ? [b[0], b[2], b[3], b[5]] : b.slice(0, 4);
-          area = { id: "area:" + ptr, type: "area", ptr, ri: j, kind: "area", box,
-                   spot: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] };
-          ends.set(area.id, area);
-        }
+          const a = { id: `${kind}:${ptr}`, type: "area", ptr, ri: j, kind, box,
+                      spot: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] };
+          ends.set(a.id, a);
+          return a;
+        };
+        const areas = [areaOf(w.inside, "area"), areaOf(w.beaten, "foes")].filter(Boolean);
         const clears = th.set === undefined && th.clear !== undefined;
         const out = th.set !== undefined ? flagKey(th.set, "s") : th.clear !== undefined ? flagKey(th.clear, "s") : null;
-        const rule = { end, ptr, ri: j, value: t, sources, any: !!w.any, area, out, clears,
+        const rule = { end, ptr, ri: j, value: t, sources, any: !!w.any, areas, out, clears,
                        after: typeof w.after === "number" ? w.after : 0 };
         rules.push(rule);
         if (out) addEmit(out, end, { rule, clears });
@@ -163,8 +186,7 @@ export function readScene(project, si) {
         } else out.push(e.end);
       }
     }
-    if (rule.area) out.push(rule.area);
-    return out;
+    return out.concat(rule.areas);
   };
 
   const links = [];
@@ -249,7 +271,7 @@ export function endName(m, end, here = null) {
   const where = (j) => (here !== null && j !== here && j !== null && j !== undefined ? ` in ${roomWords(m.scene, j)}`
     : "");
   if (end.type === "room") return here === end.ri ? "this room" : roomWords(m.scene, end.ri);
-  if (end.type === "area") return "the spot" + where(end.ri);
+  if (end.type === "area") return (end.kind === "foes" ? "the foes on the spot" : "the spot") + where(end.ri);
   if (end.type === "door") {
     const other = end.rooms.find((r) => r !== here && r >= 0);
     const name = doorName(end.kind);
@@ -277,11 +299,13 @@ export function partName(t) {
   if (k === "small") return o.kind === "pickup" ? "the small key" : "the chest with the small key";
   if (k === "boss") return "the chest with the boss key";
   switch (o.kind) {
-    case "switch": return o.big ? "the big switch" : "the floor switch";
+    case "switch": return o.type === "crystal" || o.type === "eye" ? `the ${o.type} switch` :
+      o.big ? "the big switch" : "the floor switch";
     case "torch": return "the torch";
     case "chest": return o.size === "big" ? "the big chest" : o.size === "ornate" ? "the ornate chest" : "the chest";
     case "block": return "the block";
-    case "thing": return "the crystal";
+    case "thing": return isGate(o) ? "the gate" : isPlatform(o) ? "the platform" :
+      o.model ? "the " + modelName(o.model) : "the crystal";
     case "event": return "the rule";
     case "enemy": return "the enemy";
     case "pickup": return "the pickup";
@@ -289,7 +313,9 @@ export function partName(t) {
     case "crate": return "the crate";
     case "sign": return "the sign";
     case "person": return typeof o.name === "string" && o.name ? o.name : "the person";
-    case "boss": return "the boss";
+    case "boss": return gameFight(o) ? bossName(gameFight(o)) : "the boss";
+    case "creature": return "the " + creatureName(o);
+    case "prop": return "the " + propNoun(o);
     default: return "the " + (o.kind || "thing");
   }
 }
@@ -298,23 +324,32 @@ export function partName(t) {
 export function causeWords(m, end, here) {
   if (end.type === "room") return end.ri === here ? "every enemy here is beaten" :
     `every enemy in ${roomWords(m.scene, end.ri)} is beaten`;
-  if (end.type === "area") return "Link stands on the spot";
+  if (end.type === "area") return end.kind === "foes" ? "the foes near the spot are beaten" : "Link stands on the spot";
   const name = endName(m, end, here);
   const t = obj(end.value);
   switch (t.kind) {
-    case "switch": return `${name} is pressed`;
+    case "switch": return `${name} is ${{ crystal: "struck", eye: "shot" }[t.type] || "pressed"}`;
     case "torch": return `${name} is lit`;
     case "chest": return `${name} is opened`;
-    case "thing": return `${name} is touched`;
+    case "thing": return `${name} is ${t.hit === "flag" ? "struck" : "touched"}`;
+    case "prop": return `${name} ${doneWords(t)}`;
+    case "creature":
+    case "boss": return `${name} is beaten`;
     default: return `${name} does its part`;
   }
 }
+
+// What a thing does as the flag it moves on is set
+const MOVED = { up: "rises", down: "sinks", aside: "slides aside", ahead: "slides ahead", away: "goes away",
+                starts: "starts moving" };
+const movedWords = (t) => (isGate(t) ? "opens" : MOVED[t.moves || "up"]);
 
 // What an effect does ("the bars open")
 export function effectWords(m, end, how, here, clears = false) {
   const name = endName(m, end, here);
   if (how === "key") return `opens ${name}`;
-  if (clears) return `${name} goes away`;
+  if (clears) return `${name} goes ${how === "moves" ? "back" : "away"}`;
+  if (obj(end.value).kind === "prop") return `${name} ${happensWords(end.value, waitsKey(end.value))}`;
   switch (how) {
     case "lock": return end.kind === "shutter" ? `${name} open` : `${name} opens`;
     case "appear": return `${name} appears`;
@@ -322,6 +357,7 @@ export function effectWords(m, end, how, here, clears = false) {
     case "gone": return `${name} disappears`;
     case "appears": return `${name} appears`;
     case "shown": return `${name} shows up`;
+    case "moves": return `${name} ${movedWords(obj(end.value))}`;
     default: return `${name} changes`;
   }
 }
@@ -393,21 +429,21 @@ export function targetsFor(m, cause, ri) {
     const t = obj(end.value);
     if (t.kind === "chest" && t.size !== "ornate") out.push(end);
     else if (t.kind === "torch" && !(cause.type === "thing" && cause.value === t)) out.push(end);
-    else if (t.kind === "block" || t.kind === "thing") out.push(end);
+    else if (t.kind === "block" || t.kind === "thing" || waitsKey(t)) out.push(end);
   }
   return out;
 }
 
-// The causes an effect can be connected from, in its room: the room's switches and torches, and its enemies all
-// beaten
+// The causes an effect can be connected from, in its room: the room's switches and torches, what of the game's own is
+// broken or worked there, and its enemies all beaten
 export function causesFor(m, effect, ri) {
   const out = [];
   for (const end of m.ends.values()) {
     if (end.type !== "thing" || end.ri !== ri || end === effect) continue;
     const t = obj(end.value);
-    if (t.kind === "switch" || (t.kind === "torch" && t.lit !== "by_switch")) out.push(end);
+    if (t.kind === "switch" || (t.kind === "torch" && t.lit !== "by_switch") || setsFlag(t)) out.push(end);
   }
   const room = arr(obj(arr(m.scene.rooms)[ri]).put);
-  if (room.some((t) => t && t.kind === "enemy")) out.push(m.roomEnd(ri));
+  if (room.some(isFoe)) out.push(m.roomEnd(ri));
   return out;
 }

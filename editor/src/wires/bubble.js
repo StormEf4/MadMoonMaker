@@ -2,10 +2,16 @@
 // pans and zooms, its picture and name and the few settings that matter, as pictures and plain choices; then Turn,
 // Connect (where it can cause something), Delete (Undo in its toast) and More (advanced's inspector, every field, in a
 // drawer). What it's connected to is listed in words with Cut; nothing shows a flag or a number.
+import { lookArt } from "../boss/body.js";
+import { bossLook, creatureOf, gameFight, isFoe } from "../boss/fighters.js";
+import { standsOf } from "../boss/stands.js";
+import { linkWords as beginsWith, openLink } from "../app/link.js";
 import { html, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { useLeave } from "../ui/motion.js";
 import { get, join } from "../lib/pointer.js";
 import { store } from "../store.js";
+import { copyable, takeCopy } from "../rooms/copies.js";
+import { hold } from "../rooms/palette.js";
 import { navigate } from "../nav.js";
 import { sfx } from "../ui/sfx.js";
 import { Art } from "../ui/art.js";
@@ -16,13 +22,22 @@ import { formContext } from "../app/formview.js";
 import { DROPS, ENEMIES, PICKUPS, gameItems, giWords, textOf, wordsOf } from "../people/words.js";
 import * as act from "../map/actions.js";
 import { COMMON_CHEST, FEW_CHEST, itemArt } from "./art.js";
+import { modelArt } from "../models/catalog.js";
+import { ModelBody } from "../models/settings.js";
 import { ItemPic, itemLabel, itemRef, projectItem } from "../items/pics.js";
+import { PropBody } from "../props/bubble.js";
+import { propArt } from "../props/looks.js";
+import { homeOf } from "../props/parts.js";
+import { isProp, setsFlag } from "../props/table.js";
+import { isGate, isPlatform, turnedTo } from "../rooms/movers.js";
+import { hasPath, isGrid, nearestWall, pathOf, pointAt } from "../rooms/spots.js";
 import { arr, causeWords, causesFor, doorName, keyOf, linkWords, obj, partName, ruleWords, whereWords } from "./model.js";
 import { connect, cut, cutWait, deletePart, freeSwitch, spotIn } from "./connect.js";
+import { FightBody } from "./fight-body.js";
+import { GateBody, HappensRow, MotionRow, PathRow, PlatformBody } from "./mover-body.js";
 import { wires } from "./state.js";
-import { clearSpot } from "./overlay.js";
+import { clearSpot, roomBox } from "./overlay.js";
 
-const W = 260;  // (the bubble's width: .wb's in wires.css)
 // The plan's line of words at its foot, which the bubble keeps above (in simple mode the room view's foot, with the
 // zoom and the toasts: plan.footTop)
 const STATUS_H = 38;
@@ -85,7 +100,8 @@ function Links({ m, si, ri, end, from = false, to = false, offer = false }) {
       }}>Cut</button></div>`)}
     ${causes.length ? html`<div class="wb-offer"><span class="wb-quiet">${list.length ? "Also when:" : "When:"}</span>
       ${causes.map((c, k) => {
-        const what = c.type === "room" ? "all beaten" : obj(c.value).kind === "torch" ? "torch lit" : "switch";
+        const o = obj(c.value), torch = o.kind === "torch";
+        const what = c.type === "room" ? "all beaten" : torch ? "torch lit" : partName(o).replace(/^the (floor )?/, "");
         const where = twice(k) ? whereWords(m, c).replace(/^(at|in) the /, "") : "";
         return html`<button type="button" class="wb-cause" key=${c.id} data-cause=${c.id}
           title=${cap(named[k]) + (where ? ` (the one ${whereWords(m, c)})` : "")} onClick=${() => {
@@ -94,8 +110,8 @@ function Links({ m, si, ri, end, from = false, to = false, offer = false }) {
               sfx("connect");
               if (!res.already) undoToast(res.words);
             } else toast(res.why, { kind: "bad" });
-          }}><${Art} name=${c.type === "room" ? "lock:cleared" : obj(c.value).kind === "torch" ? "torch:lit" :
-            "switch:once"} size=${22} /><span>${what}${where ? ", " + where : ""}</span></button>`;
+          }}><${Art} name=${c.type === "room" ? "lock:cleared" : torch ? "torch:lit" : partArt(o)} size=${22} />
+          <span>${what}${where ? ", " + where : ""}</span></button>`;
       })}</div>` : null}
   </div>`;
 }
@@ -165,15 +181,15 @@ function ChestBody({ m, si, ri, ptr, t, end }) {
     <//>`}`;
 }
 
+const DropRow = ({ ptr, t }) => html`<${Row} label="What's inside">
+  <${Choice} label="what's inside" cols=${6} size=${24} value=${t.drop || "nothing"} options=${DROPS.map(([id, w]) =>
+    ({ id, art: itemArt(id), label: w }))} onPick=${(v) => setter(ptr)({ drop: v === "nothing" ? undefined : v },
+    "put " + wordsOf(DROPS, v).toLowerCase() + " in it")} />
+  <div class="wb-holds"><b>${wordsOf(DROPS, t.drop || "nothing")}</b></div><//>`;
+
 function DropBody({ ptr, t }) {
   const set = setter(ptr);
-  return html`
-    <${Row} label="What's inside">
-      <${Choice} label="what's inside" cols=${6} size=${24} value=${t.drop || "nothing"} options=${DROPS.map(([id, w]) =>
-        ({ id, art: itemArt(id), label: w }))} onPick=${(v) => set({ drop: v === "nothing" ? undefined : v },
-        "put " + wordsOf(DROPS, v).toLowerCase() + " in it")} />
-      <div class="wb-holds"><b>${wordsOf(DROPS, t.drop || "nothing")}</b></div>
-    <//>
+  return html`<${DropRow} ptr=${ptr} t=${t} />
     ${t.kind === "crate" ? html`<${Row} label="Size">
       <${Choice} label="size" value=${t.big ? "big" : "small"} options=${[
         { id: "small", art: "block:small", label: "Small" },
@@ -226,24 +242,56 @@ function BlockBody({ m, si, ri, ptr, t, end }) {
         }} /><//>` : null}`;
 }
 
-const SWITCH_MODES = [
-  { id: "once", art: "switch:once", label: "Stays down", tip: "Pressed once, it stays pressed" },
-  { id: "hold", art: "switch:hold", label: "Pops back", tip: "It's pressed only while something stands on it" },
-  { id: "toggle", art: "switch:toggle", label: "On and off", tip: "Each press turns it on or off" }];
+const SWITCH_TYPES = [
+  { id: "floor", art: "switch:once", label: "Floor", tip: "Link steps on it" },
+  { id: "crystal", art: "switch:crystal", label: "Crystal", tip: "Link strikes it with anything he has" },
+  { id: "eye", art: "switch:eye", label: "Eye", tip: "On the wall: an arrow shuts it" }];
+const SWITCH_MODES = {
+  floor: [{ id: "once", art: "switch:once", label: "Stays down", tip: "Pressed once, it stays pressed" },
+          { id: "hold", art: "switch:hold", label: "Pops back", tip: "It's pressed only while something stands on it" },
+          { id: "toggle", art: "switch:toggle", label: "On and off", tip: "Each press turns it on or off" }],
+  crystal: [{ id: "once", art: "switch:crystal", label: "Once", tip: "Struck once, it stays so" },
+            { id: "toggle", art: "switch:crystal:toggle", label: "On and off", tip: "Each blow turns it on or off" }],
+  eye: [{ id: "once", art: "switch:eye", label: "Once", tip: "Shot once, it stays shut" },
+        { id: "toggle", art: "switch:eye:toggle", label: "On and off", tip: "Each arrow turns it on or off" }],
+};
+
+// A switch made another kind: an eye goes on the wall nearest it, the others stand on the floor (null: no wall for one)
+function switchAs(room, t, type) {
+  const v = { ...t, type };
+  for (const k of ["big", "on", "raise"]) delete v[k];
+  if (type === "floor") delete v.type;
+  else if (v.mode === "hold") delete v.mode;
+  if (type !== "eye") return v;
+  if (!isGrid(room) || !Array.isArray(v.cell)) return { ...v, raise: 60 };
+  const wall = nearestWall(room, v.cell, null);
+  return wall ? { ...v, on: "wall", yaw: wall[2] } : null;
+}
 
 function SwitchBody({ m, si, ri, ptr, t, end }) {
   const set = setter(ptr);
+  const type = t.type || "floor";
+  const change = (id) => {
+    const next = switchAs(store.get(`/scenes/${si}/rooms/${ri}`), t, id);
+    if (!next) return toast("An eye hangs on a wall: move the switch beside one first.", { kind: "bad" });
+    store.set(ptr, next, "change the switch's kind");
+    return sfx("pick");
+  };
   return html`
     <${Row} label="Kind">
-      <${Choice} label="what kind of switch" value=${t.mode || "once"} options=${SWITCH_MODES}
-        onPick=${(v) => set({ mode: v === "once" ? undefined : v }, "change the switch's kind")} />
-      <label class="wb-check"><input type="checkbox" checked=${t.big === true} onChange=${(e) => set({ big:
-        e.currentTarget.checked ? true : undefined }, "change the switch's size")} /><${Art} name="switch:big"
-        size=${22} title="A big switch" /><span>Big: only a Goron's pound presses it</span></label>
+      <${Choice} label="what kind of switch" value=${type} options=${SWITCH_TYPES} onPick=${change} />
+    <//>
+    <${Row} label="How it works">
+      <${Choice} label="how it works" value=${t.mode || "once"} options=${SWITCH_MODES[type]}
+        onPick=${(v) => set({ mode: v === "once" ? undefined : v }, "change how the switch works")} />
+      ${type === "floor" ? html`<label class="wb-check"><input type="checkbox" checked=${t.big === true}
+        onChange=${(e) => set({ big: e.currentTarget.checked ? true : undefined }, "change the switch's size")} />
+        <${Art} name="switch:big" size=${22} title="A big switch" /><span>Big: only a Goron's pound presses it</span>
+        </label>` : null}
     <//>
     <${Row} label="It opens or changes"><${Links} m=${m} si=${si} ri=${ri} end=${end} from />
-      ${!m.links.some((l) => l.from.id === end.id) ? html`<p class="wb-quiet">Nothing yet: Connect it to bars, a
-        chest, a torch or a block.</p>` : null}<//>`;
+      ${!m.links.some((l) => l.from.id === end.id) ? html`<p class="wb-quiet">Nothing yet: Connect it to bars, a gate, a
+        chest, a torch, a platform or a block.</p>` : null}<//>`;
 }
 
 function EnemyBody({ m, si, ri, ptr, t }) {
@@ -274,9 +322,10 @@ function EnemyBody({ m, si, ri, ptr, t }) {
   };
   return html`
     <${Row} label="Which">
-      <${Choice} label="which enemy" cols=${3} size=${30} value=${t.enemy} options=${Object.entries(ENEMIES).map(
+      <div class="wb-many"><${Choice} label="which enemy" cols=${4} size=${40} value=${t.enemy} options=${
+        Object.entries(ENEMIES).map(
         ([id, x]) => ({ id, art: "enemy:" + id, label: x.name, tip: `${x.name}: ${x.about}` }))}
-        onPick=${(v) => set({ enemy: v, variant: undefined }, "make it a " + ENEMIES[v].name)} />
+        onPick=${(v) => set({ enemy: v, variant: undefined }, "make it a " + ENEMIES[v].name)} /></div>
       <div class="wb-holds"><b>${e ? e.name : "An enemy"}</b></div>
       ${e && e.variants.length > 1 ? html`<div class="wb-words">${e.variants.map(([id, w, about]) => html`<button
         type="button" key=${id} class=${"wb-word" + ((t.variant || e.variants[0][0]) === id ? " on" : "")}
@@ -285,7 +334,7 @@ function EnemyBody({ m, si, ri, ptr, t }) {
     <//>
     <${Row} label="How many here">
       <div class="wb-count"><button type="button" class="wb-btn" disabled=${list.length <= 1} onClick=${fewer}
-        title="Take one away" aria-label="one fewer">-</button><b data-count>${list.length}</b><button type="button"
+        title="Take one away" aria-label="one fewer">−</button><b data-count>${list.length}</b><button type="button"
         class="wb-btn" onClick=${more} title="Add one more beside it" aria-label="one more">+</button></div>
     <//>`;
 }
@@ -312,24 +361,12 @@ const AMOUNTS = {
   rupees: [[1, "A green Rupee (1)", "item:rupee_green"], [5, "A blue Rupee (5)", "item:rupee_blue"],
            [20, "A red Rupee (20)", "item:rupee_red"], [50, "A purple Rupee (50)", "item:rupee_purple"]],
 };
-const MOTIONS = [
-  { id: "still", art: "motion:still", label: "Still", tip: "It stays where it is", set: { speed: undefined,
-    radius: undefined } },
-  { id: "spin", art: "motion:spin", label: "Spins", tip: "It turns round and round", set: { speed: 600,
-    radius: undefined } },
-  { id: "bob", art: "motion:bob", label: "Bobs", tip: "It floats up and down", set: { speed: 800, radius: 10 } },
-  { id: "circle", art: "motion:circle", label: "Circles", tip: "It flies round in a ring", set: { speed: 400,
-    radius: 60 } }];
-
 function ThingBody({ m, si, ri, ptr, t, end }) {
   const set = setter(ptr);
-  const [waits, setWaits] = useState(false);
   const touch = t.touch || "none";
   const amounts = AMOUNTS[touch];
   const amount = amounts ? (amounts.find(([n]) => n === t.amount) || [null])[0] : null;
-  const linked = m.links.some((l) => l.to.id === end.id);
-  const offers = causesFor(m, end, ri).length;
-  return html`
+  const touching = html`
     <${Row} label="Touching it">
       <${Choice} label="what touching it does" value=${touch} options=${TOUCHES} onPick=${(v) => set({ touch:
         v === "none" ? undefined : v, amount: AMOUNTS[v] ? AMOUNTS[v][0][0] : undefined }, v === "none" ?
@@ -341,27 +378,19 @@ function ThingBody({ m, si, ri, ptr, t, end }) {
           type="button" key=${n} role="radio" aria-checked=${amount === n} class=${"wb-word" + (amount === n ? " on" :
           "")} onClick=${() => amount !== n && set({ amount: n }, "change how much")}>${w}</button>`)}</div>` : null}
       ${touch === "flag" ? html`<${Links} m=${m} si=${si} ri=${ri} end=${end} from />` : null}
-    <//>
-    <${Row} label="How it moves">
-      <${Choice} label="how it moves" value=${t.motion || "still"} options=${MOTIONS} onPick=${(v) => set({
-        motion: v === "still" ? undefined : v, ...MOTIONS.find((x) => x.id === v).set }, "make it " + v)} />
-    <//>
-    <${Row} label="It's there">
-      <${Choice} label="when it's there" value=${linked || waits ? "when" : "start"} options=${[
-        { id: "start", art: "start", label: "From the start" },
-        { id: "when", art: "wire:effect", label: "Shows up when...", tip: "Only once a switch is pressed" }]}
-        onPick=${(v) => {
-          if (v === "when") return setWaits(true);
-          setWaits(false);
-          store.batch("make it there from the start", () => {
-            for (const l of m.links.filter((x) => x.to.id === end.id)) cut(si, l);
-            set({ need: undefined });
-          });
-        }} />
-      ${linked || waits ? html`<${Links} m=${m} si=${si} ri=${ri} end=${end} to offer />` : null}
-      ${!linked && waits && !offers ? html`<p class="wb-quiet">Put a floor switch in this room, then Connect it to
-        the crystal.</p>` : null}
     <//>`;
+  const rows = { m, si, ri, ptr, t, end, set, Row, Choice, Links };
+  const moves = html`<${MotionRow} ...${rows} />`, happens = html`<${HappensRow} ...${rows} />`;
+  if (isGate(t)) return html`<${GateBody} ...${rows} />`;
+  if (isPlatform(t)) {
+    return html`<${PlatformBody} ...${rows} more=${html`<details class="md-fold" data-fold="more"><summary>More it can
+      do</summary>${moves}${touching}</details>`} />`;
+  }
+  if (t.model) {
+    return html`<${ModelBody} ptr=${ptr} t=${t} Row=${Row} Choice=${Choice} set=${set} moves=${moves} touch=${touching}
+      happens=${happens} />`;
+  }
+  return html`${touching}${moves}${happens}`;
 }
 
 function SignBody({ t }) {
@@ -376,29 +405,45 @@ function SignBody({ t }) {
   <//>`;
 }
 
-function OpenBody({ ptr, t }) {
+function OpenBody({ si, ri, ptr, t }) {
   let to = ptr;
   if (t.kind === "item") {
     const items = arr(store.project.items);
     const i = items.findIndex((it) => it && (it.id === t.item || it.name === t.item));
     to = i >= 0 ? `/items/${i}` : "/items";
   }
-  const what = t.kind === "person" ? "their looks, words and hours" : t.kind === "boss" ? "its looks and attacks" :
+  const fight = t.kind === "boss" && gameFight(t);
+  const what = t.kind === "person" ? "their looks, words and hours" : fight ? "what it needs and leaves" :
+    t.kind === "boss" ? "its looks and attacks" :
+    t.kind === "creature" ? "its body, its attacks and how tough it is" :
     "what it does";
-  return html`<${Row} label=${"Open " + what}><button type="button" class="wb-btn primary" data-open
+  const beat = t.kind === "creature" && t.idle === "patrol";
+  return html`${beat ? html`<${PathRow} si=${si} ri=${ri} ptr=${ptr} t=${t} set=${setter(ptr)} Row=${Row}
+    Choice=${Choice} walks />` : null}
+  ${fight ? html`<${FightBody} si=${si} ri=${ri} ptr=${ptr} t=${t} Row=${Row} />` : null}
+  <${Row} label=${"Open " + what}><button type="button" class="wb-btn primary" data-open
     onClick=${() => {
       sfx("open");
       navigate(to);
     }}>Open</button><//>`;
 }
 
+// How many squares a rule's areas are: where Link stands, and where the foes to beat are
+const SPOTS = [["small", 1], ["medium", 2], ["big", 3]], FOES = [["small", 3], ["medium", 5], ["big", 9]];
+const AREAS = [{ id: "small", art: "block:small", label: "Small" }, { id: "medium", art: "block:medium", label: "Medium" },
+               { id: "big", art: "block:large", label: "Big" }];
+
 function RuleBody({ m, si, ri, ptr, t, rule }) {
   const set = setter(ptr);
   const w = obj(t.when);
-  const area = Array.isArray(w.inside);
+  const area = Array.isArray(w.inside), foes = Array.isArray(w.beaten);
   const p = m.plans[ri];
   const cell = p && !p.boxed ? p.cell : 100;
-  const sizeOf = () => (area ? Math.abs(w.inside[w.inside.length === 6 ? 3 : 2] - w.inside[0]) : 0);
+  // (an area's size: the first of `sizes` it's no bigger than, in squares)
+  const sizeOf = (b, sizes) => {
+    const wide = Math.abs(b[b.length === 6 ? 3 : 2] - b[0]) / cell;
+    return (sizes.find(([, n]) => wide < n + 0.5) || sizes[sizes.length - 1])[0];
+  };
   const centre = (m.ends.get(ptr) || {}).spot || [0, 0];
   const box = (n) => {
     const h = (n * cell) / 2;
@@ -415,20 +460,23 @@ function RuleBody({ m, si, ri, ptr, t, rule }) {
       <label class="wb-check"><input type="checkbox" checked=${area} onChange=${(e) => whenSet({ inside:
         e.currentTarget.checked ? box(1) : undefined }, "change where Link stands")} /><${Art} name="area"
         size=${22} title="The spot" /><span>Link stands on the spot</span></label>
-      ${area ? html`<${Choice} label="how big the spot is" value=${sizeOf() > cell * 2.5 ? "big" : sizeOf() > cell * 1.5 ?
-        "medium" : "small"} options=${[{ id: "small", art: "block:small", label: "Small" },
-          { id: "medium", art: "block:medium", label: "Medium" }, { id: "big", art: "block:large", label: "Big" }]}
-        onPick=${(v) => whenSet({ inside: box({ small: 1, medium: 2, big: 3 }[v]) }, "size the spot")} />` : null}
+      ${area ? html`<${Choice} label="how big the spot is" value=${sizeOf(w.inside, SPOTS)} options=${AREAS}
+        onPick=${(v) => whenSet({ inside: box(SPOTS.find(([k]) => k === v)[1]) }, "size the spot")} />` : null}
       <label class="wb-check"><input type="checkbox" checked=${w.cleared === true} onChange=${(e) => whenSet({
         cleared: e.currentTarget.checked ? true : undefined }, "change whether the room is cleared")} /><${Art}
         name="lock:cleared" size=${22} title="Every enemy beaten" /><span>Every enemy here is beaten</span></label>
+      <label class="wb-check"><input type="checkbox" data-foes checked=${foes} onChange=${(e) => whenSet({ beaten:
+        e.currentTarget.checked ? box(FOES[0][1]) : undefined }, "change whose foes are beaten")} /><${Art}
+        name="area:foes" size=${22} title="The foes round it beaten" /><span>The foes round it are beaten</span></label>
+      ${foes ? html`<${Choice} label="how far round it" value=${sizeOf(w.beaten, FOES)} options=${AREAS}
+        onPick=${(v) => whenSet({ beaten: box(FOES.find(([k]) => k === v)[1]) }, "size where the foes are")} />` : null}
       <${Choice} label="for how long" value=${!w.after ? "now" : w.after >= 3 ? "long" : "short"} options=${[
         { id: "now", art: "wire:cause", label: "Right away" }, { id: "short", art: "wait:short", label: "A second",
           tip: "Link stands there a second first" }, { id: "long", art: "wait:long", label: "Three seconds",
           tip: "Link stands there three seconds first" }]}
         onPick=${(v) => whenSet({ after: v === "now" ? undefined : v === "short" ? 1 : 3 }, "change how long")} />
     <//>
-    <${Row} label="Then"><${Links} m=${m} si=${si} ri=${ri} end=${m.ends.get("area:" + ptr) || m.ends.get(ptr)} from />
+    <${Row} label="Then"><${Links} m=${m} si=${si} ri=${ri} end=${(rule && rule.areas[0]) || m.ends.get(ptr)} from />
       <label class="wb-check"><input type="checkbox" checked=${t.chime !== false} onChange=${(e) => set({ chime:
         e.currentTarget.checked ? undefined : false }, "change the chime")} /><${Art} name="music" size=${22} title="A chime" />
         <span>A chime plays</span></label>
@@ -482,11 +530,10 @@ export function LockPick({ m, si, ri, ptr, d, end }) {
   for (const j of rooms) {
     if (j < 0) continue;
     for (const e of m.ends.values()) {
-      if (e.type === "thing" && e.ri === j && obj(e.value).kind === "switch") switches.push(e);
+      if (e.type === "thing" && e.ri === j && (obj(e.value).kind === "switch" || setsFlag(e.value))) switches.push(e);
     }
   }
-  const withEnemies = rooms.filter((j) => j >= 0 && arr(obj(arr(m.scene.rooms)[j]).put).some((t) => t &&
-    t.kind === "enemy"));
+  const withEnemies = rooms.filter((j) => j >= 0 && arr(obj(arr(m.scene.rooms)[j]).put).some(isFoe));
   const pick = (v) => {
     if (v === now) return;
     if (v === "none") {
@@ -505,7 +552,7 @@ export function LockPick({ m, si, ri, ptr, d, end }) {
       if (!res.ok) return toast(res.why, { kind: "bad" });
     } else if (v === "switch") {
       if (!switches.length) {
-        return toast("Put a floor switch in a room beside it first, then Connect the switch to it.", { kind: "bad" });
+        return toast("Put a switch in a room beside it first, then Connect the switch to it.", { kind: "bad" });
       }
       const res = connect(si, switches[0], end);
       if (!res.ok) return toast(res.why, { kind: "bad" });
@@ -536,11 +583,18 @@ const KIND_ART = { chest: "chest:small", torch: "torch:lit", block: "block:mediu
                    event: "rule", thing: "thing" };
 export const partArt = (t) => {
   const o = obj(t);
+  if (o.model && (o.kind === "thing" || o.kind === "person")) return modelArt(o.model, o.model_look);
+  if (isProp(o)) return propArt(o);
   if (o.kind === "enemy") return "enemy:" + o.enemy;
+  if (o.kind === "boss") return lookArt(bossLook(o));
+  if (o.kind === "creature") return lookArt(creatureOf(o).look);
   if (o.kind === "chest") return "chest:" + (o.size || "small");
   if (o.kind === "pickup") return itemArt(o.item || "rupee_green");
   if (o.kind === "torch") return o.lit === "unlit" || o.lit === "sets_switch" ? "torch:unlit" : "torch:lit";
-  if (o.kind === "switch") return o.big ? "switch:big" : "switch:" + (o.mode || "once");
+  if (o.kind === "switch") {
+    return o.type === "crystal" || o.type === "eye" ? `switch:${o.type}${o.mode === "toggle" ? ":toggle" : ""}` :
+      o.big ? "switch:big" : "switch:" + (o.mode || "once");
+  }
   if (o.kind === "block") return "block:" + (o.size || "medium");
   return KIND_ART[o.kind] || o.kind || "item:item";
 };
@@ -550,13 +604,25 @@ const TURN = html`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="t
   stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 13A7.5 7.5 0 1 1 17 6.6" />
   <path d="M18 2.5V7.5H13" /></svg>`;
 
+// Copy's picture: one sheet over another
+const COPY = html`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+  stroke-width="2.4" stroke-linejoin="round"><rect x="8.5" y="8.5" width="12" height="12" rx="2" />
+  <path d="M15.5 5.5v-2h-12v12h2" stroke-linecap="round" /></svg>`;
+
 const TURNS = new Set(["chest", "torch", "block", "switch", "enemy", "person", "sign", "thing", "pot", "crate",
-                       "pickup", "boss", "item", "actor"]);
+                       "pickup", "boss", "item", "actor", "creature", "prop"]);
+
+// Whether a start point is the one the project's game begins at
+function beginsAt(si, k) {
+  const { start, scenes } = obj(store.project), scene = obj(arr(scenes)[si]);
+  return obj(start).scene === scene.name && (obj(start).spawn || 0) === k;
+}
 
 export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st }) {
   const card = useRef(null);
   const away = useLeave("wb-leaving", "wb", "wb-gone", card);  // (put away: its afterimage fades, ui/motion.js)
   const [drawer, setDrawer] = useState(null);
+  const [, again] = useState(0);  // (a fold opened: placed again, at its new height)
   const thingRe = new RegExp(`^${roomPtr}/put/(\\d+)$`);
   const doorRe = new RegExp(`^/scenes/${si}/doors/(\\d+)$`);
   const spawnRe = new RegExp(`^/scenes/${si}/spawns/(\\d+)$`);
@@ -593,6 +659,7 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
     if (!el || !plan) return;
     const [sx, sy] = plan.toScreen(anchor[0], anchor[1]);
     const w = plan.w, h = plan.h;
+    const W = el.offsetWidth;  // (.wb's in wires.css, less on a phone)
     // (never under the plan's foot: its zoom, its line of words, the toasts)
     const foot = () => (plan.chrome ? plan.footTop - 8 : h - STATUS_H);
     el.style.maxHeight = foot(w) - 8 + "px";
@@ -604,11 +671,9 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
     const top = Math.max(8, Math.min(h - ch - 8, sy - 40));
     // Beside the room where there's room for it, on the side nearer the part, so the room stays free to build in
     const p = m.plans[ri];
-    const box = p ? [plan.toScreen(p.x0, p.z0), plan.toScreen(p.x1, p.z1)] : null;
     let at = null;
-    if (box) {
-      const rl = Math.min(box[0][0], box[1][0]), rr = Math.max(box[0][0], box[1][0]);
-      const rt = Math.min(box[0][1], box[1][1]), rb = Math.max(box[0][1], box[1][1]);
+    if (p) {
+      const [rl, rt, rr, rb] = roomBox(plan, p);
       const sides = [[rr + 16, top], [rl - 16 - W, top]];
       if (sx < (rl + rr) / 2) sides.reverse();
       for (const [l0, t0] of sides) {
@@ -620,11 +685,15 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
         }
       }
     }
-    if (!at) {  // (a room as big as the view: beside the part)
-      let left = sx + 30;
-      if (left + W > w - 8) left = sx - 30 - W;
-      if (left < 8) left = Math.max(8, Math.min(w - W - 8, sx - W / 2));
-      at = clear(left, top);
+    if (!at) {  // (a room as big as the view: beside the part, off it and its path's stops, its stands, or its way home)
+      const beside = [sx + 30, sx - 30 - W].filter((l) => l >= 8 && l + W <= w - 8);
+      const tries = [...(beside.length ? beside : [Math.max(8, Math.min(w - W - 8, sx - W / 2))]), w - W - 8, 8];
+      const room = arr(m.scene.rooms)[ri], home = kind === "thing" && homeOf(room, value);
+      const places = kind !== "thing" ? [] : home ? [0.35, 0.7, 1].map((k) => home.from.map((n, i) => n + (home.to[i] - n) *
+        k)) : hasPath(value) ? pathOf(room, value) : arr(standsOf(room, value)).map((p) => pointAt(room, p));
+      const stops = [[sx, sy], ...places.filter(Boolean).map(([x, y, z]) => plan.toScreen(x, z, y))];
+      const over = ([l, t]) => stops.filter(([x, y]) => x > l - 18 && x < l + W + 18 && y > t - 18 && y < t + ch + 18).length;
+      at = tries.map((l) => clear(l, top)).reduce((a, b) => (over(b) < over(a) ? b : a));
     }
     if (at[1] + ch > foot(at[0])) {
       el.style.maxHeight = foot(at[0]) - at[1] + "px";
@@ -643,10 +712,9 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
   };
   const connecting = st.connecting && st.connecting.ri === ri && end && st.connecting.cause.id === end.id;
   const canCause = kind === "room" || (kind === "thing" && (["switch", "torch", "event"].includes(t.kind) ||
-    keyOf(t) || t.kind === "enemy"));
+    keyOf(t) || isFoe(t) || setsFlag(t)));
   const startConnect = () => {
-    const cause = t.kind === "enemy" ? m.roomEnd(ri) : t.kind === "event" && m.ends.get("area:" + ptr) ?
-      m.ends.get(ptr) : end;
+    const cause = isFoe(t) ? m.roomEnd(ri) : end;
     sfx("pick");
     wires.set({ connecting: connecting ? null : { si, ri, cause } });
   };
@@ -667,12 +735,12 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
     undoToast(`Deleted ${name}.`);
   };
   const turn = () => {
-    const v = obj(get(store.project, selected));
-    store.set(join(selected, "yaw"), (((typeof v.yaw === "number" ? v.yaw : 0) + 90) % 360 + 360) % 360, "turn it");
+    store.set(selected, turnedTo(arr(m.scene.rooms)[ri], obj(get(store.project, selected)), 90), "turn it");
     sfx("pick");
   };
   const name = kind === "room" ? "All beaten" : kind === "door" ? cap(doorName(value.kind || "door")) :
-    kind === "spawn" ? "Start point" : cap(partName(t).replace(/^the /, ""));
+    kind === "spawn" ? "Start point" : t.kind === "enemy" && ENEMIES[t.enemy] ? ENEMIES[t.enemy].name :
+      cap(partName(t).replace(/^the /, ""));
   const art = kind === "room" ? "lock:cleared" : kind === "door" ? "door:" + (value.kind || "door") :
     kind === "spawn" ? "start" : partArt(t);
   const rule = kind === "thing" && t.kind === "event" ? m.rules.find((r) => r.ptr === ptr) : null;
@@ -685,7 +753,11 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
       ${!m.links.some((l) => l.from.id === end.id) ? html`<p class="wb-quiet">Nothing yet: Connect it to bars or a
         chest.</p>` : null}<//>`;
   } else if (kind === "door") body = html`<${DoorBody} m=${m} si=${si} ri=${ri} ptr=${ptr} d=${value} end=${end} />`;
-  else if (kind === "spawn") body = html`<p class="wb-say">Where Link comes in. Turn it to face the way he walks in.</p>`;
+  else if (kind === "spawn") {
+    body = html`<p class="wb-say">Where Link comes in. Turn it to face the way he walks in.</p>
+      ${beginsAt(si, +spawnRe.exec(selected)[1]) ? html`<${Row} label="What he begins with"><p class="wb-quiet">${beginsWith(
+        store.project)}</p><button type="button" class="wb-btn" data-link-open onClick=${openLink}>Choose</button><//>` : null}`;
+  }
   else if (t.kind === "chest") body = html`<${ChestBody} key=${ptr} ...${props} />`;
   else if (t.kind === "pot" || t.kind === "crate") body = html`<${DropBody} ...${props} />`;
   else if (t.kind === "torch") body = html`<${TorchBody} ...${props} />`;
@@ -694,9 +766,13 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
   else if (t.kind === "enemy") body = html`<${EnemyBody} ...${props} />`;
   else if (t.kind === "pickup") body = html`<${PickupBody} ...${props} />`;
   else if (t.kind === "sign") body = html`<${SignBody} ...${props} />`;
-  else if (t.kind === "person" || t.kind === "boss" || t.kind === "item") body = html`<${OpenBody} ...${props} />`;
+  else if (t.kind === "person" || t.kind === "boss" || t.kind === "creature" || t.kind === "item") body = html`<${OpenBody} ...${props} />`;
   else if (t.kind === "event") body = html`<${RuleBody} ...${props} rule=${rule} />`;
   else if (t.kind === "thing") body = html`<${ThingBody} key=${ptr} ...${props} />`;
+  else if (isProp(t)) {
+    body = html`<${PropBody} key=${ptr} ...${props} set=${setter(ptr)} Row=${Row} Choice=${Choice} Links=${Links}
+      DropRow=${DropRow} />`;
+  }
   if (keyOf(t)) {
     body = html`${body}<${Row} label="It opens"><${Links} m=${m} si=${si} ri=${ri} end=${end} from />
       ${!m.links.some((l) => l.from.id === end.id) ? html`<p class="wb-quiet">No door yet: Connect it to the door it
@@ -706,12 +782,16 @@ export function Bubble({ m, si, ri, roomPtr, plan, view, selected, select, st })
   return html`
     <div class=${"wb" + (connecting ? " small" : "")} ref=${away} data-bubble=${kind === "thing" ? t.kind : kind} data-ptr=${ptr || ""}
       onPointerDown=${(e) => e.stopPropagation()} onWheel=${(e) => e.stopPropagation()}>
-      <header class="wb-head"><${Art} name=${art} size=${36} title=${name} /><h3>${name}</h3>
+      <header class="wb-head"><${Art} name=${art} size=${36} title=${name} /><h3 class=${name.length > 13 ? "long" : ""}>${name}</h3>
+        ${kind === "thing" && !connecting && copyable(ptr) ? html`<button type="button" class="wb-copy" data-act="copy"
+          title="Copy it as it's set up, to put again (Ctrl+D)" aria-label="Copy it" onClick=${() => {
+            if (takeCopy(ptr)) hold({ type: "part", id: "copy" });
+          }}>${COPY}</button>` : null}
         <button type="button" class="wb-close" title="Close" aria-label="close" onClick=${close}>×</button></header>
       ${connecting ? html`<div class="wb-connecting" data-connecting><${Art} name="wire:cause" size=${22} title="Connecting" />
         <span>Click what it opens or changes: it's lit on the plan.</span>
         <button type="button" class="wb-btn" onClick=${() => wires.set({ connecting: null })}>Stop</button></div>` : null}
-      ${connecting ? null : html`<div class="wb-body">${body}</div>`}
+      ${connecting ? null : html`<div class="wb-body" onToggleCapture=${() => again((n) => n + 1)}>${body}</div>`}
       ${connecting ? null : html`<footer class="wb-foot">
         ${kind === "spawn" || (kind === "thing" && TURNS.has(t.kind)) ? html`<button type="button" class="wb-btn"
           data-act="turn" title="Turn it a quarter (Q and E turn it too)" aria-label="Turn" onClick=${turn}>${TURN}

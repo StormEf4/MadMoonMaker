@@ -34,7 +34,7 @@ const BUTTON_WORDS = { A: "A", B: "B", C: "C", L: "L", R: "R", Z: "Z", "C-up": "
 
 const CSS = `
 .me { display: grid; grid-template-columns: minmax(320px, 1fr) auto; gap: 12px; align-items: start;
-  font: 13px/1.4 system-ui, sans-serif; color: var(--ink, #1d2330); }
+  font: 13px/1.4 var(--font, system-ui); color: var(--ink, #1d2330); }
 .me-left { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .me-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .me-group { display: flex; gap: 2px; align-items: center; padding: 2px; border-radius: 6px;

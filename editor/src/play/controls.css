@@ -1,0 +1,110 @@
+/* The controls (controls.js, pad.js): the card of the keys beside a game being played, and the panel that changes them, in
+   the editor and on the player's page. theme.css's variables alone; classes pc- */
+.pc-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 18px/1.2 var(--title); }
+.pc-card h3 .art { color: var(--accent); flex: none; }
+.pc-card table { width: 100%; border-collapse: collapse; margin: 0 0 10px; }
+.pc-card th { text-align: left; font-weight: 600; padding: 4px 8px 4px 0; vertical-align: top; font-size: 13px; }
+.pc-card th small { margin-left: 6px; color: var(--ink-3); font-weight: 500; font-size: 11.5px; }
+.pc-card td { padding: 2px 0; vertical-align: top; }
+.pc-card kbd, .pc-key { display: inline-block; min-width: 26px; padding: 1px 7px; text-align: center;
+  border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 7px; background: var(--sunk);
+  font: 650 12.5px/1.4 var(--mono); color: var(--ink); white-space: nowrap; }
+.pc-card kbd { margin: 0 3px 2px 0; }
+.pc-card .pc-pad-names { padding-left: 8px; font-size: 12px; line-height: 1.7; color: var(--ink-2); }
+.pc-note { margin-left: 3px; color: var(--ink-3); font-size: 11.5px; }
+.pc-small { margin: 10px 0 0; color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }
+.pc-card button { width: 100%; }
+
+.pc { display: flex; flex-direction: column; gap: 14px; color: var(--ink); font-size: 14px; line-height: 1.45; }
+.pc p { margin: 0; }
+.pc-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--r-card); background: var(--sunk); }
+.pc-tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border: 1px solid transparent;
+  border-radius: var(--r-control); background: none; color: var(--ink-2); font: 600 15px var(--font); cursor: pointer; }
+.pc-tabs button.on { background: var(--panel); border-color: var(--accent-line); color: var(--accent); }
+.pc-main { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); gap: 20px; align-items: start; }
+.pc-left { display: flex; flex-direction: column; gap: 10px; }
+
+/* The picture: a pad's shape in the frame's stone, its buttons in the colours the N64's have */
+.pc-picture { display: block; width: 100%; max-width: 372px; margin: 0 auto; overflow: visible; }
+.pc-body { fill: var(--night-2); stroke: var(--gold-deep); stroke-width: 2.5; }
+.pc-gate { fill: var(--night); stroke: var(--night-line); stroke-width: 2; }
+.pc-hub { fill: #8d9494; }
+.pc-knob { fill: #c9cdc9; stroke: #5d6564; stroke-width: 3; transition: cx 60ms, cy 60ms; pointer-events: none; }
+.pc-knob.on { fill: var(--gold-hi); }
+.pc-b { cursor: pointer; outline: none; }
+.pc-b > * { transition: filter var(--dur-quick); }
+.pc-b path, .pc-b circle { fill: #8d9494; stroke: #0000004d; stroke-width: 1.5; }
+.pc-b text { fill: #fff; font: 800 17px var(--font); text-anchor: middle; pointer-events: none; }
+.pc-b .pc-under { fill: var(--night-ink-2); font: 600 11px var(--font); }
+.pc-l path, .pc-r path, .pc-z path { fill: #5f6867; }
+.pc-l text, .pc-r text { font-size: 14px; }
+.pc-a circle { fill: #2f62c8; }
+.pc-b.pc-b circle { fill: #2b8a4b; }
+.pc-b.pc-a circle { fill: #2f62c8; }
+.pc-b.pc-start circle { fill: #c23a34; }
+.pc-b.pc-cup circle, .pc-b.pc-cdown circle, .pc-b.pc-cleft circle, .pc-b.pc-cright circle { fill: #e2b32c; }
+.pc-b .pc-arrow { fill: #4a3604; stroke: none; pointer-events: none; }
+.pc-b.pc-up path, .pc-b.pc-down path, .pc-b.pc-left path, .pc-b.pc-right path { fill: #4d5655; stroke: none; }
+.pc-b:hover > :first-child { filter: brightness(1.25); }
+.pc-b.on > :first-child { filter: brightness(1.45) drop-shadow(0 0 7px var(--gold-hi)); }
+.pc-b.ask > :first-child { stroke: var(--gold-hi); stroke-width: 4; animation: pc-ask 0.9s ease-in-out infinite alternate; }
+.pc-b.on.pc-up path, .pc-b.on.pc-down path, .pc-b.on.pc-left path, .pc-b.on.pc-right path { fill: var(--gold); }
+
+.pc-say { min-height: 42px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; color: var(--ink-2); font-size: 13.5px; }
+.pc-say b { color: var(--accent); font-size: 16px; }
+.pc-say.bad { color: var(--error); }
+.pc-layouts { display: flex; flex-wrap: wrap; gap: 8px; }
+.pc-layout { flex: 1 1 130px; display: flex; flex-direction: column; gap: 2px; padding: 8px 11px; text-align: left; cursor: pointer;
+  border: 1.5px solid var(--line); border-radius: var(--r-control); background: var(--surface); color: var(--ink-2);
+  font: 500 12.5px/1.35 var(--font); }
+.pc-layout b { color: var(--ink); font-size: 14px; }
+.pc-layout:hover { border-color: var(--accent-line); }
+.pc-layout.on { border-color: var(--accent); background: var(--accent-soft); }
+.pc-stick { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.pc-stick label { display: grid; grid-template-columns: 1fr 130px 46px; align-items: center; gap: 10px; width: 100%; font-size: 13px;
+  color: var(--ink-2); }
+.pc-stick input { width: 100%; accent-color: var(--accent); }
+.pc-stick output { text-align: right; font-weight: 650; color: var(--ink); }
+
+.pc-list { display: flex; flex-direction: column; }
+.pc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 35px; padding: 2px 0;
+  border-bottom: 1px solid var(--line-2); }
+.pc-row:last-child { border-bottom: 0; }
+.pc-what b { font-weight: 600; }
+.pc-what small { margin-left: 6px; color: var(--ink-3); font-size: 11.5px; }
+.pc-has { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; }
+.pc-of { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; }
+.pc-one { display: inline-flex; }
+.pc-key { cursor: pointer; }
+.pc-key:hover { border-color: var(--accent); }
+.pc-key.none { color: var(--ink-3); font-weight: 500; border-style: dashed; }
+.pc-key.ask { border-color: var(--accent); background: var(--accent-soft); animation: pc-ask 0.9s ease-in-out infinite alternate; }
+.pc-more { display: inline-grid; place-items: center; width: 20px; height: 24px; padding: 0; border: 0; border-radius: 6px;
+  background: none; color: var(--ink-3); font: 600 17px/1 var(--mono); cursor: pointer; }
+.pc-more:hover { background: var(--sunk); color: var(--ink); }
+/* (a second one of a button's taken off it by its corner, shown under the pointer, or always where there's none) */
+.pc-one { position: relative; }
+.pc-x { position: absolute; right: -7px; top: -8px; z-index: 1; width: 18px; height: 18px; padding: 0; border: 1px solid var(--line);
+  border-radius: 50%; background: var(--panel); color: var(--ink-2); font: 600 12px/1 var(--mono); cursor: pointer; opacity: 0; }
+.pc-one:hover .pc-x, .pc-x:focus-visible { opacity: 1; }
+.pc-x:hover { background: var(--error); border-color: var(--error); color: #fff; }
+@media (hover: none) { .pc-x { opacity: 1; } }
+.pc button:focus-visible, .pc-card button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pc-none { display: flex; align-items: center; gap: 20px; padding: 22px 16px; }
+.pc-none .art { flex: none; color: var(--accent); }
+.pc-none p { max-width: 58ch; color: var(--ink-2); }
+.pc-none b { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+.pc-layout.open { border-color: var(--accent-line); }
+.pc-emulator { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 13px; }
+.pc-emulator:not(.again) { padding: 10px 12px; border: 1px solid var(--accent-line); border-radius: var(--r-control);
+  background: var(--surface); }
+.pc-emulator > p { flex: 1; min-width: 0; }
+.pc-emulator code { font: 600 12px var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+.pc-emulator button { flex: none; }
+@keyframes pc-ask { to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .pc-key.ask, .pc-b.ask > :first-child { animation: none; } }
+@media (max-width: 760px) {
+  .pc-main { grid-template-columns: minmax(0, 1fr); }
+  .pc-emulator { flex-wrap: wrap; }
+}

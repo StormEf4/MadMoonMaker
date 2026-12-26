@@ -148,6 +148,30 @@ export async function save({ as = false } = {}) {
   toast("Saved " + name + ".");
 }
 
+// A template (a sample the welcome offers as a dungeon's shape, maker/README.md, "The templates"): its project opened
+// as a new one of the maker's own, with no file name, so Save asks for one and never writes over the template
+export async function newFromTemplate(file, { ask = true } = {}) {
+  if (ask && !mayLeave()) return false;
+  let project;
+  try {
+    const r = await fetch(new URL("../samples/" + file, document.baseURI));
+    project = await r.json();
+  } catch (e) {
+    toast(`The template ${file} couldn't be read (${e.message}).`, { kind: "bad" });
+    return false;
+  }
+  return openAsNew(project);
+}
+
+// A project opened as a new one of the maker's own: no file name yet
+export function openAsNew(project) {
+  store.load(project, { name: "" });
+  savedVersion = store.version;
+  handle = null;
+  navigate("", { replace: true });
+  return true;
+}
+
 export async function newProject(sample, { ask = true } = {}) {
   if (ask && !mayLeave()) return;
   if (!sample) {

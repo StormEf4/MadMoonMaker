@@ -1,18 +1,19 @@
 // The names the project's things go by, and where each is named (DESIGN.md, "The contract": refs.js). A message, a
 // talk, a boss's card and a flag are named elsewhere by their names, and the project's items by their id or name. The
 // uses are found by walking the project with its format (forms/schema.js): a field of one of common.schema.json's
-// kinds ("message", "flag", "item"), a person's or a sign's "talk" when it's a name, a boss phase's card by its name,
+// kinds ("message", "flag", "item"), a person's or a sign's "talk" when it's a name, a boss phase's or a creature's card
+// by its name, a creature by its name,
 // an item's "about" when it names a message, and the item a pickup or a place names. So a view shows where each thing
 // is used, and a rename takes every use along with it, in one step of the undo.
 //
-//   uses(project): {message, talk, card, flag, item}, each a Map from a name to its uses; a use is {ptr, kind, name,
+//   uses(project): {message, talk, card, flag, item, creature}, each a Map from a name to its uses; a use is {ptr, kind, name,
 //     key (its field's key), role ("names"; a flag's "sets", "clears" or "reads"; an item's "lies", "holds" (a
 //     chest), "sells", "gives" or "needs"), help (its field's words in the format)}. Made once for each project
 //     (compared by identity).
 //   usesOf(kind, name, project): the uses of one.
 //   renameRef(kind, from, to, label): a message, a talk or a card (its key renamed in place) or a flag (its entry),
 //     and every use of it, one step of the undo. False, and nothing done, when `to` is empty, taken or the same.
-//   renameKey(ptr, from, to, label): a key of a map renamed in place: renameRef's for "/text", "/talks" and "/cards",
+//   renameKey(ptr, from, to, label): a key of a map renamed in place: renameRef's for "/text", "/talks", "/cards" and "/creatures",
 //     store.move's for any other map.
 //   freshName(kind, stem, project, also): a name free for a kind's new one (simple mode's names for what it makes).
 import { get, join, last, parent } from "./lib/pointer.js";
@@ -20,14 +21,15 @@ import { deref, objectShape, ROOT, settle } from "./forms/schema.js";
 import { store } from "./store.js";
 
 // Where each kind of named thing lives in the project
-export const HOMES = { message: "/text", talk: "/talks", card: "/cards", flag: "/flags" };
-const MAPS = { "/text": "message", "/talks": "talk", "/cards": "card" };
+export const HOMES = { message: "/text", talk: "/talks", card: "/cards", flag: "/flags", creature: "/creatures" };
+const MAPS = { "/text": "message", "/talks": "talk", "/cards": "card", "/creatures": "creature" };
 // A flag field's part in the story, by its key (a list's: the list's key): the rest read it
 const FLAG_ROLES = { set: "sets", flag: "sets", once: "sets", heart: "sets", clear: "clears" };
-const CARD_AT = /\/phases\/\d+\/cards\/\d+(\/card)?$/;
+const CARD_AT = /.\/cards\/\d+(\/card)?$/;  // (a phase's or a creature's list, never the project's own "/cards")
 
 const cache = new WeakMap();
-const empty = () => ({ message: new Map(), talk: new Map(), card: new Map(), flag: new Map(), item: new Map() });
+const empty = () => ({ message: new Map(), talk: new Map(), card: new Map(), flag: new Map(), item: new Map(),
+                       creature: new Map() });
 
 export function uses(project = store.project) {
   if (!project || typeof project !== "object") return empty();
@@ -81,6 +83,7 @@ function walk(sref, v, ptr, found, project, depth) {
   if (st.kind) return;  // (a place, a colour, an entrance...: no names of these)
   if (typeof v === "string") {
     if (CARD_AT.test(ptr)) add(found, "card", v, ptr, key, "names", help);
+    else if (key === "creature") add(found, "creature", v, ptr, key, "names", help);
     else if (key === "talk") add(found, "talk", v, ptr, key, "names", help);
     else if (key === "about" && project.text && Object.hasOwn(project.text, v)) {
       add(found, "message", v, ptr, key, "names", help);

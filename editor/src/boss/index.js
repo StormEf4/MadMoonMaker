@@ -10,10 +10,12 @@ import { ItemView } from "./items.js";
 import { MessageView, TextList } from "./text.js";
 import { FlagsView } from "./flags.js";
 
-const css = document.createElement("link");
-css.rel = "stylesheet";
-css.href = new URL("./boss.css", import.meta.url).href;
-document.head.appendChild(css);
+for (const file of ["boss.css", "fights.css"]) {
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = new URL("./" + file, import.meta.url).href;
+  document.head.appendChild(css);
+}
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const isBoss = (v) => isObj(v) && v.kind === "boss";
@@ -32,6 +34,7 @@ registerView({ id: "item", priority: 10, component: ItemView,
 registerView({ id: "text", priority: 10, component: TextList, match: at(/^\/text$/) });
 registerView({ id: "message", priority: 10, component: MessageView, match: at(/^\/text\/[^/]+$/) });
 registerView({ id: "flags", priority: 10, component: FlagsView, match: at(/^\/flags$/) });
+import "./creature.js";
 import "./easy.js";
 import "../items/easy.js";
 import "../text/easy.js";

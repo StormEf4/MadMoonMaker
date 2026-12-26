@@ -2,6 +2,7 @@
 // its box's size), toast and Toasts, and Badge (a count of problems). The look is ui/theme.css (CSS variables, light
 // and dark).
 import { html, useEffect, useLayoutEffect, useReducer, useRef, useState } from "../lib/html.js";
+import { store } from "../store.js";
 
 // 16-unit line icons, drawn with the text's colour
 const PATHS = {
@@ -32,7 +33,26 @@ const PATHS = {
   flag: "M4.5 14V2.5M4.5 3h7.5l-2 2.75 2 2.75H4.5",
 };
 
+// The game's own pictures in their place, while the editor wears a game's look (look/look.js): {name: {url, ink}}
+let glyphs = {};
+let letters = "";
+export function setGlyphs(them, family = "") {
+  glyphs = them;
+  letters = family ? `"${family}", ` : "";
+}
+
+// The letters a canvas or a measure is written in ("600 12px " + canvasFont()): the page's own
+export const canvasFont = () => letters + "system-ui, sans-serif";
+
 export function Icon({ name, size = 16, title }) {
+  const g = glyphs[name];
+  if (g) {
+    const box = { width: `${size}px`, height: `${size}px` };
+    const mask = `url(${g.url}) center / contain no-repeat`;
+    return html`<span class=${"icon icon-game" + (g.ink ? "" : " icon-pic")} role=${title ? "img" : null} title=${title}
+      aria-label=${title} aria-hidden=${title ? null : "true"} style=${g.ink ? { ...box, background: "currentColor",
+      WebkitMask: mask, mask } : { ...box, background: mask }}></span>`;
+  }
   return html`<svg class="icon" width=${size} height=${size} viewBox="0 0 16 16" aria-hidden=${title ? null : "true"}
     role=${title ? "img" : null}>${title ? html`<title>${title}</title>` : null}<path d=${PATHS[name] || PATHS.dot}
     /></svg>`;
@@ -173,7 +193,8 @@ export function Canvas({ draw, class: cls = "" }) {
   return html`<canvas ref=${ref} class=${"canvas " + cls} style=${`width:${size[0]}px;height:${size[1]}px`} />`;
 }
 
-// Toasts: a line at the bottom for a while, with an action (Undo)
+// Toasts: a line at the bottom for a while, with an action. One called Undo is of the project's last step (shown once
+// that's made), so the next step takes it down: it would undo that one
 const toasts = [];
 const toastListeners = new Set();
 let toastId = 0;
@@ -183,12 +204,15 @@ export function toast(text, { action = null, ms = 6000, kind = "info" } = {}) {
   toasts.push(t);
   toastListeners.forEach((fn) => fn());
   setTimeout(() => dismiss(t.id), ms);
+  if (action && action.label === "Undo") t.off = store.subscribe(() => dismiss(t.id));
   return t.id;
 }
 
 function dismiss(id) {
   const i = toasts.findIndex((t) => t.id === id);
-  if (i !== -1) toasts.splice(i, 1);
+  if (i === -1) return;
+  const [t] = toasts.splice(i, 1);
+  if (t.off) t.off();
   toastListeners.forEach((fn) => fn());
 }
 
@@ -199,16 +223,20 @@ export function dismissToast(id) {
 
 // Where toasts show: at the foot of the window (above the room strip, or advanced mode's bottom panel), unless the
 // view shown has a home for them, an element marked data-toast-home (the room views' line of words): then they sit
-// on it, from its left, as wide as it is at most, and cover nothing the view keeps outside it. Followed every frame a
-// toast shows (a view changed, the window sized).
+// on it, from its left, as wide as it is at most, and cover nothing the view keeps outside it; with a dialog open, at
+// the window's foot, over it. Followed every frame a toast shows (a view changed, the window sized).
 function placeToasts(el) {
-  const home = [...document.querySelectorAll("[data-toast-home]")].find((h) => h.offsetWidth > 160 && h.offsetHeight);
+  // (not under a dialog, which is over all of the view)
+  const home = document.querySelector(".ez-backdrop:not(.ui-leaving)") ? null :
+    [...document.querySelectorAll("[data-toast-home]")].find((h) => h.offsetWidth > 160 && h.offsetHeight);
   let style = "";
   if (home && el.lastElementChild) {
     const r = home.getBoundingClientRect(), th = el.lastElementChild.offsetHeight;
     const bottom = Math.max(0, window.innerHeight - r.bottom + Math.max(0, (r.height - th) / 2));
     style = `left:${Math.round(r.left)}px;bottom:${Math.round(bottom)}px;max-width:${Math.round(r.width)}px`;
   }
+  // (the home's own words wait while a toast is on them)
+  document.querySelectorAll("[data-toast-home]").forEach((h) => h.toggleAttribute("data-toasted", h === home && !!style));
   if (el.getAttribute("style") !== (style || null)) {
     if (style) el.setAttribute("style", style);
     else el.removeAttribute("style");
@@ -231,7 +259,10 @@ export function Toasts() {
       raf = requestAnimationFrame(follow);
     };
     follow();
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.querySelectorAll("[data-toasted]").forEach((h) => h.removeAttribute("data-toasted"));
+    };
   });
   return html`<div class="toasts" ref=${box} aria-live="polite">${toasts.map((t) => html`<div key=${t.id}
     class=${"toast t-" + t.kind}><span>${t.text}</span>${t.action ? html`<button type="button" onClick=${() => {

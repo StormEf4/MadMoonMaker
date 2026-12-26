@@ -196,7 +196,7 @@ function flood(px, at, rgba) {
 }
 
 const CSS = `
-.ip { display: flex; flex-direction: column; gap: 8px; font: 13px/1.4 system-ui, sans-serif; color: var(--ink, #1d2330);
+.ip { display: flex; flex-direction: column; gap: 8px; font: 13px/1.4 var(--font, system-ui); color: var(--ink, #1d2330);
   width: max-content; outline: none; }
 .ip-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ip-group { display: flex; gap: 2px; align-items: center; padding: 2px; border-radius: 6px;

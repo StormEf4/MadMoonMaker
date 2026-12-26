@@ -1,7 +1,8 @@
 // Simple mode's items (EASY.md; README.md, "Simple mode: characters"): an item of the project's (/items/N) opens as
 // its name, its picture (painted, big), what it does as pictures, its few numbers as sliders in plain words, and where
 // Link gets it, with buttons that lay it in a room or have a person sell it (a chest's own bubble puts it in one). The
-// palette's Items: each of the project's items, put in the room where it's clicked, and "New item".
+// palette's Items: each of the project's items, put in the room where it's clicked, "New item", and the ready-made ones
+// (ready.js).
 import { html, useState } from "../lib/html.js";
 import { get, join } from "../lib/pointer.js";
 import { isSimple } from "../mode.js";
@@ -12,11 +13,15 @@ import { registerView } from "../views.js";
 import { registerPart } from "../rooms/palette.js";
 import { fitsThing } from "../rooms/easy-parts.js";
 import { gridOf, isCell } from "../rooms/model.js";
-import { Art, registerArt } from "../ui/art.js";
+import { Art } from "../ui/art.js";
 import { sfx } from "../ui/sfx.js";
 import { toast } from "../ui/index.js";
 import { IconPainter } from "./icon.js";
-import { itemPicture, itemRef } from "./pics.js";
+import { readySlots } from "./ready.js";
+import { itemArt, itemRef } from "./pics.js";
+import { OotIcons, isOotIcon, onOotIcons, ootIconName, useOotIcons } from "./oot.js";
+import { ModelPick } from "../models/settings.js";
+import { chooseModel } from "../models/picker.js";
 import { USE_WORDS } from "./art.js";
 import { asUse, AMOUNTS } from "../boss/items.js";
 import { hearts, plural, useTables } from "../boss/common.js";
@@ -28,10 +33,18 @@ import { sellWare } from "../people/easy-person.js";
 import { pretty } from "../easy/words.js";
 
 const ITEM = /^\/items\/(\d+)$/;
+// (a slider that goes as far as each is of use: a blow round Link or on the ground never needs a shot's reach)
+const reachMost = (use, most) => ({ smash: 300, swing: 400 }[use] || most);
 const words4 = (v, lo, hi, list) => list[hi <= lo ? 0 : Math.min(list.length - 1, Math.floor(((v - lo) / (hi - lo)) *
   list.length))];
 const POWERS = [["run", "Runs fast", "He runs half again as fast"], ["jump", "Jumps high", "A held A jumps higher"],
-  ["safe_fall", "Falls safely", "He falls from any height unhurt"]];
+  ["safe_fall", "Falls safely", "He falls from any height unhurt"],
+  ["hover", "Hovers", "Off a ledge, he stays up a while"], ["glide", "Glides", "He falls slowly, unhurt"]];
+// What a blow is made of
+const ELEMENTS = [["none", "Plain", "It only strikes", "item:nothing"],
+  ["fire", "Fire", "It burns, and lights torches", "gi:arrow-fire"], ["ice", "Ice", "It freezes", "gi:arrow-ice"],
+  ["light", "Light", "Strong against dark things", "gi:arrow-light"],
+  ["stun", "Stuns", "It stops them for a while", "gi:nuts"]];
 // The amounts' sliders: [least, most, step, words]
 const AMOUNT = {
   heal: [4, 320, 4, (n) => `Gives back ${hearts(n)}`],
@@ -39,15 +52,6 @@ const AMOUNT = {
     "All of a big meter")],
   rupees: [1, 200, 1, (n) => plural(n, "Rupee")],
 };
-
-// A picture of an item's own for the palette and the head: its painted icon, else its use's
-function pictureArt(project, it, i) {
-  const pic = itemPicture(project, itemRef(it));
-  if (!pic.src) return pic.art;
-  registerArt(`itempic:${i}`, `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><image href="${pic.src}"
-    x="4" y="4" width="40" height="40" style="image-rendering:pixelated" /></svg>`);
-  return `itempic:${i}`;
-}
 
 // A spot in a room for something laid there from the item's view: the free floor cell nearest the middle of a grid
 // room, the middle of a box room (a step along for each thing already there)
@@ -135,6 +139,7 @@ function SellIt({ project, ref }) {
 }
 
 export function ItemSimple({ ptr }) {
+  useOotIcons();
   const project = useProject((p) => p);
   const t = useTables("items");
   const it = obj(get(project, ptr));
@@ -168,13 +173,16 @@ export function ItemSimple({ ptr }) {
   const amount = AMOUNT[use];
   const shot = t && t.shot_uses.includes(use);
   const gets = whereWords(project, ref);
-  const art = pictureArt(project, it, i);
+  const art = itemArt(project, itemRef(it));
   return html`<div class="ch ch-item" data-easy="item">
     <${EzHead} art=${art} name=${it.name || ""} placeholder="Its name" onName=${rename} back=${back}
       say=${`${USE_WORDS[use] ? USE_WORDS[use][1] : ""}.`} />
     <${EzSection} title="Its picture" name="picture" help="Paint it square by square. The pause menu shows it.">
       <div class="ch-icon"><${IconPainter} key=${ptr} value=${it.icon}
         onChange=${(icon) => set("icon", icon, "paint its picture")} /></div>
+      ${isOotIcon(it.icon) ? html`<p class="ch-help">It's Ocarina of Time's ${ootIconName(it.icon)}: a player with both
+        games sees it. Paint one to have your own.</p>` : null}
+      <${OotIcons} value=${it.icon} onPick=${(icon) => set("icon", icon, "choose its picture")} />
     <//>
     <${EzSection} title="What it does" name="use" help="Link uses it from a C button.">
       ${t ? html`<${Tiles} label="What it does" value=${use} onPick=${pickUse}
@@ -186,11 +194,33 @@ export function ItemSimple({ ptr }) {
         ${shot ? html`
           ${slider("damage", "How strong", t.damage, ["Weak", "Strong"], (n) => words4(n, t.damage[1], t.damage[2],
             ["Weak", "Fair", "Strong", "Mighty"]))}
-          ${slider("speed", "How fast it flies", t.speed, ["Slow", "Fast"], (n) => words4(n, t.speed[1], t.speed[2],
+          ${use === "smash" || use === "swing" ? null : slider("speed", "How fast it flies", t.speed, ["Slow", "Fast"], (n) => words4(n, t.speed[1], t.speed[2],
             ["Slow", "Steady", "Fast", "Very fast"]))}
-          ${slider("reach", "How far it reaches", t.reach, ["Near", "Far"], (n) => words4(n, t.reach[1], t.reach[2],
-            ["Close by", "A little way", "Far", "Very far"]))}` : null}
+          ${slider("reach", use === "smash" ? "How wide" : "How far it reaches", [t.reaches[use], t.reach[1], reachMost(use,
+            t.reach[2])], ["Near", "Far"], (n) => words4(n, t.reach[1], reachMost(use, t.reach[2]),
+            ["Close by", "A little way", "Far", "Very far"]), 10)}` : null}
+        ${t && use === "guard" ? slider("seconds", "How long", t.seconds, ["A moment", "A minute"], (n) => plural(n, "second")) :
+          null}
+        ${t && use !== "none" && use !== "mask" ? slider("cost", "The magic it takes", t.cost, ["None", "A lot"], (n) => (n === 0 ?
+          "None" : n < 12 ? "A little" : n < 48 ? `${plural(Math.floor(48 / n), "use")} of a full meter` : "All of a meter"),
+          4) : null}
       </div>
+      ${t && t.element_uses.includes(use) ? html`<p class="ch-help">What it's made of</p><${Tiles} label="What it's made of" value=${it.element || "none"}
+        cls="small" options=${ELEMENTS.map(([k, w, tip, art]) => ({ id: k, art, label: w, tip }))}
+        onPick=${(k) => (k === "none" ? store.remove(join(ptr, "element"), "make it plain") : set("element", k,
+          "change what it's made of"))} />` : null}
+      ${t && t.model_uses.includes(use) ? html`<div class="ch-row">${it.model ? html`<${ModelPick} ptr=${ptr} t=${it}
+          title="What should fly?" /><${EzButton} name="no-model" onClick=${() => store.batch("make it a streak", () => {
+            store.remove(join(ptr, "model"));
+            for (const k of ["model_look", "model_size"]) if (it[k] !== undefined) store.remove(join(ptr, k));
+          })}>Just a streak<//>` : html`<${EzButton} name="a-model" onClick=${async () => {
+            const id = await chooseModel({ title: use === "smash" ? "What does he swing?" : "What should fly?" });
+            if (id) set("model", id, "choose what flies");
+          }}>${use === "smash" ? "Choose what he swings" : "Choose what flies"}<//>`}</div>
+        ${it.model ? html`<${WordSlider} name="model-size" label="How big it is" min=${1} max=${16} step=${1}
+          value=${Math.round((it.model_size || 1) * 4)} ends=${["Tiny", "Huge"]} words=${(n) => (n === 4 ? "The usual" :
+            n < 4 ? "Smaller" : `${n / 4} times as big`)} onChange=${(n) => (n === 4 ? store.remove(join(ptr, "model_size"),
+            "make it its usual size") : set("model_size", n / 4, "change its size"))} />` : null}` : null}
       ${use === "mask" ? html`<${Tiles} label="What it lets him do" value=${it.power || "run"} cls="small"
         options=${POWERS.map(([k, w, tip]) => ({ id: k, art: `power:${k}`, label: w, tip }))}
         onPick=${(k) => set("power", k, "change what it lets him do")} />` : null}
@@ -230,11 +260,16 @@ let slots = null;
 if (typeof window !== "undefined") {
   kit.ready.then(() => kit.call("parts.items.tables")).then((t) => {
     slots = t.slots;
+    readySlots(t.slots);
   }, () => {});
 }
 
 // One part for each of the project's items (registered again as the items change), and "New item"
 let seen = null;
+onOotIcons(() => {
+  seen = null;
+  syncParts();
+});
 function syncParts() {
   const project = store.project;
   const items = arr(project && project.items);
@@ -243,7 +278,7 @@ function syncParts() {
   items.forEach((it, i) => {
     const name = obj(it).name || "An item";
     registerPart({
-      id: `item:${i}`, category: "items", label: name, art: pictureArt(project, obj(it), i), order: i,
+      id: `item:${i}`, category: "items", label: name, art: itemArt(project, itemRef(obj(it))), order: i,
       tip: `${name}: Link picks it up here, once.`,
       shown: (p) => !!arr(p && p.items)[i],
       fits: fitsThing,

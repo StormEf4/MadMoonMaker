@@ -2,6 +2,8 @@
 // the legend is in words and colours, a cell's floor height (a ramp's along its run), the grid's changes (a stroke, a
 // rectangle, a fill, a row or a column added or taken away at an edge, everything placed by cell kept where it is),
 // and the defaults of a piece, a thing and a spawn dropped on a cell. makerkit/rooms.py's notes are the vocabulary.
+import { modelName } from "../models/catalog.js";
+
 
 export const DIRS = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };  // [column, row] steps toward where it rises
 export const DIR_WORDS = { n: "north", e: "east", s: "south", w: "west" };
@@ -15,7 +17,10 @@ export const CELL_DEFAULT = 100;
 export const LOOK_DEFAULTS = { floor: [110, 110, 100], wall: [120, 110, 100], ceiling: [60, 54, 48] };  // rooms.py
 export const TEXTURE_WORDS = { rock: "rock", strata: "layered rock", roots: "roots", sinew: "sinew", bone: "bone",
                                mire: "mire", masonry: "masonry", glyphs: "glyphs", tiles: "tiles", planks: "planks",
-                               grass: "grass" };
+                               grass: "grass", bricks: "bricks", cobbles: "cobblestones", hexes: "six-sided tiles",
+                               mosaic: "mosaic", knots: "carved knots", plates: "riveted metal", scales: "scales",
+                               crystal: "crystal", bark: "bark", ivy: "ivy", weave: "woven straw", sand: "rippled sand",
+                               snow: "snow" };
 export const SURFACES = ["stone", "wood", "plank", "grass", "dirt", "sand", "snow", "ice", "hot"];
 
 const num = (v, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
@@ -302,9 +307,13 @@ export function resized(room, spawns, index, edge, delta) {
     [Math.max(0, Math.min(cols - 1, cell[0] + shift[0])), Math.max(0, Math.min(rows - 1, cell[1] + shift[1]))] : cell);
   const out = { ...room, cells };
   if (edge === "w" || edge === "n" || Array.isArray(room.at)) out.at = at;
-  for (const key of ["pieces", "put"]) {
-    if (Array.isArray(room[key])) out[key] = room[key].map((t) => (t && Array.isArray(t.cell) ? { ...t, cell: move(t.cell) } : t));
-  }
+  const kept = (t) => {  // (its cell, and those of its path's points or a boss's stands that are cells)
+    if (!t || typeof t !== "object") return t;
+    const v = Array.isArray(t.cell) ? { ...t, cell: move(t.cell) } : { ...t };
+    for (const key of ["path", "stands"]) if (Array.isArray(t[key])) v[key] = t[key].map(move);
+    return v;
+  };
+  for (const key of ["pieces", "put"]) if (Array.isArray(room[key])) out[key] = room[key].map(kept);
   const sp = Array.isArray(spawns) ? spawns.map((s) => (spawnHere(s, room, index) && Array.isArray(s.cell) ?
     { ...s, cell: move(s.cell) } : s)) : spawns;
   return { room: orderLike(room, out), spawns: sp };
@@ -325,9 +334,18 @@ function orderLike(room, out) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Pieces and things dropped on a cell
 
-export const PIECE_KINDS = ["column", "broken_column", "block", "wall", "arch", "stairs", "spire", "hut"];
+export const PIECE_KINDS = ["column", "broken_column", "block", "wall", "arch", "stairs", "spire", "hut",
+                            "statue", "obelisk", "pedestal", "fountain", "well", "pavilion", "tree", "boulder", "crystals",
+                            "mushroom", "fence", "lamp", "table", "bookcase"];
 export const PIECE_WORDS = { column: "Column", broken_column: "Broken column", block: "Block", wall: "Wall",
-                             arch: "Arch", stairs: "Stairs", spire: "Spire", hut: "Hut" };
+                             arch: "Arch", stairs: "Stairs", spire: "Spire", hut: "Hut", statue: "Statue",
+                             obelisk: "Obelisk", pedestal: "Pedestal", fountain: "Fountain", well: "Well",
+                             pavilion: "Pavilion", tree: "Tree", boulder: "Boulder", crystals: "Crystals",
+                             mushroom: "Giant mushroom", fence: "Fence", lamp: "Lamp post", table: "Table",
+                             bookcase: "Bookcase" };
+// What a kind's second part is, for the kinds that have one (its look: "second")
+export const PIECE_SECOND = { statue: "Its sword", fountain: "Its water", well: "Its roof", pavilion: "Its roof",
+                              tree: "Its leaves", mushroom: "Its cap", lamp: "Its light", bookcase: "Its books" };
 // Each kind's sizes in plain words (its ranges and defaults are the schema's)
 export const PIECE_SIZES = {
   column: [["height", "Height"], ["radius", "Thickness"], ["sides", "Sides"], ["broken", "Broken"]],
@@ -339,6 +357,20 @@ export const PIECE_SIZES = {
   stairs: [["steps", "Steps"], ["rise", "Step height"], ["run", "Step depth"], ["wide", "Width"]],
   spire: [["height", "Height"], ["radius", "Thickness"]],
   hut: [["radius", "Size"], ["tall", "Wall height"], ["roof", "Roof"], ["door", "Door"]],
+  statue: [["height", "Height"]],
+  obelisk: [["height", "Height"], ["wide", "Width"]],
+  pedestal: [["tall", "Height"], ["wide", "Width"]],
+  fountain: [["radius", "Size"], ["tall", "Height"]],
+  well: [["radius", "Size"], ["tall", "Wall height"], ["roof", "Roof"]],
+  pavilion: [["radius", "Size"], ["tall", "Column height"], ["roof", "Roof"], ["sides", "Columns"]],
+  tree: [["height", "Height"], ["radius", "Trunk"], ["leaves", "Leaves"]],
+  boulder: [["wide", "Width"], ["tall", "Height"]],
+  crystals: [["height", "Height"], ["radius", "Spread"], ["count", "Crystals"]],
+  mushroom: [["height", "Height"], ["radius", "Cap"]],
+  fence: [["length", "Length"], ["tall", "Height"]],
+  lamp: [["height", "Height"]],
+  table: [["wide", "Length"], ["deep", "Depth"], ["tall", "Height"]],
+  bookcase: [["wide", "Width"], ["tall", "Height"], ["deep", "Depth"]],
 };
 // What each size is, in a few words (its range follows it)
 export const SIZE_WORDS = {
@@ -347,7 +379,7 @@ export const SIZE_WORDS = {
   chipped: "0 sharp, 1 worn", length: "east to west, before it's turned", thick: "how thick",
   merlons: "the gaps along its top", span: "the gap between its piers", steps: "how many",
   rise: "each one's height", run: "each one's depth", roof: "its roof's height over its walls",
-  door: "its doorway's width (0: none)",
+  door: "its doorway's width (0: none)", leaves: "how far its leaves spread (0: a bare, dead tree)", count: "how many",
 };
 export const PIECE_NOTES = {
   column: "A column.",
@@ -358,16 +390,30 @@ export const PIECE_NOTES = {
   stairs: "A flight of steps rising toward the way it faces.",
   spire: "A twisting spire.",
   hut: "A squat round hut, its door toward the way it faces.",
+  statue: "A hooded watcher of stone, leaning on a sword.",
+  obelisk: "A tapering stone needle, carved all over.",
+  pedestal: "A carved stand of stone.",
+  fountain: "A fountain, water in its bowl and its basin.",
+  well: "A round well under a small roof.",
+  pavilion: "A ring of columns under a roof: Link walks in between them.",
+  tree: "A tree. Another shape gives it other boughs.",
+  boulder: "A boulder. Another shape gives it other lumps.",
+  crystals: "Crystals growing out of the floor.",
+  mushroom: "A giant mushroom.",
+  fence: "A wooden fence, east to west before it's turned.",
+  lamp: "A lamp on an iron post.",
+  table: "A wooden table.",
+  bookcase: "A bookcase full of books, its front toward the way it faces.",
 };
 
 export const THING_WORDS = {
-  pot: "Pot", crate: "Crate", chest: "Chest", pickup: "Pickup (a rupee, a heart, a key)", switch: "Floor switch",
+  pot: "Pot", crate: "Crate", chest: "Chest", pickup: "Pickup (a rupee, a heart, a key)", switch: "Switch (floor, crystal or eye)",
   torch: "Torch", block: "Push block", enemy: "Enemy", person: "Person", sign: "Signpost",
-  thing: "Thing (spins, bobs, heals...)", event: "Event (when something happens, set a flag)",
-  item: "One of the project's items", boss: "Boss", actor: "An actor of the game's (by name)",
+  thing: "Thing (spins, bobs, heals...)", prop: "One of the game's own things (a lift, a boulder, a tree...)", event: "Event (when something happens, set a flag)",
+  item: "One of the project's items", boss: "Boss", creature: "Creature (any body, any attacks)", actor: "An actor of the game's (by name)",
 };
-export const THING_ORDER = ["pot", "crate", "chest", "pickup", "switch", "torch", "block", "enemy", "person", "sign",
-                            "thing", "event", "item", "boss", "actor"];
+export const THING_ORDER = ["pot", "crate", "chest", "pickup", "switch", "torch", "block", "enemy", "creature", "person", "sign",
+                            "thing", "prop", "event", "item", "boss", "actor"];
 
 function numbersAt(v, keys, out = new Set()) {
   if (Array.isArray(v)) v.forEach((x) => numbersAt(x, keys, out));
@@ -380,12 +426,13 @@ function numbersAt(v, keys, out = new Set()) {
   return out;
 }
 
-// The scene's switch flags in use: its switches', torches', events', locks', a chest's appearing...
+// The scene's switch flags in use: its switches', torches', events', locks', a chest's appearing, a gate's opening...
+const FLAGGED = ["switch", "torch", "thing", "creature"];
 function switchFlags(scene) {
-  const used = numbersAt(scene, ["switch", "key", "gone_on", "appears_on"]);
+  const used = numbersAt(scene, ["switch", "key", "gone_on", "appears_on", "moves_on", "stops_on", "sets", "need"]);
   for (const r of (scene && scene.rooms) || []) {
     for (const t of (r && r.put) || []) {
-      if (t && (t.kind === "switch" || t.kind === "torch") && typeof t.flag === "number") used.add(t.flag);
+      if (t && FLAGGED.includes(t.kind) && typeof t.flag === "number") used.add(t.flag);
     }
   }
   return used;
@@ -414,8 +461,11 @@ export function newThing(kind, project, sceneIndex, where, cellSize = CELL_DEFAU
   else if (kind === "torch") t.lit = "lit";
   else if (kind === "pickup") t.item = "rupee_green";
   else if (kind === "enemy") t.enemy = "chuchu";
+  else if (kind === "creature") t.creature = "stalfos";
   else if (kind === "person") t.look = "man";
+  else if (kind === "prop") t.prop = "barrel";
   else if (kind === "thing") Object.assign(t, { color: [255, 200, 40], motion: "spin", speed: 600 });
+  else if (kind === "model") t.kind = "thing";  // (one of the game's models, still: src/models/)
   else if (kind === "item") t.item = items.length && items[0] && items[0].id !== undefined ? items[0].id :
     items.length && items[0] && items[0].name ? items[0].name : "";
   else if (kind === "actor") Object.assign(t, { actor: "ACTOR_OBJ_TSUBO", params: 0 });
@@ -449,7 +499,10 @@ export function thingWords(t) {
   if (kind === "chest" && t.item) bits.push(String(t.item).replace(/^GI_/, "").toLowerCase().replace(/_/g, " "));
   if ((kind === "pickup" || kind === "item") && t.item !== undefined) bits.push(words(t.item));
   if (kind === "enemy" && t.enemy) bits.push(words(t.enemy));
+  if (kind === "creature" && typeof t.creature === "string") bits.push(words(t.creature));
   if (kind === "switch" && t.flag !== undefined) bits.push("switch flag " + t.flag);
+  if (kind === "thing" && t.model) bits.push(modelName(t.model));
+  if (kind === "prop" && t.prop !== undefined) bits.push(words(t.prop));
   if (kind === "actor" && t.actor) bits.push(String(t.actor).replace(/^ACTOR_/, ""));
   return bits.join(": ");
 }

@@ -1,5 +1,5 @@
 /* The connect lane's look in simple mode (EASY.md): a part's bubble, the connections' knobs, the Connect gesture's lit
-   targets, the hints on the plan, and the dungeon's map. The theme's variables (light and dark: the bubbles moonpaper,
+   targets, the hints on the plan, and the dungeon's map. The theme's variables (light and dark: the bubbles vellum,
    what's lit gold); the plan's own colours for what sits on the plan itself. */
 
 /* Simple mode's corner radii, on the theme's scale (ui/theme.css --r-*), for the room canvas, the bubbles, the map and
@@ -7,7 +7,8 @@
 :root { --pl-r-small: var(--r-fine); --pl-r-pick: var(--r-control); --pl-r-tile: var(--r-control);
   --pl-r-card: var(--r-card); }
 
-.wr, .wh { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.wr, .wh, .wp { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.wp.open { z-index: 4; }  /* (a stop's choices, over the part's bubble) */
 .wh { z-index: 4; }
 
 /* a connection's knob, at its middle */
@@ -35,15 +36,39 @@
 @media (prefers-reduced-motion: reduce) { .wr-ring { animation: none; } }
 
 /* a knob's card: the connection's sentence, Cut */
-.wr-pop { position: absolute; pointer-events: auto; width: 250px; padding: 10px 12px;
+.wr-pop { position: absolute; pointer-events: auto; width: 250px; max-width: calc(100cqw - 16px); padding: 10px 12px;
   background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--pl-r-card);
   box-shadow: var(--easy-pop-shadow); font-size: 13px; z-index: 6; animation: wb-in var(--dur-pop) var(--ease-out); }
 .wr-pop p { margin: 0 0 8px; line-height: 1.4; }
 .wr-pop-row { display: flex; gap: 6px; flex-wrap: wrap; }
 
+/* the chosen part's path (path.js): its stops, numbered, the + of each leg, and why a stop can't go where it's dragged.
+   (z-index: under its bubble, which the lines and stops may pass behind) */
+.wp-stop, .wp-add { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; padding: 0;
+  display: grid; place-items: center; border-radius: 50%; cursor: grab; touch-action: none; user-select: none;
+  transition: scale var(--dur-quick) var(--ease-spring); }
+.wp-stop { width: 30px; height: 30px; border: 2.5px solid var(--stage); background: #7fe3ff; color: #0d1014;
+  font: 700 14px/1 var(--display); box-shadow: 0 1px 5px #000000a0; }
+.wp-stop::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
+.wp-stop:hover, .wp-stop:focus-visible { scale: 1.16; }
+.wp-stop:active, .wp-add:active { cursor: grabbing; }
+.wp-stop.on { background: var(--gold); }
+.wp-stop.bad { background: #ff6b61; }
+.wp-add { width: 22px; height: 22px; border: 1.5px solid #7fe3ff; background: var(--glass); color: #7fe3ff;
+  font: 700 15px/1 var(--display); }
+.wp-add::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
+.wp-add:hover, .wp-add:focus-visible { scale: 1.2; background: var(--glass-hover); }
+.wp-why { position: absolute; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; font-size: 13px;
+  border-radius: var(--pl-r-small); background: var(--glass); color: #ff8d84; }
+.wp-pop { position: absolute; pointer-events: auto; display: flex; gap: 6px; width: max-content; max-width: 276px;
+  padding: 8px; z-index: 6; flex-wrap: wrap; background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  border-radius: var(--pl-r-card); box-shadow: var(--easy-pop-shadow); animation: wb-in var(--dur-pop) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .wp-pop { animation: none; } .wp-stop, .wp-add { transition: none; } }
+
 /* a part's bubble: compact, so the room stays free to build in (its width is W in bubble.js). It pops in by its part,
    and when it's put away its afterimage (.wb-gone, ui/motion.js) fades */
-.wb, .wb-gone { position: absolute; width: 260px; text-align: left; max-height: calc(100% - 46px); overflow: auto;
+.wb, .wb-gone { position: absolute; width: 260px; max-width: calc(100cqw - 16px); text-align: left;
+  max-height: calc(100% - 46px); overflow: hidden;
   pointer-events: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line);
   border-radius: var(--pl-r-card); box-shadow: var(--easy-pop-shadow); font-size: 13px; z-index: 5; display: flex;
   flex-direction: column; }
@@ -53,14 +78,18 @@
 @keyframes wb-out { to { opacity: 0; transform: scale(0.97) translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { .wb, .wr-pop, .wb-drawer, .wh-card { animation: none; } }
 .wb-head { display: flex; align-items: center; gap: 8px; padding: 8px 6px 4px 10px; }
-.wb-head h3 { margin: 0; font: 600 15px var(--display); flex: 1; min-width: 0; overflow: hidden;
+.wb-head h3 { margin: 0; font: 700 18px/1.2 var(--title); flex: 1; min-width: 0; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }
-.wb-close { flex: none; width: 32px; height: 32px; border: 0; border-radius: var(--pl-r-small); background: transparent;
+.wb-head h3.long { font-size: 15.5px; }
+.wb-close, .wb-copy { flex: none; width: 32px; height: 32px; border: 0; border-radius: var(--pl-r-small); background: transparent;
   color: var(--ink-2); font-size: 20px; line-height: 1; cursor: pointer;
   transition: background var(--dur-quick), transform var(--dur-press) var(--ease-out); }
-.wb-close:active { transform: scale(0.9); }
-.wb-close:hover { background: var(--sunk); color: var(--ink); }
-.wb-body { padding: 0 10px 2px; display: flex; flex-direction: column; gap: 9px; }
+.wb-close:active, .wb-copy:active { transform: scale(0.9); }
+.wb-close:hover, .wb-copy:hover { background: var(--sunk); color: var(--ink); }
+.wb-copy { display: grid; place-items: center; margin-right: -6px; }
+.wb-body { padding: 0 10px 2px; display: flex; flex-direction: column; gap: 9px; min-height: 0; overflow-y: auto;
+  scrollbar-width: thin; }
+.wb-body > * { flex: none; }
 .wb-row { display: flex; flex-direction: column; gap: 5px; }
 .wb-label { font: 500 13px var(--display); color: var(--ink-2); }
 .wb-say { margin: 0; line-height: 1.4; color: var(--ink); background: var(--sunk); border-radius: var(--pl-r-small);
@@ -76,6 +105,8 @@
 
 .wb-choice { display: flex; flex-wrap: wrap; gap: 5px; }
 .wb-choice.grid { display: grid; gap: 4px; }
+/* many to choose from (the enemies): a window on them */
+.wb-many { max-height: 190px; overflow-y: auto; scrollbar-width: thin; padding: 1px; }
 .wb-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 36px;
   min-height: 36px; padding: 3px; border: 2px solid var(--line); border-radius: var(--pl-r-pick); background: var(--panel);
   color: var(--ink-2); font: 500 12px var(--display); cursor: pointer;
@@ -103,6 +134,7 @@
 .wb-check input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .wb-count { display: flex; align-items: center; gap: 12px; }
 .wb-count b { font-size: 18px; min-width: 24px; text-align: center; }
+.wb-count .wb-btn { font-size: 20px; font-weight: 700; line-height: 1; }
 .wb-sign { padding: 7px 9px; border-radius: var(--pl-r-small); background: #5b3a1e; color: #fdf3da; line-height: 1.4;
   white-space: pre-wrap; }
 
@@ -138,14 +170,12 @@
 .wb-btn.on { background: var(--gold); border-color: var(--gold-deep); color: var(--gold-ink); box-shadow: var(--gold-glow); }
 .wb-btn.danger { color: var(--error); }
 .wb-btn.danger:hover { background: var(--error-soft); border-color: var(--error); }
-/* In the dark, a picture choice keeps a light plate: the pictures' ink outlines need a light ground to read */
-:root[data-theme="dark"] .wb-pick > .art, :root[data-theme="dark"] .wb-item > .art,
-:root[data-theme="dark"] .wb-item > .ch-itempic > .art, :root[data-theme="dark"] .wb-head > .art { border-radius: 7px;
-  background: var(--plate); box-shadow: 0 0 0 1px var(--plate-edge); }
+/* In the dark, the head's picture on a light plate (as the slots' are): its ink outlines need a light ground to read */
+:root[data-theme="dark"] .wb-head > .art { border-radius: 7px; background: var(--plate);
+  box-shadow: 0 0 0 1px var(--plate-edge); }
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="auto"] .wb-pick > .art, :root[data-theme="auto"] .wb-item > .art,
-  :root[data-theme="auto"] .wb-item > .ch-itempic > .art, :root[data-theme="auto"] .wb-head > .art { border-radius: 7px;
-    background: var(--plate); box-shadow: 0 0 0 1px var(--plate-edge); }
+  :root[data-theme="auto"] .wb-head > .art { border-radius: 7px; background: var(--plate);
+    box-shadow: 0 0 0 1px var(--plate-edge); }
 }
 
 /* More: advanced's inspector, every field */
@@ -153,7 +183,7 @@
   display: flex; flex-direction: column; background: var(--panel); color: var(--ink); border-left: 1px solid var(--line);
   box-shadow: var(--shadow); animation: ez-drawer-in var(--dur-panel) var(--ease-out); }
 .wb-drawer header { display: flex; align-items: center; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line); }
-.wb-drawer h3 { margin: 0; flex: 1; font: 600 16px var(--display); }
+.wb-drawer h3 { margin: 0; flex: 1; font: 700 19px var(--title); }
 .wb-drawer-body { overflow: auto; padding: 10px 12px; flex: 1; }
 
 /* hints on the plan */
@@ -179,14 +209,16 @@
 .em { display: flex; flex-direction: column; height: 100%; min-height: 0; gap: 10px; }
 .em-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 2px 2px 0; }
 .em-name { display: flex; align-items: center; gap: 8px; }
-.em-name input { font: 600 var(--type-head) var(--display); padding: 6px 10px; border: 1px solid var(--line);
+.em-name input { font: 700 22px/1.2 var(--title); padding: 6px 10px; border: 1px solid var(--line);
   border-radius: var(--r-control); background: var(--surface); color: var(--ink); width: 260px; }
 .em-field { display: flex; align-items: center; gap: 8px; }
 .em-field select { min-height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-control);
   background: var(--surface); color: var(--ink); font: inherit; }
 .em-main { flex: 1; min-height: 300px; display: grid; grid-template-columns: 1fr 320px; gap: 10px; }
-.em-stage { position: relative; min-height: 0; border-radius: var(--pl-r-card); overflow: hidden;
-  background: var(--stage); }
+/* (the map itself: ink on a sheet of vellum, its edges darkened, a compass rose in its corner) */
+.em-stage { position: relative; min-height: 0; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--gold-deep);
+  background: var(--rose) right 16px bottom 46px / 118px no-repeat, var(--grain-paper),
+    radial-gradient(ellipse at center, transparent 55%, #6b4a1c59), var(--map-paper); }
 .em-svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
 .em-tools { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; }
 .em-tip { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 7px 12px; background: var(--glass);
@@ -194,7 +226,7 @@
 .em-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; }
 .em-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--pl-r-card); padding: 10px 12px;
   display: flex; flex-direction: column; gap: 8px; }
-.em-card h3 { margin: 0; font: 600 15px var(--display); display: flex; align-items: center; gap: 8px; }
+.em-card h3 { margin: 0; font: 700 18px/1.2 var(--title); display: flex; align-items: center; gap: 8px; }
 .em-keys p { margin: 0; line-height: 1.45; font-weight: 600; }
 .em-keys.ok { color: var(--good); }
 .em-keys.warn { color: var(--warn); }
@@ -207,21 +239,22 @@
 
 .em-room { cursor: grab; }
 .em-room.moving { opacity: .85; cursor: grabbing; }
-.em-room .em-walls { fill: none; stroke: #dfe5ee; stroke-width: 3; }
-.em-room.on .em-walls { stroke: var(--gold); stroke-width: 4; }
-.em-room:hover .em-walls { stroke: #ffffff; }
-.em-room.near .em-walls { stroke: #5cd0c8; stroke-width: 4; }
+.em-room .em-walls { fill: none; stroke: var(--map-ink); stroke-width: 4; stroke-linejoin: round; }
+.em-room.on .em-walls { stroke: var(--gold); stroke-width: 5; }
+.em-room:not(.on):hover .em-walls { stroke: #8a5a14; stroke-width: 5; }
+.em-room.near .em-walls { stroke: #1d6fae; stroke-width: 5; }
 .em-edge { fill: none; stroke: transparent; stroke-width: 16; cursor: crosshair; }
-.em-edge:hover { stroke: rgba(92, 208, 200, .45); }
+.em-edge:hover { stroke: rgba(29, 111, 174, .4); }
 .em-lines { fill: none; stroke: rgba(0, 0, 0, .18); stroke-width: 1; pointer-events: none; }
-.em-label { font: 600 16px var(--display); fill: #ffffff; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: #0d1014; stroke-width: 4px;
+.em-label { font: 700 19px var(--title); fill: #2a1c08; text-anchor: middle; dominant-baseline: middle;
+  paint-order: stroke; stroke: #f4e7bfe0; stroke-width: 5px; stroke-linejoin: round;
   pointer-events: none; }
 .em-door { cursor: pointer; }
 .em-door .em-door-hit { fill: transparent; }
 .em-door:hover .em-door-ring, .em-door.on .em-door-ring { stroke: var(--gold); stroke-width: 3; }
-.em-door-ring { fill: rgba(13, 16, 20, .75); stroke: #0d1014; stroke-width: 2; }
+.em-door-ring { fill: #f6ecca; stroke: var(--map-ink); stroke-width: 2; }
 .em-flag { cursor: grab; }
-.em-drawn { stroke: #5cd0c8; stroke-width: 4; stroke-dasharray: 8 6; fill: none; pointer-events: none; }
+.em-drawn { stroke: #1d6fae; stroke-width: 4; stroke-dasharray: 8 6; fill: none; pointer-events: none; }
 .em-hint { border-color: var(--warn); }
 
 /* While connecting, the bubble is only its banner, so what it can change shows */

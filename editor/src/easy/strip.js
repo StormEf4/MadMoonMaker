@@ -10,6 +10,7 @@ import { navigate, useRouteState } from "../nav.js";
 import { store, useProject } from "../store.js";
 import { addRoomBeside } from "../map/actions.js";
 import { newRoom } from "../app/outline.js";
+import { FIRST_STYLE } from "../rooms/styles.js";
 import { Art } from "../ui/art.js";
 import { sfx } from "../ui/sfx.js";
 import { tipProps } from "../ui/tip.js";
@@ -30,7 +31,7 @@ export function newDungeon() {
     if (!store.get("/text") || typeof store.get("/text") !== "object") store.set("/text", {});
     store.insert(join("/text", title), words);
     if (!Array.isArray(store.get("/scenes"))) store.set("/scenes", []);
-    store.insert("/scenes/-", { name, title, kind: "dungeon", rooms: [newRoom([], "room1")],
+    store.insert("/scenes/-", { name, title, kind: "dungeon", music: FIRST_STYLE.music, rooms: [newRoom([], "room1")],
                                 spawns: [{ room: "room1", cell: [1, 1], yaw: 0 }] });
     return `/scenes/${store.get("/scenes").length - 1}/rooms/0`;
   });
@@ -155,7 +156,7 @@ export function RoomStrip() {
     <${Switcher} si=${si} />
     <div class="es-tiles" role="list">
       ${rooms.map((r, ri) => html`<${Tile} key=${ri} si=${si} ri=${ri} room=${r} scene=${scene}
-        here=${!!here && here.si === si && here.ri === ri} full=${fullness(meter.measures, si, ri, scene)} />`)}
+        here=${!!here && here.si === si && here.ri === ri} full=${fullness(meter.measures, si, ri)} />`)}
     </div>
     <button type="button" id="es-add-room" class="es-add" onClick=${add}
       ...${tipProps("Add a room beside this one, joined to it by a door", "above")}>

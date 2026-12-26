@@ -13,6 +13,8 @@ import { join } from "../lib/pointer.js";
 import { store } from "../store.js";
 import { freeNumber, keyValue, sceneUses } from "../people/flags.js";
 import * as g from "../map/geometry.js";
+import { needOf, setsFlag, waitsKey } from "../props/table.js";
+import { isGate, opening } from "../rooms/movers.js";
 import { arr, effectWords, causeWords, endName, keyOf, linkWords, obj, readScene, roomIndex, roomName,
          switchNum } from "./model.js";
 
@@ -71,7 +73,8 @@ function canHear(m, effect, key) {
   if (key.startsWith("s:")) {
     if (effect.type === "door") return effect.kind !== "boss";
     const t = obj(store.get(effect.ptr));
-    return ["chest", "torch", "block", "thing"].includes(t.kind) && !(t.kind === "chest" && t.size === "ornate");
+    return (["chest", "torch", "block", "thing"].includes(t.kind) && !(t.kind === "chest" && t.size === "ornate")) ||
+      !!waitsKey(t);
   }
   if (key.startsWith("r:")) {
     const j = +key.slice(2);
@@ -104,11 +107,35 @@ function hear(si, effect, key, { room = null, appears = false } = {}) {
   else if (t.kind === "torch") put(effect.ptr, { lit: "by_switch", flag: +key.slice(2) });
   else if (t.kind === "block") put(effect.ptr, appears ? { appears_on: +key.slice(2), gone_on: undefined } :
     { gone_on: +key.slice(2), appears_on: undefined });
-  else if (t.kind === "thing") put(effect.ptr, { need: value });
+  else if (t.kind === "thing") {  // (what goes along a path starts to, a gate or whatever goes on a flag goes, the rest
+    if (t.moves_on !== undefined) put(effect.ptr, { moves_on: value });  // show up)
+    else put(effect.ptr, t.model && t.motion === "path" ? { moves_on: value, moves: "starts" } : { need: value });
+  } else if (waitsKey(t)) put(effect.ptr, waiting(t, value));
 }
 
-// The effect no longer waits on anything: bars stay bars, open to Link; a chest is there from the start; a torch is lit
-function unhear(effect) {
+// One of the game's own things made to wait on a flag, or on none: one that can't do without waits on a flag nothing
+// sets. (A hookshot post that waits is one that rises)
+const waiting = (t, value) => ({ [waitsKey(t)]: value, ...(t.prop === "hookshot_post" ? { variant: value && "rises" } : {}) });
+const waitsNot = (si, t) => (t.prop !== "hookshot_post" && needOf(t, waitsKey(t)) ?
+  { [waitsKey(t)]: { switch: freeSwitch(si) } } : waiting(t, undefined));
+// It does what it does from the start, or as what it's connected to happens
+export function setWaits(si, ptr, waits) {
+  const t = obj(store.get(ptr)), on = t[waitsKey(t)] ?? { switch: freeSwitch(si) };
+  store.set(ptr, patch(t, waiting(t, waits ? on : undefined)), "change what happens to it");
+}
+
+// What a thing does as what it's connected to happens: "shown" (it's there from then on), one of its "moves", or null,
+// nothing: it's there from the start. (Connected to nothing yet, it waits on a flag of its own that nothing sets)
+const HAPPENS = { need: undefined, moves_on: undefined, moves: undefined, moves_by: undefined };
+export function setMoves(si, ptr, how) {
+  const t = obj(store.get(ptr)), on = t.moves_on ?? t.need ?? { switch: freeSwitch(si) }, bare = patch(t, HAPPENS);
+  store.set(ptr, how === null ? bare : how === "shown" ? { ...bare, need: on } : opening({ ...bare, moves_on: on }, how),
+            "change what happens to it");
+}
+
+// The effect no longer waits on anything: bars stay bars, open to Link; a chest is there from the start; a torch is
+// lit; a platform moves from the start. A gate waits on a flag nothing sets: it's shut
+function unhear(si, effect) {
   if (effect.type === "door") {
     const d = obj(store.get(effect.ptr));
     if (d.kind === "boss") return false;
@@ -119,7 +146,8 @@ function unhear(effect) {
   if (t.kind === "chest") put(effect.ptr, { appear: undefined, falls: undefined });
   else if (t.kind === "torch") put(effect.ptr, { lit: "lit", flag: undefined });
   else if (t.kind === "block") put(effect.ptr, { gone_on: undefined, appears_on: undefined });
-  else if (t.kind === "thing") put(effect.ptr, { need: undefined });
+  else if (t.kind === "thing") put(effect.ptr, isGate(t) ? { moves_on: { switch: freeSwitch(si) } } : HAPPENS);
+  else if (waitsKey(t)) put(effect.ptr, waitsNot(si, t));
   return true;
 }
 
@@ -146,6 +174,12 @@ function causeKey(si, cause) {
   }
   if (t.kind === "chest") return "c:" + (typeof t.flag === "object" ? obj(t.flag).chest : t.flag);
   if (t.kind === "thing" && t.touch === "flag" && t.flag !== undefined) return keyOfFlag(t.flag);
+  if (setsFlag(t)) {
+    if (switchNum(t.sets) !== null) return "s:" + switchNum(t.sets);
+    const n = freeSwitch(si);
+    put(ptr, { sets: { switch: n } });
+    return "s:" + n;
+  }
   return null;
 }
 const keyOfFlag = (v) => (typeof v === "string" ? "p:" + v : switchNum(v) !== null ? "s:" + switchNum(v) :
@@ -212,7 +246,7 @@ export function connect(si, cause, effect, opts = {}) {
     }
     // through a rule: a room cleared elsewhere, a chest opened, a flag of the project's (one already waiting on it
     // alone is shared)
-    const alone = m.rules.find((r) => r.sources.length === 1 && !r.area && r.sources[0].key === key && r.out &&
+    const alone = m.rules.find((r) => r.sources.length === 1 && !r.areas.length && r.sources[0].key === key && r.out &&
       r.out.startsWith("s:") && !r.clears);
     const ri = cause.type === "room" ? cause.ri : cause.ri ?? (eff.ri ?? 0);
     const out = alone ? alone.out : makeRule(si, ri, [key]).out;
@@ -298,7 +332,7 @@ function cutInner(si, link, drop) {
     return { ok: true };
   }
   if (!link.rule) {
-    unhear(link.to);
+    unhear(si, link.to);
     freeCause(si, link.from);
     return { ok: true };
   }
@@ -306,7 +340,7 @@ function cutInner(si, link, drop) {
   const t = obj(store.get(rulePtr));
   const when = { ...obj(t.when) };
   if (link.from.type === "area") {
-    unhear(link.to);
+    unhear(si, link.to);
     return { ok: true };
   }
   if (link.from.type === "room") delete when.cleared;
@@ -318,19 +352,20 @@ function cutInner(si, link, drop) {
     if (!when.flags.length) delete when.flags;
     if (when.any && arr(when.flags).length < 2) delete when.any;
   }
-  const left = arr(when.flags).length + (when.cleared !== undefined ? 1 : 0) + (Array.isArray(when.inside) ? 1 : 0);
+  const areas = [when.inside, when.beaten].filter(Array.isArray).length;
+  const left = arr(when.flags).length + (when.cleared !== undefined ? 1 : 0) + areas;
   const m = readScene(store.project, si);
   const rule = m.rules.find((r) => r.ptr === rulePtr);
   const listeners = rule && rule.out ? m.listen.filter((l) => l.key === rule.out) : [];
   if (!left) {
     // nothing left to wait on: what waited on it waits on nothing, and the rule goes
-    for (const l of listeners) unhear(l.end);
+    for (const l of listeners) unhear(si, l.end);
     drop.push(rulePtr);
     return { ok: true };
   }
   store.set(rulePtr, { ...t, when });
   // one thing left: what waited on the rule waits on it directly, where it can, and the rule goes
-  if (left === 1 && !Array.isArray(when.inside) && t.look === undefined && !t.every && rule && !rule.clears) {
+  if (left === 1 && !areas && t.look === undefined && !t.every && rule && !rule.clears) {
     const only = arr(when.flags).length ? keyOfFlag(when.flags[0]) : "r:" + roomIndex(m.scene,
       when.cleared === true ? rule.ri : when.cleared);
     const m2 = readScene(store.project, si);
@@ -349,23 +384,24 @@ export function cutWait(si, link) {
   const m = readScene(store.project, si);
   const here = link.to.ri ?? link.from.ri ?? null;
   store.batch("cut " + effectWords(m, link.to, link.how, here), () => {
-    unhear(link.to);
+    unhear(si, link.to);
     const rule = m.rules.find((r) => r.ptr === link.rule);
     const others = m.links.filter((x) => x.rule === link.rule && x.to.id !== link.to.id);
-    if (rule && !others.length && !rule.area) removeAll([link.rule]);
+    if (rule && !others.length && !rule.areas.length) removeAll([link.rule]);
   });
   return { ok: true };
 }
 
-// A cause that no longer causes anything gives back what it took: a torch lit by Link that set a flag for no one
+// A cause that no longer causes anything gives back what it took: a torch lit by Link that set a flag for no one, a thing
+// of the game's own that needn't set one
 function freeCause(si, cause) {
   if (cause.type !== "thing") return;
-  const t = obj(store.get(cause.ptr));
-  if (t.kind !== "torch" || t.lit !== "sets_switch") return;
+  const t = obj(store.get(cause.ptr)), lit = t.kind === "torch" && t.lit === "sets_switch";
+  if (!lit && needOf(t, "sets") !== false) return;
   const m = readScene(store.project, si);
-  const key = "s:" + switchNum(t.flag);
+  const key = "s:" + switchNum(lit ? t.flag : t.sets);
   if (!m.listen.some((l) => l.key === key) && !m.rules.some((r) => r.sources.some((s) => s.key === key))) {
-    put(cause.ptr, { lit: "unlit", flag: undefined });
+    put(cause.ptr, lit ? { lit: "unlit", flag: undefined } : { sets: undefined });
   }
 }
 
@@ -393,10 +429,9 @@ export function deletePart(si, ptr, label) {
     if (end) {
       // a rule deleted: what waited on it waits on nothing
       if (end.type === "thing" && obj(end.value).kind === "event") {
-        for (const l of m.links.filter((x) => x.rule === ptr)) unhear(l.to);
+        for (const l of m.links.filter((x) => x.rule === ptr)) unhear(si, l.to);
       }
-      for (const l of m.links.filter((x) => x.from.id === ptr || (end.type === "thing" && x.from.id === "area:" +
-        ptr))) {
+      for (const l of m.links.filter((x) => x.from.id === ptr || (x.from.type === "area" && x.from.ptr === ptr))) {
         // (a key deleted leaves its door locked: the hint on the door offers a key in a chest)
         if (l.how !== "key") cutInner(si, l, drop);
       }
@@ -404,7 +439,7 @@ export function deletePart(si, ptr, label) {
       for (const l of m.links.filter((x) => x.to.id === ptr && x.rule)) {
         const others = m.links.filter((x) => x.rule === l.rule && x.to.id !== ptr);
         const rule = m.rules.find((r) => r.ptr === l.rule);
-        if (!others.length && rule && !rule.area) drop.push(l.rule);
+        if (!others.length && rule && !rule.areas.length) drop.push(l.rule);
       }
     }
     drop.push(ptr);

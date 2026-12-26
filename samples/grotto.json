@@ -1,0 +1,62 @@
+{
+  "format": "maker-2",
+  "name": "A hidden grotto",
+  "about": "A template: the little cave every adventure hides somewhere. One room of rock, a few creatures, and a chest that appears once they're beaten. Change its creatures and what the chest holds, or put more rooms behind it",
+  "text": {
+    "grotto_title": {"text": "A Hidden Grotto"}
+  },
+  "start": {"scene": "grotto", "spawn": 0},
+  "scenes": [
+    {
+      "name": "grotto",
+      "title": "grotto_title",
+      "kind": "dungeon",
+      "music": "NA_BGM_FAIRY_FOUNTAIN",
+      "rooms": [
+        {
+          "name": "cave",
+          "at": [0, 0],
+          "cell": 100,
+          "height": 240,
+          "cells": [".aaaaa.",
+           "aaaaaaa",
+           "aaaaaaa",
+           "aaaaaaa",
+           ".aaaaa.",
+           "...x..."],
+          "legend": {"a": 0, "x": {"exit": "back", "look": {"texture": "roots", "color": [96, 80, 60]}}},
+          "look": {
+            "floor": {"texture": "rock", "color": [118, 108, 96]},
+            "wall": {"texture": "rock", "color": [92, 86, 80]},
+            "ceiling": [36, 32, 30]
+          },
+          "pieces": [
+            {"piece": "spire", "cell": [0, 1], "radius": 24, "height": 200},
+            {"piece": "spire", "cell": [6, 1], "radius": 24, "height": 200}
+          ],
+          "put": [
+            {"kind": "enemy", "cell": [2, 1], "enemy": "chuchu", "variant": "green"},
+            {"kind": "enemy", "cell": [4, 1], "enemy": "chuchu", "variant": "red"},
+            {"kind": "enemy", "cell": [3, 2], "enemy": "keese"},
+            {"kind": "chest", "cell": [3, 0], "yaw": 0, "item": "GI_HEART_PIECE", "flag": 0, "appear": "cleared"},
+            {"kind": "pot", "cell": [0, 3], "drop": "heart"},
+            {"kind": "pot", "cell": [6, 3], "drop": "rupee_blue", "flag": 1}
+          ]
+        }
+      ],
+      "doors": [],
+      "spawns": [{"room": "cave", "cell": [3, 4], "yaw": 180, "mode": "walk"}]
+    }
+  ],
+  "places": [
+    {
+      "what": "door",
+      "scene": "SCENE_CLOCKTOWER",
+      "room": 0,
+      "pos": [-398, 0, -521],
+      "yaw": 157,
+      "to": {"scene": "grotto", "spawn": 0},
+      "way_back": true
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 // name the registry hasn't is marked (.missing) and counted, for the site's test. And on a narrow window the manual's
 // contents start folded, so the page comes first.
 const editor = new URL("./editor/src/", import.meta.url);
-const LANES = ["boss/art.js", "easy/art.js", "items/art.js", "people/art.js", "play/art.js", "rooms/art.js", "text/art.js", "wires/art.js"];
+const LANES = ["boss/art.js", "cutscenes/art.js", "easy/art.js", "items/art.js", "models/art.js", "people/art.js", "play/art.js", "props/art.js", "rooms/art.js", "text/art.js", "wires/art.js"];
 
 async function draw() {
   await Promise.all(LANES.map((lane) => import(new URL(lane, editor).href)));
