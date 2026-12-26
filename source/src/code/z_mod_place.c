@@ -574,6 +574,21 @@ static void ModPlace_MarkWayBack(const ModPlaceLine* line, PlayState* play, Play
     sWayBack = true;
 }
 
+void ModPlace_MarkWayOut(u16 entrance, s32 room, const Vec3s* pos, s16 facing) {
+    RespawnData* out = &gSaveContext.respawn[RESPAWN_MODE_UNK_3];
+
+    bzero(out, sizeof(RespawnData)); // (No room's temporary flags: he has been in none)
+    out->entrance = entrance;
+    out->roomIndex = (room < 0) ? 0 : room;
+    out->yaw = DEG_TO_BINANG(facing);
+    out->pos.x = pos->x + (Math_SinS(out->yaw) * WAY_BACK_OUT);
+    out->pos.y = pos->y;
+    out->pos.z = pos->z + (Math_CosS(out->yaw) * WAY_BACK_OUT);
+    out->playerParams = PLAYER_PARAMS(0xFF, PLAYER_START_MODE_E);
+    sWayBackPos = out->pos;
+    sWayBack = true;
+}
+
 void ModPlace_MarkReturn(PlayState* play) {
     Player* player = GET_PLAYER(play);
 

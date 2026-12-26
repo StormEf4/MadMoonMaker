@@ -66,12 +66,12 @@ ROW = ("    // The Zelda maker's runtime (mod_maker.h): a project's pool read an
        "    // (onSceneStart); the live block written every frame of Play (post, in stopped time too, and drawHud, while\n"
        "    // the game is paused too)\n"
        "    MOD_MODULE(\"maker\")\n"
-       "        MODHOOK_AT(onSceneStart, ModMaker_OnSceneStart), MODHOOK_AT(post, ModMaker_Post),\n"
-       "        MODHOOK_AT(drawHud, ModMaker_DrawHud), MODHOOK_AT(onSceneEnter, ModMaker_OnSceneEnter),\n"
-       "        MODHOOK_AT(onNewFile, ModMaker_OnNewFile), MODHOOK_AT(onFileLoad, ModMaker_OnFileLoad),\n"
-       "        MODHOOK_AT(onCycleReset, ModMaker_OnCycleReset),\n"
+       "        MODHOOK_AT(onSceneStart, ModMaker_OnSceneStart), MODHOOK_AT(onCycleReset, ModMaker_OnCycleReset),\n"
+       "        MODHOOK_AT(onFileLoad, ModMaker_OnFileLoad),\n"
        "        MODHOOK_AT(onMoonCrashBefore, ModMaker_OnMoonCrashBefore),\n"
-       "        MODHOOK_AT(onMoonCrashAfter, ModMaker_OnMoonCrashAfter),\n")
+       "        MODHOOK_AT(onMoonCrashAfter, ModMaker_OnMoonCrashAfter), MODHOOK_AT(post, ModMaker_Post),\n"
+       "        MODHOOK_AT(drawHud, ModMaker_DrawHud), MODHOOK_AT(onNewFile, ModMaker_OnNewFile),\n"
+       "        MODHOOK_AT(onSceneEnter, ModMaker_OnSceneEnter),\n")
 
 FIND_OLD = """s32 ModHooks_FindMessage(PlayState* play, u16 textId) {
     // No text bank of a mod's own yet: the game's table

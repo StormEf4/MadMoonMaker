@@ -171,7 +171,7 @@ It's each room's own speed of time, written in the room's file, so the game's ow
 
 **In the runtime** (`z_mod_maker.c`), from the header's `begin` and `start` ("The pool"). What Link has by then is given as
 the file is made (`ModMaker_OnNewFile`, a row at `onNewFile`), so the file select shows it. A game that begins in the
-project has the first scene of a file opened sent to the project's start (`ModMaker_BeginHere`, from the row at
+project has the first scene of a file opened sent to the project's start (`ModMaker_BeginsHere`, from the row at
 `onSceneEnter`, through `ModScene_EnterInstead`), and so has:
 
 - a file opened again: it's at the project's start each time, with what it has;

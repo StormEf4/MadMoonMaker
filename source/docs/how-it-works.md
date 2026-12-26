@@ -3330,6 +3330,8 @@ What it rests on:
   scene he lands in starts (respawn flag 4, Link not spawned yet), the module makes its way in and its game over's point
   (`respawn[RESPAWN_MODE_DOWN]`, `_TOP`) where he lands: Player_Init leaves both alone on that flag, and they'd still be
   the scene he left's, so a void-out or a game over there took him back in (the trial route's way back checks both).
+  A game that begins in such a scene, Link come in by no door (the Zelda maker's projects), has its way back marked as a
+  door's by `ModPlace_MarkWayOut(entrance, room, &pos, facing)`, from an `onSceneEnter` row before the scene is entered.
 - **A round trip.** A flashback (docs/adding-things.md, "A flashback") takes Link to another scene and back to the
   very spot he left, through the same respawn data. `ModPlace_MarkReturn(play)`, in the scene he leaves before its
   `ModScene_Go`, writes `respawn[RESPAWN_MODE_UNK_3]` as the way back does (the entrance, the room, his own spot and

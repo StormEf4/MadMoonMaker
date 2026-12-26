@@ -163,6 +163,11 @@ void ModPlace_OnSceneStart(struct PlayState* play);
 // ModScene_Arrived of a MOD_CARRY bit that the file calling Mark carries with ModScene_Carry (check_kit_calls.py)
 void ModPlace_MarkReturn(struct PlayState* play);
 s32 ModPlace_GoReturn(struct PlayState* play, u8 transIn, u8 transOut, s16 musicFade);
+// The way back marked for a game that begins in a scene whose way out is the way back, Link come into it by no door (the
+// Zelda maker's projects): as a MODPLACE_WAY_BACK door at `pos` of the scene `entrance` leads into, in its `room`, facing
+// `facing` (degrees), marks it for whoever goes through it from its front. Called before that scene is entered, from an
+// onSceneEnter row (it reads no scene)
+void ModPlace_MarkWayOut(u16 entrance, s32 room, const Vec3s* pos, s16 facing);
 void ModPlace_OnRoomActors(struct PlayState* play, s32 prevHalfDay, s32 halfDay);
 void ModPlace_FrameInput(struct PlayState* play, struct Player* player, void* input);
 void ModPlace_Post(struct PlayState* play, struct Player* player);

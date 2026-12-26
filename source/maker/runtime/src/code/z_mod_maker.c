@@ -402,23 +402,20 @@ static void ModMaker_FirstMorning(void) {
     gSaveContext.save.isNight = false;
 }
 
-// Where a project's first door in Termina is put (the editor's), and how far in front of a door Link comes out of it
+// Where a project's first door in Termina is put (the editor's)
 #define MAKER_TOWN_DOOR_X -398
 #define MAKER_TOWN_DOOR_Z -521
 #define MAKER_TOWN_DOOR_YAW 157
-#define MAKER_WAY_OUT 30.0f
 
 /**
  * The way back out (an exit 0xFFFF) of a game that starts in the project, where Link came in by no door of the game's:
- * marked as one of the project's own doors marks it (ModPlace_MarkWayBack), at its first with a way back, or in South
- * Clock Town with none
+ * marked as one of the project's own doors marks it, at its first with a way back, or in South Clock Town with none
  */
 static void ModMaker_MarkWayOut(void) {
     static const u8 sNoEntrances[] = { // The rows the game's table of entrances leaves empty (nothing to read a scene from)
         ENTR_SCENE_UNSET_08, ENTR_SCENE_UNSET_09, ENTR_SCENE_UNSET_0B, ENTR_SCENE_UNSET_0C,
         ENTR_SCENE_UNSET_0D, ENTR_SCENE_UNSET_0F, ENTR_SCENE_UNSET_2E, ENTR_SCENE_UNSET_37,
     };
-    RespawnData* out = &gSaveContext.respawn[RESPAWN_MODE_UNK_3];
     ModMakerPlaceRec rec;
     s32 i;
     s32 none;
@@ -437,32 +434,25 @@ static void ModMaker_MarkWayOut(void) {
         rec.pos.z = MAKER_TOWN_DOOR_Z;
         rec.rot.y = MAKER_TOWN_DOOR_YAW;
     }
-    bzero(out, sizeof(RespawnData));
     for (i = 0, none = 0; i < ENTR_SCENE_MAX; i++) {
         if ((none < ARRAY_COUNT(sNoEntrances)) && (i == sNoEntrances[none])) {
             none++;
         } else if (Entrance_GetSceneIdAbsolute(i << 9) == rec.sceneId) { // (ENTRANCE's own: its scene, and spawn 0)
-            out->entrance = i << 9;
-            break;
+            ModPlace_MarkWayOut(i << 9, rec.room, &rec.pos, rec.rot.y);
+            return;
         }
     }
-    out->roomIndex = (rec.room < 0) ? 0 : rec.room;
-    out->yaw = DEG_TO_BINANG(rec.rot.y);
-    out->pos.x = rec.pos.x + Math_SinS(out->yaw) * MAKER_WAY_OUT;
-    out->pos.y = rec.pos.y;
-    out->pos.z = rec.pos.z + Math_CosS(out->yaw) * MAKER_WAY_OUT;
-    out->playerParams = PLAYER_PARAMS(0xFF, PLAYER_START_MODE_E);
 }
 
 /**
- * A file that begins in the project, opened or at a new cycle: at the project's start (a test build's: the test's)
- * instead of where the game sends it (its opening, South Clock Town), on the first day's morning, with three hearts at
- * least. An owl's save goes back to its statue as ever
+ * Whether a file that begins in the project, opened or at a new cycle, is made ready to: it starts at the project's
+ * start (a test build's: the test's) instead of where the game sends it (its opening, South Clock Town), on the first
+ * day's morning, with three hearts at least. An owl's save goes back to its statue as ever
  */
-static void ModMaker_BeginHere(void) {
+static s32 ModMaker_BeginsHere(void) {
     if ((gModMaker.header.begin != MOD_MAKER_BEGIN_HERE) || (gModMaker.header.start == 0) ||
         gSaveContext.save.isOwlSave) {
-        return;
+        return false;
     }
     ModMaker_FirstMorning();
     gSaveContext.save.playerForm = PLAYER_FORM_HUMAN;
@@ -471,7 +461,7 @@ static void ModMaker_BeginHere(void) {
     }
     sKept = 0;
     ModMaker_MarkWayOut();
-    ModScene_EnterInstead(sTestStarted ? gModMaker.header.testStart : gModMaker.header.start);
+    return true;
 }
 
 /**
@@ -539,7 +529,7 @@ static void ModMaker_TestFile(void) {
  * a test build (the header's testStart) that first scene is the test's start instead, with a new file made in RAM
  * (ModMaker_TestFile): once after power-on or a reset (a reset clears this module's state with the code segment's), and
  * again after the moon fell in it. In a game that begins in the project, the first scene of a file opened, or of a new
- * cycle, is the project's start instead (ModMaker_BeginHere)
+ * cycle, is the project's start instead (ModMaker_BeginsHere)
  */
 void ModMaker_OnSceneEnter(void) {
     if (!gModMaker.read) {
@@ -567,7 +557,9 @@ void ModMaker_OnSceneEnter(void) {
         ((sBeginning == MAKER_FILE_OPENED) ||
          ((sBeginning == MAKER_NEW_CYCLE) && (gSaveContext.save.entrance == ENTRANCE(SOUTH_CLOCK_TOWN, 0))))) {
         sBeginning = MAKER_GOING_ON;
-        ModMaker_BeginHere();
+        if (ModMaker_BeginsHere()) {
+            ModScene_EnterInstead(sTestStarted ? gModMaker.header.testStart : gModMaker.header.start);
+        }
     }
 }
 
@@ -605,7 +597,7 @@ static u32 ModMaker_Progress(PlayState* play) {
  * A file that begins in the project has its progress kept as Link goes on: in the project's scenes, soon after something
  * is done or found. It's written as the game's new cycle's save is (the file, and its copy), while the game goes on; a
  * scene change waits for it, the buffer it's written from being the scene's. The file opens at the project's start again
- * (ModMaker_BeginHere)
+ * (ModMaker_BeginsHere)
  */
 static void ModMaker_KeepProgress(PlayState* play) {
     s32 file = gSaveContext.fileNum;
