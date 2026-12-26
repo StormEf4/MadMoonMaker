@@ -124,9 +124,9 @@ propNames().forEach((name, i) => {
     // (the format has it; its scene has what it's made of; a wall or water, in a room of squares)
     shown: (project, room) => !!propRows()[name] && fitsHere(name, sceneOf(project, room), choiceOf({ prop: name }, "variant")) &&
       (isGrid(room) || !(propRows()[name].water || wallOnly(name))),
-    spot(ctx) {
-      const v = laid(name, ctx), at = v && standsAt(ctx.room, v);
-      return at && [at.x, at.z];
+    spot(ctx) {  // (none with the pointer off the squares)
+      const v = (ctx.cell || !isGrid(ctx.room)) && laid(name, ctx), at = v && standsAt(ctx.room, v);
+      return at ? [at.x, at.z] : null;
     },
     place(ctx) {
       const v = newProp(name, { ...ctx, project: store.project });

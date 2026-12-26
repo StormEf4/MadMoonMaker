@@ -124,10 +124,33 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
     return { n, wrong };
   });
   if (laid.wrong.length || laid.n !== all.n) fail(`${laid.n} of ${all.n} were put: ` + laid.wrong.join("; "));
+  // Each part of the palette held with the pointer anywhere: over a wall, a pit or water, or off the squares
+  const held = await editor(async () => {
+    const at = (p) => import(new URL("src/" + p, document.baseURI));
+    const [{ store }, palette, model] = await Promise.all(["store.js", "rooms/palette.js", "rooms/model.js"].map(at));
+    const ptr = "/scenes/0/rooms/0", room = store.get(ptr), grid = model.gridOf(room), wrong = [];
+    const cells = grid.cells.flatMap((row, r) => [...row].map((_, c) => [c, r]));
+    const over = [...cells.map((cell) => [cell, model.cellMiddle(grid, ...cell)]), [null, [grid.at[0] - 200, grid.at[1] - 200]]];
+    const parts = palette.paletteParts().filter((p) => !p.shown || p.shown(store.project, room));
+    for (const part of parts) {
+      for (const [cell, pos] of over) {
+        const ctx = { project: store.project, room, si: 0, ri: 0, ptr, cell, at: pos, y: 0 };
+        try {
+          const why = part.fits ? part.fits(ctx) : null, spot = part.spot ? part.spot(ctx) : null;
+          if (!cell && (spot || (part.fits && !why))) wrong.push(`${part.id} off the squares: ${spot}, ${why}`);
+        } catch (e) {
+          wrong.push(`${part.id} at ${cell}: ${e.message}`);
+          break;
+        }
+      }
+    }
+    return { n: parts.length, wrong };
+  });
+  if (held.wrong.length || held.n < 200) fail(`${held.n} parts held: ` + held.wrong.slice(0, 8).join("; "));
   const bad = await errors();
   if (bad.length) fail("what the parts put doesn't check: " + bad.slice(0, 6).join("; "));
   lines.push(`${all.n} things of the game's own, each a part with words and a look for all it can be; each put where it fits, ` +
-             "and all of them check with no error");
+             `and all of them check with no error; ${held.n} parts held over every square and off them`);
 
   // --------------------------------------------------------------------------------------------- a few, by the mouse
 
@@ -151,6 +174,9 @@ module.exports = async ({ page, simpleUrl, editor, waitFor }) => {
     else await page.click(`.rc-tile[data-part="prop:${id}"]`);
     await until((i) => window.editor.roomView.plan.d.placing && !!document.querySelector(`.rc-tile[data-part="prop:${i}"][aria-pressed="true"]`),
                 "holding " + id, id);
+    const [cx, cy] = await at(-1, 0);
+    await page.mouse.move(cx, cy);  // (off the squares on its way, where it can't go)
+    await page.waitForTimeout(60);
     await click(cell);
     await until(([p, k]) => window.editor.store.get(p + "/put").length === k + 1, "putting " + id, [R, n]);
     await until((ptr) => document.querySelector(`.wb[data-ptr="${ptr}"]`), "its bubble", `${R}/put/${n}`);
