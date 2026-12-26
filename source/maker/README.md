@@ -298,6 +298,29 @@ a link to a page or a heading that isn't there stops the build. The play part's 
 from the site and written by `make-page.py` once that part is in. The notes for the GitHub release are
 `site/RELEASE.md`.
 
+### The Windows app
+
+`MadMoonMaker.exe` is the maker as one file that opens with a double-click: `web/windows/make-exe.py --site DIR --out
+MadMoonMaker.exe` builds `web/windows/MadMoonMaker.cs` with the whole site (`make-site.py`'s folder) in it, on any
+machine with a C# compiler (`apt-get install mono-mcs`; Windows has its own). It needs nothing installed: Windows 10 and
+11 come with the .NET Framework it runs on, whose own list of what it has is what it's compiled against (fetched from
+NuGet, pinned and checked, cached in `web/.cache/`), never the compiler's: Mono's libraries have more.
+
+- It gives the site to this computer's own browser, at `http://localhost:8642` and nowhere else. A browser keeps the
+  ROMs and the projects by the address, so it's the one every preview has had, and another only when a program that isn't
+  the maker has it. One already open just shows its window; another build of it makes way; an old preview's black window
+  is asked to be closed.
+- It opens the person's own browser, where their projects are: Chrome, Edge, Brave and Vivaldi with a window of its own
+  (`--app`), any other with a tab.
+- Each page it gives says it's there and says when it goes (`/app/alive.js`, added after it): eight seconds after the
+  last has gone the app ends. Till then its icon is by the clock, with Open and Close.
+- With no `--site` it's 85 KB and opens the site beside it (a `site` folder, else its own folder): the one at the
+  repository's root, for whoever downloads the repository.
+- It isn't signed, so Windows asks the first time ("Windows protected your PC": More info, Run anyway).
+
+`web/windows/test-exe.js` tries it under Mono. `icon.ico` is the editor's icon, drawn again by `make-icon.js` when that
+changes.
+
 ## The pool
 
 One uncompressed file, the last of the ROM layout (`mod_maker_pool`, `runtime/spec/mod_maker.inc`). The runtime

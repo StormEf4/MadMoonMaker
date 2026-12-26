@@ -124,6 +124,7 @@ exported too, each one that knows Ocarina of Time's models tests them; without i
 | `node maker/web/test-page.js --rom $ROM --pyodide $PY --out maker/out` | the build page | ~1 min |
 | `node maker/web/test-play-page.js --rom $ROM --out maker/out` | the player's page | ~1 min |
 | `node maker/web/test-site.js --out maker/out --pyodide $PY` | the site: every page, link and license | ~1 min |
+| `node maker/web/windows/test-exe.js --site DIR` | the Windows app, under Mono (`apt-get install mono-mcs mono-runtime`): the site's folder in it and beside it, its address, and that it ends with its last page | ~1 min |
 | `maker/test.sh` | every sample played in the desktop emulator, step by step, and the core sample as a test build and as a game that begins in it and in town | ~5 min |
 | `maker/smoke.sh` | Link put in every room of every sample and template (53 rooms), or of the projects named (`tests/ocarina.json`); the games' dungeons when their files are named (506 rooms: maker/README.md, "The game's temples") | ~50 s, ~80 s, ~9 min |
 
@@ -150,9 +151,14 @@ alone; the owner chose to leave the budget as it is. A flake in the play test is
    `runtime.bps` and `runtime.json`, never the ROM).
 2. Put it at the repository's root, leaving the source and the hand-written files alone:
    `rsync -a --delete --exclude /.git --exclude /source --exclude /README.md --exclude /CLAUDE.md --exclude /.nojekyll
-   /tmp/madmoon-site/ ./` (from the repository's root), then commit. The site changes once that's on `main`.
+   --exclude /MadMoonMaker.exe /tmp/madmoon-site/ ./` (from the repository's root), then commit. The site changes once
+   that's on `main`. `MadMoonMaker.exe` there opens the site beside it for whoever downloads the repository: it's built
+   again (`python3 source/maker/web/windows/make-exe.py --out MadMoonMaker.exe`) only when its own code changes.
 3. Pages deploys in a minute or two. Where `stormef4.github.io` can't be reached (a cloud container), check with
    `gh api repos/StormEf4/MadMoonMaker/deployments` and its `statuses`.
+
+The app to give out is that site in one file: `python3 maker/web/windows/make-exe.py --site /tmp/madmoon-site --out
+MadMoonMaker.exe` (maker/README.md, "The Windows app").
 
 A version bump is `maker/web/version.json`, the release notes `maker/site/RELEASE.md`.
 
@@ -227,6 +233,8 @@ Each is standing until he says otherwise.
 - **Playing it in the app, with the emulator's controls** (Dec 26): a keyboard layout that makes sense for the N64 by
   default, every key changeable, or a controller's own buttons; the owner's emulator is Rosalie's Mupen GUI, whose
   settings can be read in.
+- **An app that opens with one click** (Dec 26): what people download has an .exe that opens the maker, with nothing to
+  install or run first (maker/README.md, "The Windows app").
 - **A ROM to play anywhere** (Dec 26): a project can be saved as a ROM that runs in the emulators people use.
 - **The road** (Dec 26): first a dungeon maker, then a cutscene editor (done here), then tools to make whole Zelda games
   from the user's own ROMs, with models, animations, textures, bosses, mini-bosses, people, quests and side quests of
