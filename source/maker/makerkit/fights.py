@@ -198,8 +198,8 @@ FIGHTS = {
     # Ocarina of Time's
     "oot_gohma": {
         "name": "Gohma", "group": "boss", "look": "gohma",
-        "about": "The parasitic armored arachnid of the Great Deku Tree: she hangs from her ceiling and lays eggs. Shoot "
-                 "her eye while it's red, then strike it.",
+        "about": "The parasitic armored arachnid of the Great Deku Tree: she waits on her ceiling till Link looks up "
+                 "at her, and lays eggs. Shoot her eye while it's red, then strike it.",
         "ocarina": "Boss_Goma", "scene": "deku_tree_boss", "songs": ["boss"], "end": "warp", "there": True,
         "reach": 450, "tall": 400, "at": (-160, -280, -371, -640, 0), "heart": (141, -640, -84), "warp": (0, -640, 0),
         "helps": ["bow"]},
