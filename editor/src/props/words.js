@@ -9,11 +9,12 @@ export const GROUPS = {
   things: [["", ""], ["break", "To break open"], ["treasure", "Treasure"]],
   scenery: [["", ""], ["town", "Round a town"], ["air", "Light, weather and sound"]],
   nature: [["plants", "Plants"], ["animals", "Animals"]],
+  enemies: [["mm", "Majora's Mask's"], ["oot", "Ocarina of Time's"]],
   traps: [["roll", "They roll and slide"], ["fire", "Fire and ice"], ["air", "Wind, water and falling rocks"]],
   platforms: [["ride", "Link rides them"], ["water", "On the water"], ["reach", "To climb and reach"]],
   puzzles: [["", ""], ["work", "The game's own switches and blocks"], ["way", "In Link's way, until he clears it"]],
-  boss: [["boss", "The game's big bosses, fought as in the game"], ["small", "Its small bosses, the same"],
-         ["own", "Bosses of your own, to change as you like"]],
+  boss: [["boss", "Majora's Mask's big bosses, fought as in the game"], ["small", "Its small bosses, the same"],
+         ["oot", "Ocarina of Time's bosses, fought as in that game"], ["own", "Bosses of your own, to change as you like"]],
 };
 
 // name: [what it's called, what it does, its category, its group]

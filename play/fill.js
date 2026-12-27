@@ -14,7 +14,8 @@ const FORMAT = 2;
 const HEADER = 0x40, SOURCE = 0x30, PIECE = 0x30;
 const GAMES = { 1: "mm", 2: "oot" }, FILE_TABLE = 1;  // (tools/fillkit.py's GAMES, LOCATORS)
 const MARK = 0x57544600;           // A filled piece's mark: this and its id, which the game reads as it starts
-const OP = { copy: 1, reloc: 2, put32: 3, zero: 4 };
+const OP = { copy: 1, reloc: 2, put32: 3, zero: 4, xform: 5 };
+const EDIT = { low: 0, jump: 1, high: 2, skip: 3 };  // (the kit's edit_words: what an edit's top two bits say)
 const DAMAGED = "the dungeon's file is damaged (what it says of the games' own things doesn't add up)";
 
 const view = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -91,7 +92,8 @@ function gameFiles(rom) {
 }
 
 // The dungeon's fill table: {pieces: [{id, size, sha1, ops, hole (its place in the ROM), mark (its mark's), games: the
-// ones it's from}], sources: [{game, vrom, codec, size, sha1}]}, or null where the dungeon has nothing of the games'
+// ones it's from}], sources: [{game, vrom, codec, size, sha1}], name (the text at an offset, a transform's name)}, or
+// null where the dungeon has nothing of the games'
 export function fillTable(rom) {
   let at = -1;
   for (let i = rom.indexOf(MAGIC[0]); i >= 0; i = rom.indexOf(MAGIC[0], i + 1)) {
@@ -110,9 +112,10 @@ export function fillTable(rom) {
   const [sourceCount, pieceCount] = [v.getUint16(at + 0x14), v.getUint16(at + 0x16)];
   if (!pieceCount) return null;  // (the kit's own, empty)
   const [oSources, , , oPieces, oOps, opsSize] = [0x18, 0x1C, 0x20, 0x24, 0x28, 0x2C].map(word);
-  const oMarks = word(0x38);
+  const [oStrings, stringsSize, oMarks] = [0x30, 0x34, 0x38].map(word);
   check(at + total <= rom.length && oMarks + 4 * pieceCount === total && oSources + SOURCE * sourceCount <= oMarks &&
-        oPieces + PIECE * pieceCount <= oMarks && oOps + opsSize <= oMarks);
+        oPieces + PIECE * pieceCount <= oMarks && oOps + opsSize <= oMarks &&
+        oStrings + stringsSize <= oMarks);
   const body = rom.slice(at, at + oMarks);
   body.fill(0, 0x10, 0x14);
   check(crc32(body) === word(0x10));
@@ -123,6 +126,12 @@ export function fillTable(rom) {
     sources.push({ game: GAMES[rom[r]], vrom: v.getUint32(r + 8), codec: rom[r + 1], size: v.getUint32(r + 0x10),
                    sha1: hexOf(rom.subarray(r + 0x14, r + 0x28)) });
   }
+  const strings = rom.subarray(at + oStrings, at + oStrings + stringsSize);
+  const name = (o) => {
+    const end = strings.indexOf(0, o);
+    check(end >= o);
+    return String.fromCharCode(...strings.subarray(o, end));
+  };
   const files = gameFiles(rom);
   const pieces = [];
   for (let i = 0; i < pieceCount; i++) {
@@ -138,16 +147,41 @@ export function fillTable(rom) {
       ops.push([rom[o], ...Array.from({ length: n }, (_, k) => v.getUint32(o + 4 + 4 * k))]);
       o += 4 + 4 * n;
     }
-    const from = ops.filter((op) => op[0] === OP.copy).map((op) => sources[op[1]]);
+    const from = read(ops).map((n) => sources[n]);
     check(from.every(Boolean));
-    pieces.push({ games: [...new Set(from.map((s) => s.game))], id: v.getUint16(r), size, sha1: hexOf(rom.subarray(r + 0x1C, r + 0x30)), ops, hole: file[1] + holeAt,
+    pieces.push({ games: [...new Set(from.map((s) => s.game))], id: v.getUint16(r), size,
+                  sha1: hexOf(rom.subarray(r + 0x1C, r + 0x30)), ops, hole: file[1] + holeAt,
                   mark: at + oMarks + 4 * i });
   }
-  return { sources, pieces };
+  return { sources, pieces, name };
 }
 
-// One model made by its program: the bytes it copies, then the addresses in them, then the words that are its own
-function made(piece, sources) {
+// The sources a program reads, by number
+const read = (ops) => ops.filter((op) => op[0] === OP.copy || op[0] === OP.xform)
+  .map((op) => op[op[0] === OP.copy ? 1 : 2]);
+
+// A run of a game's own code with some of the numbers in it made others, as the kit's edit_words says (each edit is of
+// the word so many on from the last one's)
+function editWords(data, edits) {
+  check(data.length % 4 === 0);
+  const out = data.slice();
+  const v = view(out);
+  let at = 0;
+  for (const edit of edits) {
+    const kind = edit >>> 30;
+    at += kind === EDIT.skip ? edit & 0x3FFFFFFF : kind === EDIT.jump ? edit >>> 26 & 0xF : edit >>> 16 & 0x3FFF;
+    if (kind === EDIT.skip) continue;
+    check(4 * at + 4 <= out.length);
+    if (kind === EDIT.low) v.setUint16(4 * at + 2, edit & 0xFFFF);
+    else if (kind === EDIT.high) v.setUint16(4 * at, edit & 0xFFFF);
+    else v.setUint32(4 * at, (v.getUint32(4 * at) & 0xFC000000 | edit & 0x3FFFFFF) >>> 0);
+  }
+  return out;
+}
+
+// One piece made by its program: the bytes it copies (as they are, or a transform's), then the addresses in them, then
+// the words that are its own
+function made(piece, sources, name) {
   const out = new Uint8Array(piece.size);
   const v = view(out);
   const of = (code) => piece.ops.filter((op) => op[0] === code);
@@ -156,6 +190,12 @@ function made(piece, sources) {
     const data = sources[source];
     check(data && from + length <= data.length && to + length <= out.length);
     out.set(data.subarray(from, from + length), to);
+  }
+  for (const [, how, source, from, length, to, outLength, ...edits] of of(OP.xform)) {
+    const data = sources[source];
+    check(name(how) === "edit_words" && outLength === length && data && from + length <= data.length &&
+          to + length <= out.length);
+    out.set(editWords(data.subarray(from, from + length), edits), to);
   }
   for (const [, to, segment, add] of of(OP.reloc)) {
     check(to + 4 <= out.length);
@@ -175,7 +215,7 @@ export const countOf = (table, game) => (table ? table.pieces.filter((p) => p.ga
 // null for one that isn't here, whose holes stay as they are): a new game, or a RomError and nothing changed
 export async function filled(rom, table, games) {
   const pieces = table.pieces.filter((p) => p.games.every((g) => games[g]));
-  const used = new Set(pieces.flatMap((p) => p.ops.filter((op) => op[0] === OP.copy).map((op) => op[1])));
+  const used = new Set(pieces.flatMap((p) => read(p.ops)));
   const tables = {};
   const sources = [];
   for (const [i, s] of table.sources.entries()) {
@@ -192,7 +232,7 @@ export async function filled(rom, table, games) {
   const out = rom.slice();
   const o = view(out);
   for (const piece of pieces) {
-    const data = made(piece, sources);
+    const data = made(piece, sources, table.name);
     check(await sha1(data) === piece.sha1);
     check(piece.hole > 0x101000 && piece.mark > 0x101000);  // (past what the game's own checksum covers)
     out.set(data, piece.hole);

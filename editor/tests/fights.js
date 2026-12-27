@@ -1,5 +1,5 @@
 // The game's own boss fights (README.md, "The game's own fights"), by the mouse as a first-time maker would, in a hall
-// and an arena of its own: all twelve's tiles in the palette; Odolwa put in the arena, whose door waits for its room
+// and an arena of its own: all twenty-two's tiles in the palette; Odolwa put in the arena, whose door waits for its room
 // cleared, and what the arena hasn't got for him said in plain words in his bubble and on his page; his own room
 // brought in, read from the maker's ROM, in one step of the undo: he's in it with his reward, a way out goes there from
 // where he stood, and the door waits for nobody; its toast's Undo brings him back, and goes once there's another step.
@@ -21,6 +21,8 @@ const PROJECT = {
 const HALL = "/scenes/0/rooms/0", ARENA = "/scenes/0/rooms/1", BOSS = ARENA + "/put/0";
 const BIG = ["odolwa", "goht", "gyorg", "twinmold", "majora", "igos"];
 const SMALL = ["gekko_jelly", "gekko", "wizrobe", "gomess", "wart", "pirate"];
+const OCARINAS = ["gohma", "king_dodongo", "barinade", "phantom_ganon", "volvagia", "morpha", "bongo_bongo", "twinrova",
+  "ganondorf", "ganon"].map((n) => "oot_" + n);
 
 module.exports = async ({ page, url, simpleUrl, editor, waitFor }) => {
   const lines = [], fail = (m) => { throw new Error(m); };
@@ -90,7 +92,7 @@ module.exports = async ({ page, url, simpleUrl, editor, waitFor }) => {
      reward: { flag: "odolwa_beaten", heart: "odolwa_heart", warp: "back" } }, "Odolwa as his tile puts him");
   is(await get("/flags"), ["found", "odolwa_beaten", "odolwa_heart"], "the flags of his reward");
   const tiles = await page.$$eval('.rc-tile[data-part^="fight:"]', (l) => l.map((e) => e.dataset.part.slice(6)).sort());
-  is(tiles, [...BIG, ...SMALL].sort(), "the fights' tiles");
+  is(tiles, [...BIG, ...SMALL, ...OCARINAS].sort(), "the fights' tiles");
   // (his arena is narrow for him: said in his bubble and on his page, with his own room offered)
   await says("Odolwa's arena", ["fight-narrow"]);
   if (!/^Arena is small for Odolwa's fight\./.test(await text(".wb .fi-says"))) {

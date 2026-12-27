@@ -12,6 +12,7 @@
 //   waterAt(room, cell)    a cell's water: its surface's height, or null
 //   usualRaise(room, v, outdoor)  how high over its spot one of the game's own things is unless its "raise" says
 //   hasPath, pathOf, ...   a path (below)
+import { goesAlong } from "../people/enemies.js";
 import { isProp, overPits, rowOf, topOver } from "../props/table.js";
 import { brushParts, cellMiddle, cellOfPoint, gridOf, heightIn, isCell, letterAt } from "./model.js";
 
@@ -169,7 +170,8 @@ export function turnedYaw(room, v, deg) {
 // Its path: from its own place to each point of "path" ([column, row] or [x, y, z]), and back or round
 
 export const hasPath = (v) => !!v && ((v.kind === "thing" && v.motion === "path") ||
-  (v.kind === "creature" && v.idle === "patrol") || (isProp(v) && Array.isArray(v.path) && !!(rowOf(v) || {}).path));
+  (v.kind === "creature" && v.idle === "patrol") ||
+  (Array.isArray(v.path) && (goesAlong(v) || (isProp(v) && !!(rowOf(v) || {}).path))));
 export const PATH_MAX = 31;
 
 // A path's point in the world: [x, y, z] (a cell's on its floor), or null

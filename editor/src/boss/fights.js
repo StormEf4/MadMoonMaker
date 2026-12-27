@@ -31,11 +31,13 @@ import { cut, deletePart } from "../wires/connect.js";
 import { readScene } from "../wires/model.js";
 import { sfx } from "../ui/sfx.js";
 import { toast } from "../ui/index.js";
-import { arr, dealers, gameFight, gameFights, isFoe, obj, ownBoss } from "./fighters.js";
+import { arr, dealers, fighter, gameFight, gameFights, isFoe, isOot, obj, ownBoss } from "./fighters.js";
 import { LEAST, spread, standsOf } from "./stands.js";
 
 const PLACE = /^\/scenes\/(\d+)\/rooms\/(\d+)\/put\/(\d+)$/;
 const isBoss = (t) => obj(t).kind === "boss";
+// What a fight's flags and its room are named after, without which game it's from
+const called = (fight) => fight.replace(/^oot_/, "");
 
 // ------------------------------------------------------------------------------------------------- the palette's
 // Whether another room of a dungeon has one that needs a place of the dungeon's to itself (makerkit's "fixed")
@@ -51,11 +53,11 @@ function fits(f, ctx) {
 }
 
 onManifest(() => gameFights().forEach((f, i) => registerPart({
-  id: "fight:" + f.fight, category: "boss", group: f.group, label: f.name, art: "fighter:" + f.look, order: i,
-  tip: f.about, fits: (ctx) => fits(f, ctx),
+  id: "fight:" + f.fight, category: "boss", group: isOot(fighter(f.look)) ? "oot" : f.group, label: f.name, order: i,
+  art: "fighter:" + f.look, tip: f.about, fits: (ctx) => fits(f, ctx),
   place: (ctx) => store.batch("put " + f.name, () => {
-    const flag = freshName("flag", f.fight + "_beaten"), big = f.group === "boss";
-    const heart = big ? freshName("flag", f.fight + "_heart") : null;
+    const flag = freshName("flag", called(f.fight) + "_beaten"), big = f.group === "boss";
+    const heart = big ? freshName("flag", called(f.fight) + "_heart") : null;
     store.set("/flags", [...arr(store.get("/flags")), flag, ...(big ? [heart] : [])]);
     const reward = big ? { flag, heart, warp: "back" } : { flag };
     const boss = { kind: "boss", fight: f.fight, ...spotOf(ctx), reward };
@@ -160,8 +162,8 @@ export async function bringRoom(ptr) {
   if (boss.fight !== f.fight || full()) return null;  // (gone, or changed, while it was being made)
   const [si, ri] = [+m[1], +m[2]], roomPtr = `/scenes/${si}/rooms/${ri}`;
   const names = arr(store.get("/scenes")).map((s) => obj(s).name);
-  let name = f.fight + "_lair";
-  for (let n = 2; names.includes(name); n++) name = `${f.fight}_lair_${n}`;
+  let name = called(f.fight) + "_lair";
+  for (let n = 2; names.includes(name); n++) name = `${called(f.fight)}_lair_${n}`;
   const lair = got.scene.rooms[0], k = lair.put.findIndex(isBoss);
   // (its fight, its refusals and its reward are the maker's; without a warp nobody would come out again)
   const its = { ...lair.put[k], ...(boss.refuse ? { refuse: boss.refuse } : {}), reward: { warp: "back",

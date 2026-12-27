@@ -329,6 +329,11 @@
         "hot"
        ]
       },
+      "climb": {
+       "type": "boolean",
+       "description": "Its sides can be climbed, as vines or a ladder",
+       "default": false
+      },
       "exit": {
        "$ref": "common.schema.json#/$defs/entrance",
        "description": "Stepping on it, Link leaves by this"

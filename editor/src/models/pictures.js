@@ -84,8 +84,8 @@ function meant(name) {
     return parts ? { parts } : null;
   }
   if (name.startsWith("enemy:")) {
-    const kinds = ENEMY_MODELS[name.slice(6)];
-    return kinds ? { parts: kinds[""] } : null;
+    const [key, variant] = name.slice(6).split(":"), kinds = ENEMY_MODELS[key];
+    return kinds ? { parts: kinds[variant] || kinds[""] } : null;
   }
   if (name.startsWith("prop:")) return propPicture(name);
   return iconOf(name);
@@ -110,6 +110,10 @@ async function made(it, wanted) {
 function fallback(name) {
   if (artSvg(name)) return name;
   if (name.startsWith("fighter:") && artSvg("boss:" + name.slice(8))) return "boss:" + name.slice(8);
+  if (name.startsWith("enemy:")) {  // (its kind's, whichever of them; one of Ocarina's, the one there is of the other game)
+    const kin = "enemy:" + name.slice(6).split(":")[0].replace(/^oot_/, "");
+    if (artSvg(kin)) return kin;
+  }
   const kind = name.startsWith("prop:") && name.split(":").slice(0, 2).join(":");  // (its kind's, whatever its size)
   if (kind && artSvg(kind)) return kind;
   const it = meant(name);

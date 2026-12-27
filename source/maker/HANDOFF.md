@@ -69,7 +69,7 @@ inside the maker's runtime).
 - **Version 0.1.0** (`maker/web/version.json`). A project is written for exactly one build of the runtime, whose id is
   `maker/out/runtime-id.txt` after a build.
 - **The site is live** at https://stormef4.github.io/MadMoonMaker/ (GitHub Pages, from the public repository
-  StormEf4/MadMoonMaker, branch `main`, folder `/`), the build of December 26 (preview 13b, with the app's .exe beside
+  StormEf4/MadMoonMaker, branch `main`, folder `/`), the build of December 27 (preview 14, with the app's .exe beside
   it): a newer one waits for the owner's word.
   The GitHub release isn't published yet: its notes are `maker/site/RELEASE.md`, and the owner fills in the form at
   https://github.com/StormEf4/MadMoonMaker/releases/new?tag=v0.1.0 (a cloud session can't push tags or make releases).

@@ -1,13 +1,15 @@
 // The inspectors of the game's own pieces put in a room (makerkit/parts/puzzles.py: chest, pot, crate, torch, push
 // block, switch, enemy, pickup), the general thing (parts/things.py), an actor of the game's by name, and a
 // sign (parts/people.py): each says what it is and does in a sentence, and its fields in plain words.
-import { html } from "../lib/html.js";
+import { html, useEffect, useState } from "../lib/html.js";
 import { join } from "../lib/pointer.js";
 import { store, useProject } from "../store.js";
 import { FlagPick, NumberFlag, flagWords, freeSwitch } from "./flags.js";
 import { HalfDays, Insp, ItemPick, Line, MessageField, OwnItems, PICKERS, Seg, Where, itemWords, setter,
          useThing } from "./common.js";
-import { DROPS, ENEMIES, PICKUPS, enemyWords, textOf, wordsOf } from "./words.js";
+import { ENEMIES, ENEMY_GAMES, enemyWords, ofOcarina } from "./enemies.js";
+import { enemyAs } from "./foes.js";
+import { DROPS, PICKUPS, textOf, wordsOf } from "./words.js";
 import { modelName, modelOf } from "../models/catalog.js";
 import { chooseModel } from "../models/picker.js";
 import { LEAVES, Looks, ModelPick, setModel } from "../models/settings.js";
@@ -242,7 +244,14 @@ export function SwitchInsp({ ptr }) {
 export function EnemyInsp({ ptr }) {
   const { value: t, room, ri, k } = useThing(ptr);
   const set = setter(ptr);
-  const e = ENEMIES[t.enemy];
+  const e = ENEMIES[t.enemy], own = ofOcarina(t.enemy) ? "oot" : "mm";
+  const [game, setGame] = useState(own);  // (whose are shown to choose from)
+  useEffect(() => setGame(own), [ptr, own]);
+  const change = (enemy, variant, label) => {
+    const next = enemyAs(room, t, enemy, variant);
+    if (typeof next === "string") toast(next, { kind: "bad" });
+    else store.set(ptr, next, label);
+  };
   const variants = e ? e.variants : [];
   const variant = variants.find(([v]) => v === t.variant) || variants[0];
   const put = arr(room.put);
@@ -254,6 +263,7 @@ export function EnemyInsp({ ptr }) {
   const another = () => {
     const copy = { ...t };
     delete copy.name;
+    delete copy.path;
     if (Array.isArray(t.pos)) copy.pos = [t.pos[0] + 60, t.pos[1], t.pos[2]];
     else if (Array.isArray(t.cell)) copy.cell = [t.cell[0] + 1, t.cell[1]];
     store.insert(`/scenes/${ptr.split("/")[2]}/rooms/${ri}/put/${k + 1}`, copy, "add another " + enemyWords(t));
@@ -264,16 +274,16 @@ export function EnemyInsp({ ptr }) {
   };
   return html`<${Insp} ptr=${ptr} kind="enemy" say=${say}>
     <${Line} label="Which" ptr=${join(ptr, "enemy")}>
-      <div class="pp-cards">${Object.entries(ENEMIES).map(([key, en]) => html`<button type="button" key=${key}
+      <${Seg} label="whose enemies" value=${game} options=${ENEMY_GAMES} onChange=${setGame} />
+      <div class="pp-cards">${Object.entries(ENEMIES).filter(([key]) => ofOcarina(key) === (game === "oot")).map(([key,
+        en]) => html`<button type="button" key=${key}
         class=${"pp-card" + (key === t.enemy ? " on" : "")} data-enemy=${key} aria-pressed=${key === t.enemy}
-        onClick=${() => key !== t.enemy && store.batch("make it a " + en.name, () => {
-          set("enemy", key);
-          set("variant", undefined);
-        })}><strong>${en.name}</strong><span>${en.about}</span></button>`)}</div>
+        onClick=${() => key !== t.enemy && change(key, undefined, "make it a " + en.name)}><strong>${en.name}</strong
+        ><span>${en.about}</span></button>`)}</div>
     <//>
     ${variants.length > 1 ? html`<${Line} label="Kind" ptr=${join(ptr, "variant")} help=${variant ? variant[2] : ""}>
       <${Seg} label="its kind" value=${variant ? variant[0] : undefined} options=${variants.map(([v, w, about]) =>
-        [v, w, about])} onChange=${(v) => set("variant", v === variants[0][0] ? undefined : v, "change its kind")} /><//>`
+        [v, w, about])} onChange=${(v) => change(t.enemy, v, "change its kind")} /><//>`
       : null}
     <${Line} label="How many" help=${`${same.length === 1 ? "This is the only one" : `${same.length} of these`} in
       ${roomName(room, ri)} (${all} enem${all === 1 ? "y" : "ies"} in all)`}>

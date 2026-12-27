@@ -11,6 +11,7 @@ import { store, useProject } from "../store.js";
 import { sfx } from "../ui/sfx.js";
 import { toast } from "../ui/index.js";
 import { APART, LEAST, standsOf } from "../boss/stands.js";
+import { goesAlong } from "../people/enemies.js";
 import { cellOfPoint, gridOf } from "../rooms/model.js";
 import { homeOf } from "../props/parts.js";
 import { footprint, topOf } from "../rooms/movers.js";
@@ -32,12 +33,13 @@ const STANDS = { field: "stands", least: LEAST, way: false, one: "stand", few: `
                  title: "A place it comes up at: drag it, or click it for more",
                  help: `Drag it where it should come up. It has ${LEAST} at least.` };
 
+const rounds = (v) => !!v.round || goesAlong(v);
 // The legs of it, on the screen: [{from, to, back (the way round to the part again)}]
 function legsOf(plan, v, stops, what) {
   if (!what.way) return [];
   const at = stops.map((p) => p && plan.toScreen(p[0], p[2], p[1] + (carriesOver(v) ? topOf(v) : 0)));
   const legs = at.slice(1).map((to, k) => ({ from: at[k], to, back: false }));
-  if (v.round && at.length > 2) legs.push({ from: at[at.length - 1], to: at[0], back: true });
+  if (rounds(v) && at.length > 2) legs.push({ from: at[at.length - 1], to: at[0], back: true });
   return legs.filter((l) => l.from && l.to);
 }
 
@@ -78,7 +80,7 @@ function drawPath(ctx, plan, s) {
     ctx.setLineDash([]);
     const far = Math.hypot(to[0] - from[0], to[1] - from[1]);
     if (far > 40) arrow(ctx, from, to, 0.72, colour);
-    if (far > 40 && !v.round) arrow(ctx, to, from, 0.72, colour);  // (there and back)
+    if (far > 40 && !rounds(v)) arrow(ctx, to, from, 0.72, colour);  // (there and back)
   }
 }
 

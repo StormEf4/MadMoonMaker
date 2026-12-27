@@ -5,6 +5,7 @@
 import { creatureName } from "../boss/fighters.js";
 import { manifest } from "../manifest.js";
 import { modelName } from "../models/catalog.js";
+import { enemyWords } from "./enemies.js";
 import { propNoun } from "../props/words.js";
 import { isGate, isPlatform } from "../rooms/movers.js";
 
@@ -126,125 +127,6 @@ export const PICKUPS = [
 export const wordsOf = (list, key, fallback = "") => {
   const it = list.find(([k]) => k === key);
   return it ? it[1] : fallback || String(key || "");
-};
-
-// The enemies (makerkit's ENEMIES): each one's kinds in its order, the first its default
-export const ENEMIES = {
-  keese: { name: "Keese", about: "A bat that flutters about and swoops at Link.",
-           variants: [["normal", "Flying", "it flies about the room"],
-                      ["perched", "Perched", "it hangs from above until Link comes near"],
-                      ["fire", "Fire Keese", "it burns, and sets Link alight"],
-                      ["ice", "Ice Keese", "it's icy, and freezes Link"]] },
-  chuchu: { name: "ChuChu", about: "A jelly that oozes after Link; each colour holds what it drops.",
-            variants: [["blue", "Blue", "an ice arrow turns it to a block of ice"],
-                       ["green", "Green", "it drops a little magic"],
-                       ["yellow", "Yellow", "it drops arrows"],
-                       ["red", "Red", "it drops a recovery heart"]] },
-  deku_baba: { name: "Deku Baba", about: "A biting plant rooted to the floor: it lunges at Link when he's near.",
-               variants: [["normal", "Deku Baba", "it's the usual size"],
-                          ["big", "Big Deku Baba", "it's taller and tougher"]] },
-  mini_baba: { name: "Mini Baba", about: "A small biting plant that snaps at Link from the floor.",
-               variants: [["mini", "Mini Baba", ""]] },
-  skulltula: { name: "Skulltula", about: "A big spider hanging on its thread: its soft belly shows when it turns.",
-               variants: [["normal", "Skulltula", ""]] },
-  guay: { name: "Guay", about: "A black crow that circles and dives at Link.",
-          variants: [["normal", "Guay", ""]] },
-  wolfos: { name: "Wolfos", about: "A wolf that circles Link and lunges: strike as it leaps.",
-            variants: [["normal", "Wolfos", "it's grey"], ["white", "White Wolfos", "it's white, from the snow"]] },
-  stalchild: { name: "Stalchild", about: "A small skeleton that climbs out of the ground after Link.",
-               variants: [["normal", "Stalchild", ""]] },
-  tektite: { name: "Tektite", about: "A leaping spider with one eye.",
-             variants: [["red", "Red", "it's quick, and one good blow beats it"],
-                        ["blue", "Blue", "it's tougher, and walks on water"]] },
-  leever: { name: "Leever", about: "It spins up out of the ground and after Link.",
-            variants: [["small", "Small", "it's the usual size"], ["big", "Big", "it's bigger and tougher"]] },
-  boe: { name: "Boe", about: "A small round ball of fluff that rolls and hops at Link.",
-         variants: [["black", "Black", "it's black, from dark places"], ["white", "White", "it's white, from the snow"]] },
-  bubble: { name: "Blue Bubble", about: "A flying skull in blue flame: its touch keeps Link's sword sheathed a while.",
-            variants: [["normal", "Blue Bubble", ""]] },
-  bad_bat: { name: "Bad Bat", about: "A big bat that swoops when Link comes near.",
-             variants: [["flying", "Flying", "it flies about"], ["perched", "Perched", "it hangs still until Link's near"],
-                        ["swarm", "A swarm", "a few come together"]] },
-  real_bombchu: { name: "Real Bombchu", about: "A rat with a bomb on its tail: it runs at Link and blows up.",
-                  variants: [["normal", "Real Bombchu", ""]] },
-  snapper: { name: "Snapper", about: "A spiked turtle that spins at Link: flip it over to hurt it.",
-             variants: [["normal", "Snapper", ""]] },
-  hiploop: { name: "Hiploop", about: "A beetle that charges at Link.",
-             variants: [["masked", "Masked", "its mask must go first: the Hookshot pulls it off"],
-                        ["bare", "Bare", "it has no mask"]] },
-  dragonfly: { name: "Dragonfly", about: "It hovers, then stabs with its electric tail.",
-               variants: [["normal", "Dragonfly", ""]] },
-  giant_bee: { name: "Giant Bee", about: "A big bee that flies at Link and stings.",
-               variants: [["normal", "Giant Bee", ""]] },
-  mad_scrub: { name: "Mad Scrub", about: "A Deku that spits nuts from its flower: a shield sends them back.",
-               variants: [["hides", "Hides", "it ducks into its flower when Link's near"],
-                          ["stays", "Stays up", "it stands its ground"]] },
-  nejiron: { name: "Nejiron", about: "A rock with an eye: it rolls at Link and blows up.",
-             variants: [["normal", "Nejiron", ""]] },
-  eeno: { name: "Eeno", about: "A living snowman that throws snowballs.",
-          variants: [["small", "Small", "it's the usual size"], ["big", "Big", "it's a big one"]] },
-  freezard: { name: "Freezard", about: "A block of ice that breathes frost: fire melts it.",
-              variants: [["still", "Stays put", "it breathes the way it faces"], ["turns", "Turns", "it turns with Link"],
-                         ["rises", "Appears", "it rises from the floor when Link's near"]] },
-  like_like: { name: "Like Like", about: "A tube of slime that swallows Link, and takes his shield.",
-               variants: [["normal", "Like Like", ""]] },
-  armos: { name: "Armos", about: "A statue that wakes when it's touched, and hops after Link.",
-           variants: [["normal", "Armos", ""]] },
-  beamos: { name: "Beamos", about: "A turning eye that fires a beam: a bomb breaks it.",
-            variants: [["near", "Short sight", "it sees a little way"], ["far", "Long sight", "it sees far"]] },
-  death_armos: { name: "Death Armos", about: "A floating statue that slams down on Link: light turns it over.",
-                 variants: [["normal", "Death Armos", ""]] },
-  poe: { name: "Poe", about: "A ghost with a lantern that fades out and in.",
-         variants: [["normal", "Poe", ""]] },
-  redead: { name: "ReDead", about: "Its scream freezes Link, then it grabs him.",
-            variants: [["standing", "Standing", "it stands until Link's near"],
-                       ["crouching", "Crouching", "it crouches until Link's near"],
-                       ["clapping", "Clapping", "it's dancing, and claps"],
-                       ["spinning", "Spinning", "it's dancing, and spins"]] },
-  gibdo: { name: "Gibdo", about: "A ReDead in wrappings: fire burns them off.",
-           variants: [["normal", "Gibdo", ""]] },
-  wallmaster: { name: "Wallmaster", about: "A hand that drops on Link and takes him back to the way in.",
-                variants: [["near", "When he's near", "it drops only near its spot"],
-                           ["waits", "Anywhere", "it drops on him anywhere in the room"]] },
-  floormaster: { name: "Floormaster", about: "A hand on the floor that splits in three when it's beaten.",
-                 variants: [["normal", "Floormaster", ""]] },
-  dodongo: { name: "Dodongo", about: "A big lizard that breathes fire: feed it a bomb.",
-             variants: [["small", "Small", "it's the usual size"], ["big", "Big", "it's a big one"]] },
-  peahat: { name: "Peahat", about: "A big flying plant with blades: it rests in the day.",
-            variants: [["normal", "Peahat", ""]] },
-  dinolfos: { name: "Dinolfos", about: "A quick lizard with a sword, who jumps and breathes fire.",
-              variants: [["normal", "Dinolfos", ""]] },
-  iron_knuckle: { name: "Iron Knuckle", about: "A slow armoured knight with an axe that hits very hard.",
-                  variants: [["silver", "Silver", "its armour is silver"], ["black", "Black", "its armour is black"],
-                             ["white", "White", "its armour is white"]] },
-  poe_sister: { name: "Poe Sister", about: "One of the four ghosts with torches.",
-                variants: [["red", "Joelle", "she's red"], ["blue", "Beth", "she's blue"], ["green", "Amy", "she's green"],
-                           ["purple", "Meg", "she's purple, and splits into copies"]] },
-  big_poe: { name: "Big Poe", about: "A big ghost that vanishes and rushes at Link.",
-             variants: [["normal", "Big Poe", ""]] },
-  garo_master: { name: "Garo Master", about: "A robed swordsman with two burning blades: a hard fight.",
-                 variants: [["normal", "Garo Master", ""]] },
-  takkuri: { name: "Takkuri", about: "A thieving bird: it swoops and steals from Link.",
-             variants: [["normal", "Takkuri", ""]] },
-  dexihand: { name: "Dexihand", about: "A long arm that grabs Link and throws him.",
-              variants: [["normal", "Dexihand", ""]] },
-  octorok: { name: "Octorok", about: "It pops up and spits rocks: a shield sends them back. For water.", water: true,
-             variants: [["normal", "Octorok", ""]] },
-  shellblade: { name: "Shellblade", about: "A clam that snaps at Link: strike it while it's open. For water.", water: true,
-                variants: [["normal", "Shellblade", ""]] },
-  skullfish: { name: "Skullfish", about: "A bony fish that bites. For water.", water: true,
-               variants: [["normal", "Hunting", "it comes after Link"], ["calm", "Calm", "it swims about its spot"]] },
-  desbreko: { name: "Desbreko", about: "A big bony fish with a school of Skullfish. For water.", water: true,
-              variants: [["normal", "Desbreko", ""]] },
-  lily_pad: { name: "Carnivorous Lily Pad", about: "A lily pad that snaps shut on Link. For water.", water: true,
-              variants: [["normal", "Lily Pad", ""]] },
-};
-
-export const enemyWords = (t) => {
-  const e = ENEMIES[t && t.enemy];
-  if (!e) return "An enemy";
-  const v = e.variants.find(([k]) => k === t.variant) || e.variants[0];
-  return e.variants.length > 1 && v[1] !== e.name ? `${e.name} (${v[1].toLowerCase()})` : e.name;
 };
 
 // A person's looks (makerkit's LOOKS): the game's own people

@@ -81,7 +81,8 @@ function NeedsOcarina() {
     <${Art} name="group:items/oot" size=${36} />
     <p><b>Your dungeon has things from Ocarina of Time.</b> The file to share holds none of that game, only where they
       go. A friend who has their own copy of it chooses it on the player's page and gets them all; for one who hasn't,
-      something stands in for each (a violet crystal, a plain wall, another song), and the dungeon plays the same.</p>
+      something stands in for each (a violet crystal, a plain wall, another song), its creatures and bosses stay away,
+      and the dungeon can still be finished.</p>
   </div>`;
 }
 
